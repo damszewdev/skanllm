@@ -23,7 +23,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             base-devel python python-pip nodejs npm rust git \
-            webkit2gtk-4.1 gtk3 libappindicator librsvg xdotool \
+            webkit2gtk-4.1 gtk3 libappindicator librsvg xdotool zenity \
             openssl curl wget file patchelf xz squashfs-tools \
             dbus xorg-server-xvfb xorg-xhost desktop-file-utils ca-certificates
 

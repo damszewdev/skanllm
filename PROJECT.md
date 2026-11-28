@@ -13,6 +13,7 @@
 - Folder output contract: individual Markdown files plus `index.md` and combined `scany.md`. A directory with one document still produces both aggregates. Aggregate names are reserved against source-name collisions.
 - The browser UI is dependency-free static HTML/CSS/JS served by Python on localhost. No framework, CDN or external assets; the paper-and-ink direction keeps the tool offline and document-focused.
 - Tauri embeds that UI and starts a Python sidecar on an ephemeral port. The `SKANLLM_PORT=<port>` stdout line is the startup handshake; the shell plugin process group, `ctrlc` handler and Linux parent-death signal prevent orphaned backends.
+- Desktop file and folder buttons use the Tauri dialog and filesystem plugins. Linux uses XDG Desktop Portal for KDE/GNOME choosers with bundled Zenity as fallback. The native chooser grants session-scoped read access to selected paths; browser mode keeps the HTML inputs as fallback.
 - AppImage uses PkgForge `quick-sharun` on Arch Linux. The sidecar is a POSIX launcher for system Python, deployed with `DEPLOY_PYTHON=1`; Python packages and native extension libraries are installed under `/usr` before deployment. Ramalama, Podman and model weights remain host dependencies. The supported pipeline target is x86_64.
 
 ## Commands

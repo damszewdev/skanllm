@@ -2,6 +2,23 @@ const $ = (id) => document.getElementById(id);
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const supported = /\.(pdf|png|jpe?g|gif|webp|tiff?|bmp)$/i;
 const maxBytes = 200 * 1024 * 1024;
+const tauri = window.__TAURI__;
+const nativePicker = Boolean(tauri?.dialog && tauri?.fs && tauri?.path);
+const documentFilters = [{
+  name: "Dokumenty",
+  extensions: ["pdf", "png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "bmp"],
+}];
+const mimeTypes = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  tif: "image/tiff",
+  tiff: "image/tiff",
+  bmp: "image/bmp",
+};
 const state = { files: [], busy: false, markdown: "" };
 
 const fileInput = $("file-input");
@@ -12,10 +29,14 @@ const output = $("markdown-output");
 const copyButton = $("copy-markdown");
 const downloadButton = $("download-markdown");
 
-if (!("webkitdirectory" in folderInput)) $("choose-folder").hidden = true;
+if (!nativePicker && !("webkitdirectory" in folderInput)) $("choose-folder").hidden = true;
 
 function fileName(file) {
   return file.webkitRelativePath || file.name;
+}
+
+function mimeType(name) {
+  return mimeTypes[name.split(".").pop().toLowerCase()] || "application/octet-stream";
 }
 
 function formatBytes(bytes) {
@@ -78,6 +99,93 @@ function addFiles(files) {
     showError("Wybrane pliki przekraczają 200 MB po uwzględnieniu danych przesyłania.");
   }
   renderFiles();
+}
+
+async function collectNativeFolder(root) {
+  const entries = [];
+  async function walk(directory, prefix) {
+    const items = await tauri.fs.readDir(directory);
+    items.sort((a, b) => collator.compare(a.name, b.name));
+    for (const item of items) {
+      if (item.isSymlink) continue;
+      const path = await tauri.path.join(directory, item.name);
+      const name = prefix ? `${prefix}/${item.name}` : item.name;
+      if (item.isDirectory) await walk(path, name);
+      else if (item.isFile && supported.test(item.name)) entries.push({ path, name });
+    }
+  }
+  await walk(root, "");
+  return entries;
+}
+
+async function loadNativeEntries(entries) {
+  const described = [];
+  for (const entry of entries) {
+    const info = await tauri.fs.stat(entry.path);
+    if (info.isFile && info.size > 0) described.push({ ...entry, info });
+  }
+  if (!described.length) {
+    showError("Nie wybrano obsługiwanych plików.");
+    return;
+  }
+
+  const total = state.files.reduce((sum, file) => sum + file.size, 0)
+    + described.reduce((sum, entry) => sum + entry.info.size, 0)
+    + (state.files.length + described.length) * 1024 + 65536;
+  if (total > maxBytes) {
+    showError("Wybrane pliki przekraczają 200 MB po uwzględnieniu danych przesyłania.");
+    return;
+  }
+
+  const files = [];
+  const errors = [];
+  for (const entry of described) {
+    try {
+      const data = await tauri.fs.readFile(entry.path);
+      const modified = entry.info.mtime ? new Date(entry.info.mtime).getTime() : 0;
+      files.push(new File([data], entry.name, {
+        type: mimeType(entry.name),
+        lastModified: modified || Date.now(),
+      }));
+    } catch (error) {
+      errors.push(`${entry.name}: ${error.message || error}`);
+    }
+  }
+  addFiles(files);
+  if (errors.length) showError(`Nie udało się odczytać: ${errors.join("; ")}`);
+}
+
+async function pickNativeFiles() {
+  const selected = await tauri.dialog.open({
+    title: "Wybierz dokumenty",
+    multiple: true,
+    filters: documentFilters,
+  });
+  if (!selected) return;
+  const paths = (Array.isArray(selected) ? selected : [selected]).map(String);
+  const entries = paths
+    .map((path) => ({ path, name: path.split(/[/\\]/).pop() }))
+    .filter((entry) => supported.test(entry.name));
+  await loadNativeEntries(entries);
+}
+
+async function pickNativeFolder() {
+  const selected = await tauri.dialog.open({
+    title: "Wybierz folder",
+    directory: true,
+    multiple: false,
+    recursive: true,
+  });
+  if (!selected) return;
+  await loadNativeEntries(await collectNativeFolder(String(selected)));
+}
+
+async function runNativePicker(pick) {
+  try {
+    await pick();
+  } catch (error) {
+    showError(`Nie udało się użyć natywnego wyboru plików: ${error.message || error}`);
+  }
 }
 
 function showError(message) {
@@ -184,8 +292,14 @@ async function copyMarkdown() {
   }
 }
 
-$("choose-files").addEventListener("click", () => fileInput.click());
-$("choose-folder").addEventListener("click", () => folderInput.click());
+$("choose-files").addEventListener("click", () => {
+  if (nativePicker) runNativePicker(pickNativeFiles);
+  else fileInput.click();
+});
+$("choose-folder").addEventListener("click", () => {
+  if (nativePicker) runNativePicker(pickNativeFolder);
+  else folderInput.click();
+});
 fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
 folderInput.addEventListener("change", () => { addFiles(folderInput.files); folderInput.value = ""; });
 runButton.addEventListener("click", runOcr);
