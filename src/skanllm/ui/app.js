@@ -26,7 +26,19 @@ const mimeTypes = {
   tiff: "image/tiff",
   bmp: "image/bmp",
 };
-const state = { files: [], busy: false, markdown: "", startingModel: false, format: "markdown", outputDir: "", downloadUrl: "" };
+const state = {
+  files: [],
+  busy: false,
+  markdown: "",
+  startingModel: false,
+  format: "markdown",
+  outputDir: "",
+  downloadUrl: "",
+  batch: false,
+  singleFilename: "scany",
+  results: [],
+  selectedResult: 0,
+};
 
 const fileInput = $("file-input");
 const folderInput = $("folder-input");
@@ -40,6 +52,15 @@ const formatSelect = $("export-format");
 const filenameInput = $("filename");
 const outputFolderButton = $("choose-output-folder");
 const outputFolderPath = $("output-folder-path");
+const modeInputs = [...document.querySelectorAll('input[name="output-mode"]')];
+const batchResults = $("batch-results");
+const currentProgress = $("current-file-progress");
+const currentProgressBlock = $("current-progress-block");
+const currentProgressCount = $("current-progress-count");
+const currentFileLabel = $("current-file-label");
+const queueProgress = $("queue-progress");
+const queueProgressBlock = $("queue-progress-block");
+const queueProgressCount = $("queue-progress-count");
 
 if (!nativePicker && !("webkitdirectory" in folderInput)) $("choose-folder").hidden = true;
 
@@ -51,13 +72,47 @@ function mimeType(name) {
   return mimeTypes[name.split(".").pop().toLowerCase()] || "application/octet-stream";
 }
 
+function outputName(value) {
+  return value.trim().replace(/\.(md|html|docx|odt|epub)$/i, "") || "scany";
+}
+
 function updateFormat() {
   state.format = formatSelect.value;
-  let name = filenameInput.value.trim() || "scany";
-  name = name.replace(/\.(md|html|docx|odt|epub)$/i, "");
-  filenameInput.value = `${name}.${formatExtensions[state.format]}`;
-  downloadButton.textContent = `Pobierz .${formatExtensions[state.format]}`;
+  downloadButton.textContent = state.batch ? "Pobierz ZIP" : `Pobierz .${formatExtensions[state.format]}`;
   downloadButton.disabled = true;
+}
+
+function setOutputMode(batch) {
+  state.batch = batch;
+  state.results = [];
+  state.selectedResult = 0;
+  state.markdown = "";
+  state.downloadUrl = "";
+  filenameInput.disabled = state.busy || batch;
+  filenameInput.value = batch ? "" : state.singleFilename;
+  filenameInput.placeholder = batch ? "Nazwy plików źródłowych" : "np. skany";
+  $("filename-help").textContent = batch
+    ? "Każdy wynik zachowa nazwę pliku źródłowego."
+    : "Rozszerzenie doda aplikacja.";
+  $("result-status").textContent = batch ? "Osobne pliki w nazwach źródłowych." : "Jeden scalony dokument.";
+  output.hidden = true;
+  batchResults.hidden = true;
+  $("result-empty").hidden = false;
+  copyButton.disabled = true;
+  updateFormat();
+}
+
+function updateControls() {
+  runButton.disabled = state.busy || !state.files.length;
+  $("choose-files").disabled = state.busy;
+  $("choose-folder").disabled = state.busy;
+  fileInput.disabled = state.busy;
+  folderInput.disabled = state.busy;
+  formatSelect.disabled = state.busy;
+  outputFolderButton.disabled = state.busy;
+  filenameInput.disabled = state.busy || state.batch;
+  for (const input of modeInputs) input.disabled = state.busy;
+  for (const button of fileList.querySelectorAll("button")) button.disabled = state.busy;
 }
 
 async function initOutputFolder() {
@@ -114,6 +169,7 @@ function renderFiles() {
     remove.className = "remove-file";
     remove.textContent = "×";
     remove.setAttribute("aria-label", `Usuń ${fileName(file)}`);
+    remove.disabled = state.busy;
     remove.addEventListener("click", () => {
       state.files = state.files.filter((entry) => entry !== file);
       renderFiles();
@@ -125,10 +181,11 @@ function renderFiles() {
   $("file-summary").textContent = state.files.length
     ? `${state.files.length} plików · ${formatBytes(total)}`
     : "Nie wybrano plików.";
-  runButton.disabled = state.busy || !state.files.length;
+  updateControls();
 }
 
 function addFiles(files) {
+  if (state.busy) return;
   const incoming = [...files].filter((file) => supported.test(file.name) && file.size > 0);
   if (files.length && !incoming.length) showError("Wybierz PDF lub obsługiwany plik graficzny.");
   const known = new Set(state.files.map((file) => `${fileName(file)}:${file.size}:${file.lastModified}`));
@@ -248,11 +305,123 @@ function clearError() {
 
 function showResult(markdown) {
   state.markdown = markdown;
+  state.results = [];
+  state.selectedResult = 0;
+  batchResults.hidden = true;
   output.textContent = markdown;
   output.hidden = false;
   $("result-empty").hidden = true;
   copyButton.disabled = false;
-  downloadButton.disabled = false;
+}
+
+function selectBatchResult(index) {
+  const result = state.results[index];
+  if (!result) return;
+  state.selectedResult = index;
+  state.markdown = result.markdown || "";
+  output.textContent = state.markdown;
+  output.hidden = false;
+  $("result-empty").hidden = true;
+  copyButton.disabled = !state.markdown;
+  for (const [itemIndex, item] of [...batchResults.children].entries()) {
+    item.classList.toggle("is-selected", itemIndex === index);
+    const button = item.querySelector(".batch-result__preview");
+    if (button) button.setAttribute("aria-pressed", String(itemIndex === index));
+  }
+}
+
+function renderBatchResults(results, errors) {
+  state.results = results;
+  state.selectedResult = 0;
+  batchResults.replaceChildren();
+  for (const [index, result] of results.entries()) {
+    const item = document.createElement("li");
+    item.className = "batch-result";
+    const content = document.createElement("div");
+    const name = document.createElement("span");
+    name.className = "batch-result__name";
+    name.textContent = result.name;
+    const meta = document.createElement("span");
+    meta.className = "batch-result__meta";
+    meta.textContent = result.saved_path || result.filename;
+    content.append(name, meta);
+    const actions = document.createElement("div");
+    actions.className = "batch-result__actions";
+    const preview = document.createElement("button");
+    preview.type = "button";
+    preview.className = "btn btn--secondary batch-result__preview";
+    preview.textContent = "Podgląd";
+    preview.setAttribute("aria-pressed", "false");
+    preview.addEventListener("click", () => selectBatchResult(index));
+    actions.append(preview);
+    if (result.download_url) {
+      const download = document.createElement("a");
+      download.className = "btn btn--secondary";
+      download.href = result.download_url;
+      download.download = result.filename;
+      download.textContent = "Pobierz";
+      actions.append(download);
+    }
+    item.append(content, actions);
+    batchResults.append(item);
+  }
+  for (const error of errors) {
+    const item = document.createElement("li");
+    item.className = "batch-result batch-result--error";
+    const name = document.createElement("span");
+    name.className = "batch-result__name";
+    name.textContent = error;
+    item.append(name);
+    batchResults.append(item);
+  }
+  batchResults.hidden = false;
+  if (results.length) selectBatchResult(0);
+  else {
+    output.hidden = true;
+    $("result-empty").hidden = false;
+  }
+}
+
+function resetProgress(total) {
+  $("result-loading").hidden = false;
+  currentProgressBlock.dataset.state = "active";
+  queueProgressBlock.dataset.state = "active";
+  currentProgress.removeAttribute("max");
+  currentProgress.removeAttribute("value");
+  queueProgress.max = total;
+  queueProgress.value = 0;
+  currentProgressCount.textContent = "Oczekiwanie";
+  currentFileLabel.textContent = "Przygotowuję dokumenty.";
+  queueProgressCount.textContent = `0 z ${total}`;
+  queueProgress.setAttribute("aria-valuetext", queueProgressCount.textContent);
+}
+
+function updateCurrentFile(event) {
+  const position = `Plik ${event.index + 1} z ${queueProgress.max}`;
+  currentProgressBlock.dataset.state = "active";
+  currentProgress.removeAttribute("max");
+  currentProgress.removeAttribute("value");
+  currentProgressCount.textContent = position;
+  if (event.type === "file-start") {
+    currentFileLabel.textContent = `${event.name}, przygotowuję plik.`;
+  } else if (event.type === "file-pages") {
+    currentFileLabel.textContent = `${event.name}, ${event.pages} str., trwa OCR.`;
+  } else if (event.type === "file-stage") {
+    currentFileLabel.textContent = `${event.name}, ${event.stage.toLowerCase()}.`;
+  }
+  currentProgress.setAttribute("aria-valuetext", currentFileLabel.textContent);
+}
+
+function finishCurrentFile(event, failed = false) {
+  currentProgress.max = 1;
+  currentProgress.value = 1;
+  currentProgressBlock.dataset.state = failed ? "error" : "done";
+  currentProgressCount.textContent = failed ? "Błąd" : "Zakończono";
+  currentFileLabel.textContent = failed ? `${event.name}: ${event.error}` : event.name;
+  currentProgress.setAttribute("aria-valuetext", currentFileLabel.textContent);
+  queueProgress.value = Math.max(Number(queueProgress.value) || 0, event.index + 1);
+  queueProgressCount.textContent = `${queueProgress.value} z ${queueProgress.max}`;
+  queueProgress.setAttribute("aria-valuetext", queueProgressCount.textContent);
 }
 
 async function checkHealth() {
@@ -293,6 +462,31 @@ async function startModel() {
   }
 }
 
+async function readOcrStream(response, onEvent) {
+  if (!response.body) throw new Error("Przeglądarka nie obsługuje strumienia postępu.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result = null;
+  const consume = (line) => {
+    if (!line.trim()) return;
+    const event = JSON.parse(line);
+    if (event.type === "done") result = event.result;
+    else if (event.type === "error") throw new Error(event.error || "OCR nie powiodło się.");
+    else onEvent(event);
+  };
+  while (true) {
+    const { done, value } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
+    const lines = buffer.split("\n");
+    buffer = done ? "" : lines.pop();
+    for (const line of lines) consume(line);
+    if (done) break;
+  }
+  if (!result) throw new Error("Serwer zakończył strumień bez wyniku.");
+  return result;
+}
+
 async function runOcr() {
   if (state.busy || !state.files.length) return;
   state.busy = true;
@@ -301,41 +495,73 @@ async function runOcr() {
   renderFiles();
   $("result-empty").hidden = true;
   output.hidden = true;
-  $("result-loading").hidden = false;
-  $("result-status").textContent = "Przetwarzanie dokumentów.";
-  $("loading-label").textContent = `OCR: ${state.files.length} plików.`;
+  batchResults.hidden = true;
+  $("result-status").textContent = state.batch ? "Przetwarzanie batch." : "Przetwarzanie dokumentów.";
   copyButton.disabled = true;
   downloadButton.disabled = true;
-  downloadButton.textContent = `Pobierz .${formatExtensions[state.format]}`;
+  downloadButton.textContent = state.batch ? "Pobierz ZIP" : `Pobierz .${formatExtensions[state.format]}`;
+  resetProgress(state.files.length);
 
   const form = new FormData();
   for (const file of state.files) form.append("files", file, fileName(file));
   form.append("format", state.format);
-  form.append("filename", filenameInput.value.trim() || "scany");
+  form.append("filename", outputName(filenameInput.value));
+  form.append("batch", state.batch ? "1" : "0");
   if (state.outputDir) form.append("output_dir", state.outputDir);
 
   try {
     const healthy = await checkHealth();
     if (!healthy) throw new Error(canStartModel ? "Kliknij „Uruchom model”, aby wystartować serwer OCR." : "Uruchom serwer OCR poleceniem skanllm serve.");
-    const response = await fetch("/api/ocr", { method: "POST", body: form });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "OCR nie powiodło się.");
-    if (!data.markdown && data.errors?.length) throw new Error(`Nie przetworzono plików: ${data.errors.join("; ")}`);
-    if (!data.markdown) throw new Error("Model nie zwrócił tekstu. Sprawdź wybrane dokumenty.");
-    showResult(data.markdown);
-    if (data.saved_path) {
-      $("result-status").textContent = `Zapisano: ${data.saved_path}`;
-      downloadButton.disabled = true;
-      downloadButton.textContent = "Zapisano";
-    } else if (data.download_url) {
-      state.downloadUrl = data.download_url;
-      $("result-status").textContent = `Gotowe: ${data.files.length} plików w jednym dokumencie.`;
+    const response = await fetch("/api/ocr/stream", { method: "POST", body: form });
+    if (!response.ok || response.headers.get("Content-Type")?.includes("application/json")) {
+      const error = await response.json();
+      throw new Error(error.error || "OCR nie powiodło się.");
+    }
+    const data = await readOcrStream(response, (event) => {
+      if (event.type === "start") resetProgress(event.total);
+      else if (["file-start", "file-pages", "file-stage"].includes(event.type)) updateCurrentFile(event);
+      else if (event.type === "file-done") finishCurrentFile(event);
+      else if (event.type === "file-error") finishCurrentFile(event, true);
+      else if (event.type === "output-stage") {
+        currentProgress.removeAttribute("max");
+        currentProgress.removeAttribute("value");
+        currentProgressCount.textContent = "Kończenie";
+        currentFileLabel.textContent = event.stage;
+        currentProgress.setAttribute("aria-valuetext", event.stage);
+      }
+    });
+
+    if (state.batch) {
+      if (!data.results.length && data.errors?.length) throw new Error(`Nie przetworzono plików: ${data.errors.join("; ")}`);
+      renderBatchResults(data.results, data.errors || []);
+      const saved = data.results.length > 0 && data.results.every((result) => result.saved_path);
+      const downloadable = data.results.some((result) => result.download_id);
+      $("result-status").textContent = saved
+        ? `Zapisano ${data.results.length} plików w wybranym folderze.`
+        : `Gotowe: ${data.results.length} osobnych plików.`;
+      downloadButton.disabled = !downloadable;
+      downloadButton.textContent = saved ? "Zapisano" : "Pobierz ZIP";
     } else {
-      $("result-status").textContent = `Gotowe: ${data.files.length} plików w jednym dokumencie.`;
+      if (!data.markdown && data.errors?.length) throw new Error(`Nie przetworzono plików: ${data.errors.join("; ")}`);
+      if (!data.markdown) throw new Error("Model nie zwrócił tekstu. Sprawdź wybrane dokumenty.");
+      showResult(data.markdown);
+      if (data.saved_path) {
+        $("result-status").textContent = `Zapisano: ${data.saved_path}`;
+        downloadButton.disabled = true;
+        downloadButton.textContent = "Zapisano";
+      } else if (data.download_url) {
+        state.downloadUrl = data.download_url;
+        downloadButton.disabled = false;
+        $("result-status").textContent = `Gotowe: ${data.files.length} plików w jednym dokumencie.`;
+      } else {
+        downloadButton.disabled = false;
+        $("result-status").textContent = `Gotowe: ${data.files.length} plików w jednym dokumencie.`;
+      }
     }
     if (data.errors?.length) showError(`Część plików nie została przetworzona: ${data.errors.join("; ")}`);
   } catch (error) {
     $("result-status").textContent = "OCR nie został zakończony.";
+    queueProgressBlock.dataset.state = "error";
     showError(error instanceof TypeError ? "Nie udało się połączyć z lokalnym interfejsem." : error.message);
     if (state.markdown) {
       output.textContent = state.markdown;
@@ -352,7 +578,47 @@ async function runOcr() {
   }
 }
 
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function downloadBatch() {
+  const files = state.results
+    .filter((result) => result.download_id)
+    .map((result) => ({ id: result.download_id, name: result.filename }));
+  if (!files.length) {
+    showError("Brak plików do pobrania.");
+    return;
+  }
+  downloadButton.disabled = true;
+  try {
+    const response = await fetch("/api/download-batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ files }),
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || "Nie udało się przygotować ZIP.");
+    }
+    downloadBlob(await response.blob(), "skanllm-batch.zip");
+  } catch (error) {
+    showError(error.message || "Nie udało się pobrać ZIP.");
+  } finally {
+    downloadButton.disabled = false;
+  }
+}
+
 function downloadResult() {
+  if (state.batch) {
+    downloadBatch();
+    return;
+  }
   if (state.downloadUrl) {
     window.location.href = state.downloadUrl;
     return;
@@ -362,15 +628,8 @@ function downloadResult() {
     showError("Ten format jest dostępny po zapisie do wybranego folderu.");
     return;
   }
-  let name = filenameInput.value.trim() || "scany";
-  name = name.replace(/[\\/]/g, "-");
-  if (!name.toLowerCase().endsWith(".md")) name += ".md";
-  const url = URL.createObjectURL(new Blob([state.markdown], { type: "text/markdown;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const name = `${outputName(filenameInput.value).replace(/[\\/]/g, "-")}.md`;
+  downloadBlob(new Blob([state.markdown], { type: "text/markdown;charset=utf-8" }), name);
 }
 
 async function copyMarkdown() {
@@ -397,6 +656,12 @@ folderInput.addEventListener("change", () => { addFiles(folderInput.files); fold
 runButton.addEventListener("click", runOcr);
 startModelButton.addEventListener("click", startModel);
 formatSelect.addEventListener("change", updateFormat);
+for (const input of modeInputs) {
+  input.addEventListener("change", () => setOutputMode(input.value === "batch"));
+}
+filenameInput.addEventListener("input", () => {
+  if (!state.batch) state.singleFilename = filenameInput.value;
+});
 outputFolderButton.addEventListener("click", pickOutputFolder);
 copyButton.addEventListener("click", copyMarkdown);
 downloadButton.addEventListener("click", downloadResult);
@@ -419,6 +684,6 @@ for (const event of ["dragleave", "drop"]) {
 dropzone.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
 
 renderFiles();
-updateFormat();
+setOutputMode(false);
 initOutputFolder();
 checkHealth();

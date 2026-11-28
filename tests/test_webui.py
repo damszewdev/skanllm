@@ -1,12 +1,28 @@
+import io
 import json
 import tempfile
 import threading
 import unittest
+import zipfile
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from skanllm.webui import DOWNLOAD_ROOT, OCR_LOCK, HTTPError as WebHTTPError, _output_directory, _parse_uploads, _safe_relative_path, make_server
+from PIL import Image
+
+from skanllm.webui import (
+    DOWNLOAD_ROOT,
+    OCR_LOCK,
+    HTTPError as WebHTTPError,
+    _batch_stems,
+    _ocr_uploads,
+    _output_directory,
+    _parse_uploads,
+    _safe_relative_path,
+    make_server,
+)
 
 
 class WebUiTests(unittest.TestCase):
@@ -86,6 +102,123 @@ class WebUiTests(unittest.TestCase):
             file_path.write_text("x", encoding="utf-8")
             with self.assertRaises(WebHTTPError):
                 _output_directory(str(file_path))
+
+    def test_stream_endpoint_reports_batch_progress(self):
+        def fake_ocr(uploads, ocr_url, parallel, dpi, output_format, output_dir, filename, *, batch, progress):
+            self.assertTrue(batch)
+            progress({"type": "start", "total": 1, "files": ["test.pdf"]})
+            progress({"type": "file-start", "index": 0, "name": "test.pdf"})
+            progress({"type": "file-pages", "index": 0, "name": "test.pdf", "pages": 2})
+            result = {"name": "test.pdf", "filename": "test.md", "markdown": "OK"}
+            progress({"type": "file-done", "index": 0, "name": "test.pdf", "result": result})
+            return {"ok": True, "results": [result], "errors": []}
+
+        body = (
+            b"--boundary\r\n"
+            b'Content-Disposition: form-data; name="files"; filename="test.pdf"\r\n'
+            b"Content-Type: application/pdf\r\n\r\n"
+            b"pdf-data\r\n"
+            b"--boundary\r\n"
+            b'Content-Disposition: form-data; name="batch"\r\n\r\n'
+            b"1\r\n"
+            b"--boundary--\r\n"
+        )
+        request = Request(
+            f"{self.base}/api/ocr/stream",
+            data=body,
+            method="POST",
+            headers={"Content-Type": "multipart/form-data; boundary=boundary"},
+        )
+        with patch("skanllm.webui._ocr_uploads", side_effect=fake_ocr):
+            with urlopen(request) as response:
+                self.assertIn("application/x-ndjson", response.headers["Content-Type"])
+                events = [json.loads(line) for line in response.read().decode("utf-8").splitlines()]
+        self.assertEqual([event["type"] for event in events], ["start", "file-start", "file-pages", "file-done", "done"])
+        self.assertEqual(events[-1]["result"]["results"][0]["filename"], "test.md")
+
+    def test_batch_download_creates_zip(self):
+        files = []
+        directories = []
+        for token, filename, content in [("a" * 32, "first.md", "first"), ("b" * 32, "second.html", "second")]:
+            directory = DOWNLOAD_ROOT / token
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / filename).write_text(content, encoding="utf-8")
+            directories.append(directory)
+            files.append({"id": token, "name": filename})
+        try:
+            request = Request(
+                f"{self.base}/api/download-batch",
+                data=json.dumps({"files": files}).encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(request) as response:
+                self.assertIn("skanllm-batch.zip", response.headers["Content-Disposition"])
+                archive_data = response.read()
+            with zipfile.ZipFile(io.BytesIO(archive_data)) as archive:
+                self.assertEqual(archive.namelist(), ["first.md", "second.html"])
+                self.assertEqual(archive.read("first.md"), b"first")
+                self.assertEqual(archive.read("second.html"), b"second")
+        finally:
+            for directory in directories:
+                for path in directory.iterdir():
+                    path.unlink()
+                directory.rmdir()
+
+    def test_batch_stems_are_unique_and_preserve_dots(self):
+        documents = [
+            {"name": "a/raport.pdf"},
+            {"name": "b/raport.png"},
+            {"name": "raport.v2.pdf"},
+        ]
+        self.assertEqual(_batch_stems(documents, "markdown", None), ["raport", "raport-2", "raport.v2"])
+
+    def test_batch_ocr_returns_individual_outputs_and_progress(self):
+        class Manager:
+            def __init__(self):
+                self.stopped = False
+
+            def stop(self):
+                self.stopped = True
+
+        class Recognizer:
+            def __init__(self, manager):
+                self.manager = manager
+
+            def __call__(self, images, full_page):
+                return [SimpleNamespace(blocks=[]) for _ in images]
+
+        events = []
+        uploads = [("a/raport.pdf", b"pdf"), ("b/raport.png", b"image")]
+        with (
+            patch("skanllm.cli._configure_surya"),
+            patch("skanllm.cli._server_info", return_value=(True, ["datalab-to/surya-ocr-2.5-gguf"])),
+            patch("surya.inference.SuryaInferenceManager", Manager),
+            patch("surya.input.load.load_from_file", return_value=([Image.new("RGB", (10, 10), "white")], None)),
+            patch("surya.recognition.RecognitionPredictor", Recognizer),
+        ):
+            payload = _ocr_uploads(
+                uploads,
+                "http://127.0.0.1:1/v1",
+                1,
+                72,
+                batch=True,
+                progress=events.append,
+            )
+        self.assertTrue(payload["ok"])
+        self.assertEqual([result["filename"] for result in payload["results"]], ["raport.md", "raport-2.md"])
+        self.assertIn("file-pages", [event["type"] for event in events])
+        self.assertIn("file-done", [event["type"] for event in events])
+        try:
+            for result in payload["results"]:
+                path = DOWNLOAD_ROOT / result["download_id"] / result["filename"]
+                self.assertTrue(path.is_file())
+        finally:
+            for result in payload["results"]:
+                directory = DOWNLOAD_ROOT / result["download_id"]
+                for path in directory.iterdir():
+                    path.unlink()
+                directory.rmdir()
 
     def test_download_endpoint_serves_generated_file(self):
         token = "a" * 32

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ctypes
+import io
 import json
 import mimetypes
 import os
@@ -8,6 +9,8 @@ import secrets
 import signal
 import sys
 import threading
+import zipfile
+from collections.abc import Callable
 from email import policy
 from email.errors import MessageError
 from email.parser import BytesParser
@@ -102,6 +105,32 @@ def _save_uploads(uploads: list[tuple[str, bytes]], root: Path) -> list[Path]:
     return paths
 
 
+def _batch_stems(
+    documents: list[dict],
+    output_format: str,
+    output_dir: Path | None,
+) -> list[str]:
+    extension = ".md" if output_format == "markdown" else f".{output_format}"
+    used = set()
+    stems = []
+    for document in documents:
+        base = safe_stem(document["name"])
+        stem = base
+        serial = 2
+        while stem.casefold() in used or (
+            output_dir is not None
+            and (
+                (output_dir / f"{stem}{extension}").exists()
+                or (output_format != "markdown" and (output_dir / f"{stem}.html").exists())
+            )
+        ):
+            stem = f"{base}-{serial}"
+            serial += 1
+        used.add(stem.casefold())
+        stems.append(stem)
+    return stems
+
+
 def _ocr_uploads(
     uploads: list[tuple[str, bytes]],
     ocr_url: str,
@@ -110,6 +139,9 @@ def _ocr_uploads(
     output_format: str = "markdown",
     output_dir: Path | None = None,
     filename: str = "scany",
+    *,
+    batch: bool = False,
+    progress: Callable[[dict], None] | None = None,
 ) -> dict:
     from .cli import MODEL_ID, _configure_surya, _natural_key, _server_info
 
@@ -119,7 +151,7 @@ def _ocr_uploads(
     _configure_surya(ocr_url, parallel)
     healthy, models = _server_info(ocr_url)
     if not healthy:
-        raise HTTPError(503, "Serwer OCR nie odpowiada. Uruchom polecenie skanllm serve.")
+        raise HTTPError(503, "Serwer OCR nie odpowiada. Uruchom poleceniem skanllm serve.")
     if MODEL_ID not in models:
         raise HTTPError(503, "Serwer OCR nie udostępnia modelu Surya 2.5.")
 
@@ -133,26 +165,94 @@ def _ocr_uploads(
     with TemporaryDirectory(prefix="skanllm-web-") as directory:
         root = Path(directory)
         paths = sorted(_save_uploads(uploads, root), key=_natural_key)
+        names = [path.relative_to(root).as_posix() for path in paths]
+        if progress:
+            progress({"type": "start", "total": len(paths), "files": names})
         manager = SuryaInferenceManager()
         try:
             recognizer = RecognitionPredictor(manager)
-            for path in paths:
-                name = path.relative_to(root).as_posix()
+            for index, path in enumerate(paths):
+                name = names[index]
+                if progress:
+                    progress({"type": "file-start", "index": index, "name": name})
                 try:
                     images, _ = load_from_file(str(path), dpi=dpi)
                     if not images:
                         raise RuntimeError("Dokument nie zawiera stron.")
+                    if progress:
+                        progress({"type": "file-pages", "index": index, "name": name, "pages": len(images)})
                     results = recognizer(images, full_page=True)
                     markdown = document_to_markdown(name, [result.blocks for result in results])
-                    documents.append({"name": name, "markdown": markdown})
+                    documents.append({"index": index, "name": name, "markdown": markdown})
                     export_data.append(
                         ExportDocument(name, list(zip(images, [result.blocks for result in results])))
                     )
+                    if progress:
+                        progress({"type": "file-stage", "index": index, "name": name, "stage": "Zapisuję wynik"})
+                        if not batch:
+                            progress({"type": "file-done", "index": index, "name": name})
                 except Exception as error:
                     errors.append(f"{name}: {error}")
+                    if progress:
+                        progress({"type": "file-error", "index": index, "name": name, "error": str(error)})
         finally:
             manager.stop()
 
+    if batch:
+        payload = {
+            "ok": not errors,
+            "markdown": "",
+            "files": [document["name"] for document in documents],
+            "errors": errors,
+            "format": output_format,
+            "results": [],
+        }
+        if not documents:
+            return payload
+        stems = _batch_stems(documents, output_format, output_dir)
+        for document, export_document, stem in zip(documents, export_data, stems):
+            index = document["index"]
+            name = document["name"]
+            try:
+                if output_format == "markdown":
+                    content = document["markdown"]
+                    if output_dir is not None:
+                        target = output_dir / f"{stem}.md"
+                        target.write_text(content, encoding="utf-8")
+                    else:
+                        token = secrets.token_hex(16)
+                        target = DOWNLOAD_ROOT / token / f"{stem}.md"
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_text(content, encoding="utf-8")
+                elif output_dir is not None:
+                    target = export_document(export_document, output_dir, output_format, stem=stem)
+                else:
+                    token = secrets.token_hex(16)
+                    target = export_document(export_document, DOWNLOAD_ROOT / token, output_format, stem=stem)
+                result = {
+                    "name": name,
+                    "filename": target.name,
+                    "markdown": document["markdown"],
+                }
+                if output_dir is not None:
+                    result["saved_path"] = str(target)
+                else:
+                    result["download_id"] = token
+                    result["download_url"] = f"/api/download/{token}/{target.name}"
+                payload["results"].append(result)
+                if progress:
+                    progress({"type": "file-done", "index": index, "name": name, "result": result})
+            except Exception as error:
+                message = f"{name}: {error}"
+                errors.append(message)
+                payload["ok"] = False
+                if progress:
+                    progress({"type": "file-error", "index": index, "name": name, "error": str(error)})
+        payload["errors"] = errors
+        return payload
+
+    if progress:
+        progress({"type": "output-stage", "stage": "Scalam i zapisuję wynik"})
     markdown = combine_markdown(document["markdown"] for document in documents)
     payload = {
         "ok": not errors,
@@ -177,6 +277,7 @@ def _ocr_uploads(
         else:
             token = secrets.token_hex(16)
             target = export_documents(export_data, DOWNLOAD_ROOT / token, output_format, stem)
+            payload["download_id"] = token
             payload["download_url"] = f"/api/download/{token}/{target.name}"
     except Exception as error:
         raise HTTPError(500, str(error)) from error
@@ -226,6 +327,71 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
             self._headers(status, "application/json; charset=utf-8", len(body))
             self.wfile.write(body)
 
+        def _stream_headers(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self'; style-src 'self'; "
+                "connect-src 'self'; img-src 'self' data:; object-src 'none'; "
+                "base-uri 'none'; frame-ancestors 'none'",
+            )
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+
+        def _stream_event(self, payload: dict) -> None:
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8") + b"\n"
+            try:
+                self.wfile.write(body)
+                self.wfile.flush()
+            except OSError:
+                pass
+
+        def _download_batch(self) -> None:
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length < 1 or length > 64 * 1024:
+                    raise HTTPError(400, "Nieprawidłowa lista plików.")
+                payload = json.loads(self.rfile.read(length))
+                files = payload.get("files")
+                if not isinstance(files, list) or not files or len(files) > 1000:
+                    raise HTTPError(400, "Nieprawidłowa lista plików.")
+                buffer = io.BytesIO()
+                used = set()
+                with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                    for item in files:
+                        if not isinstance(item, dict):
+                            raise HTTPError(400, "Nieprawidłowa lista plików.")
+                        token = item.get("id", "")
+                        filename = item.get("name", "")
+                        if (
+                            not isinstance(token, str)
+                            or len(token) != 32
+                            or any(character not in "0123456789abcdef" for character in token)
+                            or not isinstance(filename, str)
+                            or Path(filename).name != filename
+                        ):
+                            raise HTTPError(404, "Nie znaleziono pliku.")
+                        path = DOWNLOAD_ROOT / token / filename
+                        if not path.is_file():
+                            raise HTTPError(404, "Nie znaleziono pliku.")
+                        name = filename
+                        serial = 2
+                        while name in used:
+                            name = f"{Path(filename).stem}-{serial}{Path(filename).suffix}"
+                            serial += 1
+                        used.add(name)
+                        archive.writestr(name, path.read_bytes())
+            except (json.JSONDecodeError, AttributeError, ValueError) as error:
+                raise HTTPError(400, "Nieprawidłowe dane żądania.") from error
+            body = buffer.getvalue()
+            self._headers(200, "application/zip", len(body), 'attachment; filename="skanllm-batch.zip"')
+            self.wfile.write(body)
+
         def _file(self, filename: str, content_type: str) -> None:
             body = (UI_DIR / filename).read_bytes()
             self._headers(200, content_type, len(body))
@@ -272,7 +438,16 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
             if not self._local_request():
                 self._json(403, {"error": "Dostęp tylko z localhost."})
                 return
-            if self.path != "/api/ocr":
+            if self.path == "/api/download-batch":
+                try:
+                    self._download_batch()
+                except HTTPError as error:
+                    self._json(error.status, {"error": error.message})
+                except Exception as error:
+                    print(f"Błąd ZIP: {error}", flush=True)
+                    self._json(500, {"error": "Nie udało się przygotować ZIP."})
+                return
+            if self.path not in {"/api/ocr", "/api/ocr/stream"}:
                 self._json(404, {"error": "Nie znaleziono zasobu."})
                 return
             if OCR_LOCK.locked():
@@ -281,6 +456,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
             self.connection.settimeout(60)
             result = None
             acquired = False
+            stream = self.path == "/api/ocr/stream"
             try:
                 content_type = self.headers.get("Content-Type", "")
                 if not content_type.lower().startswith("multipart/form-data"):
@@ -296,10 +472,50 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                 if not OCR_LOCK.acquire(blocking=False):
                     raise HTTPError(409, "OCR jest już w toku. Poczekaj na zakończenie.")
                 acquired = True
+                self.connection.settimeout(None)
                 output_format = fields.get("format", "markdown").lower()
                 output_dir = _output_directory(fields.get("output_dir", ""))
                 filename = fields.get("filename", "scany") or "scany"
-                result = _ocr_uploads(uploads, ocr_url, parallel, dpi, output_format, output_dir, filename)
+                batch = fields.get("batch") == "1"
+                if stream:
+                    self._stream_headers()
+                    try:
+                        result = _ocr_uploads(
+                            uploads,
+                            ocr_url,
+                            parallel,
+                            dpi,
+                            output_format,
+                            output_dir,
+                            filename,
+                            batch=batch,
+                            progress=self._stream_event,
+                        )
+                    except HTTPError as error:
+                        self._stream_event({"type": "error", "error": error.message})
+                        return
+                    except TimeoutError:
+                        self._stream_event({"type": "error", "error": "Przesyłanie plików przekroczyło limit czasu."})
+                        return
+                    except (ValueError, MessageError):
+                        self._stream_event({"type": "error", "error": "Nieprawidłowe dane żądania."})
+                        return
+                    except Exception as error:
+                        print(f"Błąd OCR: {error}", flush=True)
+                        self._stream_event({"type": "error", "error": "Nie udało się przetworzyć plików."})
+                        return
+                    self._stream_event({"type": "done", "result": result})
+                else:
+                    result = _ocr_uploads(
+                        uploads,
+                        ocr_url,
+                        parallel,
+                        dpi,
+                        output_format,
+                        output_dir,
+                        filename,
+                        batch=batch,
+                    )
             except HTTPError as error:
                 self._json(error.status, {"error": error.message})
             except TimeoutError:
@@ -312,7 +528,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
             finally:
                 if acquired:
                     OCR_LOCK.release()
-            if result is not None:
+            if result is not None and not stream:
                 self._json(200, result)
 
         def log_message(self, format: str, *args) -> None:

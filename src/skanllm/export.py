@@ -198,16 +198,24 @@ def convert_html(html_paths: list[Path], output_path: Path, output_format: str) 
     return output_path
 
 
-def export_document(document: ExportDocument, output_dir: Path, output_format: str) -> Path:
+def export_document(
+    document: ExportDocument,
+    output_dir: Path,
+    output_format: str,
+    *,
+    stem: str | None = None,
+) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
     output_dir.mkdir(parents=True, exist_ok=True)
-    stem = safe_stem(document.name)
-    html_path = output_dir / f"{stem}.html"
+    output_stem = stem if stem is not None else safe_stem(document.name)
+    if not output_stem or Path(output_stem).name != output_stem:
+        raise ValueError("Nieprawidłowa nazwa pliku wyjściowego.")
+    html_path = output_dir / f"{output_stem}.html"
     _write_html(html_path, render_html(document.name, [document]))
     if output_format == "html":
         return html_path
-    output_path = output_dir / f"{stem}.{output_format}"
+    output_path = output_dir / f"{output_stem}.{output_format}"
     return convert_html([html_path], output_path, output_format)
 
 

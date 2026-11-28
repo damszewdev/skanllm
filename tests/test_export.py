@@ -60,6 +60,14 @@ class ExportTests(unittest.TestCase):
             self.assertTrue(target.is_file())
             self.assertIn("OK", target.read_text(encoding="utf-8"))
 
+    def test_export_document_uses_explicit_batch_stem(self):
+        image = Image.new("RGB", (100, 100), "white")
+        document = ExportDocument("raport.pdf", [(image, [block("Text", "<p>OK</p>")])])
+        with tempfile.TemporaryDirectory() as directory:
+            target = export_document(document, Path(directory), "html", stem="raport.v2")
+            self.assertEqual(target.name, "raport.v2.html")
+            self.assertIn("raport.pdf", target.read_text(encoding="utf-8"))
+
     def test_merge_html_files_keeps_document_content(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

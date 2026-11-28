@@ -109,7 +109,7 @@ W osobnym terminalu uruchom lokalny interfejs:
 .venv/bin/skanllm web
 ```
 
-Następnie otwórz `http://127.0.0.1:8766`. Możesz przeciągnąć pliki, wybrać je z dysku lub wskazać cały folder. Wybór folderu jest dostępny w przeglądarkach opartych na Chromium. Wynik pojawi się w podglądzie jako jeden dokument Markdown, który można skopiować lub pobrać.
+Następnie otwórz `http://127.0.0.1:8766`. Możesz przeciągnąć pliki, wybrać je z dysku lub wskazać cały folder. Wybór folderu jest dostępny w przeglądarkach opartych na Chromium. Domyślnie wyniki trafiają do jednego dokumentu. Tryb „Batch: osobne pliki” zachowuje nazwy plików źródłowych, pokazuje osobny postęp bieżącego pliku i całej kolejki, a w przeglądarce pozwala pobrać wyniki jako ZIP. Nazwa dokumentu nie wymaga rozszerzenia, aplikacja dobiera je do wybranego formatu.
 
 Interfejs korzysta z tego samego serwera OCR pod `http://127.0.0.1:8080/v1`. Inny adres ustawisz poleceniem:
 
