@@ -1,0 +1,359 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+from .markdown import combine_markdown, document_to_markdown, index_to_markdown
+
+MODEL = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0"
+MODEL_ID = "datalab-to/surya-ocr-2.5-gguf"
+CONTAINER_NAME = "skanllm-surya"
+DEFAULT_URL = "http://127.0.0.1:8080/v1"
+
+
+def _positive_int(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("wartość musi być dodatnia")
+    return number
+
+
+def _port_number(value: str) -> int:
+    number = int(value)
+    if not 0 <= number <= 65535:
+        raise argparse.ArgumentTypeError("port musi być z zakresu 0-65535")
+    return number
+
+
+def _port_in_use(port: int) -> bool:
+    with socket.socket() as probe:
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def _ramalama() -> str:
+    executable = shutil.which("ramalama")
+    if not executable:
+        raise RuntimeError("Nie znaleziono polecenia ramalama.")
+    return executable
+
+
+def _runtime() -> str:
+    executable = shutil.which("podman") or shutil.which("docker")
+    if not executable:
+        raise RuntimeError("Nie znaleziono Podman ani Docker.")
+    return executable
+
+
+def _normalize_url(url: str) -> str:
+    url = url.rstrip("/")
+    return url if url.endswith("/v1") else f"{url}/v1"
+
+
+def _get_json(url: str) -> dict:
+    headers = {}
+    api_key = os.environ.get("SURYA_INFERENCE_API_KEY")
+    if api_key and api_key != "EMPTY":
+        headers["Authorization"] = f"Bearer {api_key}"
+    request = Request(url, headers=headers)
+    with urlopen(request, timeout=5) as response:
+        return json.load(response)
+
+
+def _server_info(url: str) -> tuple[bool, list[str]]:
+    base = _normalize_url(url)
+    health_url = base.removesuffix("/v1")
+    try:
+        _get_json(f"{health_url}/health")
+        payload = _get_json(f"{base}/models")
+    except (URLError, TimeoutError, json.JSONDecodeError, ValueError, TypeError):
+        return False, []
+    if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+        return False, []
+    models = [
+        item["id"]
+        for item in payload["data"]
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    ]
+    return True, models
+
+
+def _configure_surya(url: str, parallel: int) -> None:
+    os.environ["SURYA_INFERENCE_BACKEND"] = "llamacpp"
+    os.environ["SURYA_INFERENCE_URL"] = _normalize_url(url)
+    os.environ["SURYA_MODEL_CHECKPOINT"] = MODEL_ID
+    os.environ["SURYA_INFERENCE_PARALLEL"] = str(parallel)
+    os.environ["DISABLE_TQDM"] = "true"
+    os.environ.setdefault("SURYA_INFERENCE_LOGPROBS", "false")
+
+
+def _natural_key(path: Path) -> list:
+    return [int(part) if part.isdigit() else part.casefold() for part in re.split(r"(\d+)", str(path))]
+
+
+def _collect_inputs(input_path: Path, output_root: Path, recursive: bool) -> list[Path]:
+    from surya.input.load import SUPPORTED_FILE_EXTENSIONS, discover_input_files
+
+    if input_path.is_file():
+        if input_path.suffix.lower() not in SUPPORTED_FILE_EXTENSIONS:
+            raise RuntimeError(f"Nieobsługiwany typ pliku: {input_path.suffix or '(brak rozszerzenia)'}")
+        return [input_path]
+
+    files = [Path(path) for path in discover_input_files(str(input_path), recursive=recursive)]
+    if output_root != input_path and output_root.is_relative_to(input_path):
+        files = [path for path in files if not path.is_relative_to(output_root)]
+    files.sort(key=_natural_key)
+    if not files:
+        raise RuntimeError(f"Nie znaleziono PDF-ów ani obrazów w: {input_path}")
+    return files
+
+
+def _allocate_outputs(files: list[Path], input_path: Path, output_root: Path) -> list[Path]:
+    used = {output_root / "index.md", output_root / "scany.md"}
+    outputs = []
+    for source in files:
+        relative = Path(source.name) if input_path.is_file() else source.relative_to(input_path)
+        target = output_root / relative.with_suffix(".md")
+        if target in used:
+            extension = source.suffix.lstrip(".").lower()
+            target = output_root / relative.with_name(f"{relative.stem}-{extension}.md")
+        serial = 2
+        while target in used:
+            target = output_root / relative.with_name(f"{relative.stem}-{source.suffix.lstrip('.').lower()}-{serial}.md")
+            serial += 1
+        used.add(target)
+        outputs.append(target)
+    return outputs
+
+
+def _write(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def _ocr(args: argparse.Namespace) -> int:
+    input_path = args.input.expanduser().resolve()
+    output_root = args.output.expanduser().resolve()
+    if not input_path.exists():
+        raise RuntimeError(f"Ścieżka wejściowa nie istnieje: {input_path}")
+
+    _configure_surya(args.url, args.parallel)
+    files = _collect_inputs(input_path, output_root, args.recursive)
+    outputs = _allocate_outputs(files, input_path, output_root)
+    pending = [
+        (source, target)
+        for source, target in zip(files, outputs)
+        if args.overwrite or not target.exists()
+    ]
+
+    if pending:
+        healthy, models = _server_info(args.url)
+        if not healthy:
+            raise RuntimeError(
+                f"Serwer OCR nie odpowiada pod {_normalize_url(args.url)}. "
+                "Uruchom go poleceniem: skanllm serve"
+            )
+        if MODEL_ID not in models:
+            raise RuntimeError(f"Serwer nie udostępnia modelu {MODEL_ID}. Dostępne modele: {models}")
+
+    output_root.mkdir(parents=True, exist_ok=True)
+    failures = 0
+    written = 0
+    skipped = len(files) - len(pending)
+    completed_targets = {
+        target
+        for _, target in zip(files, outputs)
+        if not args.overwrite and target.exists()
+    }
+
+    if pending:
+        from surya.inference import SuryaInferenceManager
+        from surya.input.load import load_from_file
+        from surya.recognition import RecognitionPredictor
+
+        manager = SuryaInferenceManager()
+        try:
+            recognizer = RecognitionPredictor(manager)
+            for source, target in pending:
+                print(f"OCR: {source}", flush=True)
+                try:
+                    images, _ = load_from_file(str(source), dpi=args.dpi)
+                    if not images:
+                        raise RuntimeError("Dokument nie zawiera stron.")
+                    results = recognizer(images, full_page=True)
+                    content = document_to_markdown(source.name, [result.blocks for result in results])
+                    _write(target, content)
+                    completed_targets.add(target)
+                    written += 1
+                    print(f"  zapisano: {target}", flush=True)
+                except Exception as error:
+                    failures += 1
+                    print(f"  błąd: {error}", file=sys.stderr, flush=True)
+        finally:
+            manager.stop()
+
+    if input_path.is_dir():
+        completed = [
+            (str(source.relative_to(input_path)), target)
+            for source, target in zip(files, outputs)
+            if target in completed_targets
+        ]
+        _write(output_root / "index.md", index_to_markdown(input_path.name, completed, output_root))
+        combined = combine_markdown(target.read_text(encoding="utf-8") for _, target in completed)
+        combined_path = output_root / "scany.md"
+        _write(combined_path, combined)
+        print(f"Scalono: {combined_path}")
+
+    print(f"Gotowe: {written} zapisanych, {skipped} pominiętych, {failures} błędów.")
+    return 1 if failures else 0
+
+
+def _serve(args: argparse.Namespace) -> int:
+    ramalama = _ramalama()
+    _runtime()
+    url = _normalize_url(f"http://127.0.0.1:{args.port}/v1")
+    healthy, models = _server_info(url)
+    if healthy:
+        if MODEL_ID not in models:
+            raise RuntimeError(f"Port {args.port} jest zajęty przez inny serwer. Modele: {models}")
+        print(f"Serwer Surya już działa pod {url}")
+        return 0
+
+    if _port_in_use(args.port):
+        raise RuntimeError(f"Port {args.port} jest już zajęty.")
+
+    subprocess.run([ramalama, "pull", MODEL], check=True)
+    command = [
+        ramalama,
+        "serve",
+        "--name",
+        CONTAINER_NAME,
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(args.port),
+        "--ctx-size",
+        str(args.ctx_size),
+        "--temp",
+        "0",
+        "--backend",
+        args.backend,
+        "--ngl",
+        args.ngl,
+        "--pull",
+        args.pull,
+        "--webui",
+        "off",
+        f"--runtime-args=--jinja --special --parallel {args.parallel} --image-min-tokens 1024",
+    ]
+    if args.detach:
+        command.append("--detach")
+    command.append(MODEL)
+    subprocess.run(command, check=True)
+
+    if args.detach:
+        deadline = time.monotonic() + 300
+        while time.monotonic() < deadline:
+            healthy, models = _server_info(url)
+            if healthy and MODEL_ID in models:
+                print(f"Serwer Surya działa pod {url}")
+                return 0
+            time.sleep(2)
+        logs = subprocess.run(
+            [shutil.which("podman") or shutil.which("docker"), "logs", "--tail", "80", CONTAINER_NAME],
+            capture_output=True,
+            text=True,
+        )
+        raise RuntimeError(f"Serwer nie wystartował w ciągu 300 sekund.\n{logs.stdout}{logs.stderr}")
+    return 0
+
+
+def _web(args: argparse.Namespace) -> int:
+    from .webui import run_web
+
+    run_web(args.port, args.url, args.parallel, args.dpi)
+    return 0
+
+
+def _stop(_args: argparse.Namespace) -> int:
+    subprocess.run([_ramalama(), "stop", CONTAINER_NAME, "--ignore"], check=True)
+    return 0
+
+
+def _doctor(_args: argparse.Namespace) -> int:
+    ramalama = shutil.which("ramalama")
+    runtime = shutil.which("podman") or shutil.which("docker")
+    print(f"Ramalama: {ramalama or 'brak'}")
+    print(f"Podman/Docker: {runtime or 'brak'}")
+    healthy, models = _server_info(DEFAULT_URL)
+    print(f"Serwer {DEFAULT_URL}: {'OK' if healthy else 'niedostępny'}")
+    if models:
+        print(f"Modele: {', '.join(models)}")
+    if ramalama:
+        result = subprocess.run([ramalama, "ls"], capture_output=True, text=True)
+        if result.returncode == 0:
+            print(f"Model {MODEL}: {'pobrany' if MODEL in result.stdout else 'niepobrany'}")
+    return 0 if ramalama and runtime and healthy and MODEL_ID in models else 1
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="skanllm",
+        description="OCR PDF-ów i folderów z obrazami przez Ramalama i Surya 2.5.",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    serve = commands.add_parser("serve", help="uruchom serwer Surya w Ramalama")
+    serve.add_argument("-d", "--detach", action="store_true", help="działaj w tle")
+    serve.add_argument("--port", type=_positive_int, default=8080)
+    serve.add_argument("--ctx-size", type=_positive_int, default=98304)
+    serve.add_argument("--parallel", type=_positive_int, default=4)
+    serve.add_argument("--backend", choices=["auto", "vulkan", "rocm"], default="auto")
+    serve.add_argument("--ngl", default="auto")
+    serve.add_argument("--pull", choices=["always", "missing", "never", "newer"], default="missing")
+    serve.set_defaults(func=_serve)
+
+    ocr = commands.add_parser("ocr", help="przetwórz PDF lub folder i zapisz Markdown")
+    ocr.add_argument("input", type=Path, help="plik PDF/obraz lub folder")
+    ocr.add_argument("-o", "--output", type=Path, default=Path("output"), help="katalog wyników")
+    ocr.add_argument("--url", default=os.environ.get("SURYA_INFERENCE_URL", DEFAULT_URL))
+    ocr.add_argument("--dpi", type=_positive_int, default=192, help="DPI podczas renderowania PDF")
+    ocr.add_argument("--parallel", type=_positive_int, default=4, help="liczba równoległych zapytań")
+    ocr.add_argument("--recursive", action=argparse.BooleanOptionalAction, default=True)
+    ocr.add_argument("--overwrite", action="store_true", help="nadpisz istniejące pliki Markdown")
+    ocr.set_defaults(func=_ocr)
+
+    web = commands.add_parser("web", help="uruchom lokalny interfejs HTML z pickerem plików")
+    web.add_argument("--port", type=_port_number, default=8766)
+    web.add_argument("--url", default=os.environ.get("SURYA_INFERENCE_URL", DEFAULT_URL))
+    web.add_argument("--parallel", type=_positive_int, default=4)
+    web.add_argument("--dpi", type=_positive_int, default=192)
+    web.set_defaults(func=_web)
+
+    stop = commands.add_parser("stop", help="zatrzymaj serwer uruchomiony przez skanllm")
+    stop.set_defaults(func=_stop)
+
+    doctor = commands.add_parser("doctor", help="sprawdź zależności, model i serwer")
+    doctor.set_defaults(func=_doctor)
+    return parser
+
+
+def main() -> int:
+    args = _parser().parse_args()
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:
+        print("Przerwano.", file=sys.stderr)
+        return 130
+    except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
+        print(f"Błąd: {error}", file=sys.stderr)
+        return 1

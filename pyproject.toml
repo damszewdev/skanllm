@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skanllm"
+version = "0.1.0"
+description = "Lokalny OCR PDF-ów i obrazów przez Ramalama i Surya 2.5"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "surya-ocr==0.24.0",
+    "markdownify==1.2.2",
+    "beautifulsoup4>=4.12,<5",
+]
+
+[project.scripts]
+skanllm = "skanllm.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+skanllm = ["ui/*"]

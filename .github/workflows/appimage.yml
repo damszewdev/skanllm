@@ -1,0 +1,37 @@
+name: AppImage
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Arch build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel python python-pip nodejs npm rust git \
+            webkit2gtk-4.1 gtk3 libappindicator librsvg xdotool \
+            openssl curl wget file patchelf xz squashfs-tools \
+            dbus xorg-server-xvfb xorg-xhost desktop-file-utils ca-certificates
+
+      - name: Build and package AppImage
+        run: sh scripts/build_appimage_in_container.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skanllm-appimage
+          path: dist/*.AppImage
+          if-no-files-found: error

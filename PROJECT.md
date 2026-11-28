@@ -1,0 +1,50 @@
+# PROJECT.md
+
+## Purpose
+
+- Local OCR for PDFs and image folders with Surya 2.5 Q8_0 served by Ramalama; output is Markdown.
+- CLI, local browser UI and Tauri desktop app share the same OCR path. The UI is a one-screen utility, not a marketing site.
+
+## Architecture decisions
+
+- Use `surya-ocr` `RecognitionPredictor` and its parser instead of raw chat completions. Surya special tokens, reading order and merged tables require the official decoder.
+- Keep the Ramalama model reference at repository level: `hf://datalab-to/surya-ocr-2.5-gguf:Q8_0`. Ramalama discovers and mounts `surya-2.5-mmproj.gguf`; direct GGUF file or URL transport loses projector discovery.
+- llama.cpp needs `--jinja` and `--special`. `--image-min-tokens 1024` materially improves OCR on the narrow test scans. Defaults are context `98304` and parallelism `4`.
+- Folder output contract: individual Markdown files plus `index.md` and combined `scany.md`. A directory with one document still produces both aggregates. Aggregate names are reserved against source-name collisions.
+- The browser UI is dependency-free static HTML/CSS/JS served by Python on localhost. No framework, CDN or external assets; the paper-and-ink direction keeps the tool offline and document-focused.
+- Tauri embeds that UI and starts a Python sidecar on an ephemeral port. The `SKANLLM_PORT=<port>` stdout line is the startup handshake; the shell plugin process group, `ctrlc` handler and Linux parent-death signal prevent orphaned backends.
+- AppImage uses PkgForge `quick-sharun` on Arch Linux. The sidecar is a POSIX launcher for system Python, deployed with `DEPLOY_PYTHON=1`; Python packages and native extension libraries are installed under `/usr` before deployment. Ramalama, Podman and model weights remain host dependencies. The supported pipeline target is x86_64.
+
+## Commands
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/skanllm doctor
+.venv/bin/skanllm serve --detach
+.venv/bin/skanllm ocr INPUT -o output
+.venv/bin/skanllm web
+.venv/bin/python -m unittest discover -s tests -v
+scripts/build_sidecar.sh
+scripts/build_appimage.sh
+```
+
+## Environment and gotchas
+
+- Current host: Python 3.15.2, Ramalama 0.26.0, Podman 6.2.0, AMD Radeon RX 9050/9060 XT with Vulkan. Use `.venv`, not system Python.
+- OCR API defaults to `http://127.0.0.1:8080/v1`. Web UI defaults to `127.0.0.1:8766` because AnkiConnect occupies `8765` on this host.
+- `ramalama serve` has no native `--parallel`; pass it through `--runtime-args`.
+- Configure Surya environment variables before importing Surya. The external server model alias is `datalab-to/surya-ocr-2.5-gguf`.
+- Suppress Surya progress with `DISABLE_TQDM=true`, not `SURYA_DISABLE_TQDM`.
+- Existing OCR outputs are skipped unless `--overwrite`; directory aggregates are still refreshed.
+- `skanllm web` needs the Ramalama OCR server separately. Uploads are temporary, limited to 200 MB and processed one request at a time.
+- The host lacks WebKitGTK development packages, so AppImage builds use an Arch container and PkgForge `quick-sharun`. Tauri `externalBin` belongs under `bundle`, not `build`; the Tauri binary is built with `--no-bundle` before Sharun deployment.
+
+## Rejected approaches
+
+- Raw OpenAI requests without the Surya parser: rejected because special-token, layout and table decoding is easy to get wrong.
+- Direct GGUF downloads: rejected because `mmproj` discovery is lost.
+- LM Studio prototype scripts: superseded and not part of the supported path.
+- Landing-page gate as the UI acceptance test: not suitable for this utility; use real browser flow tests for picker, OCR, result, copy, download, error, keyboard and mobile states.
+- AppImage wrapper around a system `.venv`: rejected because it would not be self-contained; the Python OCR backend is installed under `/usr` and deployed by Sharun instead.
+- PyInstaller for the AppImage backend: rejected per PkgForge guidance because it bundles conflicting Qt, ICU and GTK runtimes; use Arch Python with `DEPLOY_PYTHON=1`.

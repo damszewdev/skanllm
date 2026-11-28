@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=skanllm
+Comment=Lokalny OCR dokumentów przez Surya i Ramalama
+Exec=skanllm-desktop
+Icon=skanllm
+Terminal=false
+StartupWMClass=skanllm-desktop
+Categories=Utility;Office;
+Keywords=OCR;PDF;Surya;Ramalama;Markdown;

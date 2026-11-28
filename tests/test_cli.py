@@ -1,0 +1,98 @@
+import os
+import tempfile
+import argparse
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from skanllm.cli import (
+    _allocate_outputs,
+    _configure_surya,
+    _natural_key,
+    _normalize_url,
+    _ocr,
+    _port_number,
+    _server_info,
+)
+
+
+class CliTests(unittest.TestCase):
+    def test_web_port_allows_ephemeral(self):
+        self.assertEqual(_port_number("0"), 0)
+        with self.assertRaises(argparse.ArgumentTypeError):
+            _port_number("65536")
+
+    def test_normalizes_openai_url(self):
+        self.assertEqual(_normalize_url("http://localhost:8080"), "http://localhost:8080/v1")
+        self.assertEqual(_normalize_url("http://localhost:8080/v1/"), "http://localhost:8080/v1")
+
+    def test_natural_sort(self):
+        paths = [Path("page10.png"), Path("page2.png"), Path("page1.png")]
+        self.assertEqual([path.name for path in sorted(paths, key=_natural_key)], ["page1.png", "page2.png", "page10.png"])
+
+    def test_output_collisions_and_reserved_index(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sources = [root / "index.pdf", root / "index.png", root / "other.pdf"]
+            outputs = _allocate_outputs(sources, root, root / "output")
+            self.assertEqual(len(set(outputs)), 3)
+            self.assertNotIn(root / "output" / "index.md", outputs)
+            self.assertNotIn(root / "output" / "scany.md", outputs)
+            self.assertTrue(all(path.suffix == ".md" for path in outputs))
+
+    def test_surya_is_configured_for_ramalama(self):
+        with patch.dict(os.environ, {}, clear=True):
+            _configure_surya("http://localhost:8080", 3)
+            self.assertEqual(os.environ["SURYA_INFERENCE_BACKEND"], "llamacpp")
+            self.assertEqual(os.environ["SURYA_INFERENCE_URL"], "http://localhost:8080/v1")
+            self.assertEqual(os.environ["SURYA_MODEL_CHECKPOINT"], "datalab-to/surya-ocr-2.5-gguf")
+            self.assertEqual(os.environ["SURYA_INFERENCE_PARALLEL"], "3")
+            self.assertEqual(os.environ["DISABLE_TQDM"], "true")
+
+    def test_single_file_cannot_overwrite_aggregates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "index.pdf"
+            source.write_bytes(b"existing")
+            target = _allocate_outputs([source], source, root / "output")[0]
+            self.assertNotEqual(target.name, "index.md")
+            self.assertNotEqual(target.name, "scany.md")
+
+    def test_one_file_directory_refreshes_aggregates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source_dir = root / "input"
+            output_dir = root / "output"
+            source_dir.mkdir()
+            output_dir.mkdir()
+            (source_dir / "index.png").write_bytes(b"existing")
+            (output_dir / "index-png.md").write_text("# Istniejący wynik\n", encoding="utf-8")
+            (output_dir / "index.md").write_text("stary index", encoding="utf-8")
+            (output_dir / "scany.md").write_text("stary dokument", encoding="utf-8")
+            args = SimpleNamespace(
+                input=source_dir,
+                output=output_dir,
+                url="http://127.0.0.1:1",
+                parallel=1,
+                dpi=192,
+                recursive=True,
+                overwrite=False,
+            )
+            self.assertEqual(_ocr(args), 0)
+            self.assertIn("index-png.md", (output_dir / "index.md").read_text(encoding="utf-8"))
+            self.assertIn("# Istniejący wynik", (output_dir / "scany.md").read_text(encoding="utf-8"))
+
+    def test_malformed_models_response_is_unhealthy(self):
+        with patch("skanllm.cli._get_json", side_effect=[{}, []]):
+            healthy, models = _server_info("http://127.0.0.1:8080")
+        self.assertFalse(healthy)
+        self.assertEqual(models, [])
+
+    def test_unreachable_server_is_reported(self):
+        healthy, _ = _server_info("http://127.0.0.1:1")
+        self.assertFalse(healthy)
+
+
+if __name__ == "__main__":
+    unittest.main()

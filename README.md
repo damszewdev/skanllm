@@ -1,0 +1,182 @@
+# skanllm
+
+Lokalny OCR dokumentów PDF i folderów z obrazami. Model Surya 2.5 Q8_0 działa w kontenerze Ramalama, a wynik zapisywany jest jako Markdown.
+
+## Wymagania
+
+- Python 3.11 lub nowszy.
+- Ramalama 0.26.0 lub nowszy.
+- Podman lub Docker.
+- Opcjonalnie GPU AMD, NVIDIA lub Intel. Bez GPU działa CPU, ale wolniej.
+
+## Instalacja
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/skanllm doctor
+```
+
+## Uruchomienie
+
+Najpierw serwer:
+
+```bash
+.venv/bin/skanllm serve --detach
+```
+
+Potem OCR:
+
+```bash
+.venv/bin/skanllm ocr obrazy
+```
+
+Domyślny adres serwera to `http://127.0.0.1:8080/v1`. Zatrzymanie serwera:
+
+```bash
+.venv/bin/skanllm stop
+```
+
+Możesz też uruchomić serwer w pierwszym planie, bez `--detach`. Wtedy logi są widoczne na bieżąco, a `Ctrl+C` przerywa działanie.
+
+## Wejście i wynik
+
+Jedna komenda przyjmuje pojedynczy PDF, pojedynczy obraz albo folder:
+
+```bash
+.venv/bin/skanllm ocr dokument.pdf
+.venv/bin/skanllm ocr skany.pdf -o wynik
+.venv/bin/skanllm ocr ./skany --output ./markdown
+```
+
+Folder jest przeszukiwany rekurencyjnie. Obsługiwane są PDF, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF i BMP. Kolejność plików jest naturalna, więc `strona2.png` występuje przed `strona10.png`.
+
+Dla folderu wynik ma taką strukturę:
+
+```text
+output/
+├── index.md
+├── scany.md
+├── dokument.md
+└── podfolder/
+    └── skan.md
+```
+
+Dla pojedynczego pliku powstaje jeden dokument Markdown. Dla folderu wszystkie zakończone dokumenty są dodatkowo scalane w `scany.md`, w naturalnej kolejności plików. `index.md` prowadzi do osobnych wyników. Dokumenty PDF otrzymują nagłówki `## Strona N`. Tabele, listy, nagłówki i wzory są konwertowane do Markdown. Bloki oznaczone jako obrazy otrzymują placeholder `*[Obraz]*`.
+
+Istniejące pliki Markdown są pomijane, żeby nie powtarzać drogiego OCR. Aby je nadpisać:
+
+```bash
+.venv/bin/skanllm ocr obrazy --overwrite
+```
+
+Wyłączenie rekurencji:
+
+```bash
+.venv/bin/skanllm ocr obrazy --no-recursive
+```
+
+## Interfejs HTML
+
+W osobnym terminalu uruchom lokalny interfejs:
+
+```bash
+.venv/bin/skanllm web
+```
+
+Następnie otwórz `http://127.0.0.1:8766`. Możesz przeciągnąć pliki, wybrać je z dysku lub wskazać cały folder. Wybór folderu jest dostępny w przeglądarkach opartych na Chromium. Wynik pojawi się w podglądzie jako jeden dokument Markdown, który można skopiować lub pobrać.
+
+Interfejs korzysta z tego samego serwera OCR pod `http://127.0.0.1:8080/v1`. Inny adres ustawisz poleceniem:
+
+```bash
+.venv/bin/skanllm web --url http://127.0.0.1:8081/v1
+```
+
+Limit jednego żądania to 200 MB. Pliki są zapisywane w katalogu tymczasowym tylko na czas przetwarzania.
+
+## Aplikacja desktopowa i AppImage
+
+Aplikacja Tauri wykorzystuje ten sam interfejs HTML. Backend Python z Suryą jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Sidecar jest lekkim skryptem uruchamiającym `python3 -m skanllm web`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`.
+
+Wymagania runtime:
+
+- Ramalama i Podman lub Docker.
+- Uruchomiony serwer Surya, domyślnie `http://127.0.0.1:8080/v1`.
+- System x86_64.
+
+Model i Ramalama nie są dołączane do AppImage. Build odbywa się na Arch Linux zgodnie z wytycznymi [PkgForge AnyLinux-AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages/blob/main/HOW-TO-MAKE-THESE.md). `quick-sharun` pakuje biblioteki aplikacji, a runtime AppImage nie wymaga FUSE.
+
+Zalecany build w kontenerze Arch:
+
+```bash
+scripts/build_appimage.sh
+```
+
+Wynik:
+
+```text
+dist/skanllm-x86_64.AppImage
+```
+
+Uruchomienie:
+
+```bash
+dist/skanllm-x86_64.AppImage
+```
+
+Pipeline uruchamia również `quick-sharun --test` pod Xvfb. Build jest dostępny jako workflow GitHub Actions w `.github/workflows/appimage.yml`.
+
+Development bez kontenera:
+
+```bash
+source .venv/bin/activate
+scripts/build_sidecar.sh
+cd desktop
+npm ci
+npx tauri dev
+```
+
+Ikony w `desktop/icons/` są placeholderami do zastąpienia przed publicznym wydaniem.
+
+## Opcje serwera
+
+```bash
+.venv/bin/skanllm serve --port 8081 --detach
+.venv/bin/skanllm ocr obrazy --url http://127.0.0.1:8081/v1
+```
+
+Przy starcie program pobiera:
+
+- `surya-2.5-Q8_0.gguf`,
+- `surya-2.5-mmproj.gguf`.
+
+Ramalama sam wykrywa projektor wizyjny i przekazuje go do `llama-server`. Kluczowe dla Suryi są `--jinja` i `--special`. Domyślny kontekst to `98304` tokenów, a liczba równoległych żądań to `4`.
+
+Backend GPU wybiera się automatycznie. Można go też wymusić:
+
+```bash
+.venv/bin/skanllm serve --backend vulkan --detach
+.venv/bin/skanllm serve --backend rocm --detach
+```
+
+## PDF i jakość OCR
+
+PDF-y są renderowane domyślnie z rozdzielczością `192 DPI`. Można ją zmienić:
+
+```bash
+.venv/bin/skanllm ocr dokument.pdf --dpi 150
+```
+
+OCR może popełniać błędy, szczególnie przy małych, rozmytych lub obciętych skanach. Wynik należy weryfikować przed wykorzystaniem. Model jest przeznaczony do dokumentów, nie do zdjęć ze scen codziennych.
+
+## Testy
+
+```bash
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+## Model i licencja
+
+Model: [datalab-to/surya-ocr-2.5-gguf](https://huggingface.co/datalab-to/surya-ocr-2.5-gguf).
+
+Kod Suryi ma licencję Apache 2.0. Wagi modelu używają zmodyfikowanej licencji OpenRAIL-M. Warunki komercyjne należy sprawdzić na stronie modelu.

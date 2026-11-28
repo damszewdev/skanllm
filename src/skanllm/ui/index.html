@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pl" data-type="software" data-radius="sharp" data-buttons="solid">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="Lokalny OCR PDF-ów i skanów. Wybierz pliki i pobierz jeden dokument Markdown.">
+  <meta name="theme-color" content="#f3f0e7">
+  <meta property="og:title" content="skanllm: PDF-y i skany w jednym Markdown">
+  <meta property="og:description" content="Lokalny OCR przez Surya 2.5 i Ramalama.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <title>skanllm: lokalny OCR do Markdown</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="skip-link" href="#top">Przejdź do narzędzia</a>
+    <div class="wrap topbar__inner">
+      <a class="brand" href="#top" aria-label="skanllm, przejdź do narzędzia">skanllm</a>
+      <p class="server-state" id="server-state" role="status">
+        <span class="state-dot" aria-hidden="true"></span>
+        <span id="server-label">Sprawdzanie serwera OCR</span>
+      </p>
+    </div>
+  </header>
+
+  <main id="top" class="tool">
+    <div class="wrap tool__heading">
+        <p class="kicker">Surya 2.5 na tym komputerze</p>
+        <h1 id="title">Lokalny OCR PDF-ów i skanów</h1>
+        <p class="lead">Wybierz pliki lub folder. Surya odczyta dokumenty, zachowa kolejność i złoży wynik w jeden plik Markdown.</p>
+      </div>
+
+      <div class="wrap workspace app-frame">
+        <section class="panel picker" aria-labelledby="picker-title">
+          <div class="panel__head">
+            <h2 id="picker-title">Dokumenty wejściowe</h2>
+            <p class="panel__note">PDF, PNG, JPG, WEBP, TIFF, BMP</p>
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <p class="dropzone__title">Przeciągnij dokumenty tutaj</p>
+            <p class="dropzone__note">albo wybierz je z dysku</p>
+            <div class="button-row">
+              <button class="btn btn--secondary" id="choose-files" type="button">Wybierz pliki</button>
+              <button class="btn btn--secondary" id="choose-folder" type="button">Wybierz folder</button>
+            </div>
+            <input id="file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.tif,.tiff,.bmp,image/*" multiple hidden>
+            <input id="folder-input" type="file" webkitdirectory multiple hidden>
+          </div>
+
+          <p class="file-summary" id="file-summary" role="status">Nie wybrano plików.</p>
+          <ul class="file-list" id="file-list" aria-label="Wybrane pliki">
+            <li class="file-list__empty" id="files-empty">Wybrane dokumenty pojawią się w tej liście.</li>
+          </ul>
+
+          <div class="picker__actions">
+            <button class="btn btn--primary" id="run-ocr" type="button" disabled>Uruchom OCR</button>
+            <p class="privacy">Domyślnie pliki trafiają tylko do lokalnego serwera Ramalama.</p>
+          </div>
+        </section>
+
+        <section class="panel result" aria-labelledby="result-title">
+          <div class="panel__head result__head">
+            <div>
+              <h2 id="result-title">Dokument Markdown</h2>
+              <p class="panel__note" id="result-status" role="status">Jeden scalony dokument Markdown.</p>
+            </div>
+            <div class="result__actions">
+              <button class="btn btn--secondary" id="copy-markdown" type="button" disabled>Kopiuj</button>
+              <button class="btn btn--secondary" id="download-markdown" type="button" disabled>Pobierz .md</button>
+            </div>
+          </div>
+
+          <label class="filename-label" for="filename">Nazwa pliku</label>
+          <input class="filename" id="filename" type="text" value="scany.md" autocomplete="off">
+
+          <p class="error-message" id="error-message" role="alert" hidden></p>
+
+          <div class="result-empty" id="result-empty">
+            <p class="result-empty__title">Tu pojawi się tekst z dokumentów.</p>
+            <p>Możesz obejrzeć wynik, skopiować go lub pobrać jako Markdown.</p>
+          </div>
+
+          <div class="result-loading" id="result-loading" hidden>
+            <progress id="ocr-progress" aria-label="Trwa rozpoznawanie dokumentów"></progress>
+            <p id="loading-label" role="status">Przygotowuję dokumenty.</p>
+            <p class="panel__note">OCR wielu stron może potrwać kilka minut.</p>
+          </div>
+
+          <pre class="markdown-output" id="markdown-output" tabindex="0" aria-label="Wynik Markdown" hidden></pre>
+        </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <p>skanllm · Surya 2.5 · Ramalama</p>
+      <p>Wynik OCR warto zweryfikować przed wykorzystaniem.</p>
+    </div>
+  </footer>
+</body>
+</html>

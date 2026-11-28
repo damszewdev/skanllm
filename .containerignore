@@ -1,0 +1,13 @@
+.git
+.cache
+.npm
+.venv
+output
+obrazy
+dist
+build
+AppDir
+_test-app
+desktop/node_modules
+desktop/src-tauri/target
+desktop/src-tauri/binaries

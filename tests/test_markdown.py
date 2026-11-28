@@ -1,0 +1,64 @@
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from skanllm.markdown import blocks_to_markdown, combine_markdown, document_to_markdown, index_to_markdown
+
+
+def block(label, html, order=0, skipped=False, error=False):
+    return SimpleNamespace(
+        label=label,
+        html=html,
+        reading_order=order,
+        skipped=skipped,
+        error=error,
+    )
+
+
+class MarkdownTests(unittest.TestCase):
+    def test_preserves_heading_and_table(self):
+        result = blocks_to_markdown(
+            [
+                block("SectionHeader", "<h3><b>Tytuł</b></h3>", 1),
+                block("Table", "<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>", 0),
+            ]
+        )
+        self.assertIn("### **Tytuł**", result)
+        self.assertIn("| A | B |", result)
+        self.assertLess(result.index("| A | B |"), result.index("Tytuł"))
+
+    def test_model_numbering_is_not_duplicated(self):
+        result = blocks_to_markdown(
+            [block("ListGroup", '<ol style="list-style-type: none;"><li>1. Pierwsze</li><li>2. Drugie</li></ol>')]
+        )
+        self.assertIn("1. Pierwsze", result)
+        self.assertNotIn("1. 1.", result)
+
+    def test_math_and_picture_placeholder(self):
+        result = blocks_to_markdown(
+            [
+                block("Equation", "<math>x^2 + y^2</math>", 0),
+                block("Picture", "", 1, skipped=True),
+            ]
+        )
+        self.assertIn("$$\nx^2 + y^2\n$$", result)
+        self.assertIn("*[Obraz]*", result)
+
+    def test_document_page_headings(self):
+        result = document_to_markdown("test.pdf", [[block("Text", "<p>Jeden</p>")], [block("Text", "<p>Dwa</p>")]])
+        self.assertTrue(result.startswith("# test.pdf\n"))
+        self.assertIn("## Strona 1", result)
+        self.assertIn("## Strona 2", result)
+
+    def test_index_escapes_link_path(self):
+        result = index_to_markdown("Skany", [("plik z spacją.png", Path("output/plik z spacją.png.md"))], Path("output"))
+        self.assertIn("(plik%20z%20spacj%C4%85.png.md)", result)
+
+    def test_combines_documents_in_order(self):
+        result = combine_markdown(["# Pierwszy\n\nTekst", "# Drugi\n\nTekst"])
+        self.assertEqual(result, "# Pierwszy\n\nTekst\n\n---\n\n# Drugi\n\nTekst\n")
+        self.assertEqual(combine_markdown([]), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
