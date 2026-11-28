@@ -112,7 +112,9 @@ class ExportTests(unittest.TestCase):
             commands.append(command)
             output = Path(command[command.index("-o") + 1])
             output.mkdir(parents=True, exist_ok=True)
-            (output / "crop.webp").write_bytes(b"webp-bytes")
+            for value in command:
+                if value.endswith(".png"):
+                    (output / f"{Path(value).stem}.webp").write_bytes(b"webp-bytes")
             return SimpleNamespace(returncode=0, stdout="", stderr="")
 
         with patch("skanllm.export.shutil.which", return_value="/usr/bin/caesiumclt"), patch("skanllm.export.subprocess.run", side_effect=run):

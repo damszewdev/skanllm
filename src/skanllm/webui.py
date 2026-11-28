@@ -10,6 +10,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 import zipfile
 from collections.abc import Callable
 from email import policy
@@ -206,11 +207,6 @@ def _ocr_uploads(
                     progress({"type": "file-start", "index": index, "name": name})
                 try:
                     render_dpi = 400 if engine == "lighton" else dpi
-                    images, _ = load_from_file(str(path), dpi=render_dpi)
-                    if not images:
-                        raise RuntimeError("Dokument nie zawiera stron.")
-                    if progress:
-                        progress({"type": "file-pages", "index": index, "name": name, "pages": len(images)})
 
                     def report(processed, total, elapsed, speed, eta):
                         if progress:
@@ -227,18 +223,55 @@ def _ocr_uploads(
                                 }
                             )
 
-                    if engine == "surya":
-                        result = recognize_surya(images, recognizer, max(1, parallel), report)
-                        markdown = document_to_markdown(name, result.blocks)
-                        export_doc = ExportDocument(name, list(zip(images, result.blocks)))
-                    elif engine == "lighton":
-                        result = recognize_lighton(images, model, ocr_url, report)
-                        markdown = text_pages_to_markdown(name, result.markdown_pages)
-                        export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
+                    if engine in {"lighton", "chrome-lens"} and path.suffix.lower() == ".pdf":
+                        total_pages = _pdf_page_count(path)
+                        if not total_pages:
+                            raise RuntimeError("Dokument nie zawiera stron.")
+                        if progress:
+                            progress({"type": "file-pages", "index": index, "name": name, "pages": total_pages})
+                        pages = []
+                        processed = 0
+                        started = time.monotonic()
+                        chunk_size = max(1, min(parallel, 4))
+                        for offset in range(0, total_pages, chunk_size):
+                            images, _ = load_from_file(
+                                str(path),
+                                page_range=list(range(offset, min(offset + chunk_size, total_pages))),
+                                dpi=render_dpi,
+                            )
+                            if not images:
+                                continue
+                            if engine == "lighton":
+                                result = recognize_lighton(images, model, ocr_url, None)
+                            else:
+                                result = recognize_chrome_lens(images, None)
+                            pages.extend(result.markdown_pages)
+                            processed += len(images)
+                            elapsed = max(time.monotonic() - started, 0.001)
+                            speed = processed / elapsed
+                            eta = max(total_pages - processed, 0) / speed if speed else 0
+                            report(processed, total_pages, elapsed, speed, eta)
+                            del images
+                        markdown = text_pages_to_markdown(name, pages)
+                        export_doc = ExportDocument(name, [], markdown_pages=pages)
                     else:
-                        result = recognize_chrome_lens(images, report)
-                        markdown = text_pages_to_markdown(name, result.markdown_pages)
-                        export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
+                        images, _ = load_from_file(str(path), dpi=render_dpi)
+                        if not images:
+                            raise RuntimeError("Dokument nie zawiera stron.")
+                        if progress:
+                            progress({"type": "file-pages", "index": index, "name": name, "pages": len(images)})
+                        if engine == "surya":
+                            result = recognize_surya(images, recognizer, max(1, parallel), report)
+                            markdown = document_to_markdown(name, result.blocks)
+                            export_doc = ExportDocument(name, list(zip(images, result.blocks)))
+                        elif engine == "lighton":
+                            result = recognize_lighton(images, model, ocr_url, report)
+                            markdown = text_pages_to_markdown(name, result.markdown_pages)
+                            export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
+                        else:
+                            result = recognize_chrome_lens(images, report)
+                            markdown = text_pages_to_markdown(name, result.markdown_pages)
+                            export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
                     documents.append(
                         {
                             "index": index,
@@ -369,6 +402,16 @@ def _ocr_uploads(
     except Exception as error:
         raise HTTPError(500, str(error)) from error
     return payload
+
+
+def _pdf_page_count(path: Path) -> int:
+    from surya.input.load import open_pdf
+
+    document = open_pdf(str(path))
+    try:
+        return len(document)
+    finally:
+        document.close()
 
 
 def _server_port(url: str) -> int:

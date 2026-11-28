@@ -72,30 +72,65 @@ def _crop_block(image: Image.Image, polygon: list[list[float]]) -> Image.Image |
     return crop
 
 
-def _image_data(crop: Image.Image, *, webp: bool = False) -> str:
-    if webp:
-        executable = shutil.which("caesiumclt") or shutil.which("caesiumctl")
-        if not executable:
-            raise ExportError("Nie znaleziono caesiumclt. Zainstaluj CaesiumCLT lub wyłącz WebP w ustawieniach.")
-        with tempfile.TemporaryDirectory(prefix="skanllm-webp-") as directory:
-            root = Path(directory)
-            source = root / "crop.png"
-            output = root / "output"
-            crop.save(source, format="PNG")
-            result = subprocess.run(
-                [executable, "-q", "85", "--format", "webp", "-O", "all", "-Q", "2", "-o", str(output), str(source)],
-                capture_output=True,
-                text=True,
-            )
-            target = output / "crop.webp"
-            if result.returncode != 0 or not target.is_file():
-                details = (result.stderr or result.stdout).strip()
-                raise ExportError(f"CaesiumCLT nie utworzył WebP: {details}")
-            data = target.read_bytes()
-        return "data:image/webp;base64," + base64.b64encode(data).decode("ascii")
+def _image_data(crop: Image.Image) -> str:
     buffer = io.BytesIO()
     crop.save(buffer, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+_PNG_DATA_URI = re.compile(r"data:image/png;base64,([A-Za-z0-9+/=]+)")
+
+
+def _html_images_to_webp(html: str) -> str:
+    matches = list(_PNG_DATA_URI.finditer(html))
+    if not matches:
+        return html
+    executable = shutil.which("caesiumclt") or shutil.which("caesiumctl")
+    if not executable:
+        raise ExportError("Nie znaleziono caesiumclt. Zainstaluj CaesiumCLT lub wyłącz WebP w ustawieniach.")
+    with tempfile.TemporaryDirectory(prefix="skanllm-webp-") as directory:
+        root = Path(directory)
+        source = root / "source"
+        output = root / "output"
+        source.mkdir()
+        output.mkdir()
+        files = []
+        for index, match in enumerate(matches, start=1):
+            target = source / f"image-{index:04d}.png"
+            target.write_bytes(base64.b64decode(match.group(1)))
+            files.append(target)
+        result = subprocess.run(
+            [
+                executable,
+                "-q",
+                "85",
+                "--format",
+                "webp",
+                "-O",
+                "all",
+                "-Q",
+                "2",
+                "-o",
+                str(output),
+                *[str(path) for path in files],
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            details = (result.stderr or result.stdout).strip()
+            raise ExportError(f"CaesiumCLT nie utworzył WebP: {details}")
+        parts = []
+        position = 0
+        for index, match in enumerate(matches, start=1):
+            target = output / f"image-{index:04d}.webp"
+            if not target.is_file():
+                raise ExportError(f"CaesiumCLT nie utworzył pliku {target.name}.")
+            parts.append(html[position : match.start()])
+            parts.append("data:image/webp;base64," + base64.b64encode(target.read_bytes()).decode("ascii"))
+            position = match.end()
+        parts.append(html[position:])
+    return "".join(parts)
 
 
 def _block_bbox(block) -> list[float]:
@@ -112,8 +147,6 @@ def _render_block(
     image: Image.Image,
     page_number: int,
     block_number: int,
-    *,
-    webp_images: bool = False,
 ) -> str:
     label = str(getattr(block, "label", "Text"))
     if getattr(block, "error", False):
@@ -123,7 +156,7 @@ def _render_block(
         if crop is None:
             return ""
         alt = escape(f"Obraz {page_number}.{block_number}")
-        return f'<img src="{_image_data(crop, webp=webp_images)}" alt="{alt}">'
+        return f'<img src="{_image_data(crop)}" alt="{alt}">'
     if getattr(block, "skipped", False):
         return ""
     html = str(getattr(block, "html", "")).strip()
@@ -192,13 +225,7 @@ def render_html(
             style = f' style="aspect-ratio:{image.width}/{image.height}"' if layout else ""
             parts.append(f'<section class="{page_class}" data-page="{page_number}"{style}>')
             for block_number, block in enumerate(sorted(blocks, key=lambda item: item.reading_order), start=1):
-                content = _render_block(
-                    block,
-                    image,
-                    page_number,
-                    block_number,
-                    webp_images=webp_images,
-                )
+                content = _render_block(block, image, page_number, block_number)
                 if not content:
                     continue
                 x0, y0, x1, y1 = _block_bbox(block)
@@ -216,7 +243,8 @@ def render_html(
                 parts.append(f"<article {' '.join(attrs)}>{content}</article>")
             parts.append("</section>")
     parts.append("</body></html>")
-    return "\n".join(parts)
+    html = "\n".join(parts)
+    return _html_images_to_webp(html) if webp_images else html
 
 
 def _write_html(path: Path, content: str) -> None:

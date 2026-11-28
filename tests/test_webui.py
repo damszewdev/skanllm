@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 from PIL import Image
 
+from skanllm.ocr import OCRResult
 from skanllm.webui import (
     DOWNLOAD_ROOT,
     OCR_LOCK,
@@ -279,6 +280,43 @@ class WebUiTests(unittest.TestCase):
                 for path in directory.iterdir():
                     path.unlink()
                 directory.rmdir()
+
+    def test_lighton_pdf_loads_pages_in_bounded_chunks(self):
+        ranges = []
+        events = []
+        images = [Image.new("RGB", (10, 10), "white") for _ in range(7)]
+
+        def load(path, page_range, dpi):
+            ranges.append(page_range)
+            return [images[index] for index in page_range], None
+
+        def recognize(batch, model, url, progress):
+            return OCRResult(markdown_pages=[f"page {number}" for number in range(len(batch))])
+
+        with (
+            patch("skanllm.cli._server_info", return_value=(True, ["prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked"])),
+            patch("skanllm.webui._pdf_page_count", return_value=7),
+            patch("surya.input.load.load_from_file", side_effect=load),
+            patch("skanllm.webui.recognize_lighton", side_effect=recognize),
+        ):
+            payload = _ocr_uploads(
+                [("book.pdf", b"pdf")],
+                "http://127.0.0.1:8080/v1",
+                3,
+                192,
+                batch=True,
+                engine="lighton",
+                model="hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
+                progress=events.append,
+            )
+        self.assertTrue(payload["ok"])
+        self.assertEqual(ranges, [[0, 1, 2], [3, 4, 5], [6]])
+        self.assertEqual([event["processed_pages"] for event in events if event["type"] == "page-progress"], [3, 6, 7])
+        for result in payload["results"]:
+            directory = DOWNLOAD_ROOT / result["download_id"]
+            for path in directory.iterdir():
+                path.unlink()
+            directory.rmdir()
 
     def test_download_endpoint_serves_generated_file(self):
         token = "a" * 32

@@ -53,7 +53,7 @@ LightOnOCR 3 Q4_K_M:
 .venv/bin/skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'
 ```
 
-Dla LightOnOCR domyślnie włączane jest spekulacyjne dekodowanie `draft-mtp`. Można je wyłączyć flagą `--no-mtp`.
+Dla LightOnOCR domyślnie włączane jest spekulacyjne dekodowanie `draft-mtp`. Można je wyłączyć flagą `--no-mtp`. Strony PDF są renderowane partiami, aby duże dokumenty nie zapełniały pamięci przed OCR.
 
 ## Wejście i wynik
 
@@ -111,7 +111,7 @@ Przykłady:
 
 Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go dołączone. Przy eksporcie edytowalnym obok dokumentu powstaje również plik HTML. Przed Pandoc osadzone obrazy base64 są wypakowywane do tymczasowych plików, a z kopii roboczej usuwane są atrybuty układu absolutnego. Oryginalny HTML pozostaje bez zmian. Duże dokumenty są dzielone na partie stron, a Pandoc używa `--file-scope` i ścieżki do tymczasowych obrazów.
 
-W ustawieniach można włączyć konwersję wyciętych obrazów do WebP przez `caesiumclt`. Wymaga to CaesiumCLT w `PATH`; AppImage ma go dołączone. WebP zmniejsza głównie pliki z dużą liczbą zdjęć i zrzutów, ale starsze wersje Worda lub LibreOffice mogą go nie obsługiwać.
+W ustawieniach można włączyć konwersję obrazów do WebP przez `caesiumclt`. Konwersja odbywa się po zbudowaniu HTML: osadzone PNG są zbierane, przetwarzane jednym wywołaniem CaesiumCLT i podmieniane na WebP. Wymaga to CaesiumCLT w `PATH`; AppImage ma go dołączone. WebP zmniejsza głównie pliki z dużą liczbą zdjęć i zrzutów, ale starsze wersje Worda lub LibreOffice mogą go nie obsługiwać.
 
 Surya zachowuje układ strony. LightOnOCR i Chrome Lens zwracają tekst, więc ich eksporty działają w trybie reflow bez absolutnych współrzędnych bloków.
 
