@@ -62,7 +62,10 @@ def _prepare_html(html: str) -> str:
 
 def _block_markdown(block) -> str:
     if block.skipped:
-        return "*[Obraz]*" if block.label == "Picture" else ""
+        if block.label == "Picture":
+            description = str(getattr(block, "description", "") or "").strip()
+            return f"*[Obraz: {description}]*" if description else "*[Obraz]*"
+        return ""
     if block.error:
         return "> Błąd rozpoznawania tego bloku."
 
@@ -71,7 +74,11 @@ def _block_markdown(block) -> str:
         return ""
 
     if block.label == "Equation":
-        equation = BeautifulSoup(html, "html.parser").get_text(" ", strip=True)
+        equation = BeautifulSoup(html, "html.parser").get_text(" ", strip=True).strip()
+        if equation.startswith("$$") and equation.endswith("$$") and len(equation) > 4:
+            equation = equation[2:-2].strip()
+        elif equation.startswith("$") and equation.endswith("$") and len(equation) > 2:
+            equation = equation[1:-1].strip()
         return f"$$\n{equation}\n$$" if equation else ""
 
     prepared = _prepare_html(html)

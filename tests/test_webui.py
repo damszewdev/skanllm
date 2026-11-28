@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 
 from PIL import Image
 
-from skanllm.ocr import OCRResult
+from skanllm.ocr import LayoutBlock, OCRResult
 from skanllm.webui import (
     DOWNLOAD_ROOT,
     OCR_LOCK,
@@ -143,6 +143,7 @@ class WebUiTests(unittest.TestCase):
             model,
             pandoc_chunk_pages,
             webp_images,
+            grounding,
             progress,
         ):
             self.assertTrue(batch)
@@ -290,8 +291,12 @@ class WebUiTests(unittest.TestCase):
             ranges.append(page_range)
             return [images[index] for index in page_range], None
 
-        def recognize(batch, model, url, progress):
-            return OCRResult(markdown_pages=[f"page {number}" for number in range(len(batch))])
+        def recognize(batch, model, url, progress, grounding=False):
+            blocks = [
+                [LayoutBlock("Text", [0, 0, 10, 10], [[0, 0], [10, 0], [10, 10], [0, 10]], "<p>page</p>", 0)]
+                for _ in batch
+            ]
+            return OCRResult(blocks=blocks, markdown_pages=[f"page {number}" for number in range(len(batch))])
 
         with (
             patch("skanllm.cli._server_info", return_value=(True, ["prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked"])),

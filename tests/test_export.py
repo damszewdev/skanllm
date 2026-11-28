@@ -8,6 +8,7 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw
 
 from skanllm.export import ExportDocument, convert_html, export_document, merge_html_files, render_html, safe_stem
+from skanllm.ocr import LayoutBlock
 
 
 def block(label, html="", order=0, polygon=None, skipped=False):
@@ -41,6 +42,40 @@ class ExportTests(unittest.TestCase):
         self.assertIn("top:10.0000%", html)
         self.assertIn("Tytuł", html)
         self.assertNotIn("<script", html)
+
+    def test_html_can_omit_grounded_images(self):
+        image = Image.new("RGB", (400, 200), "white")
+        picture = block("Picture", order=0, polygon=[[40, 20], [200, 20], [200, 120], [40, 120]], skipped=True)
+        text = block("Text", "<p>Treść</p>", order=1)
+        document = ExportDocument("test.pdf", [(image, [text, picture])])
+
+        html = render_html("test", [document], include_images=False)
+
+        self.assertNotIn("data:image/", html)
+        self.assertIn("Treść", html)
+
+    def test_grounded_blocks_use_precropped_image_without_page(self):
+        crop = Image.new("RGB", (40, 30), "white")
+        polygon = [[0, 0], [100, 0], [100, 100], [0, 100]]
+        picture = LayoutBlock(
+            "Picture",
+            [0, 0, 100, 100],
+            polygon,
+            "",
+            0,
+            skipped=True,
+            crop=crop,
+            description="Opis obrazu",
+        )
+        text = LayoutBlock("Text", [0, 0, 100, 100], polygon, "<p>Treść</p>", 1)
+        document = ExportDocument("test.pdf", [(None, [picture, text])], layout=False)
+
+        html = render_html("test", [document])
+
+        self.assertIn("data:image/png;base64,", html)
+        self.assertIn("<figcaption>Opis obrazu</figcaption>", html)
+        self.assertIn("ocr-page reflow", html)
+        self.assertIn("Treść", html)
 
     def test_html_preserves_table_and_math(self):
         image = Image.new("RGB", (100, 100), "white")

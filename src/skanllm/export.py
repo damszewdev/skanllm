@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 
 from .markdown import normalize_list_markers
 
-IMAGE_LABELS = {"Picture", "Figure", "Diagram"}
+IMAGE_LABELS = {"picture", "figure", "diagram", "image", "header_image", "footer_image"}
 PANDOC_FORMATS = {"docx", "odt", "epub"}
 EXPORT_FORMATS = {"markdown", "html", *PANDOC_FORMATS}
 
@@ -29,8 +29,9 @@ class ExportError(RuntimeError):
 @dataclass
 class ExportDocument:
     name: str
-    pages: list[tuple[Image.Image, list]]
+    pages: list[tuple[Image.Image | None, list]]
     markdown_pages: list[str] | None = None
+    layout: bool = True
 
 
 def safe_stem(name: str) -> str:
@@ -72,10 +73,14 @@ def _crop_block(image: Image.Image, polygon: list[list[float]]) -> Image.Image |
     return crop
 
 
-def _image_data(crop: Image.Image) -> str:
-    buffer = io.BytesIO()
-    crop.save(buffer, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+def _image_data(crop: Image.Image | bytes) -> str:
+    if isinstance(crop, (bytes, bytearray)):
+        data = bytes(crop)
+    else:
+        buffer = io.BytesIO()
+        crop.save(buffer, format="PNG")
+        data = buffer.getvalue()
+    return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
 
 
 _PNG_DATA_URI = re.compile(r"data:image/png;base64,([A-Za-z0-9+/=]+)")
@@ -144,29 +149,47 @@ def _block_bbox(block) -> list[float]:
 
 def _render_block(
     block,
-    image: Image.Image,
+    image: Image.Image | None,
     page_number: int,
     block_number: int,
+    *,
+    include_images: bool = True,
 ) -> str:
     label = str(getattr(block, "label", "Text"))
+    key = label.lower().rstrip("+")
     if getattr(block, "error", False):
         return '<div class="ocr-error">Błąd rozpoznawania tego bloku.</div>'
-    if label in IMAGE_LABELS:
-        crop = _crop_block(image, block.polygon)
+    if key in IMAGE_LABELS:
+        if not include_images:
+            return ""
+        crop = getattr(block, "crop", None)
+        if crop is None and image is not None:
+            crop = _crop_block(image, block.polygon)
         if crop is None:
             return ""
-        alt = escape(f"Obraz {page_number}.{block_number}")
-        return f'<img src="{_image_data(crop)}" alt="{alt}">'
+        description = str(getattr(block, "description", "") or "").strip()
+        alt = escape(description or f"Obraz {page_number}.{block_number}")
+        source = f'<img src="{_image_data(crop)}" alt="{alt}">'
+        if description:
+            return f"<figure>{source}<figcaption>{escape(description)}</figcaption></figure>"
+        return source
     if getattr(block, "skipped", False):
         return ""
     html = str(getattr(block, "html", "")).strip()
-    if not html:
+    text = str(getattr(block, "text", "")).strip()
+    if not html and not text:
         return ""
-    if label == "Equation":
-        latex = BeautifulSoup(html, "html.parser").get_text(" ", strip=True)
+    if key in {"equation", "formula"}:
+        latex = BeautifulSoup(html or text, "html.parser").get_text(" ", strip=True).strip()
         if not latex:
             return ""
+        if latex.startswith("$$") and latex.endswith("$$") and len(latex) > 4:
+            latex = latex[2:-2].strip()
+        elif latex.startswith("$") and latex.endswith("$") and len(latex) > 2:
+            latex = latex[1:-1].strip()
         return f'<div class="equation">$$\n{escape(latex)}\n$$</div>'
+    if not html:
+        html = _sanitize_html(text)
     return _sanitize_html(html)
 
 
@@ -183,6 +206,8 @@ h1.document-title { margin: 32px 0 16px; font-size: 28px; }
 .ocr-block th, .ocr-block td { border: 1px solid #777; padding: 3px; vertical-align: top; }
 .ocr-block h1, .ocr-block h2, .ocr-block h3, .ocr-block h4, .ocr-block h5, .ocr-block h6 { margin: 0 0 6px; font-size: 1.25em; }
 .ocr-block p { margin: 0 0 6px; }
+.ocr-block figure { margin: 0; }
+.ocr-block figcaption { margin-top: 6px; font-size: 0.9em; color: #555; }
 .equation { white-space: pre-wrap; font-family: ui-serif, Georgia, serif; }
 .ocr-error { color: #9b342b; font-weight: 600; }
 @media print { body { padding: 0; background: white; } .ocr-page { width: 100%; margin: 0; box-shadow: none; break-after: page; } }
@@ -209,6 +234,7 @@ def render_html(
     *,
     layout: bool = True,
     webp_images: bool = False,
+    include_images: bool = True,
 ) -> str:
     parts = [
         "<!doctype html>",
@@ -220,12 +246,21 @@ def render_html(
         if document.markdown_pages is not None:
             parts.append(_markdown_pages_html(document.markdown_pages))
             continue
+        document_layout = layout and document.layout
         for page_number, (image, blocks) in enumerate(document.pages, start=1):
-            page_class = "ocr-page" if layout else "ocr-page reflow"
-            style = f' style="aspect-ratio:{image.width}/{image.height}"' if layout else ""
+            page_class = "ocr-page" if document_layout else "ocr-page reflow"
+            style = ""
+            if document_layout and image is not None:
+                style = f' style="aspect-ratio:{image.width}/{image.height}"'
             parts.append(f'<section class="{page_class}" data-page="{page_number}"{style}>')
             for block_number, block in enumerate(sorted(blocks, key=lambda item: item.reading_order), start=1):
-                content = _render_block(block, image, page_number, block_number)
+                content = _render_block(
+                    block,
+                    image,
+                    page_number,
+                    block_number,
+                    include_images=include_images,
+                )
                 if not content:
                     continue
                 x0, y0, x1, y1 = _block_bbox(block)
@@ -234,7 +269,7 @@ def render_html(
                     f'data-label="{escape(str(block.label))}"',
                     f'data-bbox="{x0:.2f} {y0:.2f} {x1:.2f} {y1:.2f}"',
                 ]
-                if layout:
+                if document_layout and image is not None:
                     left = x0 / image.width * 100
                     top = y0 / image.height * 100
                     width = (x1 - x0) / image.width * 100
@@ -379,6 +414,7 @@ def export_document(
     stem: str | None = None,
     chunk_pages: int = 50,
     webp_images: bool = False,
+    include_images: bool = True,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
@@ -387,7 +423,10 @@ def export_document(
     if not output_stem or Path(output_stem).name != output_stem:
         raise ValueError("Nieprawidłowa nazwa pliku wyjściowego.")
     html_path = output_dir / f"{output_stem}.html"
-    _write_html(html_path, render_html(document.name, [document], webp_images=webp_images))
+    _write_html(
+        html_path,
+        render_html(document.name, [document], webp_images=webp_images, include_images=include_images),
+    )
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
@@ -402,13 +441,17 @@ def export_documents(
     *,
     chunk_pages: int = 50,
     webp_images: bool = False,
+    include_images: bool = True,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = safe_stem(name)
     html_path = output_dir / f"{stem}.html"
-    _write_html(html_path, render_html(name, documents, webp_images=webp_images))
+    _write_html(
+        html_path,
+        render_html(name, documents, webp_images=webp_images, include_images=include_images),
+    )
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"

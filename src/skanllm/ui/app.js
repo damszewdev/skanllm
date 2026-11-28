@@ -8,7 +8,7 @@ const canChooseOutputFolder = Boolean(tauri?.dialog && tauri?.path?.downloadDir)
 const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
 const suryaModel = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0";
 const lightonModel = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M";
-const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: false };
+const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: false, grounding: true };
 const documentFilters = [
   { name: "PDF", extensions: ["pdf", "PDF"] },
   {
@@ -47,6 +47,7 @@ function loadSettings() {
       dpi: Math.min(600, Math.max(72, Number(saved.dpi) || 192)),
       pandocChunkPages: Math.min(1000, Math.max(1, Number(saved.pandocChunkPages) || 50)),
       webpImages: Boolean(saved.webpImages),
+      grounding: saved.grounding !== false,
     };
   } catch {
     return { ...defaultSettings };
@@ -96,6 +97,7 @@ const urlInput = $("ocr-url");
 const parallelInput = $("ocr-parallel");
 const dpiInput = $("ocr-dpi");
 const pandocChunkInput = $("pandoc-chunk-pages");
+const groundingInput = $("grounding");
 const webpImagesInput = $("webp-images");
 const settingsStatus = $("settings-status");
 const startServerButton = $("start-server");
@@ -515,6 +517,45 @@ function applyTheme(theme) {
   try { localStorage.setItem("skanllm-theme", theme); } catch {}
 }
 
+const modelNames = {
+  "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0": "Surya 2.5 Q8_0",
+  "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M": "LightOnOCR 3 Q4_K_M",
+  "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q8_0": "LightOnOCR 3 Q8_0",
+};
+
+function modelLabel(settings) {
+  if (settings.engine === "chrome-lens") return "Chrome Lens";
+  if (modelNames[settings.model]) return modelNames[settings.model];
+  const reference = String(settings.model || "").replace(/^hf:\/\//, "");
+  return reference.split(":")[0].split("/").pop() || reference;
+}
+
+function settingsSummary(settings) {
+  const flags = [];
+  if (settings.engine === "chrome-lens") flags.push("chmura");
+  else if (settings.grounding) flags.push("grounding");
+  if (settings.engine === "lighton") flags.push("MTP");
+  if (settings.webpImages) flags.push("WebP");
+  return [modelLabel(settings), ...flags].join(" · ");
+}
+
+function settingsDetails(settings) {
+  return [
+    settings.engine === "chrome-lens" ? "Chrome Lens" : settings.model,
+    `grounding: ${settings.grounding ? "włączony" : "wyłączony"}`,
+    `WebP: ${settings.webpImages ? "włączone" : "wyłączone"}`,
+    `DPI: ${settings.dpi}`,
+    `równoległość: ${settings.parallel}`,
+  ].join("\n");
+}
+
+function updateServerLabel(ok) {
+  const label = $("server-label");
+  const status = $("server-state");
+  label.textContent = ok ? settingsSummary(state.settings) : `${modelLabel(state.settings)} · niedostępny`;
+  status.title = settingsDetails(state.settings);
+}
+
 function updatePrivacyNote() {
   $("privacy-note").textContent = state.settings.engine === "chrome-lens"
     ? "Uwaga: Chrome Lens wysyła obrazy do Google."
@@ -527,6 +568,7 @@ function updateEngineFields() {
   $("url-field").hidden = lens;
   parallelInput.disabled = lens;
   dpiInput.disabled = lens;
+  groundingInput.disabled = lens;
   $("cloud-warning").hidden = !lens;
   startServerButton.hidden = lens;
   stopServerSettingsButton.hidden = lens;
@@ -540,6 +582,7 @@ function fillSettingsForm() {
   parallelInput.value = state.settings.parallel;
   dpiInput.value = state.settings.dpi;
   pandocChunkInput.value = state.settings.pandocChunkPages;
+  groundingInput.checked = state.settings.grounding;
   webpImagesInput.checked = state.settings.webpImages;
   updateEngineFields();
 }
@@ -565,6 +608,7 @@ function readSettingsForm() {
     dpi,
     pandocChunkPages,
     webpImages: webpImagesInput.checked,
+    grounding: groundingInput.checked,
   };
 }
 
@@ -675,16 +719,14 @@ async function checkHealth() {
     const ok = response.ok && data.ok;
     state.serverOk = ok;
     status.dataset.state = ok ? "ok" : "error";
-    $("server-label").textContent = ok
-      ? state.settings.engine === "chrome-lens" ? "Chrome Lens gotowy" : "Serwer OCR gotowy"
-      : "Silnik OCR niedostępny";
+    updateServerLabel(ok);
     stopServerButton.hidden = !ok || state.settings.engine === "chrome-lens";
     if (settingsDialog.open) settingsStatus.textContent = data.message || (ok ? "Silnik gotowy." : "Silnik niedostępny.");
     return ok;
   } catch {
     state.serverOk = false;
     status.dataset.state = "error";
-    $("server-label").textContent = "Silnik OCR niedostępny";
+    updateServerLabel(false);
     stopServerButton.hidden = true;
     return false;
   }
@@ -741,6 +783,7 @@ async function runOcr() {
   form.append("parallel", String(state.settings.parallel));
   form.append("dpi", String(state.settings.dpi));
   form.append("pandoc_chunk_pages", String(state.settings.pandocChunkPages));
+  form.append("grounding", state.settings.grounding ? "1" : "0");
   form.append("webp_images", state.settings.webpImages ? "1" : "0");
   if (state.outputDir) form.append("output_dir", state.outputDir);
 

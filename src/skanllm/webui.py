@@ -21,7 +21,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 
-from .export import EXPORT_FORMATS, ExportDocument, export_document, export_documents, safe_stem
+from .export import EXPORT_FORMATS, IMAGE_LABELS, ExportDocument, export_document, export_documents, safe_stem
 from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
 from .ocr import (
     LIGHTON_MODEL,
@@ -157,6 +157,7 @@ def _ocr_uploads(
     model: str = SURYA_MODEL,
     pandoc_chunk_pages: int = 50,
     webp_images: bool = False,
+    grounding: bool = True,
     progress: Callable[[dict], None] | None = None,
 ) -> dict:
     from .cli import _configure_surya, _natural_key, _server_info
@@ -230,6 +231,7 @@ def _ocr_uploads(
                         if progress:
                             progress({"type": "file-pages", "index": index, "name": name, "pages": total_pages})
                         pages = []
+                        grounded_pages = []
                         processed = 0
                         started = time.monotonic()
                         chunk_size = max(1, min(parallel, 4))
@@ -242,10 +244,12 @@ def _ocr_uploads(
                             if not images:
                                 continue
                             if engine == "lighton":
-                                result = recognize_lighton(images, model, ocr_url, None)
+                                result = recognize_lighton(images, model, ocr_url, None, grounding)
                             else:
                                 result = recognize_chrome_lens(images, None)
                             pages.extend(result.markdown_pages)
+                            if engine == "lighton" and grounding and result.blocks:
+                                grounded_pages.extend((None, blocks) for blocks in result.blocks)
                             processed += len(images)
                             elapsed = max(time.monotonic() - started, 0.001)
                             speed = processed / elapsed
@@ -253,7 +257,10 @@ def _ocr_uploads(
                             report(processed, total_pages, elapsed, speed, eta)
                             del images
                         markdown = text_pages_to_markdown(name, pages)
-                        export_doc = ExportDocument(name, [], markdown_pages=pages)
+                        if engine == "lighton" and grounding:
+                            export_doc = ExportDocument(name, grounded_pages, layout=False)
+                        else:
+                            export_doc = ExportDocument(name, [], markdown_pages=pages)
                     else:
                         images, _ = load_from_file(str(path), dpi=render_dpi)
                         if not images:
@@ -262,12 +269,29 @@ def _ocr_uploads(
                             progress({"type": "file-pages", "index": index, "name": name, "pages": len(images)})
                         if engine == "surya":
                             result = recognize_surya(images, recognizer, max(1, parallel), report)
-                            markdown = document_to_markdown(name, result.blocks)
-                            export_doc = ExportDocument(name, list(zip(images, result.blocks)))
+                            blocks = result.blocks
+                            if not grounding:
+                                blocks = [
+                                    [
+                                        block
+                                        for block in page
+                                        if str(getattr(block, "label", "")).lower() not in IMAGE_LABELS
+                                    ]
+                                    for page in blocks
+                                ]
+                            markdown = document_to_markdown(name, blocks)
+                            export_doc = ExportDocument(name, list(zip(images, blocks)))
                         elif engine == "lighton":
-                            result = recognize_lighton(images, model, ocr_url, report)
+                            result = recognize_lighton(images, model, ocr_url, report, grounding)
                             markdown = text_pages_to_markdown(name, result.markdown_pages)
-                            export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
+                            if grounding:
+                                export_doc = ExportDocument(
+                                    name,
+                                    [(None, blocks) for blocks in result.blocks or []],
+                                    layout=False,
+                                )
+                            else:
+                                export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
                         else:
                             result = recognize_chrome_lens(images, report)
                             markdown = text_pages_to_markdown(name, result.markdown_pages)
@@ -327,6 +351,7 @@ def _ocr_uploads(
                         stem=stem,
                         chunk_pages=pandoc_chunk_pages,
                         webp_images=webp_images,
+                        include_images=grounding,
                     )
                 else:
                     token = secrets.token_hex(16)
@@ -337,6 +362,7 @@ def _ocr_uploads(
                         stem=stem,
                         chunk_pages=pandoc_chunk_pages,
                         webp_images=webp_images,
+                        include_images=grounding,
                     )
                 result = {
                     "name": name,
@@ -385,6 +411,7 @@ def _ocr_uploads(
                 stem,
                 chunk_pages=pandoc_chunk_pages,
                 webp_images=webp_images,
+                include_images=grounding,
             )
             payload["saved_path"] = str(target)
         else:
@@ -396,6 +423,7 @@ def _ocr_uploads(
                 stem,
                 chunk_pages=pandoc_chunk_pages,
                 webp_images=webp_images,
+                include_images=grounding,
             )
             payload["download_id"] = token
             payload["download_url"] = f"/api/download/{token}/{target.name}"
@@ -715,6 +743,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                     request_dpi = int(fields.get("dpi", str(dpi)))
                     pandoc_chunk_pages = int(fields.get("pandoc_chunk_pages", "50"))
                     webp_images = fields.get("webp_images") == "1"
+                    grounding = fields.get("grounding", "1") != "0"
                 except ValueError as error:
                     raise HTTPError(400, "Nieprawidłowe wartości ustawień.") from error
                 if not 1 <= request_parallel <= 32 or not 72 <= request_dpi <= 600 or not 1 <= pandoc_chunk_pages <= 1000:
@@ -735,6 +764,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                             model=model,
                             pandoc_chunk_pages=pandoc_chunk_pages,
                             webp_images=webp_images,
+                            grounding=grounding,
                             progress=self._stream_event,
                         )
                     except HTTPError as error:
@@ -765,6 +795,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                         model=model,
                         pandoc_chunk_pages=pandoc_chunk_pages,
                         webp_images=webp_images,
+                        grounding=grounding,
                     )
             except HTTPError as error:
                 self._json(error.status, {"error": error.message})

@@ -61,6 +61,56 @@ class OcrEngineTests(unittest.TestCase):
         self.assertEqual(result.markdown_pages, ["# Wynik"])
         self.assertEqual(progress[-1][:2], (1, 1))
 
+    def test_lighton_plain_removes_dead_image_references(self):
+        response = io.BytesIO(
+            json.dumps(
+                {"choices": [{"message": {"content": "![image](image_1.png)\n\n![wykres](image_2.png)"}}]}
+            ).encode("utf-8")
+        )
+
+        with patch("skanllm.ocr.urlopen", return_value=response):
+            result = recognize_lighton(
+                [Image.new("RGB", (20, 20), "white")],
+                "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
+                "http://127.0.0.1:8080/v1",
+                None,
+            )
+
+        self.assertEqual(result.markdown_pages, ["*[Obraz]*\n\n*[Obraz: wykres]*"])
+
+    def test_lighton_grounding_parses_blocks_and_crops_images(self):
+        content = (
+            "![title](0,0,1000,100) # Tytuł\n\n"
+            "![text](0,100,1000,400) Treść akapitu.\n\n"
+            "![image](100,500,900,900) Opis obrazu.\n\n"
+            "![header](0,0,1000,50) Nagłówek strony"
+        )
+        response = io.BytesIO(json.dumps({"choices": [{"message": {"content": content}}]}).encode("utf-8"))
+        requests = []
+
+        def open_request(request, timeout):
+            requests.append(request)
+            return response
+
+        with patch("skanllm.ocr.urlopen", side_effect=open_request):
+            result = recognize_lighton(
+                [Image.new("RGB", (200, 100), "white")],
+                "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
+                "http://127.0.0.1:8080/v1",
+                None,
+                grounding=True,
+            )
+
+        payload = json.loads(requests[0].data)
+        self.assertEqual(payload["messages"][0]["content"][1], {"type": "text", "text": "grounding"})
+        blocks = result.blocks[0]
+        self.assertEqual([block.label for block in blocks], ["SectionHeader", "Text", "Picture"])
+        self.assertEqual(blocks[2].description, "Opis obrazu.")
+        self.assertIsNotNone(blocks[2].crop)
+        self.assertTrue(blocks[2].crop.startswith(b"\x89PNG"))
+        self.assertIn("*[Obraz: Opis obrazu.]*", result.markdown_pages[0])
+        self.assertNotIn("Nagłówek strony", result.markdown_pages[0])
+
     def test_chrome_lens_uses_async_api_and_reports_pages(self):
         progress = []
 

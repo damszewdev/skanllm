@@ -5,25 +5,52 @@ import base64
 import io
 import json
 import os
+import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from html import escape
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from markdown_it import MarkdownIt
 from PIL import Image
 
 SURYA_MODEL = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0"
 LIGHTON_MODEL = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M"
 OCR_ENGINES = {"surya", "lighton", "chrome-lens"}
+GROUNDING_PROMPT = "grounding"
 
 ProgressCallback = Callable[[int, int, float, float, float], None]
+
+_GROUNDING_MARKER = re.compile(
+    r"!\[([A-Za-z_][\w-]*)(\+?)\]\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,"
+    r"\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\)[ \t]*"
+)
+_IMAGE_LABELS = {"image", "header_image", "footer_image"}
+_DROPPED_LABELS = {"header", "footer", "page_number", "page_header", "page_footer"}
+_MIN_IMAGE_AREA = 0.01
+_PLACEHOLDER_IMAGE = re.compile(r"!\[([^\]]*)\]\(\s*image_[\w.-]*\s*\)", flags=re.IGNORECASE)
+_MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable("table")
 
 
 @dataclass
 class OCRResult:
     blocks: list[list] | None = None
     markdown_pages: list[str] | None = None
+
+
+@dataclass
+class LayoutBlock:
+    label: str
+    bbox: list[float]
+    polygon: list[list[float]]
+    html: str
+    reading_order: int
+    skipped: bool = False
+    error: bool = False
+    crop: bytes | None = field(default=None, repr=False)
+    description: str = ""
 
 
 def model_alias(model: str) -> str:
@@ -76,11 +103,121 @@ def _lighton_image(image: Image.Image) -> str:
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+def _markdown_html(text: str) -> str:
+    return _MARKDOWN.render(text).strip()
+
+
+def _pixel_bbox(image: Image.Image, x1: float, y1: float, x2: float, y2: float) -> list[float] | None:
+    width, height = image.size
+    left = max(0.0, min(float(width), x1 * width / 1000))
+    top = max(0.0, min(float(height), y1 * height / 1000))
+    right = max(0.0, min(float(width), x2 * width / 1000))
+    bottom = max(0.0, min(float(height), y2 * height / 1000))
+    if right < left:
+        left, right = right, left
+    if bottom < top:
+        top, bottom = bottom, top
+    if right - left < 2 or bottom - top < 2:
+        return None
+    return [left, top, right, bottom]
+
+
+def _crop_bbox(image: Image.Image, bbox: list[float], padding: int = 4) -> bytes | None:
+    left = max(0, int(bbox[0]) - padding)
+    top = max(0, int(bbox[1]) - padding)
+    right = min(image.width, int(bbox[2]) + padding)
+    bottom = min(image.height, int(bbox[3]) + padding)
+    if right <= left or bottom <= top:
+        return None
+    buffer = io.BytesIO()
+    image.crop((left, top, right, bottom)).convert("RGB").save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def _clean_image_placeholders(text: str) -> str:
+    def replace(match: re.Match) -> str:
+        alt = match.group(1).strip()
+        return f"*[Obraz: {alt}]*" if alt and alt.lower() != "image" else "*[Obraz]*"
+
+    return _PLACEHOLDER_IMAGE.sub(replace, text)
+
+
+def _grounding_page(image: Image.Image, raw: str) -> tuple[list[LayoutBlock], str]:
+    markers = list(_GROUNDING_MARKER.finditer(raw))
+    if not markers:
+        text = _clean_image_placeholders(raw.strip())
+        if not text:
+            return [], ""
+        bbox = [0.0, 0.0, float(image.width), float(image.height)]
+        polygon = [[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[2], bbox[3]], [bbox[0], bbox[3]]]
+        block = LayoutBlock("Text", bbox, polygon, _markdown_html(text), 0)
+        return [block], text
+
+    blocks: list[LayoutBlock] = []
+    markdown: list[str] = []
+    for index, marker in enumerate(markers):
+        end = markers[index + 1].start() if index + 1 < len(markers) else len(raw)
+        label = marker.group(1).lower()
+        continues = marker.group(2) == "+"
+        text = raw[marker.end() : end].strip()
+        bbox = _pixel_bbox(image, *(float(marker.group(number)) for number in range(3, 7)))
+        if bbox is None:
+            continue
+        polygon = [[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[2], bbox[3]], [bbox[0], bbox[3]]]
+        if label in _DROPPED_LABELS:
+            continue
+        if label in _IMAGE_LABELS:
+            if (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]) < image.width * image.height * _MIN_IMAGE_AREA:
+                continue
+            crop = _crop_bbox(image, bbox)
+            if crop is None:
+                continue
+            blocks.append(
+                LayoutBlock(
+                    "Picture",
+                    bbox,
+                    polygon,
+                    "",
+                    len(blocks),
+                    skipped=True,
+                    crop=crop,
+                    description=text,
+                )
+            )
+            markdown.append(f"*[Obraz: {text}]*" if text else "*[Obraz]*")
+            continue
+        if continues and blocks and blocks[-1].crop is None:
+            blocks[-1].html = f"{blocks[-1].html}\n{_markdown_html(text)}".strip()
+            markdown[-1] = f"{markdown[-1]} {text}".strip()
+            continue
+        if label == "formula":
+            block_label = "Equation"
+            html = _markdown_html(text)
+        elif label == "code":
+            block_label = "Code"
+            html = f"<pre><code>{escape(text)}</code></pre>"
+        elif label in {"table", "chart"}:
+            block_label = label.title()
+            html = _markdown_html(text) if "<table" not in text.lower() else text
+        elif label in {"title", "section"}:
+            block_label = "SectionHeader"
+            html = _markdown_html(text)
+        else:
+            block_label = label.title()
+            html = _markdown_html(text)
+        if not html:
+            continue
+        blocks.append(LayoutBlock(block_label, bbox, polygon, html, len(blocks)))
+        markdown.append(text)
+    return blocks, "\n\n".join(part for part in markdown if part).strip()
+
+
 def recognize_lighton(
     images: list[Image.Image],
     model: str,
     ocr_url: str,
     progress: ProgressCallback | None,
+    grounding: bool = False,
 ) -> OCRResult:
     endpoint = f"{normalize_url(ocr_url)}/chat/completions"
     headers = {"Content-Type": "application/json"}
@@ -88,22 +225,21 @@ def recognize_lighton(
     if api_key and api_key != "EMPTY":
         headers["Authorization"] = f"Bearer {api_key}"
     pages = []
+    blocks = [] if grounding else None
     started = time.monotonic()
     for index, image in enumerate(images, start=1):
+        content = [
+            {
+                "type": "image_url",
+                "image_url": {"url": f"data:image/png;base64,{_lighton_image(image)}"},
+            }
+        ]
+        if grounding:
+            content.append({"type": "text", "text": GROUNDING_PROMPT})
         payload = {
             "model": model_alias(model),
-            "messages": [
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "image_url",
-                            "image_url": {"url": f"data:image/png;base64,{_lighton_image(image)}"},
-                        }
-                    ],
-                }
-            ],
-            "max_tokens": 4096,
+            "messages": [{"role": "user", "content": content}],
+            "max_tokens": 8192,
             "temperature": 0.2,
             "top_p": 1.0,
             "chat_template_kwargs": {"enable_thinking": False},
@@ -112,15 +248,20 @@ def recognize_lighton(
         try:
             with urlopen(request, timeout=300) as response:
                 data = json.load(response)
-            content = data["choices"][0]["message"]["content"]
+            raw = str(data["choices"][0]["message"]["content"] or "").strip()
         except HTTPError as error:
             details = error.read().decode("utf-8", errors="replace").strip()
             raise RuntimeError(f"LightOnOCR odpowiedział {error.code}: {details}") from error
         except (URLError, TimeoutError, KeyError, IndexError, TypeError, json.JSONDecodeError) as error:
             raise RuntimeError(f"LightOnOCR nie zwrócił tekstu: {error}") from error
-        pages.append(str(content or "").strip())
+        if grounding:
+            page_blocks, page_markdown = _grounding_page(image, raw)
+            blocks.append(page_blocks)
+            pages.append(page_markdown)
+        else:
+            pages.append(_clean_image_placeholders(raw))
         _report(progress, index, len(images), started)
-    return OCRResult(markdown_pages=pages)
+    return OCRResult(blocks=blocks, markdown_pages=pages)
 
 
 def recognize_chrome_lens(

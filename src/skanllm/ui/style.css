@@ -94,9 +94,11 @@ a[href] { cursor: pointer; }
   align-items: center;
   gap: 8px;
   margin: 0;
+  min-width: 0;
   color: var(--muted);
   font-size: 14px;
 }
+#server-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .state-dot {
   width: 8px;
   height: 8px;
@@ -380,7 +382,8 @@ h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
   .topbar__inner { min-height: 64px; gap: 12px; padding-block: 10px; align-items: flex-start; }
   .topbar__actions { flex-direction: column; align-items: flex-end; gap: 6px; }
   .brand { font-size: 24px; }
-  .server-state { max-width: none; font-size: 13px; }
+  .server-state { max-width: none; font-size: 13px; align-items: flex-start; }
+  #server-label { white-space: normal; overflow: visible; }
   .tool { padding: 32px 0 40px; }
   .tool__heading { margin-bottom: 28px; }
   .lead { font-size: 16px; }

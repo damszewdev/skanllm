@@ -113,7 +113,7 @@ Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go do
 
 W ustawieniach można włączyć konwersję obrazów do WebP przez `caesiumclt`. Konwersja odbywa się po zbudowaniu HTML: osadzone PNG są zbierane, przetwarzane jednym wywołaniem CaesiumCLT i podmieniane na WebP. Wymaga to CaesiumCLT w `PATH`; AppImage ma go dołączone. WebP zmniejsza głównie pliki z dużą liczbą zdjęć i zrzutów, ale starsze wersje Worda lub LibreOffice mogą go nie obsługiwać.
 
-Surya zachowuje układ strony. LightOnOCR i Chrome Lens zwracają tekst, więc ich eksporty działają w trybie reflow bez absolutnych współrzędnych bloków.
+Surya zachowuje układ strony. LightOnOCR i Chrome Lens zwracają tekst, więc ich eksporty działają w trybie reflow bez absolutnych współrzędnych bloków. Domyślnie włączony jest grounding: Surya osadza wycinki ilustracji, a LightOnOCR uruchamia tryb `grounding`, pobiera etykiety i współrzędne bloków oraz opisy obrazów, a następnie wycina ilustracje. Eksporty pozostają w trybie reflow. Wyłączenie grounding pomija obrazy w Suryi albo przełącza LightOnOCR na zwykłą transkrypcję. Chrome Lens nie obsługuje groundingu.
 
 ## Interfejs HTML
 
@@ -125,7 +125,7 @@ W osobnym terminalu uruchom lokalny interfejs:
 
 Następnie otwórz `http://127.0.0.1:8766`. Możesz przeciągnąć pliki, wybrać je z dysku lub wskazać cały folder. Wybór folderu jest dostępny w przeglądarkach opartych na Chromium. Domyślnie wyniki trafiają do jednego dokumentu. Tryb „Batch: osobne pliki” zachowuje nazwy plików źródłowych, pokazuje osobny postęp bieżącego pliku i całej kolejki, a w przeglądarce pozwala pobrać wyniki jako ZIP. Nazwa dokumentu nie wymaga rozszerzenia, aplikacja dobiera je do wybranego formatu.
 
-Podczas OCR bieżący plik pokazuje liczbę przetworzonych stron, średnią prędkość w stronach na sekundę i ETA. Postęp całej kolejki jest osobny. Przycisk „Ustawienia” otwiera profil silnika, modelu, adresu serwera, DPI, równoległości i rozmiaru partii Pandoca. Z górnego paska można też zatrzymać serwer OCR. Przycisk motywu przełącza tryb jasny i ciemny.
+Podczas OCR bieżący plik pokazuje liczbę przetworzonych stron, średnią prędkość w stronach na sekundę i ETA. Postęp całej kolejki jest osobny. Przycisk „Ustawienia” otwiera profil silnika, modelu, adresu serwera, DPI, równoległości, rozmiaru partii Pandoca, groundingu i WebP. Górny pasek pokazuje nazwę aktywnego modelu oraz włączone opcje (`grounding`, `MTP`, `WebP`), a pełny identyfikator modelu i wartości ustawień są w podpowiedzi. Z górnego paska można też zatrzymać serwer OCR. Przycisk motywu przełącza tryb jasny i ciemny.
 
 Chrome Lens jest opcjonalnym trybem chmurowym. Obrazy są wysyłane do Google, dlatego interfejs pokazuje wyraźne ostrzeżenie przed jego użyciem.
 
