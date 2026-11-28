@@ -155,6 +155,7 @@ def _ocr_uploads(
     engine: str = "surya",
     model: str = SURYA_MODEL,
     pandoc_chunk_pages: int = 50,
+    webp_images: bool = False,
     progress: Callable[[dict], None] | None = None,
 ) -> dict:
     from .cli import _configure_surya, _natural_key, _server_info
@@ -292,6 +293,7 @@ def _ocr_uploads(
                         output_format,
                         stem=stem,
                         chunk_pages=pandoc_chunk_pages,
+                        webp_images=webp_images,
                     )
                 else:
                     token = secrets.token_hex(16)
@@ -301,6 +303,7 @@ def _ocr_uploads(
                         output_format,
                         stem=stem,
                         chunk_pages=pandoc_chunk_pages,
+                        webp_images=webp_images,
                     )
                 result = {
                     "name": name,
@@ -348,6 +351,7 @@ def _ocr_uploads(
                 output_format,
                 stem,
                 chunk_pages=pandoc_chunk_pages,
+                webp_images=webp_images,
             )
             payload["saved_path"] = str(target)
         else:
@@ -358,6 +362,7 @@ def _ocr_uploads(
                 output_format,
                 stem,
                 chunk_pages=pandoc_chunk_pages,
+                webp_images=webp_images,
             )
             payload["download_id"] = token
             payload["download_url"] = f"/api/download/{token}/{target.name}"
@@ -666,6 +671,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                     request_parallel = int(fields.get("parallel", str(parallel)))
                     request_dpi = int(fields.get("dpi", str(dpi)))
                     pandoc_chunk_pages = int(fields.get("pandoc_chunk_pages", "50"))
+                    webp_images = fields.get("webp_images") == "1"
                 except ValueError as error:
                     raise HTTPError(400, "Nieprawidłowe wartości ustawień.") from error
                 if not 1 <= request_parallel <= 32 or not 72 <= request_dpi <= 600 or not 1 <= pandoc_chunk_pages <= 1000:
@@ -685,6 +691,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                             engine=engine,
                             model=model,
                             pandoc_chunk_pages=pandoc_chunk_pages,
+                            webp_images=webp_images,
                             progress=self._stream_event,
                         )
                     except HTTPError as error:
@@ -714,6 +721,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                         engine=engine,
                         model=model,
                         pandoc_chunk_pages=pandoc_chunk_pages,
+                        webp_images=webp_images,
                     )
             except HTTPError as error:
                 self._json(error.status, {"error": error.message})

@@ -8,6 +8,7 @@ OCR dokumentów PDF i folderów z obrazami przez Surya 2.5, lokalny LightOnOCR 3
 - Ramalama 0.26.0 lub nowszy.
 - Podman lub Docker.
 - Opcjonalnie GPU AMD, NVIDIA lub Intel. Bez GPU działa CPU, ale wolniej.
+- Opcjonalnie CaesiumCLT, jeśli chcesz konwertować obrazy do WebP.
 - Dostęp do internetu tylko dla pobierania modeli i opcjonalnego trybu Chrome Lens.
 
 ## Instalacja
@@ -109,6 +110,8 @@ Przykłady:
 ```
 
 Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go dołączone. Przy eksporcie edytowalnym obok dokumentu powstaje również plik HTML. Przed Pandoc osadzone obrazy base64 są wypakowywane do tymczasowych plików, a z kopii roboczej usuwane są atrybuty układu absolutnego. Oryginalny HTML pozostaje bez zmian. Duże dokumenty są dzielone na partie stron, a Pandoc używa `--file-scope` i ścieżki do tymczasowych obrazów.
+
+W ustawieniach można włączyć konwersję wyciętych obrazów do WebP przez `caesiumclt`. Wymaga to CaesiumCLT w `PATH`; AppImage ma go dołączone. WebP zmniejsza głównie pliki z dużą liczbą zdjęć i zrzutów, ale starsze wersje Worda lub LibreOffice mogą go nie obsługiwać.
 
 Surya zachowuje układ strony. LightOnOCR i Chrome Lens zwracają tekst, więc ich eksporty działają w trybie reflow bez absolutnych współrzędnych bloków.
 

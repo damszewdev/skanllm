@@ -141,11 +141,13 @@ class WebUiTests(unittest.TestCase):
             engine,
             model,
             pandoc_chunk_pages,
+            webp_images,
             progress,
         ):
             self.assertTrue(batch)
             self.assertEqual(engine, "surya")
             self.assertEqual(pandoc_chunk_pages, 50)
+            self.assertTrue(webp_images)
             progress({"type": "start", "total": 1, "files": ["test.pdf"]})
             progress({"type": "file-start", "index": 0, "name": "test.pdf"})
             progress({"type": "file-pages", "index": 0, "name": "test.pdf", "pages": 2})
@@ -172,6 +174,9 @@ class WebUiTests(unittest.TestCase):
             b"pdf-data\r\n"
             b"--boundary\r\n"
             b'Content-Disposition: form-data; name="batch"\r\n\r\n'
+            b"1\r\n"
+            b"--boundary\r\n"
+            b'Content-Disposition: form-data; name="webp_images"\r\n\r\n'
             b"1\r\n"
             b"--boundary--\r\n"
         )

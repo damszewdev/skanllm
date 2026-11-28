@@ -103,6 +103,25 @@ class ExportTests(unittest.TestCase):
         self.assertNotIn("<li>•", html)
         self.assertNotIn("<li>1.", html)
 
+    def test_webp_images_use_caesiumclt(self):
+        image = Image.new("RGB", (100, 100), "white")
+        document = ExportDocument("scan.pdf", [(image, [block("Picture", "")])])
+        commands = []
+
+        def run(command, **kwargs):
+            commands.append(command)
+            output = Path(command[command.index("-o") + 1])
+            output.mkdir(parents=True, exist_ok=True)
+            (output / "crop.webp").write_bytes(b"webp-bytes")
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        with patch("skanllm.export.shutil.which", return_value="/usr/bin/caesiumclt"), patch("skanllm.export.subprocess.run", side_effect=run):
+            html = render_html("scan", [document], webp_images=True)
+
+        self.assertIn("data:image/webp;base64,", html)
+        self.assertIn("--format", commands[0])
+        self.assertIn("webp", commands[0])
+
     def test_pandoc_splits_html_and_externalizes_images(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -26,6 +26,7 @@ jobs:
             webkit2gtk-4.1 gtk3 libappindicator librsvg xdotool zenity pandoc \
             openssl curl wget file patchelf xz squashfs-tools \
             dbus xorg-server-xvfb xorg-xhost desktop-file-utils ca-certificates
+          cargo install caesiumclt --locked --root /usr
 
       - name: Build and package AppImage
         run: sh scripts/build_appimage_in_container.sh

@@ -72,7 +72,27 @@ def _crop_block(image: Image.Image, polygon: list[list[float]]) -> Image.Image |
     return crop
 
 
-def _image_data(crop: Image.Image) -> str:
+def _image_data(crop: Image.Image, *, webp: bool = False) -> str:
+    if webp:
+        executable = shutil.which("caesiumclt") or shutil.which("caesiumctl")
+        if not executable:
+            raise ExportError("Nie znaleziono caesiumclt. Zainstaluj CaesiumCLT lub wyłącz WebP w ustawieniach.")
+        with tempfile.TemporaryDirectory(prefix="skanllm-webp-") as directory:
+            root = Path(directory)
+            source = root / "crop.png"
+            output = root / "output"
+            crop.save(source, format="PNG")
+            result = subprocess.run(
+                [executable, "-q", "85", "--format", "webp", "-O", "all", "-Q", "2", "-o", str(output), str(source)],
+                capture_output=True,
+                text=True,
+            )
+            target = output / "crop.webp"
+            if result.returncode != 0 or not target.is_file():
+                details = (result.stderr or result.stdout).strip()
+                raise ExportError(f"CaesiumCLT nie utworzył WebP: {details}")
+            data = target.read_bytes()
+        return "data:image/webp;base64," + base64.b64encode(data).decode("ascii")
     buffer = io.BytesIO()
     crop.save(buffer, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
@@ -87,7 +107,14 @@ def _block_bbox(block) -> list[float]:
     return [min(xs), min(ys), max(xs), max(ys)]
 
 
-def _render_block(block, image: Image.Image, page_number: int, block_number: int) -> str:
+def _render_block(
+    block,
+    image: Image.Image,
+    page_number: int,
+    block_number: int,
+    *,
+    webp_images: bool = False,
+) -> str:
     label = str(getattr(block, "label", "Text"))
     if getattr(block, "error", False):
         return '<div class="ocr-error">Błąd rozpoznawania tego bloku.</div>'
@@ -96,7 +123,7 @@ def _render_block(block, image: Image.Image, page_number: int, block_number: int
         if crop is None:
             return ""
         alt = escape(f"Obraz {page_number}.{block_number}")
-        return f'<img src="{_image_data(crop)}" alt="{alt}">'
+        return f'<img src="{_image_data(crop, webp=webp_images)}" alt="{alt}">'
     if getattr(block, "skipped", False):
         return ""
     html = str(getattr(block, "html", "")).strip()
@@ -143,7 +170,13 @@ def _markdown_pages_html(pages: list[str]) -> str:
         )
 
 
-def render_html(title: str, documents: Iterable[ExportDocument], *, layout: bool = True) -> str:
+def render_html(
+    title: str,
+    documents: Iterable[ExportDocument],
+    *,
+    layout: bool = True,
+    webp_images: bool = False,
+) -> str:
     parts = [
         "<!doctype html>",
         '<html lang="pl"><head><meta charset="utf-8">',
@@ -159,7 +192,13 @@ def render_html(title: str, documents: Iterable[ExportDocument], *, layout: bool
             style = f' style="aspect-ratio:{image.width}/{image.height}"' if layout else ""
             parts.append(f'<section class="{page_class}" data-page="{page_number}"{style}>')
             for block_number, block in enumerate(sorted(blocks, key=lambda item: item.reading_order), start=1):
-                content = _render_block(block, image, page_number, block_number)
+                content = _render_block(
+                    block,
+                    image,
+                    page_number,
+                    block_number,
+                    webp_images=webp_images,
+                )
                 if not content:
                     continue
                 x0, y0, x1, y1 = _block_bbox(block)
@@ -311,6 +350,7 @@ def export_document(
     *,
     stem: str | None = None,
     chunk_pages: int = 50,
+    webp_images: bool = False,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
@@ -319,7 +359,7 @@ def export_document(
     if not output_stem or Path(output_stem).name != output_stem:
         raise ValueError("Nieprawidłowa nazwa pliku wyjściowego.")
     html_path = output_dir / f"{output_stem}.html"
-    _write_html(html_path, render_html(document.name, [document]))
+    _write_html(html_path, render_html(document.name, [document], webp_images=webp_images))
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
@@ -333,13 +373,14 @@ def export_documents(
     name: str = "scany",
     *,
     chunk_pages: int = 50,
+    webp_images: bool = False,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = safe_stem(name)
     html_path = output_dir / f"{stem}.html"
-    _write_html(html_path, render_html(name, documents))
+    _write_html(html_path, render_html(name, documents, webp_images=webp_images))
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"

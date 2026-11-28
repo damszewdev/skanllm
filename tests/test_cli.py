@@ -80,6 +80,7 @@ class CliTests(unittest.TestCase):
                 recursive=True,
                 overwrite=False,
                 format="markdown",
+                webp_images=False,
             )
             self.assertEqual(_ocr(args), 0)
             self.assertIn("index-png.md", (output_dir / "index.md").read_text(encoding="utf-8"))

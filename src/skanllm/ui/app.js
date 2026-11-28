@@ -8,7 +8,7 @@ const canChooseOutputFolder = Boolean(tauri?.dialog && tauri?.path?.downloadDir)
 const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
 const suryaModel = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0";
 const lightonModel = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M";
-const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50 };
+const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: false };
 const documentFilters = [
   { name: "PDF", extensions: ["pdf", "PDF"] },
   {
@@ -46,6 +46,7 @@ function loadSettings() {
       parallel: Math.min(32, Math.max(1, Number(saved.parallel) || 4)),
       dpi: Math.min(600, Math.max(72, Number(saved.dpi) || 192)),
       pandocChunkPages: Math.min(1000, Math.max(1, Number(saved.pandocChunkPages) || 50)),
+      webpImages: Boolean(saved.webpImages),
     };
   } catch {
     return { ...defaultSettings };
@@ -95,6 +96,7 @@ const urlInput = $("ocr-url");
 const parallelInput = $("ocr-parallel");
 const dpiInput = $("ocr-dpi");
 const pandocChunkInput = $("pandoc-chunk-pages");
+const webpImagesInput = $("webp-images");
 const settingsStatus = $("settings-status");
 const startServerButton = $("start-server");
 const stopServerSettingsButton = $("stop-server-settings");
@@ -538,6 +540,7 @@ function fillSettingsForm() {
   parallelInput.value = state.settings.parallel;
   dpiInput.value = state.settings.dpi;
   pandocChunkInput.value = state.settings.pandocChunkPages;
+  webpImagesInput.checked = state.settings.webpImages;
   updateEngineFields();
 }
 
@@ -561,6 +564,7 @@ function readSettingsForm() {
     parallel,
     dpi,
     pandocChunkPages,
+    webpImages: webpImagesInput.checked,
   };
 }
 
@@ -737,6 +741,7 @@ async function runOcr() {
   form.append("parallel", String(state.settings.parallel));
   form.append("dpi", String(state.settings.dpi));
   form.append("pandoc_chunk_pages", String(state.settings.pandocChunkPages));
+  form.append("webp_images", state.settings.webpImages ? "1" : "0");
   if (state.outputDir) form.append("output_dir", state.outputDir);
 
   try {

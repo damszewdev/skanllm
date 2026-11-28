@@ -214,7 +214,12 @@ def _ocr(args: argparse.Namespace) -> int:
                     _write(target, content)
                     if args.format != "markdown":
                         document = ExportDocument(source.name, list(zip(images, [result.blocks for result in results])))
-                        exported = export_document(document, target.parent, args.format)
+                        exported = export_document(
+                            document,
+                            target.parent,
+                            args.format,
+                            webp_images=args.webp_images,
+                        )
                         print(f"  wyeksportowano: {exported}", flush=True)
                     completed_targets.add(target)
                     written += 1
@@ -381,6 +386,7 @@ def _parser() -> argparse.ArgumentParser:
     ocr.add_argument("--recursive", action=argparse.BooleanOptionalAction, default=True)
     ocr.add_argument("--overwrite", action="store_true", help="nadpisz istniejące pliki")
     ocr.add_argument("--format", choices=sorted(EXPORT_FORMATS), default="markdown", help="format dokumentu wyjściowego")
+    ocr.add_argument("--webp-images", action=argparse.BooleanOptionalAction, default=False, help="konwertuj wycięte obrazy do WebP przez CaesiumCLT")
     ocr.set_defaults(func=_ocr)
 
     web = commands.add_parser("web", help="uruchom lokalny interfejs HTML z pickerem plików")
