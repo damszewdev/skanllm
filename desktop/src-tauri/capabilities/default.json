@@ -8,6 +8,7 @@
   },
   "permissions": [
     "core:default",
+    "allow-start-model",
     "dialog:allow-open",
     "fs:allow-read-dir",
     "fs:allow-read-file",

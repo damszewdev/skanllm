@@ -17,6 +17,7 @@
 - Desktop file and folder buttons use the Tauri dialog and filesystem plugins. Linux uses XDG Desktop Portal for KDE/GNOME choosers with bundled Zenity as fallback. The native chooser grants session-scoped read access to selected paths; browser mode keeps the HTML inputs as fallback.
 - Document export keeps Surya page images and block polygons. Picture/Figure/Diagram blocks are cropped and embedded into layout HTML; Pandoc converts the same content to DOCX, ODT and EPUB. Editable formats reflow the document instead of preserving absolute page geometry.
 - The desktop save-location picker returns a host path to the Python backend. Browser mode downloads through a localhost-only temporary download endpoint.
+- Because the UI is served from a remote localhost origin, custom Tauri commands must be listed in `AppManifest::commands` and granted through an app permission in the window capability.
 - AppImage uses PkgForge `quick-sharun` on Arch Linux. The sidecar is a POSIX launcher for system Python, deployed with `DEPLOY_PYTHON=1`; Python packages and native extension libraries are installed under `/usr` before deployment. Ramalama, Podman and model weights remain host dependencies. The supported pipeline target is x86_64.
 
 ## Commands

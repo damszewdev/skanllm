@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-start-model"
+description = "Allows starting the local Surya model server"
+commands.allow = ["start_model"]
