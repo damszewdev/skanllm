@@ -25,7 +25,7 @@ export APPDIR="$root/AppDir"
 export DESKTOP=/usr/share/applications/skanllm.desktop
 export ICON=/usr/share/icons/hicolor/256x256/apps/skanllm.png
 export OUTPATH="$root/dist"
-export OUTNAME="skanllm-$arch.AppImage"
+export OUTNAME="skanllm-$arch-build.AppImage"
 export MAIN_BIN=skanllm-desktop
 export STARTUPWMCLASS=skanllm-desktop
 export DEPLOY_PYTHON=1
@@ -48,3 +48,4 @@ done
 "$quick" "$@"
 "$quick" --make-appimage
 "$quick" --test "$OUTPATH/$OUTNAME"
+mv -f "$OUTPATH/$OUTNAME" "$OUTPATH/skanllm-$arch.AppImage"

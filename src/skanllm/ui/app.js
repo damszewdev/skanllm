@@ -4,10 +4,14 @@ const supported = /\.(pdf|png|jpe?g|gif|webp|tiff?|bmp)$/i;
 const maxBytes = 200 * 1024 * 1024;
 const tauri = window.__TAURI__;
 const nativePicker = Boolean(tauri?.dialog && tauri?.fs && tauri?.path);
-const documentFilters = [{
-  name: "Dokumenty",
-  extensions: ["pdf", "png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "bmp"],
-}];
+const documentFilters = [
+  { name: "PDF", extensions: ["pdf", "PDF"] },
+  {
+    name: "Obrazy",
+    extensions: ["png", "PNG", "jpg", "JPG", "jpeg", "JPEG", "gif", "GIF", "webp", "WEBP", "tif", "TIF", "tiff", "TIFF", "bmp", "BMP"],
+  },
+  { name: "Wszystkie pliki", extensions: ["*"] },
+];
 const mimeTypes = {
   pdf: "application/pdf",
   png: "image/png",
