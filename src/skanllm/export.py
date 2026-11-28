@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import io
+import mmap
 import re
 import shutil
 import subprocess
@@ -210,21 +211,50 @@ def _pandoc_markdown_html(source: str) -> str:
 
 
 def _split_html_for_pandoc(path: Path, directory: Path, chunk_pages: int) -> list[Path]:
-    if chunk_pages < 1:
+    if chunk_pages < 1 or path.stat().st_size == 0:
         return [path]
-    content = path.read_text(encoding="utf-8")
-    pages = list(re.finditer(r'<section class="ocr-page\b.*?</section>', content, flags=re.DOTALL))
-    if len(pages) <= chunk_pages:
-        return [path]
-    head = re.search(r"<head>.*?</head>", content, flags=re.DOTALL)
-    head = head.group(0) if head else "<head></head>"
-    chunks = []
-    for offset in range(0, len(pages), chunk_pages):
-        body = "".join(match.group(0) for match in pages[offset : offset + chunk_pages])
-        target = directory / f"chunk-{offset // chunk_pages + 1:04d}.html"
-        target.write_text(f"<!doctype html><html>{head}<body>{body}</body></html>", encoding="utf-8")
-        chunks.append(target)
-    return chunks
+    with path.open("rb") as handle:
+        content = mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ)
+        pages = list(re.finditer(rb'<section class="ocr-page\b.*?</section>', content, flags=re.DOTALL))
+        if len(pages) <= chunk_pages:
+            return [path]
+        head = re.search(rb"<head>.*?</head>", content, flags=re.DOTALL)
+        head = head.group(0) if head else b"<head></head>"
+        chunks = []
+        for offset in range(0, len(pages), chunk_pages):
+            body = b"".join(content[match.start() : match.end()] for match in pages[offset : offset + chunk_pages])
+            target = directory / f"chunk-{offset // chunk_pages + 1:04d}.html"
+            target.write_bytes(b"<!doctype html><html>" + head + b"<body>" + body + b"</body></html>")
+            chunks.append(target)
+        return chunks
+
+
+_IMAGE_DATA_URI = re.compile(
+    rb'src="data:image/(?P<kind>png|jpe?g|webp|gif|bmp|tiff?);base64,(?P<data>[^"]+)"',
+    flags=re.IGNORECASE,
+)
+_LAYOUT_ATTRIBUTES = re.compile(
+    rb"""\s(?:style|data-label|data-bbox|class)=(?:"[^"]*"|'[^']*')""",
+    flags=re.IGNORECASE,
+)
+
+
+def _prepare_pandoc_html(content: bytes, root: Path, image_index: int) -> tuple[bytes, int]:
+    media = root / "media"
+    media.mkdir(exist_ok=True)
+    extensions = {"png": "png", "jpg": "jpg", "jpeg": "jpg", "webp": "webp", "gif": "gif", "bmp": "bmp", "tif": "tiff", "tiff": "tiff"}
+
+    def replace_image(match: re.Match[bytes]) -> bytes:
+        nonlocal image_index
+        extension = extensions[match.group("kind").decode("ascii").lower()]
+        target = media / f"image-{image_index:04d}.{extension}"
+        target.write_bytes(base64.b64decode(match.group("data")))
+        relative = target.relative_to(root).as_posix()
+        image_index += 1
+        return f'src="{relative}"'.encode("utf-8")
+
+    content = _IMAGE_DATA_URI.sub(replace_image, content)
+    return _LAYOUT_ATTRIBUTES.sub(b"", content), image_index
 
 
 def convert_html(
@@ -241,15 +271,23 @@ def convert_html(
     with tempfile.TemporaryDirectory(prefix=".skanllm-pandoc-", dir=output_path.parent) as directory:
         root = Path(directory)
         temporary = root / output_path.name
-        inputs = [
+        raw_inputs = [
             chunk
             for path in html_paths
             for chunk in _split_html_for_pandoc(path, root, chunk_pages)
         ]
+        inputs = []
+        image_index = 1
+        for index, raw_input in enumerate(raw_inputs, start=1):
+            content, image_index = _prepare_pandoc_html(raw_input.read_bytes(), root, image_index)
+            target = root / f"input-{index:04d}.html"
+            target.write_bytes(content)
+            inputs.append(target)
         command = [
             executable,
             "--from=html+tex_math_dollars+tex_math_single_backslash",
             "--file-scope",
+            f"--resource-path={root}",
             f"--to={output_format}",
             "--output",
             str(temporary),

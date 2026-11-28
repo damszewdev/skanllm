@@ -106,7 +106,7 @@ Przykłady:
 .venv/bin/skanllm ocr dokument.pdf --format epub
 ```
 
-Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go dołączone. Przy eksporcie edytowalnym obok dokumentu powstaje również plik HTML. Duże dokumenty są dzielone na partie stron, a Pandoc używa `--file-scope`, aby zmniejszyć szczytową pamięć parsowania. Końcowy zapis DOCX/ODT/EPUB nadal może być wąskim gardłem.
+Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go dołączone. Przy eksporcie edytowalnym obok dokumentu powstaje również plik HTML. Przed Pandoc osadzone obrazy base64 są wypakowywane do tymczasowych plików, a z kopii roboczej usuwane są atrybuty układu absolutnego. Oryginalny HTML pozostaje bez zmian. Duże dokumenty są dzielone na partie stron, a Pandoc używa `--file-scope` i ścieżki do tymczasowych obrazów.
 
 Surya zachowuje układ strony. LightOnOCR i Chrome Lens zwracają tekst, więc ich eksporty działają w trybie reflow bez absolutnych współrzędnych bloków.
 

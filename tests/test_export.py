@@ -1,3 +1,4 @@
+import base64
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,20 +91,38 @@ class ExportTests(unittest.TestCase):
         self.assertIn("OK", html)
         self.assertNotIn('class="ocr-page" data-page', html)
 
-    def test_pandoc_splits_large_html_and_uses_file_scope(self):
+    def test_pandoc_splits_html_and_externalizes_images(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "source.html"
+            image_data = base64.b64encode(b"image-bytes").decode("ascii")
+            sections = []
+            for number in range(1, 6):
+                content = f"Strona {number}"
+                if number == 1:
+                    content += (
+                        '<article class="ocr-block" style="left:1%" data-label="Picture" data-bbox="0 0 1 1">'
+                        f'<img src="data:image/png;base64,{image_data}" alt="Obraz"></article>'
+                    )
+                sections.append(f'<section class="ocr-page" data-page="{number}">{content}</section>')
             source.write_text(
-                "<html><head><title>Scan</title></head><body>"
-                + "".join(f'<section class="ocr-page" data-page="{number}">Strona {number}</section>' for number in range(1, 6))
-                + "</body></html>",
+                "<html><head><title>Scan</title></head><body>" + "".join(sections) + "</body></html>",
                 encoding="utf-8",
             )
             commands = []
 
             def run(command, **kwargs):
                 commands.append(command)
+                inputs = [Path(value) for value in command if value.endswith(".html")]
+                prepared = inputs[0].read_text(encoding="utf-8")
+                self.assertIn('src="media/image-0001.png"', prepared)
+                self.assertNotIn("data:image", prepared)
+                self.assertNotIn("data-label", prepared)
+                self.assertNotIn("data-bbox", prepared)
+                self.assertNotIn("style=", prepared)
+                resource_arg = next(value for value in command if value.startswith("--resource-path="))
+                resource_root = Path(resource_arg.split("=", 1)[1])
+                self.assertEqual((resource_root / "media/image-0001.png").read_bytes(), b"image-bytes")
                 output = Path(command[command.index("--output") + 1])
                 output.write_bytes(b"docx")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
