@@ -27,6 +27,7 @@ class ExportError(RuntimeError):
 class ExportDocument:
     name: str
     pages: list[tuple[Image.Image, list]]
+    markdown_pages: list[str] | None = None
 
 
 def safe_stem(name: str) -> str:
@@ -125,6 +126,20 @@ h1.document-title { margin: 32px 0 16px; font-size: 28px; }
 """
 
 
+def _markdown_pages_html(pages: list[str]) -> str:
+    source = "\n\n".join(
+        f"::: {{.ocr-page .reflow}}\n\n::: {{.ocr-block}}\n\n{page}\n\n:::\n\n:::"
+        for page in pages
+    )
+    try:
+        return _pandoc_markdown_html(source)
+    except ExportError:
+        return "\n".join(
+            f'<section class="ocr-page reflow" data-page="{number}"><div class="ocr-block"><pre>{escape(page)}</pre></div></section>'
+            for number, page in enumerate(pages, start=1)
+        )
+
+
 def render_html(title: str, documents: Iterable[ExportDocument], *, layout: bool = True) -> str:
     parts = [
         "<!doctype html>",
@@ -133,6 +148,9 @@ def render_html(title: str, documents: Iterable[ExportDocument], *, layout: bool
     ]
     for document in documents:
         parts.append(f'<h1 class="document-title">{escape(document.name)}</h1>')
+        if document.markdown_pages is not None:
+            parts.append(_markdown_pages_html(document.markdown_pages))
+            continue
         for page_number, (image, blocks) in enumerate(document.pages, start=1):
             page_class = "ocr-page" if layout else "ocr-page reflow"
             style = f' style="aspect-ratio:{image.width}/{image.height}"' if layout else ""
@@ -166,29 +184,76 @@ def _write_html(path: Path, content: str) -> None:
     temporary.replace(path)
 
 
-def _pandoc() -> str:
+def _pandoc() -> tuple[str, Path | None]:
     executable = shutil.which("pandoc")
     if not executable:
         raise ExportError("Nie znaleziono pandoc. Zainstaluj go lub użyj AppImage z dołączonym Pandoc.")
-    return executable
+    path = Path(executable)
+    app_dir = path.parent.parent
+    working_dir = app_dir if (app_dir / "share/haskell-pandoc").is_dir() else None
+    return str(path), working_dir
 
 
-def convert_html(html_paths: list[Path], output_path: Path, output_format: str) -> Path:
+def _pandoc_markdown_html(source: str) -> str:
+    executable, working_dir = _pandoc()
+    result = subprocess.run(
+        [executable, "--from=markdown+pipe_tables+tex_math_dollars+raw_html", "--to=html5"],
+        input=source,
+        capture_output=True,
+        text=True,
+        cwd=working_dir,
+    )
+    if result.returncode != 0:
+        details = (result.stderr or result.stdout).strip()
+        raise ExportError(f"Pandoc nie przekonwertował Markdownu: {details}")
+    return result.stdout
+
+
+def _split_html_for_pandoc(path: Path, directory: Path, chunk_pages: int) -> list[Path]:
+    if chunk_pages < 1:
+        return [path]
+    content = path.read_text(encoding="utf-8")
+    pages = list(re.finditer(r'<section class="ocr-page\b.*?</section>', content, flags=re.DOTALL))
+    if len(pages) <= chunk_pages:
+        return [path]
+    head = re.search(r"<head>.*?</head>", content, flags=re.DOTALL)
+    head = head.group(0) if head else "<head></head>"
+    chunks = []
+    for offset in range(0, len(pages), chunk_pages):
+        body = "".join(match.group(0) for match in pages[offset : offset + chunk_pages])
+        target = directory / f"chunk-{offset // chunk_pages + 1:04d}.html"
+        target.write_text(f"<!doctype html><html>{head}<body>{body}</body></html>", encoding="utf-8")
+        chunks.append(target)
+    return chunks
+
+
+def convert_html(
+    html_paths: list[Path],
+    output_path: Path,
+    output_format: str,
+    *,
+    chunk_pages: int = 50,
+) -> Path:
     if output_format not in PANDOC_FORMATS:
         raise ValueError(f"Nieobsługiwany format Pandoca: {output_format}")
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    executable = Path(_pandoc())
-    app_dir = executable.parent.parent
-    working_dir = app_dir if (app_dir / "share/haskell-pandoc").is_dir() else None
+    executable, working_dir = _pandoc()
     with tempfile.TemporaryDirectory(prefix=".skanllm-pandoc-", dir=output_path.parent) as directory:
-        temporary = Path(directory) / output_path.name
+        root = Path(directory)
+        temporary = root / output_path.name
+        inputs = [
+            chunk
+            for path in html_paths
+            for chunk in _split_html_for_pandoc(path, root, chunk_pages)
+        ]
         command = [
-            str(executable),
+            executable,
             "--from=html+tex_math_dollars+tex_math_single_backslash",
+            "--file-scope",
             f"--to={output_format}",
             "--output",
             str(temporary),
-            *[str(path) for path in html_paths],
+            *[str(path) for path in inputs],
         ]
         result = subprocess.run(command, capture_output=True, text=True, cwd=working_dir)
         if result.returncode != 0:
@@ -204,6 +269,7 @@ def export_document(
     output_format: str,
     *,
     stem: str | None = None,
+    chunk_pages: int = 50,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
@@ -216,10 +282,17 @@ def export_document(
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
-    return convert_html([html_path], output_path, output_format)
+    return convert_html([html_path], output_path, output_format, chunk_pages=chunk_pages)
 
 
-def export_documents(documents: list[ExportDocument], output_dir: Path, output_format: str, name: str = "scany") -> Path:
+def export_documents(
+    documents: list[ExportDocument],
+    output_dir: Path,
+    output_format: str,
+    name: str = "scany",
+    *,
+    chunk_pages: int = 50,
+) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -229,7 +302,7 @@ def export_documents(documents: list[ExportDocument], output_dir: Path, output_f
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"
-    return convert_html([html_path], output_path, output_format)
+    return convert_html([html_path], output_path, output_format, chunk_pages=chunk_pages)
 
 
 def merge_html_files(html_paths: list[Path], output_path: Path, title: str) -> Path:

@@ -77,6 +77,17 @@ def document_to_markdown(filename: str, pages: Iterable[Iterable]) -> str:
     return "\n\n".join(parts) + "\n"
 
 
+def text_pages_to_markdown(filename: str, pages: Iterable[str]) -> str:
+    pages = [page.strip() for page in pages]
+    parts = [f"# {filename.replace(chr(10), ' ')}"]
+    for number, text in enumerate(pages, start=1):
+        if len(pages) > 1:
+            parts.append(f"## Strona {number}")
+        if text:
+            parts.append(text)
+    return "\n\n".join(parts) + "\n"
+
+
 def index_to_markdown(title: str, entries: Iterable[tuple[str, Path]], root: Path) -> str:
     links = []
     for label, path in entries:

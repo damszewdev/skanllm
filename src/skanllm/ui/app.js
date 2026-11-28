@@ -4,9 +4,11 @@ const supported = /\.(pdf|png|jpe?g|gif|webp|tiff?|bmp)$/i;
 const maxBytes = 200 * 1024 * 1024;
 const tauri = window.__TAURI__;
 const nativePicker = Boolean(tauri?.dialog && tauri?.fs && tauri?.path);
-const canStartModel = Boolean(tauri?.core?.invoke);
 const canChooseOutputFolder = Boolean(tauri?.dialog && tauri?.path?.downloadDir);
 const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
+const suryaModel = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0";
+const lightonModel = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M";
+const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50 };
 const documentFilters = [
   { name: "PDF", extensions: ["pdf", "PDF"] },
   {
@@ -26,11 +28,46 @@ const mimeTypes = {
   tiff: "image/tiff",
   bmp: "image/bmp",
 };
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("skanllm-settings") || "null");
+    if (!saved || !["surya", "lighton", "chrome-lens"].includes(saved.engine)) return { ...defaultSettings };
+    const engine = saved.engine;
+    const savedModel = saved.model || "";
+    const model = engine === "lighton"
+      ? savedModel.includes("LightOnOCR") ? savedModel : lightonModel
+      : engine === "surya"
+        ? savedModel.includes("surya-ocr") ? savedModel : suryaModel
+        : savedModel;
+    return {
+      engine,
+      model,
+      url: saved.url || defaultSettings.url,
+      parallel: Math.min(32, Math.max(1, Number(saved.parallel) || 4)),
+      dpi: Math.min(600, Math.max(72, Number(saved.dpi) || 192)),
+      pandocChunkPages: Math.min(1000, Math.max(1, Number(saved.pandocChunkPages) || 50)),
+    };
+  } catch {
+    return { ...defaultSettings };
+  }
+}
+
+function loadTheme() {
+  try {
+    const saved = localStorage.getItem("skanllm-theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {}
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 const state = {
+  settings: loadSettings(),
+  theme: loadTheme(),
+  serverOk: false,
+  serverBusy: false,
   files: [],
   busy: false,
   markdown: "",
-  startingModel: false,
   format: "markdown",
   outputDir: "",
   downloadUrl: "",
@@ -47,7 +84,20 @@ const runButton = $("run-ocr");
 const output = $("markdown-output");
 const copyButton = $("copy-markdown");
 const downloadButton = $("download-markdown");
-const startModelButton = $("start-model");
+const openSettingsButton = $("open-settings");
+const stopServerButton = $("stop-server");
+const themeToggle = $("theme-toggle");
+const settingsDialog = $("settings-dialog");
+const settingsForm = $("settings-form");
+const engineSelect = $("ocr-engine");
+const modelSelect = $("ocr-model");
+const urlInput = $("ocr-url");
+const parallelInput = $("ocr-parallel");
+const dpiInput = $("ocr-dpi");
+const pandocChunkInput = $("pandoc-chunk-pages");
+const settingsStatus = $("settings-status");
+const startServerButton = $("start-server");
+const stopServerSettingsButton = $("stop-server-settings");
 const formatSelect = $("export-format");
 const filenameInput = $("filename");
 const outputFolderButton = $("choose-output-folder");
@@ -58,6 +108,7 @@ const currentProgress = $("current-file-progress");
 const currentProgressBlock = $("current-progress-block");
 const currentProgressCount = $("current-progress-count");
 const currentFileLabel = $("current-file-label");
+const currentFileMetrics = $("current-file-metrics");
 const queueProgress = $("queue-progress");
 const queueProgressBlock = $("queue-progress-block");
 const queueProgressCount = $("queue-progress-count");
@@ -110,6 +161,8 @@ function updateControls() {
   folderInput.disabled = state.busy;
   formatSelect.disabled = state.busy;
   outputFolderButton.disabled = state.busy;
+  openSettingsButton.disabled = state.busy;
+  stopServerButton.disabled = state.busy || state.serverBusy;
   filenameInput.disabled = state.busy || state.batch;
   for (const input of modeInputs) input.disabled = state.busy;
   for (const button of fileList.querySelectorAll("button")) button.disabled = state.busy;
@@ -382,12 +435,24 @@ function renderBatchResults(results, errors) {
   }
 }
 
+function formatSpeed(speed) {
+  return `${speed.toFixed(1).replace(".", ",")} str./s`;
+}
+
+function formatEta(seconds) {
+  if (seconds <= 0) return "ETA 0 s";
+  if (seconds < 60) return `ETA ${Math.ceil(seconds)} s`;
+  if (seconds < 3600) return `ETA ${Math.ceil(seconds / 60)} min`;
+  return `ETA ${Math.floor(seconds / 3600)} godz. ${Math.ceil((seconds % 3600) / 60)} min`;
+}
+
 function resetProgress(total) {
   $("result-loading").hidden = false;
   currentProgressBlock.dataset.state = "active";
   queueProgressBlock.dataset.state = "active";
   currentProgress.removeAttribute("max");
   currentProgress.removeAttribute("value");
+  currentFileMetrics.hidden = true;
   queueProgress.max = total;
   queueProgress.value = 0;
   currentProgressCount.textContent = "Oczekiwanie";
@@ -397,26 +462,41 @@ function resetProgress(total) {
 }
 
 function updateCurrentFile(event) {
-  const position = `Plik ${event.index + 1} z ${queueProgress.max}`;
   currentProgressBlock.dataset.state = "active";
-  currentProgress.removeAttribute("max");
-  currentProgress.removeAttribute("value");
-  currentProgressCount.textContent = position;
   if (event.type === "file-start") {
+    currentProgress.removeAttribute("max");
+    currentProgress.removeAttribute("value");
+    currentProgressCount.textContent = "Ładowanie";
     currentFileLabel.textContent = `${event.name}, przygotowuję plik.`;
+    currentFileMetrics.hidden = true;
   } else if (event.type === "file-pages") {
-    currentFileLabel.textContent = `${event.name}, ${event.pages} str., trwa OCR.`;
+    currentProgress.max = event.pages;
+    currentProgress.value = 0;
+    currentProgressCount.textContent = `0 z ${event.pages}`;
+    currentFileLabel.textContent = `${event.name}, trwa OCR.`;
+    currentFileMetrics.hidden = true;
+  } else if (event.type === "page-progress") {
+    currentProgress.max = event.total_pages;
+    currentProgress.value = event.processed_pages;
+    currentProgressCount.textContent = `${event.processed_pages} z ${event.total_pages}`;
+    currentFileLabel.textContent = `${event.name}, trwa OCR.`;
+    currentFileMetrics.textContent = `Średnia ${formatSpeed(event.pages_per_second)} · ${formatEta(event.eta_seconds)}`;
+    currentFileMetrics.hidden = false;
   } else if (event.type === "file-stage") {
+    currentProgress.removeAttribute("max");
+    currentProgress.removeAttribute("value");
+    currentProgressCount.textContent = "Zapis";
     currentFileLabel.textContent = `${event.name}, ${event.stage.toLowerCase()}.`;
+    currentFileMetrics.hidden = true;
   }
-  currentProgress.setAttribute("aria-valuetext", currentFileLabel.textContent);
+  currentProgress.setAttribute("aria-valuetext", `${currentFileLabel.textContent} ${currentProgressCount.textContent}`);
 }
 
 function finishCurrentFile(event, failed = false) {
   currentProgress.max = 1;
   currentProgress.value = 1;
   currentProgressBlock.dataset.state = failed ? "error" : "done";
-  currentProgressCount.textContent = failed ? "Błąd" : "Zakończono";
+  currentProgressCount.textContent = failed ? "Błąd" : "Gotowe";
   currentFileLabel.textContent = failed ? `${event.name}: ${event.error}` : event.name;
   currentProgress.setAttribute("aria-valuetext", currentFileLabel.textContent);
   queueProgress.value = Math.max(Number(queueProgress.value) || 0, event.index + 1);
@@ -424,41 +504,185 @@ function finishCurrentFile(event, failed = false) {
   queueProgress.setAttribute("aria-valuetext", queueProgressCount.textContent);
 }
 
-async function checkHealth() {
-  const status = $("server-state");
+function applyTheme(theme) {
+  state.theme = theme;
+  document.documentElement.dataset.theme = theme;
+  themeToggle.textContent = theme === "dark" ? "Tryb jasny" : "Tryb ciemny";
+  themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
+  document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#171b18" : "#f3f0e7";
+  try { localStorage.setItem("skanllm-theme", theme); } catch {}
+}
+
+function updatePrivacyNote() {
+  $("privacy-note").textContent = state.settings.engine === "chrome-lens"
+    ? "Uwaga: Chrome Lens wysyła obrazy do Google."
+    : "Pliki trafiają tylko do lokalnego serwera Ramalama.";
+}
+
+function updateEngineFields() {
+  const lens = engineSelect.value === "chrome-lens";
+  $("model-field").hidden = lens;
+  $("url-field").hidden = lens;
+  parallelInput.disabled = lens;
+  dpiInput.disabled = lens;
+  $("cloud-warning").hidden = !lens;
+  startServerButton.hidden = lens;
+  stopServerSettingsButton.hidden = lens;
+}
+
+function fillSettingsForm() {
+  engineSelect.value = state.settings.engine;
+  modelSelect.value = state.settings.model;
+  if (!modelSelect.value) modelSelect.value = state.settings.engine === "lighton" ? lightonModel : suryaModel;
+  urlInput.value = state.settings.url;
+  parallelInput.value = state.settings.parallel;
+  dpiInput.value = state.settings.dpi;
+  pandocChunkInput.value = state.settings.pandocChunkPages;
+  updateEngineFields();
+}
+
+function readSettingsForm() {
+  const engine = engineSelect.value;
+  const parallel = Number(parallelInput.value);
+  const dpi = Number(dpiInput.value);
+  const pandocChunkPages = Number(pandocChunkInput.value);
+  if (parallel < 1 || parallel > 32) throw new Error("Równoległość musi być z zakresu 1-32.");
+  if (dpi < 72 || dpi > 600) throw new Error("DPI musi być z zakresie 72-600.");
+  if (pandocChunkPages < 1 || pandocChunkPages > 1000) throw new Error("Partia Pandoc musi mieć 1-1000 stron.");
+  const url = engine === "chrome-lens" ? state.settings.url : urlInput.value.trim();
+  if (engine !== "chrome-lens") {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:") throw new Error("Adres serwera musi używać HTTP.");
+  }
+  return {
+    engine,
+    model: engine === "chrome-lens" ? state.settings.model : modelSelect.value,
+    url,
+    parallel,
+    dpi,
+    pandocChunkPages,
+  };
+}
+
+function saveSettings(event) {
+  event.preventDefault();
   try {
-    const response = await fetch("/api/health");
-    const data = await response.json();
-    const ok = response.ok && data.ok;
-    status.dataset.state = ok ? "ok" : "error";
-    $("server-label").textContent = ok ? "Serwer OCR gotowy" : "Serwer OCR niedostępny";
-    startModelButton.hidden = !canStartModel || ok;
-    return ok;
-  } catch {
-    status.dataset.state = "error";
-    $("server-label").textContent = "Serwer OCR niedostępny";
-    startModelButton.hidden = !canStartModel;
-    return false;
+    state.settings = readSettingsForm();
+    try { localStorage.setItem("skanllm-settings", JSON.stringify(state.settings)); } catch {}
+    updatePrivacyNote();
+    settingsStatus.textContent = "Ustawienia zapisane.";
+    settingsDialog.close();
+    clearError();
+    checkHealth();
+  } catch (error) {
+    settingsStatus.textContent = error.message;
   }
 }
 
-async function startModel() {
-  if (!canStartModel || state.startingModel) return;
-  state.startingModel = true;
-  startModelButton.disabled = true;
-  startModelButton.textContent = "Uruchamianie...";
-  $("server-label").textContent = "Uruchamianie modelu";
-  clearError();
+function openSettings() {
+  fillSettingsForm();
+  settingsStatus.textContent = "Wybierz silnik i sprawdź połączenie.";
+  settingsDialog.showModal();
+}
+
+function localServerPort() {
+  const parsed = new URL(state.settings.url);
+  if (parsed.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(parsed.hostname)) {
+    throw new Error("Uruchamianie serwera wymaga adresu HTTP na localhost.");
+  }
+  return parsed.port ? Number(parsed.port) : 80;
+}
+
+async function serverRequest(path, payload = {}) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Nie udało się zmienić stanu serwera.");
+  return data;
+}
+
+async function startServer() {
+  if (state.serverBusy || state.settings.engine === "chrome-lens") return;
+  if (state.busy) {
+    showError("Zakończ OCR przed zmianą serwera.");
+    return;
+  }
+  state.serverBusy = true;
+  startServerButton.disabled = true;
+  stopServerSettingsButton.disabled = true;
+  settingsStatus.textContent = "Uruchamianie modelu. To może potrwać kilka minut.";
   try {
-    await tauri.core.invoke("start_model");
-    if (!await checkHealth()) throw new Error("Model nie odpowiedział po uruchomieniu.");
-  } catch (error) {
-    showError(String(error.message || error));
+    if (tauri?.core?.invoke) {
+      await tauri.core.invoke("start_model", { model: state.settings.model, port: localServerPort() });
+    } else {
+      await serverRequest("/api/server/start", state.settings);
+    }
+    settingsStatus.textContent = "Serwer uruchomiony. Sprawdzam gotowość.";
     await checkHealth();
+  } catch (error) {
+    settingsStatus.textContent = error.message || String(error);
+    showError(error.message || String(error));
   } finally {
-    state.startingModel = false;
-    startModelButton.disabled = false;
-    startModelButton.textContent = "Uruchom model";
+    state.serverBusy = false;
+    startServerButton.disabled = false;
+    stopServerSettingsButton.disabled = false;
+  }
+}
+
+async function stopServer() {
+  if (state.serverBusy || state.settings.engine === "chrome-lens") return;
+  if (state.busy) {
+    showError("Zakończ OCR przed zatrzymaniem serwera.");
+    return;
+  }
+  state.serverBusy = true;
+  stopServerButton.disabled = true;
+  startServerButton.disabled = true;
+  stopServerSettingsButton.disabled = true;
+  settingsStatus.textContent = "Zatrzymywanie serwera OCR.";
+  try {
+    if (tauri?.core?.invoke) await tauri.core.invoke("stop_model");
+    else await serverRequest("/api/server/stop");
+    await checkHealth();
+    settingsStatus.textContent = "Serwer zatrzymany.";
+  } catch (error) {
+    settingsStatus.textContent = error.message || String(error);
+    showError(error.message || String(error));
+  } finally {
+    state.serverBusy = false;
+    stopServerButton.disabled = false;
+    startServerButton.disabled = false;
+    stopServerSettingsButton.disabled = false;
+  }
+}
+
+async function checkHealth() {
+  const status = $("server-state");
+  try {
+    const response = await fetch("/api/server/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state.settings),
+    });
+    const data = await response.json();
+    const ok = response.ok && data.ok;
+    state.serverOk = ok;
+    status.dataset.state = ok ? "ok" : "error";
+    $("server-label").textContent = ok
+      ? state.settings.engine === "chrome-lens" ? "Chrome Lens gotowy" : "Serwer OCR gotowy"
+      : "Silnik OCR niedostępny";
+    stopServerButton.hidden = !ok || state.settings.engine === "chrome-lens";
+    if (settingsDialog.open) settingsStatus.textContent = data.message || (ok ? "Silnik gotowy." : "Silnik niedostępny.");
+    return ok;
+  } catch {
+    state.serverOk = false;
+    status.dataset.state = "error";
+    $("server-label").textContent = "Silnik OCR niedostępny";
+    stopServerButton.hidden = true;
+    return false;
   }
 }
 
@@ -507,11 +731,17 @@ async function runOcr() {
   form.append("format", state.format);
   form.append("filename", outputName(filenameInput.value));
   form.append("batch", state.batch ? "1" : "0");
+  form.append("engine", state.settings.engine);
+  form.append("model", state.settings.model);
+  form.append("ocr_url", state.settings.url);
+  form.append("parallel", String(state.settings.parallel));
+  form.append("dpi", String(state.settings.dpi));
+  form.append("pandoc_chunk_pages", String(state.settings.pandocChunkPages));
   if (state.outputDir) form.append("output_dir", state.outputDir);
 
   try {
     const healthy = await checkHealth();
-    if (!healthy) throw new Error(canStartModel ? "Kliknij „Uruchom model”, aby wystartować serwer OCR." : "Uruchom serwer OCR poleceniem skanllm serve.");
+    if (!healthy) throw new Error("Silnik OCR jest niedostępny. Otwórz ustawienia i sprawdź połączenie.");
     const response = await fetch("/api/ocr/stream", { method: "POST", body: form });
     if (!response.ok || response.headers.get("Content-Type")?.includes("application/json")) {
       const error = await response.json();
@@ -519,7 +749,7 @@ async function runOcr() {
     }
     const data = await readOcrStream(response, (event) => {
       if (event.type === "start") resetProgress(event.total);
-      else if (["file-start", "file-pages", "file-stage"].includes(event.type)) updateCurrentFile(event);
+      else if (["file-start", "file-pages", "page-progress", "file-stage"].includes(event.type)) updateCurrentFile(event);
       else if (event.type === "file-done") finishCurrentFile(event);
       else if (event.type === "file-error") finishCurrentFile(event, true);
       else if (event.type === "output-stage") {
@@ -527,6 +757,7 @@ async function runOcr() {
         currentProgress.removeAttribute("value");
         currentProgressCount.textContent = "Kończenie";
         currentFileLabel.textContent = event.stage;
+        currentFileMetrics.hidden = true;
         currentProgress.setAttribute("aria-valuetext", event.stage);
       }
     });
@@ -654,7 +885,19 @@ $("choose-folder").addEventListener("click", () => {
 fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
 folderInput.addEventListener("change", () => { addFiles(folderInput.files); folderInput.value = ""; });
 runButton.addEventListener("click", runOcr);
-startModelButton.addEventListener("click", startModel);
+openSettingsButton.addEventListener("click", openSettings);
+$("close-settings").addEventListener("click", () => settingsDialog.close());
+settingsForm.addEventListener("submit", saveSettings);
+engineSelect.addEventListener("change", () => {
+  if (engineSelect.value === "surya" && !modelSelect.value.includes("surya-ocr")) modelSelect.value = suryaModel;
+  if (engineSelect.value === "lighton" && !modelSelect.value.includes("LightOnOCR")) modelSelect.value = lightonModel;
+  updateEngineFields();
+});
+$("check-server").addEventListener("click", checkHealth);
+startServerButton.addEventListener("click", startServer);
+stopServerSettingsButton.addEventListener("click", stopServer);
+stopServerButton.addEventListener("click", stopServer);
+themeToggle.addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
 formatSelect.addEventListener("change", updateFormat);
 for (const input of modeInputs) {
   input.addEventListener("change", () => setOutputMode(input.value === "batch"));
@@ -685,5 +928,7 @@ dropzone.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
 
 renderFiles();
 setOutputMode(false);
+applyTheme(state.theme);
+updatePrivacyNote();
 initOutputFolder();
 checkHealth();

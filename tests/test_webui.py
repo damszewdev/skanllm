@@ -1,11 +1,12 @@
 import io
 import json
+import sys
 import tempfile
 import threading
 import unittest
 import zipfile
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -45,6 +46,29 @@ class WebUiTests(unittest.TestCase):
         with urlopen(f"{self.base}/api/health") as response:
             payload = json.load(response)
         self.assertFalse(payload["ok"])
+
+    def test_server_control_endpoints(self):
+        payload = json.dumps({"model": "hf://example/model:Q4_K_M", "url": "http://127.0.0.1:8080/v1"}).encode()
+        with patch("skanllm.webui._start_local_server") as start:
+            request = Request(f"{self.base}/api/server/start", data=payload, method="POST", headers={"Content-Type": "application/json"})
+            with urlopen(request) as response:
+                self.assertTrue(json.load(response)["ok"])
+            start.assert_called_once_with("hf://example/model:Q4_K_M", "http://127.0.0.1:8080/v1")
+        with patch("skanllm.webui._stop_local_server") as stop:
+            request = Request(f"{self.base}/api/server/stop", data=b"{}", method="POST", headers={"Content-Type": "application/json"})
+            with urlopen(request) as response:
+                self.assertTrue(json.load(response)["ok"])
+            stop.assert_called_once_with()
+
+    def test_chrome_lens_health_reports_cloud_engine(self):
+        module = ModuleType("chrome_lens_py")
+        payload = json.dumps({"engine": "chrome-lens"}).encode()
+        with patch.dict(sys.modules, {"chrome_lens_py": module}):
+            request = Request(f"{self.base}/api/server/check", data=payload, method="POST", headers={"Content-Type": "application/json"})
+            with urlopen(request) as response:
+                result = json.load(response)
+        self.assertTrue(result["ok"])
+        self.assertIn("Google", result["message"])
 
     def test_rejects_concurrent_ocr(self):
         OCR_LOCK.acquire()
@@ -104,11 +128,39 @@ class WebUiTests(unittest.TestCase):
                 _output_directory(str(file_path))
 
     def test_stream_endpoint_reports_batch_progress(self):
-        def fake_ocr(uploads, ocr_url, parallel, dpi, output_format, output_dir, filename, *, batch, progress):
+        def fake_ocr(
+            uploads,
+            ocr_url,
+            parallel,
+            dpi,
+            output_format,
+            output_dir,
+            filename,
+            *,
+            batch,
+            engine,
+            model,
+            pandoc_chunk_pages,
+            progress,
+        ):
             self.assertTrue(batch)
+            self.assertEqual(engine, "surya")
+            self.assertEqual(pandoc_chunk_pages, 50)
             progress({"type": "start", "total": 1, "files": ["test.pdf"]})
             progress({"type": "file-start", "index": 0, "name": "test.pdf"})
             progress({"type": "file-pages", "index": 0, "name": "test.pdf", "pages": 2})
+            progress(
+                {
+                    "type": "page-progress",
+                    "index": 0,
+                    "name": "test.pdf",
+                    "processed_pages": 2,
+                    "total_pages": 2,
+                    "elapsed_seconds": 1,
+                    "pages_per_second": 2,
+                    "eta_seconds": 0,
+                }
+            )
             result = {"name": "test.pdf", "filename": "test.md", "markdown": "OK"}
             progress({"type": "file-done", "index": 0, "name": "test.pdf", "result": result})
             return {"ok": True, "results": [result], "errors": []}
@@ -133,7 +185,10 @@ class WebUiTests(unittest.TestCase):
             with urlopen(request) as response:
                 self.assertIn("application/x-ndjson", response.headers["Content-Type"])
                 events = [json.loads(line) for line in response.read().decode("utf-8").splitlines()]
-        self.assertEqual([event["type"] for event in events], ["start", "file-start", "file-pages", "file-done", "done"])
+        self.assertEqual(
+            [event["type"] for event in events],
+            ["start", "file-start", "file-pages", "page-progress", "file-done", "done"],
+        )
         self.assertEqual(events[-1]["result"]["results"][0]["filename"], "test.md")
 
     def test_batch_download_creates_zip(self):

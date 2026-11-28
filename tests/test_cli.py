@@ -14,6 +14,7 @@ from skanllm.cli import (
     _ocr,
     _port_number,
     _server_info,
+    _serve,
 )
 
 
@@ -93,6 +94,34 @@ class CliTests(unittest.TestCase):
     def test_unreachable_server_is_reported(self):
         healthy, _ = _server_info("http://127.0.0.1:1")
         self.assertFalse(healthy)
+
+    def test_lighton_serve_uses_vision_compatible_arguments(self):
+        args = SimpleNamespace(
+            model="hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
+            port=8080,
+            ctx_size=None,
+            parallel=4,
+            backend="auto",
+            ngl="auto",
+            pull="missing",
+            detach=False,
+        )
+        commands = []
+        with (
+            patch("skanllm.cli._ramalama", return_value="ramalama"),
+            patch("skanllm.cli._runtime", return_value="podman"),
+            patch("skanllm.cli._server_info", return_value=(False, [])),
+            patch("skanllm.cli._port_in_use", return_value=False),
+            patch("skanllm.cli.subprocess.run", side_effect=lambda command, **kwargs: commands.append(command)),
+        ):
+            self.assertEqual(_serve(args), 0)
+        serve = commands[1]
+        self.assertIn("--thinking", serve)
+        self.assertIn("off", serve)
+        self.assertIn("18000", serve)
+        runtime_args = next(value for value in serve if value.startswith("--runtime-args="))
+        self.assertNotIn("--special", runtime_args)
+        self.assertEqual(serve[-1], args.model)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@
   "permissions": [
     "core:default",
     "allow-start-model",
+    "allow-stop-model",
     "dialog:allow-open",
     "fs:allow-read-dir",
     "fs:allow-read-file",

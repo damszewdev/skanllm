@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
-  <meta name="description" content="Lokalny OCR PDF-ów i skanów. Wybierz pliki i pobierz jeden dokument lub osobne wyniki batch.">
+  <meta name="description" content="OCR PDF-ów i skanów przez Surya, LightOnOCR lub Chrome Lens. Wynik pojedynczy albo batch.">
   <meta name="theme-color" content="#f3f0e7">
   <meta property="og:title" content="skanllm: lokalny OCR i batch">
   <meta property="og:description" content="Lokalny OCR przez Surya 2.5 i Ramalama.">
@@ -24,18 +24,20 @@
       <div class="topbar__actions">
         <p class="server-state" id="server-state" role="status">
           <span class="state-dot" aria-hidden="true"></span>
-          <span id="server-label">Sprawdzanie serwera OCR</span>
+          <span id="server-label">Sprawdzanie silnika OCR</span>
         </p>
-        <button class="btn btn--secondary model-start" id="start-model" type="button" hidden>Uruchom model</button>
+        <button class="btn btn--secondary" id="open-settings" type="button">Ustawienia</button>
+        <button class="btn btn--secondary btn--danger" id="stop-server" type="button" hidden>Zatrzymaj serwer</button>
+        <button class="btn btn--secondary" id="theme-toggle" type="button" aria-pressed="false">Tryb ciemny</button>
       </div>
     </div>
   </header>
 
   <main id="top" class="tool">
     <div class="wrap tool__heading">
-        <p class="kicker">Surya 2.5 na tym komputerze</p>
-        <h1 id="title">Lokalny OCR PDF-ów i skanów</h1>
-        <p class="lead">Wybierz pliki lub folder. Surya odczyta dokumenty i zapisze je jako jeden dokument albo osobne pliki w trybie batch.</p>
+        <p class="kicker">Surya 2.5, LightOnOCR i Chrome Lens</p>
+        <h1 id="title">OCR PDF-ów i skanów</h1>
+        <p class="lead">Wybierz pliki lub folder. Wybrany silnik odczyta dokumenty i zapisze je jako jeden dokument albo osobne pliki w trybie batch.</p>
       </div>
 
       <div class="wrap workspace app-frame">
@@ -63,7 +65,7 @@
 
           <div class="picker__actions">
             <button class="btn btn--primary" id="run-ocr" type="button" disabled>Uruchom OCR</button>
-            <p class="privacy">Domyślnie pliki trafiają tylko do lokalnego serwera Ramalama.</p>
+            <p class="privacy" id="privacy-note">Pliki trafiają tylko do lokalnego serwera Ramalama.</p>
           </div>
         </section>
 
@@ -131,6 +133,7 @@
                 </div>
                 <progress id="current-file-progress" aria-label="Postęp bieżącego pliku"></progress>
                 <p id="current-file-label" role="status">Przygotowuję dokumenty.</p>
+                <p class="progress-metrics" id="current-file-metrics" role="status" hidden></p>
               </div>
               <div class="progress-block" id="queue-progress-block">
                 <div class="progress-block__head">
@@ -148,9 +151,66 @@
     </div>
   </main>
 
+  <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <div class="settings-dialog__head">
+        <div>
+          <h2 id="settings-title">Profil ustawień OCR</h2>
+          <p class="panel__note">Silnik, model lokalny i sposób przetwarzania dużych dokumentów.</p>
+        </div>
+        <button class="btn btn--secondary" id="close-settings" type="button">Zamknij</button>
+      </div>
+
+      <div class="settings-grid">
+        <div>
+          <label class="filename-label" for="ocr-engine">Silnik</label>
+          <select class="filename" id="ocr-engine">
+            <option value="surya">Surya 2.5</option>
+            <option value="lighton">LightOnOCR 3</option>
+            <option value="chrome-lens">Chrome Lens</option>
+          </select>
+        </div>
+        <div id="model-field">
+          <label class="filename-label" for="ocr-model">Model</label>
+          <select class="filename" id="ocr-model">
+            <option value="hf://datalab-to/surya-ocr-2.5-gguf:Q8_0">Surya 2.5 Q8_0</option>
+            <option value="hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M">LightOnOCR 3 Q4_K_M</option>
+            <option value="hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q8_0">LightOnOCR 3 Q8_0</option>
+          </select>
+        </div>
+        <div id="url-field">
+          <label class="filename-label" for="ocr-url">Adres serwera</label>
+          <input class="filename" id="ocr-url" type="url" value="http://127.0.0.1:8080/v1" autocomplete="off">
+        </div>
+        <div>
+          <label class="filename-label" for="ocr-parallel">Równoległość Surya</label>
+          <input class="filename" id="ocr-parallel" type="number" min="1" max="32" value="4">
+        </div>
+        <div>
+          <label class="filename-label" for="ocr-dpi">DPI renderowania PDF</label>
+          <input class="filename" id="ocr-dpi" type="number" min="72" max="600" value="192">
+        </div>
+        <div>
+          <label class="filename-label" for="pandoc-chunk-pages">Stron na partię Pandoc</label>
+          <input class="filename" id="pandoc-chunk-pages" type="number" min="1" max="1000" value="50">
+          <p class="filename-help">Mniejsze partie ograniczają szczytową pamięć parsowania.</p>
+        </div>
+      </div>
+
+      <p class="cloud-warning" id="cloud-warning" role="note" hidden>Chrome Lens wysyła obrazy do Google. Ten tryb nie jest lokalny ani offline i może być ograniczany przez Google.</p>
+      <p class="settings-status" id="settings-status" role="status">Wybierz silnik i sprawdź połączenie.</p>
+      <div class="settings-actions">
+        <button class="btn btn--secondary" id="check-server" type="button">Sprawdź połączenie</button>
+        <button class="btn btn--primary" id="start-server" type="button">Uruchom serwer</button>
+        <button class="btn btn--secondary btn--danger" id="stop-server-settings" type="button">Zatrzymaj serwer</button>
+        <button class="btn btn--primary" id="save-settings" type="submit">Zapisz ustawienia</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer class="footer">
     <div class="wrap footer__inner">
-      <p>skanllm · Surya 2.5 · Ramalama</p>
+      <p>skanllm · Surya · LightOnOCR · Chrome Lens</p>
       <p>Wynik OCR warto zweryfikować przed wykorzystaniem.</p>
     </div>
   </footer>

@@ -2,10 +2,11 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from skanllm.export import ExportDocument, export_document, merge_html_files, render_html, safe_stem
+from skanllm.export import ExportDocument, convert_html, export_document, merge_html_files, render_html, safe_stem
 
 
 def block(label, html="", order=0, polygon=None, skipped=False):
@@ -80,6 +81,40 @@ class ExportTests(unittest.TestCase):
             self.assertIn("Pierwszy", content)
             self.assertIn("Drugi", content)
             self.assertIn("Zbiór", content)
+
+    def test_text_document_renders_reflow_html(self):
+        document = ExportDocument("scan.pdf", [], markdown_pages=["# Tytuł", "Treść"])
+        with patch("skanllm.export._pandoc_markdown_html", return_value='<section class="ocr-page reflow">OK</section>'):
+            html = render_html("scan", [document])
+        self.assertIn('class="ocr-page reflow"', html)
+        self.assertIn("OK", html)
+        self.assertNotIn('class="ocr-page" data-page', html)
+
+    def test_pandoc_splits_large_html_and_uses_file_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.html"
+            source.write_text(
+                "<html><head><title>Scan</title></head><body>"
+                + "".join(f'<section class="ocr-page" data-page="{number}">Strona {number}</section>' for number in range(1, 6))
+                + "</body></html>",
+                encoding="utf-8",
+            )
+            commands = []
+
+            def run(command, **kwargs):
+                commands.append(command)
+                output = Path(command[command.index("--output") + 1])
+                output.write_bytes(b"docx")
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+                target = convert_html([source], root / "result.docx", "docx", chunk_pages=2)
+
+            self.assertEqual(target.read_bytes(), b"docx")
+            self.assertIn("--file-scope", commands[0])
+            inputs = [value for value in commands[0] if value.endswith(".html")]
+            self.assertEqual(len(inputs), 3)
 
     def test_safe_stem_removes_path_separators(self):
         self.assertEqual(safe_stem("folder/raport 1.pdf"), "raport_1")

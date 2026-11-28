@@ -1,6 +1,6 @@
 # skanllm
 
-Lokalny OCR dokumentów PDF i folderów z obrazami. Model Surya 2.5 Q8_0 działa w kontenerze Ramalama, a wynik zapisywany jest jako Markdown.
+OCR dokumentów PDF i folderów z obrazami przez Surya 2.5, lokalny LightOnOCR 3 lub Chrome Lens. Wynik można zapisać jako Markdown, HTML, DOCX, ODT lub EPUB.
 
 ## Wymagania
 
@@ -8,6 +8,7 @@ Lokalny OCR dokumentów PDF i folderów z obrazami. Model Surya 2.5 Q8_0 działa
 - Ramalama 0.26.0 lub nowszy.
 - Podman lub Docker.
 - Opcjonalnie GPU AMD, NVIDIA lub Intel. Bez GPU działa CPU, ale wolniej.
+- Dostęp do internetu tylko dla pobierania modeli i opcjonalnego trybu Chrome Lens.
 
 ## Instalacja
 
@@ -44,6 +45,12 @@ Domyślny adres serwera to `http://127.0.0.1:8080/v1`. Zatrzymanie serwera:
 ```
 
 Możesz też uruchomić serwer w pierwszym planie, bez `--detach`. Wtedy logi są widoczne na bieżąco, a `Ctrl+C` przerywa działanie.
+
+LightOnOCR 3 Q4_K_M:
+
+```bash
+.venv/bin/skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'
+```
 
 ## Wejście i wynik
 
@@ -99,7 +106,9 @@ Przykłady:
 .venv/bin/skanllm ocr dokument.pdf --format epub
 ```
 
-Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go dołączone. Przy eksporcie edytowalnym obok dokumentu powstaje również plik HTML.
+Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go dołączone. Przy eksporcie edytowalnym obok dokumentu powstaje również plik HTML. Duże dokumenty są dzielone na partie stron, a Pandoc używa `--file-scope`, aby zmniejszyć szczytową pamięć parsowania. Końcowy zapis DOCX/ODT/EPUB nadal może być wąskim gardłem.
+
+Surya zachowuje układ strony. LightOnOCR i Chrome Lens zwracają tekst, więc ich eksporty działają w trybie reflow bez absolutnych współrzędnych bloków.
 
 ## Interfejs HTML
 
@@ -111,6 +120,10 @@ W osobnym terminalu uruchom lokalny interfejs:
 
 Następnie otwórz `http://127.0.0.1:8766`. Możesz przeciągnąć pliki, wybrać je z dysku lub wskazać cały folder. Wybór folderu jest dostępny w przeglądarkach opartych na Chromium. Domyślnie wyniki trafiają do jednego dokumentu. Tryb „Batch: osobne pliki” zachowuje nazwy plików źródłowych, pokazuje osobny postęp bieżącego pliku i całej kolejki, a w przeglądarce pozwala pobrać wyniki jako ZIP. Nazwa dokumentu nie wymaga rozszerzenia, aplikacja dobiera je do wybranego formatu.
 
+Podczas OCR bieżący plik pokazuje liczbę przetworzonych stron, średnią prędkość w stronach na sekundę i ETA. Postęp całej kolejki jest osobny. Przycisk „Ustawienia” otwiera profil silnika, modelu, adresu serwera, DPI, równoległości i rozmiaru partii Pandoca. Z górnego paska można też zatrzymać serwer OCR. Przycisk motywu przełącza tryb jasny i ciemny.
+
+Chrome Lens jest opcjonalnym trybem chmurowym. Obrazy są wysyłane do Google, dlatego interfejs pokazuje wyraźne ostrzeżenie przed jego użyciem.
+
 Interfejs korzysta z tego samego serwera OCR pod `http://127.0.0.1:8080/v1`. Inny adres ustawisz poleceniem:
 
 ```bash
@@ -121,12 +134,12 @@ Limit jednego żądania to 200 MB. Pliki są zapisywane w katalogu tymczasowym t
 
 ## Aplikacja desktopowa i AppImage
 
-Aplikacja Tauri wykorzystuje ten sam interfejs HTML. Wybór plików wejściowych i folderu zapisu korzysta z natywnego okna systemowego, więc w KDE, GNOME i innych środowiskach pulpitowych pojawia się ich standardowy picker. Domyślnie wynik trafia do folderu pobierania, a ścieżkę można zmienić przyciskiem „Wybierz folder”. W przeglądarce pozostaje picker HTML i standardowe pobieranie plików. Backend Python z Suryą jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Sidecar jest lekkim skryptem uruchamiającym `python3 -m skanllm web`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`.
+Aplikacja Tauri wykorzystuje ten sam interfejs HTML. Wybór plików wejściowych i folderu zapisu korzysta z natywnego okna systemowego, więc w KDE, GNOME i innych środowiskach pulpitowych pojawia się ich standardowy picker. Domyślnie wynik trafia do folderu pobierania, a ścieżkę można zmienić przyciskiem „Wybierz folder”. W przeglądarce pozostaje picker HTML i standardowe pobieranie plików. Backend Python z obsługą Surya, LightOnOCR i Chrome Lens jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Sidecar jest lekkim skryptem uruchamiającym `python3 -m skanllm web`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`.
 
 Wymagania runtime:
 
 - Ramalama i Podman lub Docker.
-- Serwer Surya, domyślnie `http://127.0.0.1:8080/v1`. Gdy nie działa, aplikacja desktopowa pokazuje przycisk „Uruchom model”.
+- Serwer Surya lub LightOnOCR, domyślnie `http://127.0.0.1:8080/v1`. Gdy nie działa, aplikacja desktopowa pozwala uruchomić wybrany model z ustawień.
 - System x86_64.
 
 Model i Ramalama nie są dołączane do AppImage. Na Linuxie aplikacja korzysta z portalu wyboru plików środowiska pulpitu, na przykład `xdg-desktop-portal-kde`, więc picker ma wygląd KDE, GNOME lub innego używanego środowiska. Gdy portal nie jest dostępny, używany jest dołączony zenity. Build odbywa się na Arch Linux zgodnie z wytycznymi [PkgForge AnyLinux-AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages/blob/main/HOW-TO-MAKE-THESE.md). `quick-sharun` pakuje biblioteki aplikacji, a runtime AppImage nie wymaga FUSE.

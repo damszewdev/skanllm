@@ -15,9 +15,10 @@ from urllib.request import Request, urlopen
 
 from .export import EXPORT_FORMATS, ExportDocument, convert_html, export_document, merge_html_files
 from .markdown import combine_markdown, document_to_markdown, index_to_markdown
+from .ocr import SURYA_MODEL, model_alias
 
-MODEL = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0"
-MODEL_ID = "datalab-to/surya-ocr-2.5-gguf"
+MODEL = SURYA_MODEL
+MODEL_ID = model_alias(MODEL)
 CONTAINER_NAME = "skanllm-surya"
 DEFAULT_URL = "http://127.0.0.1:8080/v1"
 
@@ -89,12 +90,23 @@ def _server_info(url: str) -> tuple[bool, list[str]]:
 
 
 def _configure_surya(url: str, parallel: int) -> None:
+    normalized = _normalize_url(url)
     os.environ["SURYA_INFERENCE_BACKEND"] = "llamacpp"
-    os.environ["SURYA_INFERENCE_URL"] = _normalize_url(url)
+    os.environ["SURYA_INFERENCE_URL"] = normalized
     os.environ["SURYA_MODEL_CHECKPOINT"] = MODEL_ID
     os.environ["SURYA_INFERENCE_PARALLEL"] = str(parallel)
     os.environ["DISABLE_TQDM"] = "true"
     os.environ.setdefault("SURYA_INFERENCE_LOGPROBS", "false")
+    try:
+        from surya.settings import settings
+
+        settings.SURYA_INFERENCE_BACKEND = "llamacpp"
+        settings.SURYA_INFERENCE_URL = normalized
+        settings.SURYA_MODEL_CHECKPOINT = MODEL_ID
+        settings.SURYA_INFERENCE_PARALLEL = parallel
+        settings.DISABLE_TQDM = True
+    except ImportError:
+        pass
 
 
 def _natural_key(path: Path) -> list:
@@ -245,18 +257,25 @@ def _ocr(args: argparse.Namespace) -> int:
 def _serve(args: argparse.Namespace) -> int:
     ramalama = _ramalama()
     _runtime()
+    model = args.model
+    alias = model_alias(model)
+    lighton = "lightonocr" in model.casefold()
+    ctx_size = args.ctx_size or (18000 if lighton else 98304)
     url = _normalize_url(f"http://127.0.0.1:{args.port}/v1")
     healthy, models = _server_info(url)
     if healthy:
-        if MODEL_ID not in models:
+        if alias not in models:
             raise RuntimeError(f"Port {args.port} jest zajęty przez inny serwer. Modele: {models}")
-        print(f"Serwer Surya już działa pod {url}")
+        print(f"Serwer {alias} już działa pod {url}")
         return 0
 
     if _port_in_use(args.port):
         raise RuntimeError(f"Port {args.port} jest już zajęty.")
 
-    subprocess.run([ramalama, "pull", MODEL], check=True)
+    subprocess.run([ramalama, "pull", model], check=True)
+    runtime_args = f"--jinja --parallel {args.parallel}"
+    if not lighton:
+        runtime_args += " --special --image-min-tokens 1024"
     command = [
         ramalama,
         "serve",
@@ -267,9 +286,9 @@ def _serve(args: argparse.Namespace) -> int:
         "--port",
         str(args.port),
         "--ctx-size",
-        str(args.ctx_size),
+        str(ctx_size),
         "--temp",
-        "0",
+        "0.2" if lighton else "0",
         "--backend",
         args.backend,
         "--ngl",
@@ -278,19 +297,21 @@ def _serve(args: argparse.Namespace) -> int:
         args.pull,
         "--webui",
         "off",
-        f"--runtime-args=--jinja --special --parallel {args.parallel} --image-min-tokens 1024",
+        f"--runtime-args={runtime_args}",
     ]
+    if lighton:
+        command.extend(["--thinking", "off"])
     if args.detach:
         command.append("--detach")
-    command.append(MODEL)
+    command.append(model)
     subprocess.run(command, check=True)
 
     if args.detach:
         deadline = time.monotonic() + 300
         while time.monotonic() < deadline:
             healthy, models = _server_info(url)
-            if healthy and MODEL_ID in models:
-                print(f"Serwer Surya działa pod {url}")
+            if healthy and alias in models:
+                print(f"Serwer {alias} działa pod {url}")
                 return 0
             time.sleep(2)
         logs = subprocess.run(
@@ -340,7 +361,8 @@ def _parser() -> argparse.ArgumentParser:
     serve = commands.add_parser("serve", help="uruchom serwer Surya w Ramalama")
     serve.add_argument("-d", "--detach", action="store_true", help="działaj w tle")
     serve.add_argument("--port", type=_positive_int, default=8080)
-    serve.add_argument("--ctx-size", type=_positive_int, default=98304)
+    serve.add_argument("--model", default=MODEL, help="model HF/GGUF, np. LightOnOCR Q4_K_M")
+    serve.add_argument("--ctx-size", type=_positive_int, default=None)
     serve.add_argument("--parallel", type=_positive_int, default=4)
     serve.add_argument("--backend", choices=["auto", "vulkan", "rocm"], default="auto")
     serve.add_argument("--ngl", default="auto")

@@ -7,6 +7,7 @@ import mimetypes
 import os
 import secrets
 import signal
+import subprocess
 import sys
 import threading
 import zipfile
@@ -17,10 +18,20 @@ from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
-from .export import EXPORT_FORMATS, ExportDocument, export_documents, safe_stem
-from .markdown import combine_markdown, document_to_markdown
+from .export import EXPORT_FORMATS, ExportDocument, export_document, export_documents, safe_stem
+from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
+from .ocr import (
+    LIGHTON_MODEL,
+    OCR_ENGINES,
+    SURYA_MODEL,
+    model_alias,
+    normalize_url,
+    recognize_chrome_lens,
+    recognize_lighton,
+    recognize_surya,
+)
 
 UI_DIR = Path(__file__).with_name("ui")
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
@@ -141,63 +152,111 @@ def _ocr_uploads(
     filename: str = "scany",
     *,
     batch: bool = False,
+    engine: str = "surya",
+    model: str = SURYA_MODEL,
+    pandoc_chunk_pages: int = 50,
     progress: Callable[[dict], None] | None = None,
 ) -> dict:
-    from .cli import MODEL_ID, _configure_surya, _natural_key, _server_info
+    from .cli import _configure_surya, _natural_key, _server_info
 
     if output_format not in EXPORT_FORMATS:
         raise HTTPError(400, f"Nieobsługiwany format: {output_format}")
+    if engine not in OCR_ENGINES:
+        raise HTTPError(400, f"Nieobsługiwany silnik: {engine}")
+    if engine == "lighton" and not model:
+        model = LIGHTON_MODEL
+    if engine == "surya":
+        _configure_surya(ocr_url, parallel)
+        healthy, models = _server_info(ocr_url)
+        if not healthy:
+            raise HTTPError(503, "Serwer OCR nie odpowiada. Uruchom poleceniem skanllm serve.")
+        if model_alias(model) not in models:
+            raise HTTPError(503, f"Serwer OCR nie udostępnia modelu {model_alias(model)}.")
+    elif engine == "lighton":
+        healthy, models = _server_info(ocr_url)
+        if not healthy:
+            raise HTTPError(503, "Serwer LightOnOCR nie odpowiada. Uruchom go w ustawieniach.")
+        if model_alias(model) not in models:
+            raise HTTPError(503, f"Serwer OCR nie udostępnia modelu {model_alias(model)}.")
 
-    _configure_surya(ocr_url, parallel)
-    healthy, models = _server_info(ocr_url)
-    if not healthy:
-        raise HTTPError(503, "Serwer OCR nie odpowiada. Uruchom poleceniem skanllm serve.")
-    if MODEL_ID not in models:
-        raise HTTPError(503, "Serwer OCR nie udostępnia modelu Surya 2.5.")
-
-    from surya.inference import SuryaInferenceManager
     from surya.input.load import load_from_file
-    from surya.recognition import RecognitionPredictor
+
+    manager = None
+    recognizer = None
+    if engine == "surya":
+        from surya.inference import SuryaInferenceManager
+        from surya.recognition import RecognitionPredictor
+
+        manager = SuryaInferenceManager()
+        recognizer = RecognitionPredictor(manager)
 
     documents = []
-    export_data = []
     errors = []
-    with TemporaryDirectory(prefix="skanllm-web-") as directory:
-        root = Path(directory)
-        paths = sorted(_save_uploads(uploads, root), key=_natural_key)
-        names = [path.relative_to(root).as_posix() for path in paths]
-        if progress:
-            progress({"type": "start", "total": len(paths), "files": names})
-        manager = SuryaInferenceManager()
-        try:
-            recognizer = RecognitionPredictor(manager)
+    try:
+        with TemporaryDirectory(prefix="skanllm-web-") as directory:
+            root = Path(directory)
+            paths = sorted(_save_uploads(uploads, root), key=_natural_key)
+            names = [path.relative_to(root).as_posix() for path in paths]
+            if progress:
+                progress({"type": "start", "total": len(paths), "files": names, "engine": engine})
             for index, path in enumerate(paths):
                 name = names[index]
                 if progress:
                     progress({"type": "file-start", "index": index, "name": name})
                 try:
-                    images, _ = load_from_file(str(path), dpi=dpi)
+                    render_dpi = 400 if engine == "lighton" else dpi
+                    images, _ = load_from_file(str(path), dpi=render_dpi)
                     if not images:
                         raise RuntimeError("Dokument nie zawiera stron.")
                     if progress:
                         progress({"type": "file-pages", "index": index, "name": name, "pages": len(images)})
-                    results = recognizer(images, full_page=True)
-                    markdown = document_to_markdown(name, [result.blocks for result in results])
-                    documents.append({"index": index, "name": name, "markdown": markdown})
-                    export_data.append(
-                        ExportDocument(name, list(zip(images, [result.blocks for result in results])))
+
+                    def report(processed, total, elapsed, speed, eta):
+                        if progress:
+                            progress(
+                                {
+                                    "type": "page-progress",
+                                    "index": index,
+                                    "name": name,
+                                    "processed_pages": processed,
+                                    "total_pages": total,
+                                    "elapsed_seconds": round(elapsed, 3),
+                                    "pages_per_second": round(speed, 3),
+                                    "eta_seconds": round(eta, 3),
+                                }
+                            )
+
+                    if engine == "surya":
+                        result = recognize_surya(images, recognizer, max(1, parallel), report)
+                        markdown = document_to_markdown(name, result.blocks)
+                        export_doc = ExportDocument(name, list(zip(images, result.blocks)))
+                    elif engine == "lighton":
+                        result = recognize_lighton(images, model, ocr_url, report)
+                        markdown = text_pages_to_markdown(name, result.markdown_pages)
+                        export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
+                    else:
+                        result = recognize_chrome_lens(images, report)
+                        markdown = text_pages_to_markdown(name, result.markdown_pages)
+                        export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
+                    documents.append(
+                        {
+                            "index": index,
+                            "name": name,
+                            "markdown": markdown,
+                            "export": export_doc,
+                        }
                     )
                     if progress:
-                        progress({"type": "file-stage", "index": index, "name": name, "stage": "Zapisuję wynik"})
-                        if not batch:
-                            progress({"type": "file-done", "index": index, "name": name})
+                        progress({"type": "file-done", "index": index, "name": name, "stage": "ocr"})
                 except Exception as error:
                     errors.append(f"{name}: {error}")
                     if progress:
                         progress({"type": "file-error", "index": index, "name": name, "error": str(error)})
-        finally:
+    finally:
+        if manager is not None:
             manager.stop()
 
+    export_data = [document["export"] for document in documents]
     if batch:
         payload = {
             "ok": not errors,
@@ -205,13 +264,15 @@ def _ocr_uploads(
             "files": [document["name"] for document in documents],
             "errors": errors,
             "format": output_format,
+            "engine": engine,
             "results": [],
         }
         if not documents:
             return payload
+        if progress:
+            progress({"type": "output-stage", "stage": "Zapisuję wyniki batch"})
         stems = _batch_stems(documents, output_format, output_dir)
-        for document, export_document, stem in zip(documents, export_data, stems):
-            index = document["index"]
+        for document, export_doc, stem in zip(documents, export_data, stems):
             name = document["name"]
             try:
                 if output_format == "markdown":
@@ -225,10 +286,22 @@ def _ocr_uploads(
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text(content, encoding="utf-8")
                 elif output_dir is not None:
-                    target = export_document(export_document, output_dir, output_format, stem=stem)
+                    target = export_document(
+                        export_doc,
+                        output_dir,
+                        output_format,
+                        stem=stem,
+                        chunk_pages=pandoc_chunk_pages,
+                    )
                 else:
                     token = secrets.token_hex(16)
-                    target = export_document(export_document, DOWNLOAD_ROOT / token, output_format, stem=stem)
+                    target = export_document(
+                        export_doc,
+                        DOWNLOAD_ROOT / token,
+                        output_format,
+                        stem=stem,
+                        chunk_pages=pandoc_chunk_pages,
+                    )
                 result = {
                     "name": name,
                     "filename": target.name,
@@ -240,14 +313,10 @@ def _ocr_uploads(
                     result["download_id"] = token
                     result["download_url"] = f"/api/download/{token}/{target.name}"
                 payload["results"].append(result)
-                if progress:
-                    progress({"type": "file-done", "index": index, "name": name, "result": result})
             except Exception as error:
                 message = f"{name}: {error}"
                 errors.append(message)
                 payload["ok"] = False
-                if progress:
-                    progress({"type": "file-error", "index": index, "name": name, "error": str(error)})
         payload["errors"] = errors
         return payload
 
@@ -260,6 +329,7 @@ def _ocr_uploads(
         "files": [document["name"] for document in documents],
         "errors": errors,
         "format": output_format,
+        "engine": engine,
     }
     if not export_data:
         return payload
@@ -272,16 +342,96 @@ def _ocr_uploads(
                 target.write_text(markdown, encoding="utf-8")
                 payload["saved_path"] = str(target)
         elif output_dir is not None:
-            target = export_documents(export_data, output_dir, output_format, stem)
+            target = export_documents(
+                export_data,
+                output_dir,
+                output_format,
+                stem,
+                chunk_pages=pandoc_chunk_pages,
+            )
             payload["saved_path"] = str(target)
         else:
             token = secrets.token_hex(16)
-            target = export_documents(export_data, DOWNLOAD_ROOT / token, output_format, stem)
+            target = export_documents(
+                export_data,
+                DOWNLOAD_ROOT / token,
+                output_format,
+                stem,
+                chunk_pages=pandoc_chunk_pages,
+            )
             payload["download_id"] = token
             payload["download_url"] = f"/api/download/{token}/{target.name}"
     except Exception as error:
         raise HTTPError(500, str(error)) from error
     return payload
+
+
+def _server_port(url: str) -> int:
+    parsed = urlsplit(normalize_url(url))
+    if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}:
+        raise HTTPError(400, "Uruchamianie serwera wymaga adresu HTTP na localhost.")
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    if not 1 <= port <= 65535:
+        raise HTTPError(400, "Nieprawidłowy port serwera OCR.")
+    return port
+
+
+def _start_local_server(model: str, url: str) -> None:
+    from .cli import _ramalama, _runtime
+
+    _ramalama()
+    _runtime()
+    command = [
+        sys.executable,
+        "-m",
+        "skanllm",
+        "serve",
+        "--detach",
+        "--port",
+        str(_server_port(url)),
+        "--model",
+        model,
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=360)
+    if result.returncode != 0:
+        details = (result.stderr or result.stdout).strip()
+        raise HTTPError(500, details or "Nie udało się uruchomić serwera OCR.")
+
+
+def _stop_local_server() -> None:
+    from .cli import CONTAINER_NAME, _ramalama
+
+    result = subprocess.run(
+        [_ramalama(), "stop", CONTAINER_NAME, "--ignore"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if result.returncode != 0:
+        details = (result.stderr or result.stdout).strip()
+        raise HTTPError(500, details or "Nie udało się zatrzymać serwera OCR.")
+
+
+def _engine_status(engine: str, model: str, url: str) -> dict:
+    if engine == "chrome-lens":
+        try:
+            __import__("chrome_lens_py")
+        except ImportError:
+            return {"ok": False, "engine": engine, "message": "Brak pakietu chrome-lens-py."}
+        return {"ok": True, "engine": engine, "message": "Chrome Lens gotowy. Obrazy trafią do Google."}
+    if engine not in OCR_ENGINES:
+        return {"ok": False, "engine": engine, "message": "Nieobsługiwany silnik."}
+    from .cli import _server_info
+
+    healthy, models = _server_info(url)
+    alias = model_alias(model)
+    return {
+        "ok": healthy and alias in models,
+        "engine": engine,
+        "url": normalize_url(url),
+        "model": alias,
+        "models": models,
+    }
 
 
 def _make_handler(ocr_url: str, parallel: int, dpi: int):
@@ -409,10 +559,11 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
             if self.path in routes:
                 self._file(*routes[self.path])
             elif self.path == "/api/health":
-                from .cli import MODEL_ID, _server_info
-
-                healthy, models = _server_info(ocr_url)
-                self._json(200, {"ok": healthy and MODEL_ID in models, "url": ocr_url})
+                query = parse_qs(urlsplit(self.path).query)
+                engine = query.get("engine", ["surya"])[0]
+                model = query.get("model", [SURYA_MODEL])[0]
+                url = query.get("url", [ocr_url])[0]
+                self._json(200, _engine_status(engine, model, url))
             elif self.path.startswith("/api/download/"):
                 parts = self.path.split("/")
                 if len(parts) != 5:
@@ -437,6 +588,35 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
         def do_POST(self) -> None:
             if not self._local_request():
                 self._json(403, {"error": "Dostęp tylko z localhost."})
+                return
+            if self.path in {"/api/server/check", "/api/server/start", "/api/server/stop"}:
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if length < 0 or length > 16 * 1024:
+                        raise HTTPError(400, "Nieprawidłowe dane żądania.")
+                    payload = json.loads(self.rfile.read(length) or b"{}")
+                    if not isinstance(payload, dict):
+                        raise HTTPError(400, "Nieprawidłowe dane żądania.")
+                    if self.path == "/api/server/check":
+                        self._json(200, _engine_status(payload.get("engine", "surya"), payload.get("model", SURYA_MODEL), payload.get("url", ocr_url)))
+                        return
+                    if OCR_LOCK.locked():
+                        raise HTTPError(409, "Zatrzymaj lub zakończ OCR przed zmianą serwera.")
+                    if self.path == "/api/server/start":
+                        _start_local_server(payload.get("model", SURYA_MODEL), payload.get("url", ocr_url))
+                        self._json(200, {"ok": True})
+                    else:
+                        _stop_local_server()
+                        self._json(200, {"ok": True})
+                except HTTPError as error:
+                    self._json(error.status, {"error": error.message})
+                except (json.JSONDecodeError, ValueError, TypeError) as error:
+                    self._json(400, {"error": "Nieprawidłowe dane żądania."})
+                except subprocess.TimeoutExpired:
+                    self._json(504, {"error": "Serwer OCR nie odpowiedział w wyznaczonym czasie."})
+                except Exception as error:
+                    print(f"Błąd serwera OCR: {error}", flush=True)
+                    self._json(500, {"error": "Nie udało się zmienić stanu serwera OCR."})
                 return
             if self.path == "/api/download-batch":
                 try:
@@ -477,18 +657,34 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                 output_dir = _output_directory(fields.get("output_dir", ""))
                 filename = fields.get("filename", "scany") or "scany"
                 batch = fields.get("batch") == "1"
+                engine = fields.get("engine", "surya").lower()
+                model = fields.get("model", "").strip()
+                if not model:
+                    model = LIGHTON_MODEL if engine == "lighton" else SURYA_MODEL
+                request_url = fields.get("ocr_url", "").strip() or ocr_url
+                try:
+                    request_parallel = int(fields.get("parallel", str(parallel)))
+                    request_dpi = int(fields.get("dpi", str(dpi)))
+                    pandoc_chunk_pages = int(fields.get("pandoc_chunk_pages", "50"))
+                except ValueError as error:
+                    raise HTTPError(400, "Nieprawidłowe wartości ustawień.") from error
+                if not 1 <= request_parallel <= 32 or not 72 <= request_dpi <= 600 or not 1 <= pandoc_chunk_pages <= 1000:
+                    raise HTTPError(400, "Wartości ustawień są poza dozwolonym zakresem.")
                 if stream:
                     self._stream_headers()
                     try:
                         result = _ocr_uploads(
                             uploads,
-                            ocr_url,
-                            parallel,
-                            dpi,
+                            request_url,
+                            request_parallel,
+                            request_dpi,
                             output_format,
                             output_dir,
                             filename,
                             batch=batch,
+                            engine=engine,
+                            model=model,
+                            pandoc_chunk_pages=pandoc_chunk_pages,
                             progress=self._stream_event,
                         )
                     except HTTPError as error:
@@ -508,13 +704,16 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                 else:
                     result = _ocr_uploads(
                         uploads,
-                        ocr_url,
-                        parallel,
-                        dpi,
+                        request_url,
+                        request_parallel,
+                        request_dpi,
                         output_format,
                         output_dir,
                         filename,
                         batch=batch,
+                        engine=engine,
+                        model=model,
+                        pandoc_chunk_pages=pandoc_chunk_pages,
                     )
             except HTTPError as error:
                 self._json(error.status, {"error": error.message})
