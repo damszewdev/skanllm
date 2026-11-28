@@ -52,6 +52,8 @@ LightOnOCR 3 Q4_K_M:
 .venv/bin/skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'
 ```
 
+Dla LightOnOCR domyślnie włączane jest spekulacyjne dekodowanie `draft-mtp`. Można je wyłączyć flagą `--no-mtp`.
+
 ## Wejście i wynik
 
 Jedna komenda przyjmuje pojedynczy PDF, pojedynczy obraz albo folder:

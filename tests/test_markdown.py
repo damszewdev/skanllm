@@ -34,6 +34,20 @@ class MarkdownTests(unittest.TestCase):
         self.assertIn("1. Pierwsze", result)
         self.assertNotIn("1. 1.", result)
 
+    def test_list_markers_are_not_duplicated(self):
+        unordered = blocks_to_markdown(
+            [block("ListGroup", "<ul><li>• pierwszy</li><li>▪ drugi</li></ul>")]
+        )
+        ordered = blocks_to_markdown(
+            [block("ListGroup", "<ol><li>1. pierwszy</li><li><b>2)</b> drugi</li></ol>")]
+        )
+        self.assertEqual(unordered, "- pierwszy\n- drugi")
+        self.assertEqual(ordered, "1. pierwszy\n2. drugi")
+        later_number = blocks_to_markdown(
+            [block("ListGroup", "<ul><li>Tekst <b>1. ważne</b></li></ul>")]
+        )
+        self.assertIn("1. ważne", later_number)
+
     def test_math_and_picture_placeholder(self):
         result = blocks_to_markdown(
             [

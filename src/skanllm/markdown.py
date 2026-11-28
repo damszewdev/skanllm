@@ -9,6 +9,45 @@ from bs4 import BeautifulSoup, NavigableString
 from markdownify import markdownify
 
 
+_LIST_MARKER = re.compile(
+    r"^\s*(?:(?:\d+(?:\.\d+)*|[A-Za-z])[.)]|•|●|▪|◦|‣|⁃|[-*+])(?:\s+|$)",
+    flags=re.IGNORECASE,
+)
+
+
+def _list_text_nodes(node):
+    for child in node.contents:
+        if isinstance(child, NavigableString):
+            if str(child).strip():
+                yield child
+        elif child.name not in {"ol", "ul"}:
+            yield from _list_text_nodes(child)
+
+
+def _strip_list_marker(node) -> bool:
+    text_node = next(_list_text_nodes(node), None)
+    if text_node is None:
+        return False
+    text = str(text_node)
+    cleaned = _LIST_MARKER.sub("", text, count=1)
+    if cleaned == text:
+        return False
+    text_node.replace_with(NavigableString(cleaned))
+    return True
+
+
+def normalize_list_markers(html: str) -> str:
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup.find_all(["ol", "ul"]):
+        if "none" in tag.get("style", "").replace(" ", "").lower():
+            for item in tag.find_all("li", recursive=False):
+                item.name = "p"
+            tag.unwrap()
+    for item in soup.find_all("li"):
+        _strip_list_marker(item)
+    return str(soup)
+
+
 def _prepare_html(html: str) -> str:
     soup = BeautifulSoup(html, "html.parser")
 
@@ -18,13 +57,7 @@ def _prepare_html(html: str) -> str:
     for tag in soup.find_all("math"):
         tag.replace_with(NavigableString(f"${tag.get_text().strip()}$"))
 
-    for tag in soup.find_all(["ol", "ul"]):
-        if "none" in tag.get("style", "").replace(" ", "").lower():
-            for item in tag.find_all("li", recursive=False):
-                item.name = "p"
-            tag.unwrap()
-
-    return str(soup)
+    return normalize_list_markers(str(soup))
 
 
 def _block_markdown(block) -> str:

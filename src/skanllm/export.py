@@ -15,6 +15,8 @@ from typing import Iterable
 from bs4 import BeautifulSoup, NavigableString
 from PIL import Image, ImageDraw
 
+from .markdown import normalize_list_markers
+
 IMAGE_LABELS = {"Picture", "Figure", "Diagram"}
 PANDOC_FORMATS = {"docx", "odt", "epub"}
 EXPORT_FORMATS = {"markdown", "html", *PANDOC_FORMATS}
@@ -38,7 +40,7 @@ def safe_stem(name: str) -> str:
 
 
 def _sanitize_html(value: str) -> str:
-    soup = BeautifulSoup(value, "html.parser")
+    soup = BeautifulSoup(normalize_list_markers(value), "html.parser")
     for tag in soup(["script", "style", "iframe", "object", "embed", "link", "meta", "form", "input", "button", "img", "video", "audio", "source"]):
         tag.decompose()
     for tag in soup.find_all("math"):
@@ -254,6 +256,7 @@ def _prepare_pandoc_html(content: bytes, root: Path, image_index: int) -> tuple[
         return f'src="{relative}"'.encode("utf-8")
 
     content = _IMAGE_DATA_URI.sub(replace_image, content)
+    content = normalize_list_markers(content.decode("utf-8")).encode("utf-8")
     return _LAYOUT_ATTRIBUTES.sub(b"", content), image_index
 
 

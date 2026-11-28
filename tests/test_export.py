@@ -91,6 +91,18 @@ class ExportTests(unittest.TestCase):
         self.assertIn("OK", html)
         self.assertNotIn('class="ocr-page" data-page', html)
 
+    def test_html_lists_do_not_repeat_markers(self):
+        image = Image.new("RGB", (100, 100), "white")
+        document = ExportDocument(
+            "listy.pdf",
+            [(image, [block("ListGroup", "<ul><li>• punkt</li></ul><ol><li>1. krok</li></ol>")])],
+        )
+        html = render_html("listy", [document])
+        self.assertIn("<ul><li>punkt</li></ul>", html)
+        self.assertIn("<ol><li>krok</li></ol>", html)
+        self.assertNotIn("<li>•", html)
+        self.assertNotIn("<li>1.", html)
+
     def test_pandoc_splits_html_and_externalizes_images(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -103,6 +115,7 @@ class ExportTests(unittest.TestCase):
                     content += (
                         '<article class="ocr-block" style="left:1%" data-label="Picture" data-bbox="0 0 1 1">'
                         f'<img src="data:image/png;base64,{image_data}" alt="Obraz"></article>'
+                        '<article class="ocr-block" data-label="ListGroup"><ul><li>• punkt</li></ul><ol><li>1. krok</li></ol></article>'
                     )
                 sections.append(f'<section class="ocr-page" data-page="{number}">{content}</section>')
             source.write_text(
@@ -120,6 +133,8 @@ class ExportTests(unittest.TestCase):
                 self.assertNotIn("data-label", prepared)
                 self.assertNotIn("data-bbox", prepared)
                 self.assertNotIn("style=", prepared)
+                self.assertNotIn("<li>•", prepared)
+                self.assertNotIn("<li>1.", prepared)
                 resource_arg = next(value for value in command if value.startswith("--resource-path="))
                 resource_root = Path(resource_arg.split("=", 1)[1])
                 self.assertEqual((resource_root / "media/image-0001.png").read_bytes(), b"image-bytes")

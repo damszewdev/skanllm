@@ -98,6 +98,7 @@ class CliTests(unittest.TestCase):
     def test_lighton_serve_uses_vision_compatible_arguments(self):
         args = SimpleNamespace(
             model="hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
+            mtp=None,
             port=8080,
             ctx_size=None,
             parallel=4,
@@ -118,6 +119,10 @@ class CliTests(unittest.TestCase):
         serve = commands[1]
         self.assertIn("--thinking", serve)
         self.assertIn("off", serve)
+        self.assertIn("--spec-type", serve)
+        self.assertIn("draft-mtp", serve)
+        self.assertIn("--spec-draft-n-max", serve)
+        self.assertIn("3", serve)
         self.assertIn("18000", serve)
         runtime_args = next(value for value in serve if value.startswith("--runtime-args="))
         self.assertNotIn("--special", runtime_args)

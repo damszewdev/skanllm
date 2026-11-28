@@ -301,6 +301,8 @@ def _serve(args: argparse.Namespace) -> int:
     ]
     if lighton:
         command.extend(["--thinking", "off"])
+        if args.mtp is not False:
+            command.extend(["--spec-type", "draft-mtp", "--spec-draft-n-max", "3"])
     if args.detach:
         command.append("--detach")
     command.append(model)
@@ -362,6 +364,7 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument("-d", "--detach", action="store_true", help="działaj w tle")
     serve.add_argument("--port", type=_positive_int, default=8080)
     serve.add_argument("--model", default=MODEL, help="model HF/GGUF, np. LightOnOCR Q4_K_M")
+    serve.add_argument("--mtp", action=argparse.BooleanOptionalAction, default=None, help="MTP dla LightOnOCR, domyślnie włączone")
     serve.add_argument("--ctx-size", type=_positive_int, default=None)
     serve.add_argument("--parallel", type=_positive_int, default=4)
     serve.add_argument("--backend", choices=["auto", "vulkan", "rocm"], default="auto")
