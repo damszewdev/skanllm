@@ -51,6 +51,7 @@ class LayoutBlock:
     error: bool = False
     crop: bytes | None = field(default=None, repr=False)
     description: str = ""
+    width_percent: float | None = None
 
 
 def model_alias(model: str) -> str:
@@ -150,7 +151,7 @@ def _grounding_page(image: Image.Image, raw: str) -> tuple[list[LayoutBlock], st
             return [], ""
         bbox = [0.0, 0.0, float(image.width), float(image.height)]
         polygon = [[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[2], bbox[3]], [bbox[0], bbox[3]]]
-        block = LayoutBlock("Text", bbox, polygon, _markdown_html(text), 0)
+        block = LayoutBlock("Text", bbox, polygon, _markdown_html(text), 0, width_percent=100.0)
         return [block], text
 
     blocks: list[LayoutBlock] = []
@@ -182,6 +183,7 @@ def _grounding_page(image: Image.Image, raw: str) -> tuple[list[LayoutBlock], st
                     skipped=True,
                     crop=crop,
                     description=text,
+                    width_percent=(bbox[2] - bbox[0]) / image.width * 100,
                 )
             )
             markdown.append(f"*[Obraz: {text}]*" if text else "*[Obraz]*")
@@ -207,7 +209,16 @@ def _grounding_page(image: Image.Image, raw: str) -> tuple[list[LayoutBlock], st
             html = _markdown_html(text)
         if not html:
             continue
-        blocks.append(LayoutBlock(block_label, bbox, polygon, html, len(blocks)))
+        blocks.append(
+            LayoutBlock(
+                block_label,
+                bbox,
+                polygon,
+                html,
+                len(blocks),
+                width_percent=(bbox[2] - bbox[0]) / image.width * 100,
+            )
+        )
         markdown.append(text)
     return blocks, "\n\n".join(part for part in markdown if part).strip()
 

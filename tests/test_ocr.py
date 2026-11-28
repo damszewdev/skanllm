@@ -108,6 +108,7 @@ class OcrEngineTests(unittest.TestCase):
         self.assertEqual(blocks[2].description, "Opis obrazu.")
         self.assertIsNotNone(blocks[2].crop)
         self.assertTrue(blocks[2].crop.startswith(b"\x89PNG"))
+        self.assertGreater(blocks[2].width_percent, 50)
         self.assertIn("*[Obraz: Opis obrazu.]*", result.markdown_pages[0])
         self.assertNotIn("Nagłówek strony", result.markdown_pages[0])
 

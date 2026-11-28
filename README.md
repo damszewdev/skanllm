@@ -113,7 +113,7 @@ Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go do
 
 W ustawieniach można włączyć konwersję obrazów do WebP przez `caesiumclt`. Konwersja odbywa się po zbudowaniu HTML: osadzone PNG są zbierane, przetwarzane jednym wywołaniem CaesiumCLT i podmieniane na WebP. Wymaga to CaesiumCLT w `PATH`; AppImage ma go dołączone. WebP zmniejsza głównie pliki z dużą liczbą zdjęć i zrzutów, ale starsze wersje Worda lub LibreOffice mogą go nie obsługiwać.
 
-Surya zachowuje układ strony. LightOnOCR i Chrome Lens zwracają tekst, więc ich eksporty działają w trybie reflow bez absolutnych współrzędnych bloków. Domyślnie włączony jest grounding: Surya osadza wycinki ilustracji, a LightOnOCR uruchamia tryb `grounding`, pobiera etykiety i współrzędne bloków oraz opisy obrazów, a następnie wycina ilustracje. Eksporty pozostają w trybie reflow. Wyłączenie grounding pomija obrazy w Suryi albo przełącza LightOnOCR na zwykłą transkrypcję. Chrome Lens nie obsługuje groundingu.
+Surya zachowuje układ strony. LightOnOCR i Chrome Lens zwracają tekst, więc ich eksporty działają w trybie reflow bez absolutnych współrzędnych bloków. Domyślnie włączony jest grounding: Surya osadza wycinki ilustracji, a LightOnOCR uruchamia tryb `grounding`, pobiera etykiety i współrzędne bloków oraz opisy obrazów, a następnie wycina ilustracje. Eksporty pozostają w trybie reflow. Szerokość obrazu jest zapisywana jako procent szerokości strony, dzięki czemu DOCX, ODT i EPUB dopasowują ilustracje do kolumny tekstu zamiast wstawiać je w pełnej rozdzielczości. Wyłączenie grounding pomija obrazy w Suryi albo przełącza LightOnOCR na zwykłą transkrypcję. Chrome Lens nie obsługuje groundingu.
 
 ## Interfejs HTML
 

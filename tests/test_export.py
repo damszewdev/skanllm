@@ -38,6 +38,7 @@ class ExportTests(unittest.TestCase):
 
         self.assertIn("data:image/png;base64,", html)
         self.assertIn('data-label="Picture"', html)
+        self.assertIn('width="40.00%"', html)
         self.assertIn("left:10.0000%", html)
         self.assertIn("top:10.0000%", html)
         self.assertIn("Tytuł", html)
@@ -66,6 +67,7 @@ class ExportTests(unittest.TestCase):
             skipped=True,
             crop=crop,
             description="Opis obrazu",
+            width_percent=50.0,
         )
         text = LayoutBlock("Text", [0, 0, 100, 100], polygon, "<p>Treść</p>", 1)
         document = ExportDocument("test.pdf", [(None, [picture, text])], layout=False)
@@ -73,6 +75,8 @@ class ExportTests(unittest.TestCase):
         html = render_html("test", [document])
 
         self.assertIn("data:image/png;base64,", html)
+        self.assertIn('width="50.00%"', html)
+        self.assertIn('style="width:50.00%;max-width:100%;height:auto"', html)
         self.assertIn("<figcaption>Opis obrazu</figcaption>", html)
         self.assertIn("ocr-page reflow", html)
         self.assertIn("Treść", html)

@@ -154,6 +154,7 @@ def _render_block(
     block_number: int,
     *,
     include_images: bool = True,
+    reflow: bool = False,
 ) -> str:
     label = str(getattr(block, "label", "Text"))
     key = label.lower().rstrip("+")
@@ -167,9 +168,16 @@ def _render_block(
             crop = _crop_block(image, block.polygon)
         if crop is None:
             return ""
+        width = getattr(block, "width_percent", None)
+        if width is None and image is not None:
+            x0, _, x1, _ = _block_bbox(block)
+            width = (x1 - x0) / image.width * 100
+        width = max(1.0, min(100.0, float(width))) if width else None
+        width_attr = f' width="{width:.2f}%"' if width is not None else ""
+        style_attr = f' style="width:{width:.2f}%;max-width:100%;height:auto"' if reflow and width is not None else ""
         description = str(getattr(block, "description", "") or "").strip()
         alt = escape(description or f"Obraz {page_number}.{block_number}")
-        source = f'<img src="{_image_data(crop)}" alt="{alt}">'
+        source = f'<img src="{_image_data(crop)}" alt="{alt}"{width_attr}{style_attr}>'
         if description:
             return f"<figure>{source}<figcaption>{escape(description)}</figcaption></figure>"
         return source
@@ -202,6 +210,7 @@ h1.document-title { margin: 32px 0 16px; font-size: 28px; }
 .ocr-block { position: absolute; overflow: visible; font-size: 12px; line-height: 1.35; }
 .reflow .ocr-block { position: static; margin-bottom: 12px; font-size: 16px; }
 .ocr-block img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.reflow .ocr-block img { width: auto; max-width: 100%; height: auto; }
 .ocr-block table { width: 100%; border-collapse: collapse; }
 .ocr-block th, .ocr-block td { border: 1px solid #777; padding: 3px; vertical-align: top; }
 .ocr-block h1, .ocr-block h2, .ocr-block h3, .ocr-block h4, .ocr-block h5, .ocr-block h6 { margin: 0 0 6px; font-size: 1.25em; }
@@ -260,6 +269,7 @@ def render_html(
                     page_number,
                     block_number,
                     include_images=include_images,
+                    reflow=not document_layout,
                 )
                 if not content:
                     continue
