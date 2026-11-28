@@ -78,6 +78,7 @@ class CliTests(unittest.TestCase):
                 dpi=192,
                 recursive=True,
                 overwrite=False,
+                format="markdown",
             )
             self.assertEqual(_ocr(args), 0)
             self.assertIn("index-png.md", (output_dir / "index.md").read_text(encoding="utf-8"))

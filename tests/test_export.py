@@ -1,0 +1,81 @@
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from PIL import Image, ImageDraw
+
+from skanllm.export import ExportDocument, export_document, merge_html_files, render_html, safe_stem
+
+
+def block(label, html="", order=0, polygon=None, skipped=False):
+    polygon = polygon or [[0, 0], [10, 0], [10, 10], [0, 10]]
+    xs = [point[0] for point in polygon]
+    ys = [point[1] for point in polygon]
+    return SimpleNamespace(
+        label=label,
+        html=html,
+        reading_order=order,
+        polygon=polygon,
+        bbox=[min(xs), min(ys), max(xs), max(ys)],
+        skipped=skipped,
+        error=False,
+    )
+
+
+class ExportTests(unittest.TestCase):
+    def test_html_embeds_cropped_image_and_layout(self):
+        image = Image.new("RGB", (400, 200), "white")
+        ImageDraw.Draw(image).rectangle((40, 20, 200, 120), fill="black")
+        picture = block("Picture", order=0, polygon=[[40, 20], [200, 20], [200, 120], [40, 120]], skipped=True)
+        text = block("Text", '<h2>Tytuł</h2><p>Treść<script>alert(1)</script></p>', order=1, polygon=[[20, 140], [300, 140], [300, 180], [20, 180]])
+        document = ExportDocument("test.pdf", [(image, [text, picture])])
+
+        html = render_html("test", [document])
+
+        self.assertIn("data:image/png;base64,", html)
+        self.assertIn('data-label="Picture"', html)
+        self.assertIn("left:10.0000%", html)
+        self.assertIn("top:10.0000%", html)
+        self.assertIn("Tytuł", html)
+        self.assertNotIn("<script", html)
+
+    def test_html_preserves_table_and_math(self):
+        image = Image.new("RGB", (100, 100), "white")
+        table = block("Table", "<table><tr><th>A</th></tr><tr><td>1</td></tr></table>")
+        equation = block("Equation", "<math>x^2 + y^2</math>", order=1)
+        document = ExportDocument("test", [(image, [table, equation])])
+
+        html = render_html("test", [document], layout=False)
+
+        self.assertIn("<table", html)
+        self.assertIn("$$", html)
+        self.assertIn("x^2 + y^2", html)
+
+    def test_export_document_writes_html_with_safe_name(self):
+        image = Image.new("RGB", (100, 100), "white")
+        document = ExportDocument("folder/raport z polskimi znakami.pdf", [(image, [block("Text", "<p>OK</p>")])])
+        with tempfile.TemporaryDirectory() as directory:
+            target = export_document(document, Path(directory), "html")
+            self.assertTrue(target.is_file())
+            self.assertIn("OK", target.read_text(encoding="utf-8"))
+
+    def test_merge_html_files_keeps_document_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = root / "first.html"
+            second = root / "second.html"
+            first.write_text("<html><body><h1>Pierwszy</h1></body></html>", encoding="utf-8")
+            second.write_text("<html><body><h1>Drugi</h1></body></html>", encoding="utf-8")
+            merged = merge_html_files([first, second], root / "merged.html", "Zbiór")
+            content = merged.read_text(encoding="utf-8")
+            self.assertIn("Pierwszy", content)
+            self.assertIn("Drugi", content)
+            self.assertIn("Zbiór", content)
+
+    def test_safe_stem_removes_path_separators(self):
+        self.assertEqual(safe_stem("folder/raport 1.pdf"), "raport_1")
+
+
+if __name__ == "__main__":
+    unittest.main()

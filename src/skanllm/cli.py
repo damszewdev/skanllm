@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from .export import EXPORT_FORMATS, ExportDocument, convert_html, export_document, merge_html_files
 from .markdown import combine_markdown, document_to_markdown, index_to_markdown
 
 MODEL = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0"
@@ -149,11 +150,18 @@ def _ocr(args: argparse.Namespace) -> int:
     _configure_surya(args.url, args.parallel)
     files = _collect_inputs(input_path, output_root, args.recursive)
     outputs = _allocate_outputs(files, input_path, output_root)
-    pending = [
-        (source, target)
-        for source, target in zip(files, outputs)
-        if args.overwrite or not target.exists()
-    ]
+
+    def needs_ocr(target: Path) -> bool:
+        if args.overwrite or not target.exists():
+            return True
+        if args.format == "markdown":
+            return False
+        html_target = target.with_suffix(".html")
+        selected_target = target.with_suffix(".html" if args.format == "html" else f".{args.format}")
+        return not html_target.exists() or not selected_target.exists()
+
+    pending = [(source, target) for source, target in zip(files, outputs) if needs_ocr(target)]
+    pending_set = set(pending)
 
     if pending:
         healthy, models = _server_info(args.url)
@@ -171,8 +179,8 @@ def _ocr(args: argparse.Namespace) -> int:
     skipped = len(files) - len(pending)
     completed_targets = {
         target
-        for _, target in zip(files, outputs)
-        if not args.overwrite and target.exists()
+        for source, target in zip(files, outputs)
+        if target.exists() and (source, target) not in pending_set
     }
 
     if pending:
@@ -192,6 +200,10 @@ def _ocr(args: argparse.Namespace) -> int:
                     results = recognizer(images, full_page=True)
                     content = document_to_markdown(source.name, [result.blocks for result in results])
                     _write(target, content)
+                    if args.format != "markdown":
+                        document = ExportDocument(source.name, list(zip(images, [result.blocks for result in results])))
+                        exported = export_document(document, target.parent, args.format)
+                        print(f"  wyeksportowano: {exported}", flush=True)
                     completed_targets.add(target)
                     written += 1
                     print(f"  zapisano: {target}", flush=True)
@@ -212,6 +224,19 @@ def _ocr(args: argparse.Namespace) -> int:
         combined_path = output_root / "scany.md"
         _write(combined_path, combined)
         print(f"Scalono: {combined_path}")
+
+        if args.format != "markdown":
+            html_paths = [target.with_suffix(".html") for _, target in completed if target.with_suffix(".html").exists()]
+            if completed and len(html_paths) == len(completed):
+                combined_html = output_root / "scany.html"
+                merge_html_files(html_paths, combined_html, input_path.name)
+                if args.format != "html":
+                    exported = convert_html([combined_html], output_root / f"scany.{args.format}", args.format)
+                    print(f"Wyeksportowano: {exported}")
+                else:
+                    print(f"Wyeksportowano: {combined_html}")
+            elif completed:
+                print("Nie utworzono eksportu zbiorczego: część dokumentów nie ma pliku HTML.", file=sys.stderr)
 
     print(f"Gotowe: {written} zapisanych, {skipped} pominiętych, {failures} błędów.")
     return 1 if failures else 0
@@ -329,7 +354,8 @@ def _parser() -> argparse.ArgumentParser:
     ocr.add_argument("--dpi", type=_positive_int, default=192, help="DPI podczas renderowania PDF")
     ocr.add_argument("--parallel", type=_positive_int, default=4, help="liczba równoległych zapytań")
     ocr.add_argument("--recursive", action=argparse.BooleanOptionalAction, default=True)
-    ocr.add_argument("--overwrite", action="store_true", help="nadpisz istniejące pliki Markdown")
+    ocr.add_argument("--overwrite", action="store_true", help="nadpisz istniejące pliki")
+    ocr.add_argument("--format", choices=sorted(EXPORT_FORMATS), default="markdown", help="format dokumentu wyjściowego")
     ocr.set_defaults(func=_ocr)
 
     web = commands.add_parser("web", help="uruchom lokalny interfejs HTML z pickerem plików")

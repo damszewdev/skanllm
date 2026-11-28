@@ -217,6 +217,25 @@ h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
   color: var(--ink);
 }
 .filename:focus { border-color: var(--accent); }
+.export-options {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 12px;
+}
+.output-folder { margin-bottom: 20px; }
+.output-folder__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.output-folder__row .btn { flex: 0 0 auto; }
+#output-folder-path {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .error-message {
   margin: 0 0 16px;
   padding: 12px 14px;
@@ -284,6 +303,8 @@ progress { display: block; width: 100%; height: 8px; accent-color: var(--accent)
   .lead { font-size: 16px; }
   .panel { padding: 20px; }
   .panel__head { align-items: flex-start; flex-direction: column; gap: 4px; margin-bottom: 20px; }
+  .export-options { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .output-folder__row { align-items: flex-start; flex-direction: column; }
   .dropzone { padding: 24px 14px; }
   .button-row, .result__actions { width: 100%; }
   .button-row .btn, .result__actions .btn { flex: 1 1 100%; }

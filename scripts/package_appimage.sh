@@ -40,12 +40,24 @@ export APPIMAGE_EXTRACT_AND_RUN=1
 
 mkdir -p "$OUTPATH"
 site_packages=$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
-set -- /usr/bin/skanllm-desktop /usr/bin/skanllm-web /usr/bin/zenity
+set -- /usr/bin/skanllm-desktop /usr/bin/skanllm-web /usr/bin/zenity /usr/bin/pandoc
 for lib in $(find "$site_packages/skanllm-app" -type f -name '*.so*' -print); do
 	set -- "$@" "$lib"
 done
 
 "$quick" "$@"
+# Sharun rewrites Pandoc's data path to a temporary directory; keep it relative to AppDir.
+python3 - <<'PY'
+import os
+import re
+from pathlib import Path
+
+for path in (Path(os.environ["APPDIR"]) / "lib").glob("libHSpandoc-*.so"):
+    data = path.read_bytes()
+    patched = re.sub(rb"/tmp/[A-Za-z0-9_=-]{5}/haskell-pandoc", b"./share/haskell-pandoc/./", data)
+    if patched != data:
+        path.write_bytes(patched)
+PY
 "$quick" --make-appimage
 "$quick" --test "$OUTPATH/$OUTNAME"
 mv -f "$OUTPATH/$OUTNAME" "$OUTPATH/skanllm-$arch.AppImage"

@@ -1,11 +1,12 @@
 import json
+import tempfile
 import threading
 import unittest
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from skanllm.webui import OCR_LOCK, HTTPError as WebHTTPError, _parse_uploads, _safe_relative_path, make_server
+from skanllm.webui import DOWNLOAD_ROOT, OCR_LOCK, HTTPError as WebHTTPError, _output_directory, _parse_uploads, _safe_relative_path, make_server
 
 
 class WebUiTests(unittest.TestCase):
@@ -73,6 +74,32 @@ class WebUiTests(unittest.TestCase):
             _safe_relative_path("/etc/passwd")
         with self.assertRaises(WebHTTPError):
             _safe_relative_path("bad\x00name.png")
+
+    def test_output_directory_requires_absolute_path(self):
+        with self.assertRaises(WebHTTPError):
+            _output_directory("output")
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "nowy"
+            self.assertEqual(_output_directory(str(target)), target)
+            self.assertTrue(target.is_dir())
+            file_path = Path(directory) / "plik.txt"
+            file_path.write_text("x", encoding="utf-8")
+            with self.assertRaises(WebHTTPError):
+                _output_directory(str(file_path))
+
+    def test_download_endpoint_serves_generated_file(self):
+        token = "a" * 32
+        directory = DOWNLOAD_ROOT / token
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "test.html").write_text("<h1>OK</h1>", encoding="utf-8")
+        try:
+            with urlopen(f"{self.base}/api/download/{token}/test.html") as response:
+                self.assertEqual(response.status, 200)
+                self.assertIn("attachment", response.headers["Content-Disposition"])
+                self.assertIn("<h1>OK</h1>", response.read().decode("utf-8"))
+        finally:
+            (directory / "test.html").unlink(missing_ok=True)
+            directory.rmdir()
 
 
 if __name__ == "__main__":

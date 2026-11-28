@@ -82,6 +82,25 @@ Wyłączenie rekurencji:
 .venv/bin/skanllm ocr obrazy --no-recursive
 ```
 
+## Eksport dokumentów
+
+Oprócz Markdownu aplikacja może tworzyć:
+
+- HTML z układem strony, osadzonymi obrazami, tabelami i równaniami,
+- DOCX i ODT jako edytowalne dokumenty,
+- EPUB jako książkę z obrazami.
+
+Przykłady:
+
+```bash
+.venv/bin/skanllm ocr dokument.pdf --format html
+.venv/bin/skanllm ocr dokument.pdf --format docx
+.venv/bin/skanllm ocr dokument.pdf --format odt
+.venv/bin/skanllm ocr dokument.pdf --format epub
+```
+
+Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go dołączone. Przy eksporcie edytowalnym obok dokumentu powstaje również plik HTML.
+
 ## Interfejs HTML
 
 W osobnym terminalu uruchom lokalny interfejs:
@@ -102,7 +121,7 @@ Limit jednego żądania to 200 MB. Pliki są zapisywane w katalogu tymczasowym t
 
 ## Aplikacja desktopowa i AppImage
 
-Aplikacja Tauri wykorzystuje ten sam interfejs HTML. Wybór plików i folderów korzysta z natywnego okna systemowego, więc w KDE, GNOME i innych środowiskach pulpitowych pojawia się ich standardowy picker. W przeglądarce pozostaje picker HTML. Backend Python z Suryą jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Sidecar jest lekkim skryptem uruchamiającym `python3 -m skanllm web`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`.
+Aplikacja Tauri wykorzystuje ten sam interfejs HTML. Wybór plików wejściowych i folderu zapisu korzysta z natywnego okna systemowego, więc w KDE, GNOME i innych środowiskach pulpitowych pojawia się ich standardowy picker. Domyślnie wynik trafia do folderu pobierania, a ścieżkę można zmienić przyciskiem „Wybierz folder”. W przeglądarce pozostaje picker HTML i standardowe pobieranie plików. Backend Python z Suryą jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Sidecar jest lekkim skryptem uruchamiającym `python3 -m skanllm web`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`.
 
 Wymagania runtime:
 

@@ -79,8 +79,30 @@
             </div>
           </div>
 
-          <label class="filename-label" for="filename">Nazwa pliku</label>
-          <input class="filename" id="filename" type="text" value="scany.md" autocomplete="off">
+          <div class="export-options">
+            <div>
+              <label class="filename-label" for="export-format">Format</label>
+              <select class="filename" id="export-format">
+                <option value="markdown">Markdown</option>
+                <option value="html">HTML z obrazami</option>
+                <option value="docx">Word DOCX</option>
+                <option value="odt">OpenDocument ODT</option>
+                <option value="epub">EPUB</option>
+              </select>
+            </div>
+            <div>
+              <label class="filename-label" for="filename">Nazwa pliku</label>
+              <input class="filename" id="filename" type="text" value="scany.md" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="output-folder">
+            <span class="filename-label">Folder zapisu</span>
+            <div class="output-folder__row">
+              <button class="btn btn--secondary" id="choose-output-folder" type="button" hidden>Wybierz folder</button>
+              <span id="output-folder-path">Pobranie przez przeglądarkę</span>
+            </div>
+          </div>
 
           <p class="error-message" id="error-message" role="alert" hidden></p>
 

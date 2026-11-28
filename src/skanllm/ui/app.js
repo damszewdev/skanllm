@@ -5,6 +5,8 @@ const maxBytes = 200 * 1024 * 1024;
 const tauri = window.__TAURI__;
 const nativePicker = Boolean(tauri?.dialog && tauri?.fs && tauri?.path);
 const canStartModel = Boolean(tauri?.core?.invoke);
+const canChooseOutputFolder = Boolean(tauri?.dialog && tauri?.path?.downloadDir);
+const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
 const documentFilters = [
   { name: "PDF", extensions: ["pdf", "PDF"] },
   {
@@ -24,7 +26,7 @@ const mimeTypes = {
   tiff: "image/tiff",
   bmp: "image/bmp",
 };
-const state = { files: [], busy: false, markdown: "", startingModel: false };
+const state = { files: [], busy: false, markdown: "", startingModel: false, format: "markdown", outputDir: "", downloadUrl: "" };
 
 const fileInput = $("file-input");
 const folderInput = $("folder-input");
@@ -34,6 +36,10 @@ const output = $("markdown-output");
 const copyButton = $("copy-markdown");
 const downloadButton = $("download-markdown");
 const startModelButton = $("start-model");
+const formatSelect = $("export-format");
+const filenameInput = $("filename");
+const outputFolderButton = $("choose-output-folder");
+const outputFolderPath = $("output-folder-path");
 
 if (!nativePicker && !("webkitdirectory" in folderInput)) $("choose-folder").hidden = true;
 
@@ -43,6 +49,42 @@ function fileName(file) {
 
 function mimeType(name) {
   return mimeTypes[name.split(".").pop().toLowerCase()] || "application/octet-stream";
+}
+
+function updateFormat() {
+  state.format = formatSelect.value;
+  let name = filenameInput.value.trim() || "scany";
+  name = name.replace(/\.(md|html|docx|odt|epub)$/i, "");
+  filenameInput.value = `${name}.${formatExtensions[state.format]}`;
+  downloadButton.textContent = `Pobierz .${formatExtensions[state.format]}`;
+  downloadButton.disabled = true;
+}
+
+async function initOutputFolder() {
+  if (!canChooseOutputFolder) return;
+  outputFolderButton.hidden = false;
+  try {
+    state.outputDir = await tauri.path.downloadDir();
+    outputFolderPath.textContent = state.outputDir;
+  } catch {
+    outputFolderPath.textContent = "Plik zostanie pobrany przez przeglądarkę";
+  }
+}
+
+async function pickOutputFolder() {
+  if (!canChooseOutputFolder) return;
+  try {
+    const selected = await tauri.dialog.open({
+      title: "Wybierz folder zapisu",
+      directory: true,
+      multiple: false,
+    });
+    if (!selected) return;
+    state.outputDir = String(selected);
+    outputFolderPath.textContent = state.outputDir;
+  } catch (error) {
+    showError(`Nie udało się wybrać folderu zapisu: ${error.message || error}`);
+  }
 }
 
 function formatBytes(bytes) {
@@ -254,6 +296,7 @@ async function startModel() {
 async function runOcr() {
   if (state.busy || !state.files.length) return;
   state.busy = true;
+  state.downloadUrl = "";
   clearError();
   renderFiles();
   $("result-empty").hidden = true;
@@ -263,9 +306,13 @@ async function runOcr() {
   $("loading-label").textContent = `OCR: ${state.files.length} plików.`;
   copyButton.disabled = true;
   downloadButton.disabled = true;
+  downloadButton.textContent = `Pobierz .${formatExtensions[state.format]}`;
 
   const form = new FormData();
   for (const file of state.files) form.append("files", file, fileName(file));
+  form.append("format", state.format);
+  form.append("filename", filenameInput.value.trim() || "scany");
+  if (state.outputDir) form.append("output_dir", state.outputDir);
 
   try {
     const healthy = await checkHealth();
@@ -276,7 +323,16 @@ async function runOcr() {
     if (!data.markdown && data.errors?.length) throw new Error(`Nie przetworzono plików: ${data.errors.join("; ")}`);
     if (!data.markdown) throw new Error("Model nie zwrócił tekstu. Sprawdź wybrane dokumenty.");
     showResult(data.markdown);
-    $("result-status").textContent = `Gotowe: ${data.files.length} plików w jednym dokumencie.`;
+    if (data.saved_path) {
+      $("result-status").textContent = `Zapisano: ${data.saved_path}`;
+      downloadButton.disabled = true;
+      downloadButton.textContent = "Zapisano";
+    } else if (data.download_url) {
+      state.downloadUrl = data.download_url;
+      $("result-status").textContent = `Gotowe: ${data.files.length} plików w jednym dokumencie.`;
+    } else {
+      $("result-status").textContent = `Gotowe: ${data.files.length} plików w jednym dokumencie.`;
+    }
     if (data.errors?.length) showError(`Część plików nie została przetworzona: ${data.errors.join("; ")}`);
   } catch (error) {
     $("result-status").textContent = "OCR nie został zakończony.";
@@ -285,7 +341,7 @@ async function runOcr() {
       output.textContent = state.markdown;
       output.hidden = false;
       copyButton.disabled = false;
-      downloadButton.disabled = false;
+      downloadButton.disabled = state.format !== "markdown";
     } else {
       $("result-empty").hidden = false;
     }
@@ -296,9 +352,17 @@ async function runOcr() {
   }
 }
 
-function downloadMarkdown() {
+function downloadResult() {
+  if (state.downloadUrl) {
+    window.location.href = state.downloadUrl;
+    return;
+  }
   if (!state.markdown) return;
-  let name = $("filename").value.trim() || "scany.md";
+  if (state.format !== "markdown") {
+    showError("Ten format jest dostępny po zapisie do wybranego folderu.");
+    return;
+  }
+  let name = filenameInput.value.trim() || "scany";
   name = name.replace(/[\\/]/g, "-");
   if (!name.toLowerCase().endsWith(".md")) name += ".md";
   const url = URL.createObjectURL(new Blob([state.markdown], { type: "text/markdown;charset=utf-8" }));
@@ -332,8 +396,10 @@ fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInpu
 folderInput.addEventListener("change", () => { addFiles(folderInput.files); folderInput.value = ""; });
 runButton.addEventListener("click", runOcr);
 startModelButton.addEventListener("click", startModel);
+formatSelect.addEventListener("change", updateFormat);
+outputFolderButton.addEventListener("click", pickOutputFolder);
 copyButton.addEventListener("click", copyMarkdown);
-downloadButton.addEventListener("click", downloadMarkdown);
+downloadButton.addEventListener("click", downloadResult);
 
 const dropzone = $("dropzone");
 window.addEventListener("dragover", (event) => event.preventDefault());
@@ -353,4 +419,6 @@ for (const event of ["dragleave", "drop"]) {
 dropzone.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
 
 renderFiles();
+updateFormat();
+initOutputFolder();
 checkHealth();

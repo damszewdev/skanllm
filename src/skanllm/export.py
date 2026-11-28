@@ -1,0 +1,244 @@
+from __future__ import annotations
+
+import base64
+import io
+import re
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from html import escape
+from pathlib import Path
+from typing import Iterable
+
+from bs4 import BeautifulSoup, NavigableString
+from PIL import Image, ImageDraw
+
+IMAGE_LABELS = {"Picture", "Figure", "Diagram"}
+PANDOC_FORMATS = {"docx", "odt", "epub"}
+EXPORT_FORMATS = {"markdown", "html", *PANDOC_FORMATS}
+
+
+class ExportError(RuntimeError):
+    pass
+
+
+@dataclass
+class ExportDocument:
+    name: str
+    pages: list[tuple[Image.Image, list]]
+
+
+def safe_stem(name: str) -> str:
+    stem = Path(name).stem or "dokument"
+    stem = re.sub(r"[^\w.-]+", "_", stem, flags=re.UNICODE).strip("._")
+    return stem or "dokument"
+
+
+def _sanitize_html(value: str) -> str:
+    soup = BeautifulSoup(value, "html.parser")
+    for tag in soup(["script", "style", "iframe", "object", "embed", "link", "meta", "form", "input", "button", "img", "video", "audio", "source"]):
+        tag.decompose()
+    for tag in soup.find_all("math"):
+        latex = tag.get_text(" ", strip=True)
+        tag.replace_with(NavigableString(f"\\({latex}\\)"))
+    allowed = {"colspan", "rowspan", "align", "valign", "dir", "lang"}
+    for tag in soup.find_all(True):
+        for attribute in list(tag.attrs):
+            if attribute.lower().startswith("on") or attribute.lower() not in allowed:
+                del tag.attrs[attribute]
+    return str(soup)
+
+
+def _crop_block(image: Image.Image, polygon: list[list[float]]) -> Image.Image | None:
+    xs = [point[0] for point in polygon]
+    ys = [point[1] for point in polygon]
+    padding = 4
+    x0 = max(0, int(min(xs)) - padding)
+    y0 = max(0, int(min(ys)) - padding)
+    x1 = min(image.width, int(max(xs)) + padding)
+    y1 = min(image.height, int(max(ys)) + padding)
+    if x1 <= x0 or y1 <= y0:
+        return None
+    crop = image.crop((x0, y0, x1, y1)).convert("RGBA")
+    mask = Image.new("L", crop.size, 0)
+    points = [(float(x) - x0, float(y) - y0) for x, y in polygon]
+    ImageDraw.Draw(mask).polygon(points, fill=255)
+    crop.putalpha(mask)
+    return crop
+
+
+def _image_data(crop: Image.Image) -> str:
+    buffer = io.BytesIO()
+    crop.save(buffer, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def _block_bbox(block) -> list[float]:
+    bbox = getattr(block, "bbox", None)
+    if bbox is not None:
+        return [float(value) for value in bbox]
+    xs = [point[0] for point in block.polygon]
+    ys = [point[1] for point in block.polygon]
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
+def _render_block(block, image: Image.Image, page_number: int, block_number: int) -> str:
+    label = str(getattr(block, "label", "Text"))
+    if getattr(block, "error", False):
+        return '<div class="ocr-error">Błąd rozpoznawania tego bloku.</div>'
+    if label in IMAGE_LABELS:
+        crop = _crop_block(image, block.polygon)
+        if crop is None:
+            return ""
+        alt = escape(f"Obraz {page_number}.{block_number}")
+        return f'<img src="{_image_data(crop)}" alt="{alt}">'
+    if getattr(block, "skipped", False):
+        return ""
+    html = str(getattr(block, "html", "")).strip()
+    if not html:
+        return ""
+    if label == "Equation":
+        latex = BeautifulSoup(html, "html.parser").get_text(" ", strip=True)
+        if not latex:
+            return ""
+        return f'<div class="equation">$$\n{escape(latex)}\n$$</div>'
+    return _sanitize_html(html)
+
+
+HTML_CSS = """
+:root { color-scheme: light; font-family: ui-serif, Georgia, serif; color: #20251f; background: #e8e5dc; }
+body { margin: 0; padding: 24px; }
+h1.document-title { margin: 32px 0 16px; font-size: 28px; }
+.ocr-page { position: relative; width: min(100%, 1100px); margin: 0 auto 28px; background: white; box-shadow: 0 2px 12px #0002; overflow: hidden; }
+.ocr-page.reflow { position: static; overflow: visible; box-shadow: none; }
+.ocr-block { position: absolute; overflow: visible; font-size: 12px; line-height: 1.35; }
+.reflow .ocr-block { position: static; margin-bottom: 12px; font-size: 16px; }
+.ocr-block img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ocr-block table { width: 100%; border-collapse: collapse; }
+.ocr-block th, .ocr-block td { border: 1px solid #777; padding: 3px; vertical-align: top; }
+.ocr-block h1, .ocr-block h2, .ocr-block h3, .ocr-block h4, .ocr-block h5, .ocr-block h6 { margin: 0 0 6px; font-size: 1.25em; }
+.ocr-block p { margin: 0 0 6px; }
+.equation { white-space: pre-wrap; font-family: ui-serif, Georgia, serif; }
+.ocr-error { color: #9b342b; font-weight: 600; }
+@media print { body { padding: 0; background: white; } .ocr-page { width: 100%; margin: 0; box-shadow: none; break-after: page; } }
+"""
+
+
+def render_html(title: str, documents: Iterable[ExportDocument], *, layout: bool = True) -> str:
+    parts = [
+        "<!doctype html>",
+        '<html lang="pl"><head><meta charset="utf-8">',
+        f"<title>{escape(title)}</title><style>{HTML_CSS}</style></head><body>",
+    ]
+    for document in documents:
+        parts.append(f'<h1 class="document-title">{escape(document.name)}</h1>')
+        for page_number, (image, blocks) in enumerate(document.pages, start=1):
+            page_class = "ocr-page" if layout else "ocr-page reflow"
+            style = f' style="aspect-ratio:{image.width}/{image.height}"' if layout else ""
+            parts.append(f'<section class="{page_class}" data-page="{page_number}"{style}>')
+            for block_number, block in enumerate(sorted(blocks, key=lambda item: item.reading_order), start=1):
+                content = _render_block(block, image, page_number, block_number)
+                if not content:
+                    continue
+                x0, y0, x1, y1 = _block_bbox(block)
+                attrs = [
+                    f'class="ocr-block"',
+                    f'data-label="{escape(str(block.label))}"',
+                    f'data-bbox="{x0:.2f} {y0:.2f} {x1:.2f} {y1:.2f}"',
+                ]
+                if layout:
+                    left = x0 / image.width * 100
+                    top = y0 / image.height * 100
+                    width = (x1 - x0) / image.width * 100
+                    height = (y1 - y0) / image.height * 100
+                    attrs.append(f'style="left:{left:.4f}%;top:{top:.4f}%;width:{width:.4f}%;height:{height:.4f}%"')
+                parts.append(f"<article {' '.join(attrs)}>{content}</article>")
+            parts.append("</section>")
+    parts.append("</body></html>")
+    return "\n".join(parts)
+
+
+def _write_html(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(content, encoding="utf-8")
+    temporary.replace(path)
+
+
+def _pandoc() -> str:
+    executable = shutil.which("pandoc")
+    if not executable:
+        raise ExportError("Nie znaleziono pandoc. Zainstaluj go lub użyj AppImage z dołączonym Pandoc.")
+    return executable
+
+
+def convert_html(html_paths: list[Path], output_path: Path, output_format: str) -> Path:
+    if output_format not in PANDOC_FORMATS:
+        raise ValueError(f"Nieobsługiwany format Pandoca: {output_format}")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    executable = Path(_pandoc())
+    app_dir = executable.parent.parent
+    working_dir = app_dir if (app_dir / "share/haskell-pandoc").is_dir() else None
+    with tempfile.TemporaryDirectory(prefix=".skanllm-pandoc-", dir=output_path.parent) as directory:
+        temporary = Path(directory) / output_path.name
+        command = [
+            str(executable),
+            "--from=html+tex_math_dollars+tex_math_single_backslash",
+            f"--to={output_format}",
+            "--output",
+            str(temporary),
+            *[str(path) for path in html_paths],
+        ]
+        result = subprocess.run(command, capture_output=True, text=True, cwd=working_dir)
+        if result.returncode != 0:
+            details = (result.stderr or result.stdout).strip()
+            raise ExportError(f"Pandoc nie utworzył pliku {output_format.upper()}: {details}")
+        temporary.replace(output_path)
+    return output_path
+
+
+def export_document(document: ExportDocument, output_dir: Path, output_format: str) -> Path:
+    if output_format not in EXPORT_FORMATS or output_format == "markdown":
+        raise ValueError(f"Nieobsługiwany format: {output_format}")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    stem = safe_stem(document.name)
+    html_path = output_dir / f"{stem}.html"
+    _write_html(html_path, render_html(document.name, [document]))
+    if output_format == "html":
+        return html_path
+    output_path = output_dir / f"{stem}.{output_format}"
+    return convert_html([html_path], output_path, output_format)
+
+
+def export_documents(documents: list[ExportDocument], output_dir: Path, output_format: str, name: str = "scany") -> Path:
+    if output_format not in EXPORT_FORMATS or output_format == "markdown":
+        raise ValueError(f"Nieobsługiwany format: {output_format}")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    stem = safe_stem(name)
+    html_path = output_dir / f"{stem}.html"
+    _write_html(html_path, render_html(name, documents))
+    if output_format == "html":
+        return html_path
+    output_path = output_dir / f"{stem}.{output_format}"
+    return convert_html([html_path], output_path, output_format)
+
+
+def merge_html_files(html_paths: list[Path], output_path: Path, title: str) -> Path:
+    bodies = []
+    for path in html_paths:
+        soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+        body = soup.body
+        bodies.append("".join(str(child) for child in body.contents) if body else "")
+    content = "\n".join(
+        [
+            "<!doctype html>",
+            '<html lang="pl"><head><meta charset="utf-8">',
+            f"<title>{escape(title)}</title><style>{HTML_CSS}</style></head><body>",
+            f'<h1 class="document-title">{escape(title)}</h1>',
+            *bodies,
+            "</body></html>",
+        ]
+    )
+    _write_html(output_path, content)
+    return output_path
