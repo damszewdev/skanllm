@@ -4,6 +4,7 @@ const supported = /\.(pdf|png|jpe?g|gif|webp|tiff?|bmp)$/i;
 const maxBytes = 200 * 1024 * 1024;
 const tauri = window.__TAURI__;
 const nativePicker = Boolean(tauri?.dialog && tauri?.fs && tauri?.path);
+const canStartModel = Boolean(tauri?.core?.invoke);
 const documentFilters = [
   { name: "PDF", extensions: ["pdf", "PDF"] },
   {
@@ -23,7 +24,7 @@ const mimeTypes = {
   tiff: "image/tiff",
   bmp: "image/bmp",
 };
-const state = { files: [], busy: false, markdown: "" };
+const state = { files: [], busy: false, markdown: "", startingModel: false };
 
 const fileInput = $("file-input");
 const folderInput = $("folder-input");
@@ -32,6 +33,7 @@ const runButton = $("run-ocr");
 const output = $("markdown-output");
 const copyButton = $("copy-markdown");
 const downloadButton = $("download-markdown");
+const startModelButton = $("start-model");
 
 if (!nativePicker && !("webkitdirectory" in folderInput)) $("choose-folder").hidden = true;
 
@@ -219,11 +221,33 @@ async function checkHealth() {
     const ok = response.ok && data.ok;
     status.dataset.state = ok ? "ok" : "error";
     $("server-label").textContent = ok ? "Serwer OCR gotowy" : "Serwer OCR niedostępny";
+    startModelButton.hidden = !canStartModel || ok;
     return ok;
   } catch {
     status.dataset.state = "error";
     $("server-label").textContent = "Serwer OCR niedostępny";
+    startModelButton.hidden = !canStartModel;
     return false;
+  }
+}
+
+async function startModel() {
+  if (!canStartModel || state.startingModel) return;
+  state.startingModel = true;
+  startModelButton.disabled = true;
+  startModelButton.textContent = "Uruchamianie...";
+  $("server-label").textContent = "Uruchamianie modelu";
+  clearError();
+  try {
+    await tauri.core.invoke("start_model");
+    if (!await checkHealth()) throw new Error("Model nie odpowiedział po uruchomieniu.");
+  } catch (error) {
+    showError(String(error.message || error));
+    await checkHealth();
+  } finally {
+    state.startingModel = false;
+    startModelButton.disabled = false;
+    startModelButton.textContent = "Uruchom model";
   }
 }
 
@@ -245,7 +269,7 @@ async function runOcr() {
 
   try {
     const healthy = await checkHealth();
-    if (!healthy) throw new Error("Uruchom serwer OCR poleceniem skanllm serve.");
+    if (!healthy) throw new Error(canStartModel ? "Kliknij „Uruchom model”, aby wystartować serwer OCR." : "Uruchom serwer OCR poleceniem skanllm serve.");
     const response = await fetch("/api/ocr", { method: "POST", body: form });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "OCR nie powiodło się.");
@@ -307,6 +331,7 @@ $("choose-folder").addEventListener("click", () => {
 fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
 folderInput.addEventListener("change", () => { addFiles(folderInput.files); folderInput.value = ""; });
 runButton.addEventListener("click", runOcr);
+startModelButton.addEventListener("click", startModel);
 copyButton.addEventListener("click", copyMarkdown);
 downloadButton.addEventListener("click", downloadMarkdown);
 

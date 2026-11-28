@@ -25,6 +25,12 @@ Najpierw serwer:
 .venv/bin/skanllm serve --detach
 ```
 
+Możesz też użyć skrótu:
+
+```bash
+scripts/start_ramalama.sh
+```
+
 Potem OCR:
 
 ```bash
@@ -101,7 +107,7 @@ Aplikacja Tauri wykorzystuje ten sam interfejs HTML. Wybór plików i folderów 
 Wymagania runtime:
 
 - Ramalama i Podman lub Docker.
-- Uruchomiony serwer Surya, domyślnie `http://127.0.0.1:8080/v1`.
+- Serwer Surya, domyślnie `http://127.0.0.1:8080/v1`. Gdy nie działa, aplikacja desktopowa pokazuje przycisk „Uruchom model”.
 - System x86_64.
 
 Model i Ramalama nie są dołączane do AppImage. Na Linuxie aplikacja korzysta z portalu wyboru plików środowiska pulpitu, na przykład `xdg-desktop-portal-kde`, więc picker ma wygląd KDE, GNOME lub innego używanego środowiska. Gdy portal nie jest dostępny, używany jest dołączony zenity. Build odbywa się na Arch Linux zgodnie z wytycznymi [PkgForge AnyLinux-AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages/blob/main/HOW-TO-MAKE-THESE.md). `quick-sharun` pakuje biblioteki aplikacji, a runtime AppImage nie wymaga FUSE.

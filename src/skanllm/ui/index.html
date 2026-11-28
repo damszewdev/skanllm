@@ -21,10 +21,13 @@
     <a class="skip-link" href="#top">Przejdź do narzędzia</a>
     <div class="wrap topbar__inner">
       <a class="brand" href="#top" aria-label="skanllm, przejdź do narzędzia">skanllm</a>
-      <p class="server-state" id="server-state" role="status">
-        <span class="state-dot" aria-hidden="true"></span>
-        <span id="server-label">Sprawdzanie serwera OCR</span>
-      </p>
+      <div class="topbar__actions">
+        <p class="server-state" id="server-state" role="status">
+          <span class="state-dot" aria-hidden="true"></span>
+          <span id="server-label">Sprawdzanie serwera OCR</span>
+        </p>
+        <button class="btn btn--secondary model-start" id="start-model" type="button" hidden>Uruchom model</button>
+      </div>
     </div>
   </header>
 

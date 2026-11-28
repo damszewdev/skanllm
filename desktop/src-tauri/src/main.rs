@@ -25,12 +25,31 @@ fn stop_backend(app: &tauri::AppHandle) {
     }
 }
 
+#[tauri::command]
+async fn start_model() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(|| -> Result<(), String> {
+        let output = std::process::Command::new("python3")
+            .args(["-m", "skanllm", "serve", "--detach"])
+            .output()
+            .map_err(|error| format!("Nie udało się uruchomić modelu: {error}"))?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        Err(format!("{stdout}{stderr}").trim().to_string())
+    })
+    .await
+    .map_err(|error| format!("Nie udało się uruchomić modelu: {error}"))?
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
         .manage(SidecarState(Mutex::new(None)))
+        .invoke_handler(tauri::generate_handler![start_model])
         .setup(|app| {
             let signal_app = app.handle().clone();
             ctrlc::set_handler(move || {

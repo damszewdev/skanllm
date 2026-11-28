@@ -48,6 +48,18 @@ a { color: inherit; }
   justify-content: space-between;
   gap: 24px;
 }
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.model-start {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
 .brand {
   display: inline-flex;
   align-items: center;
@@ -263,9 +275,10 @@ progress { display: block; width: 100%; height: 8px; accent-color: var(--accent)
 
 @media (max-width: 640px) {
   .wrap { width: min(100% - 32px, 1240px); }
-  .topbar__inner { min-height: 64px; gap: 12px; }
+  .topbar__inner { min-height: 64px; gap: 12px; padding-block: 10px; align-items: flex-start; }
+  .topbar__actions { flex-direction: column; align-items: flex-end; gap: 6px; }
   .brand { font-size: 24px; }
-  .server-state { max-width: 52%; font-size: 13px; }
+  .server-state { max-width: none; font-size: 13px; }
   .tool { padding: 32px 0 40px; }
   .tool__heading { margin-bottom: 28px; }
   .lead { font-size: 16px; }
