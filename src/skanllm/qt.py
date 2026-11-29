@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable
@@ -14,6 +16,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QFormLayout,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -24,7 +27,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSpinBox,
-    QSplitter,
+    QSizePolicy,
     QTextEdit,
     QVBoxLayout,
     QWidget,
@@ -104,6 +107,50 @@ def collect_files(paths: list[Path]) -> tuple[list[Path], Path | None]:
         elif path.suffix.lower() in SUPPORTED_SUFFIXES:
             files.append(path)
     return sorted(dict.fromkeys(files), key=natural_key), base
+
+
+def _native_picker(arguments: list[str], fallback: Callable[[], list[str]]) -> list[str]:
+    executable = shutil.which("zenity")
+    if executable:
+        result = subprocess.run([executable, *arguments], capture_output=True, text=True)
+        if result.returncode == 0:
+            return [line for line in result.stdout.splitlines() if line]
+        if result.returncode == 1:
+            return []
+    return fallback()
+
+
+def pick_files(parent: QWidget | None, start: str) -> list[str]:
+    return _native_picker(
+        [
+            "--file-selection",
+            "--title=Wybierz dokumenty",
+            "--multiple",
+            "--separator",
+            "\n",
+            f"--filename={start}/",
+            "--file-filter=PDF | *.pdf",
+            "--file-filter=Obrazy | *.png *.jpg *.jpeg *.gif *.webp *.tif *.tiff *.bmp",
+            "--file-filter=Wszystkie pliki | *",
+        ],
+        lambda: QFileDialog.getOpenFileNames(
+            parent,
+            "Wybierz dokumenty",
+            start,
+            "Dokumenty (*.pdf *.png *.jpg *.jpeg *.gif *.webp *.tif *.tiff *.bmp);;Wszystkie pliki (*)",
+        )[0],
+    )
+
+
+def pick_directory(parent: QWidget | None, start: str, title: str) -> list[str]:
+    def fallback() -> list[str]:
+        path = QFileDialog.getExistingDirectory(parent, title, start)
+        return [path] if path else []
+
+    return _native_picker(
+        ["--file-selection", "--directory", f"--title={title}", f"--filename={start}/"],
+        fallback,
+    )
 
 
 def model_label(settings: Settings) -> str:
@@ -194,10 +241,12 @@ class SettingsDialog(QDialog):
     def __init__(self, settings: Settings, parent: QWidget | None = None):
         super().__init__(parent)
         self.setWindowTitle("Ustawienia skanllm")
-        self.setMinimumWidth(560)
+        self.setMinimumWidth(700)
         self.settings = settings
         layout = QVBoxLayout(self)
         form = QFormLayout()
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setRowWrapPolicy(QFormLayout.WrapLongRows)
         self.engine = QComboBox()
         self.engine.addItem("Surya 2.5", "surya")
         self.engine.addItem("LightOnOCR 3", "lighton")
@@ -217,13 +266,13 @@ class SettingsDialog(QDialog):
         self.pandoc = QSpinBox()
         self.pandoc.setRange(1, 1000)
         self.pandoc.setValue(settings.pandoc_chunk_pages)
-        self.grounding = QCheckBox("Grounding: wyciągaj obrazy i opisy z układu strony")
+        self.grounding = QCheckBox("Grounding — obrazy i opisy")
         self.grounding.setChecked(settings.grounding)
-        self.fix_flow = QCheckBox("Fix flow: porządkuje tekst i buduje spis treści")
+        self.fix_flow = QCheckBox("Fix flow — porządek tekstu i spis treści")
         self.fix_flow.setChecked(settings.fix_flow)
-        self.flow_gemma = QCheckBox("Walidacja niejednoznacznych fragmentów przez Gemma 4")
+        self.flow_gemma = QCheckBox("Gemma 4 — walidacja niejednoznacznych fragmentów")
         self.flow_gemma.setChecked(settings.flow_gemma)
-        self.webp = QCheckBox("Konwertuj obrazy do WebP przez CaesiumCLT")
+        self.webp = QCheckBox("WebP — mniejsze obrazy")
         self.webp.setChecked(settings.webp_images)
         form.addRow("Silnik", self.engine)
         form.addRow("Model", self.model)
@@ -321,8 +370,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("skanllm")
         self.setWindowIcon(QIcon.fromTheme("skanllm"))
-        self.resize(1180, 780)
-        self.setMinimumSize(760, 600)
+        self.resize(1440, 900)
+        self.setMinimumSize(980, 600)
         self.setAcceptDrops(True)
         self.settings = load_settings()
         self.files: list[Path] = []
@@ -339,11 +388,17 @@ class MainWindow(QMainWindow):
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
+        root.setContentsMargins(12, 10, 12, 12)
+        root.setSpacing(10)
+
         header = QHBoxLayout()
         self.brand = QLabel("skanllm")
         self.brand.setObjectName("brand")
         self.status_label = QLabel("Sprawdzanie silnika OCR")
         self.status_label.setObjectName("server-state")
+        self.status_label.setWordWrap(True)
+        self.status_label.setMinimumWidth(220)
+        self.status_label.setMaximumWidth(420)
         self.settings_button = QPushButton("Ustawienia")
         self.stop_button = QPushButton("Zatrzymaj serwer")
         self.theme_button = QPushButton("Tryb ciemny")
@@ -355,28 +410,43 @@ class MainWindow(QMainWindow):
         header.addWidget(self.theme_button)
         root.addLayout(header)
 
-        splitter = QSplitter(Qt.Vertical)
-        root.addWidget(splitter, 1)
-        top = QWidget()
-        top_layout = QVBoxLayout(top)
+        body = QHBoxLayout()
+        body.setSpacing(12)
+        root.addLayout(body, 1)
+
+        left = QWidget()
+        left_layout = QVBoxLayout(left)
+        left_layout.setContentsMargins(0, 0, 0, 0)
+        left_layout.setSpacing(10)
+        left.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+
         inputs = QGroupBox("Dokumenty wejściowe")
         input_layout = QVBoxLayout(inputs)
         self.file_list = QListWidget()
         self.file_list.setSelectionMode(QListWidget.ExtendedSelection)
+        self.file_list.setWordWrap(True)
+        self.file_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.file_list.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.file_list.setAlternatingRowColors(True)
         self.file_list.setMinimumHeight(150)
-        input_layout.addWidget(self.file_list)
-        file_buttons = QHBoxLayout()
+        self.file_list.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        input_layout.addWidget(self.file_list, 1)
+        file_buttons = QGridLayout()
         self.files_button = QPushButton("Wybierz pliki")
         self.folder_button = QPushButton("Wybierz folder")
         self.remove_button = QPushButton("Usuń")
         self.clear_button = QPushButton("Wyczyść")
-        for button in (self.files_button, self.folder_button, self.remove_button, self.clear_button):
-            file_buttons.addWidget(button)
+        file_buttons.addWidget(self.files_button, 0, 0)
+        file_buttons.addWidget(self.folder_button, 0, 1)
+        file_buttons.addWidget(self.remove_button, 1, 0)
+        file_buttons.addWidget(self.clear_button, 1, 1)
         input_layout.addLayout(file_buttons)
-        top_layout.addWidget(inputs)
+        left_layout.addWidget(inputs, 3)
 
         export = QGroupBox("Eksport")
         export_layout = QFormLayout(export)
+        export_layout.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        export_layout.setRowWrapPolicy(QFormLayout.WrapLongRows)
         self.format = QComboBox()
         for key, label in (("markdown", "Markdown"), ("html", "HTML"), ("docx", "DOCX"), ("odt", "ODT"), ("epub", "EPUB")):
             self.format.addItem(label, key)
@@ -385,47 +455,58 @@ class MainWindow(QMainWindow):
         output_row = QHBoxLayout()
         self.output_dir = QLineEdit()
         self.output_dir.setReadOnly(True)
-        self.output_button = QPushButton("Wybierz folder")
+        self.output_dir.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.output_button = QPushButton("Zmień")
         output_row.addWidget(self.output_dir, 1)
         output_row.addWidget(self.output_button)
         export_layout.addRow("Format", self.format)
         export_layout.addRow(self.batch)
-        export_layout.addRow("Nazwa dokumentu", self.filename)
+        export_layout.addRow("Nazwa", self.filename)
         export_layout.addRow("Folder wyników", output_row)
-        top_layout.addWidget(export)
+        left_layout.addWidget(export)
 
         self.run_button = QPushButton("Uruchom OCR")
         self.run_button.setObjectName("run")
-        top_layout.addWidget(self.run_button)
+        left_layout.addWidget(self.run_button)
+
+        progress_group = QGroupBox("Postęp")
+        progress_layout = QVBoxLayout(progress_group)
         self.progress_bar = QProgressBar()
         self.progress_label = QLabel("Gotowy")
+        self.progress_label.setWordWrap(True)
         self.metrics_label = QLabel("")
+        self.metrics_label.setWordWrap(True)
         self.queue_bar = QProgressBar()
         self.queue_label = QLabel("Kolejka: 0/0")
-        top_layout.addWidget(self.progress_label)
-        top_layout.addWidget(self.progress_bar)
-        top_layout.addWidget(self.metrics_label)
-        top_layout.addWidget(self.queue_label)
-        top_layout.addWidget(self.queue_bar)
-        splitter.addWidget(top)
+        progress_layout.addWidget(self.progress_label)
+        progress_layout.addWidget(self.progress_bar)
+        progress_layout.addWidget(self.metrics_label)
+        progress_layout.addWidget(self.queue_label)
+        progress_layout.addWidget(self.queue_bar)
+        left_layout.addWidget(progress_group)
+        body.addWidget(left, 3)
 
-        bottom = QWidget()
-        bottom_layout = QVBoxLayout(bottom)
+        right = QWidget()
+        right_layout = QVBoxLayout(right)
+        right_layout.setContentsMargins(0, 0, 0, 0)
+        right.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         result_group = QGroupBox("Wynik")
         result_layout = QVBoxLayout(result_group)
         self.result = QTextEdit()
         self.result.setReadOnly(True)
         self.result.setPlaceholderText("Tutaj pojawi się rozpoznany tekst.")
-        result_layout.addWidget(self.result)
+        self.result.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        result_layout.addWidget(self.result, 1)
         result_buttons = QHBoxLayout()
-        self.copy_button = QPushButton("Kopiuj tekst")
+        self.copy_button = QPushButton("Kopiuj")
         self.open_file_button = QPushButton("Otwórz plik")
         self.open_folder_button = QPushButton("Otwórz folder")
         for button in (self.copy_button, self.open_file_button, self.open_folder_button):
             result_buttons.addWidget(button)
+        result_buttons.addStretch(1)
         result_layout.addLayout(result_buttons)
-        bottom_layout.addWidget(result_group)
-        splitter.addWidget(bottom)
+        right_layout.addWidget(result_group, 1)
+        body.addWidget(right, 4)
 
         self.files_button.clicked.connect(self.choose_files)
         self.folder_button.clicked.connect(self.choose_folder)
@@ -446,27 +527,37 @@ class MainWindow(QMainWindow):
         self.settings.dark = dark
         QApplication.instance().setStyleSheet(
             """
-            QWidget { background: #171b18; color: #e8e5dc; }
-            QGroupBox { border: 1px solid #3a423b; border-radius: 6px; margin-top: 10px; padding: 10px; }
-            QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
-            QLineEdit, QTextEdit, QListWidget, QComboBox, QSpinBox { background: #202620; border: 1px solid #465047; padding: 5px; }
-            QPushButton { background: #2a332c; border: 1px solid #465047; border-radius: 4px; padding: 7px 12px; }
+            QWidget { background: #171b18; color: #e8e5dc; font-size: 14px; }
+            QGroupBox { border: 1px solid #3a423b; border-radius: 6px; margin-top: 12px; padding: 12px; }
+            QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; font-size: 15px; font-weight: 600; }
+            QLineEdit, QTextEdit, QListWidget, QComboBox, QSpinBox { background: #202620; border: 1px solid #465047; border-radius: 3px; padding: 7px; min-height: 24px; }
+            QListWidget::item { padding: 7px; }
+            QTextEdit { font-size: 14px; }
+            QPushButton { background: #2a332c; border: 1px solid #465047; border-radius: 4px; padding: 8px 14px; min-height: 34px; }
             QPushButton:hover { background: #354139; }
-            QPushButton#run { background: #35654a; color: white; font-weight: 600; padding: 10px; }
-            #brand { font-size: 24px; font-weight: 700; }
-            #server-state { color: #a9b4ab; }
+            QPushButton:disabled { color: #79827b; background: #222923; }
+            QPushButton#run { background: #35654a; color: white; font-weight: 600; padding: 11px; min-height: 40px; }
+            QCheckBox { min-height: 30px; }
+            QProgressBar { min-height: 20px; }
+            #brand { font-size: 26px; font-weight: 700; }
+            #server-state { color: #a9b4ab; font-size: 13px; }
             """
             if dark
             else """
-            QWidget { background: #f3f0e7; color: #20251f; }
-            QGroupBox { border: 1px solid #d2d0c7; border-radius: 6px; margin-top: 10px; padding: 10px; }
-            QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
-            QLineEdit, QTextEdit, QListWidget, QComboBox, QSpinBox { background: white; border: 1px solid #c5c7bf; padding: 5px; }
-            QPushButton { background: #e8e5dc; border: 1px solid #c5c7bf; border-radius: 4px; padding: 7px 12px; }
+            QWidget { background: #f3f0e7; color: #20251f; font-size: 14px; }
+            QGroupBox { border: 1px solid #d2d0c7; border-radius: 6px; margin-top: 12px; padding: 12px; }
+            QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; font-size: 15px; font-weight: 600; }
+            QLineEdit, QTextEdit, QListWidget, QComboBox, QSpinBox { background: white; border: 1px solid #c5c7bf; border-radius: 3px; padding: 7px; min-height: 24px; }
+            QListWidget::item { padding: 7px; }
+            QTextEdit { font-size: 14px; }
+            QPushButton { background: #e8e5dc; border: 1px solid #c5c7bf; border-radius: 4px; padding: 8px 14px; min-height: 34px; }
             QPushButton:hover { background: #ddd9cf; }
-            QPushButton#run { background: #285c40; color: white; font-weight: 600; padding: 10px; }
-            #brand { font-size: 24px; font-weight: 700; }
-            #server-state { color: #5c655e; }
+            QPushButton:disabled { color: #8a8f88; background: #e1ded5; }
+            QPushButton#run { background: #285c40; color: white; font-weight: 600; padding: 11px; min-height: 40px; }
+            QCheckBox { min-height: 30px; }
+            QProgressBar { min-height: 20px; }
+            #brand { font-size: 26px; font-weight: 700; }
+            #server-state { color: #5c655e; font-size: 13px; }
             """
         )
         self.theme_button.setText("Tryb jasny" if dark else "Tryb ciemny")
@@ -498,24 +589,19 @@ class MainWindow(QMainWindow):
         self.run_button.setEnabled(bool(self.files))
 
     def choose_files(self) -> None:
-        paths, _ = QFileDialog.getOpenFileNames(
-            self,
-            "Wybierz dokumenty",
-            str(Path.home()),
-            "Dokumenty (*.pdf *.png *.jpg *.jpeg *.gif *.webp *.tif *.tiff *.bmp);;Wszystkie pliki (*)",
-        )
+        paths = pick_files(self, str(Path.home()))
         if paths:
             self.set_files([Path(path) for path in paths])
 
     def choose_folder(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "Wybierz folder", str(Path.home()))
-        if path:
-            self.set_files([Path(path)])
+        paths = pick_directory(self, str(Path.home()), "Wybierz folder")
+        if paths:
+            self.set_files([Path(path) for path in paths])
 
     def choose_output(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "Wybierz folder wyników", self.output_dir.text())
-        if path:
-            self.output_dir.setText(path)
+        paths = pick_directory(self, self.output_dir.text(), "Wybierz folder wyników")
+        if paths:
+            self.output_dir.setText(paths[0])
 
     def remove_selected(self) -> None:
         selected = {item.text() for item in self.file_list.selectedItems()}

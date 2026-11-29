@@ -23,7 +23,7 @@
 - LightOnOCR and Chrome Lens load PDF pages in bounded chunks (at most four pages per batch) instead of materializing every page at 400 DPI. This prevents large PDFs from exhausting memory before OCR starts.
 - Desktop mode uses PySide6 Essentials (`QtCore`, `QtGui`, `QtWidgets`) and is launched by `python3 -m skanllm desktop`. It shares the OCR backend with the browser UI, which remains available separately, without a Tauri shell, Node runtime or WebEngine.
 - When the OCR server is unavailable, the desktop UI can run `python3 -m skanllm serve --detach`. Ramalama, Podman and model weights remain host dependencies; browser mode only reports server status.
-- Desktop file and folder buttons use native Qt dialogs. Browser mode keeps the HTML inputs and localhost-only download endpoint as fallback.
+- Desktop file and folder buttons use Zenity for native XDG/GTK choosers, with `QFileDialog` as fallback. Browser mode keeps the HTML inputs and localhost-only download endpoint as fallback.
 - Document export keeps Surya page images and block polygons. Picture/Figure/Diagram blocks are cropped and embedded into layout HTML; Pandoc converts the same content to DOCX, ODT and EPUB. Editable formats reflow the document instead of preserving absolute page geometry.
 - The desktop save-location picker returns a host path to the Python backend.
 - AppImage uses PkgForge `quick-sharun` on Arch Linux. A POSIX launcher runs system Python with `DEPLOY_PYTHON=1`; the `desktop` extra supplies PySide6 Essentials, and wheel-provided Qt libraries and plugins are deployed with `DEPLOY_QT=1` and WebEngine disabled. Pandoc and CaesiumCLT are bundled. Ramalama, Podman and model weights remain host dependencies. The supported pipeline target is x86_64.
