@@ -34,17 +34,8 @@ function loadSettings() {
   }
 }
 
-function loadTheme() {
-  try {
-    const saved = localStorage.getItem("skanllm-theme");
-    if (saved === "light" || saved === "dark") return saved;
-  } catch {}
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
 const state = {
   settings: loadSettings(),
-  theme: loadTheme(),
   serverOk: false,
   serverBusy: false,
   files: [],
@@ -67,7 +58,6 @@ const copyButton = $("copy-markdown");
 const downloadButton = $("download-markdown");
 const openSettingsButton = $("open-settings");
 const stopServerButton = $("stop-server");
-const themeToggle = $("theme-toggle");
 const settingsDialog = $("settings-dialog");
 const settingsForm = $("settings-form");
 const engineSelect = $("ocr-engine");
@@ -366,15 +356,6 @@ function finishCurrentFile(event, failed = false) {
   queueProgress.value = Math.max(Number(queueProgress.value) || 0, event.index + 1);
   queueProgressCount.textContent = `${queueProgress.value} z ${queueProgress.max}`;
   queueProgress.setAttribute("aria-valuetext", queueProgressCount.textContent);
-}
-
-function applyTheme(theme) {
-  state.theme = theme;
-  document.documentElement.dataset.theme = theme;
-  themeToggle.textContent = theme === "dark" ? "Tryb jasny" : "Tryb ciemny";
-  themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
-  document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#171b18" : "#f3f0e7";
-  try { localStorage.setItem("skanllm-theme", theme); } catch {}
 }
 
 const modelNames = {
@@ -808,7 +789,6 @@ $("check-server").addEventListener("click", checkHealth);
 startServerButton.addEventListener("click", startServer);
 stopServerSettingsButton.addEventListener("click", stopServer);
 stopServerButton.addEventListener("click", stopServer);
-themeToggle.addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
 formatSelect.addEventListener("change", updateFormat);
 for (const input of modeInputs) {
   input.addEventListener("change", () => setOutputMode(input.value === "batch"));
@@ -839,6 +819,5 @@ dropzone.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
 
 renderFiles();
 setOutputMode(false);
-applyTheme(state.theme);
 updatePrivacyNote();
 checkHealth();

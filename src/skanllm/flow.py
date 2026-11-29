@@ -10,9 +10,21 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from bs4 import BeautifulSoup, NavigableString
+from markdownify import markdownify
 
 from .export import IMAGE_LABELS, ExportDocument, TocEntry
-from .markdown import document_to_markdown, normalize_bullet_markers, text_pages_to_markdown
+from .markdown import (
+    apply_list_levels,
+    document_to_markdown,
+    is_list_line,
+    list_hierarchy_is_ambiguous,
+    list_item_text,
+    nested_list_html,
+    normalize_block_lists,
+    normalize_bullet_markers,
+    normalize_list_html,
+    text_pages_to_markdown,
+)
 from .ocr import model_alias, normalize_url
 
 QWEN_MODEL = "hf://unsloth/Qwen3.5-9B-GGUF:Q4_K_M"
@@ -65,6 +77,21 @@ _ABBREVIATIONS = {
 _HEADING_TAG = re.compile(r"^h[1-6]$")
 _EDGE_LABELS = {"pageheader", "pagefooter", "pagenumber", "header", "footer"}
 _MERGE_LABELS = {"text"}
+_TABLE_LABELS = {"table", "tabular"}
+_TABLE_NUMBER = r"\d+(?:[.,]\d+)*"
+_TABLE_CONTINUATION = re.compile(
+    rf"(?:"
+    rf"^(?:cd|cont)\.?\s+(?:tabeli|tabela|table)\s+{_TABLE_NUMBER}"
+    rf"|^ci[ąa]g\s+dalszy\s+tabeli(?:\s+{_TABLE_NUMBER})?"
+    rf"|^(?:tabela|table)\s+{_TABLE_NUMBER}\s*\((?:cd|cont)\.?\)"
+    rf"|^(?:tabela|table)\s+{_TABLE_NUMBER}\s*\(ci[ąa]g\s+dalszy\)"
+    rf"|^continued\s+table(?:\s+{_TABLE_NUMBER})?"
+    rf")\s*[:.]?\s*$",
+    re.IGNORECASE,
+)
+_TABLE_CAPTION = re.compile(rf"^\s*\**\s*(?:tabela|tab\.|table)\s*{_TABLE_NUMBER}\b", re.IGNORECASE)
+_TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
+_TABLE_DELIMITER = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?\s*$")
 
 
 @dataclass
@@ -79,6 +106,34 @@ class FlowReport:
 
 def _normalized(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+def _plain_text(value: str) -> str:
+    return re.sub(r"[*_`#]", "", value).strip()
+
+
+def _is_continuation_cue(text: str) -> bool:
+    cleaned = re.sub(r"\s+", " ", _plain_text(text)).strip()
+    return bool(cleaned and _TABLE_CONTINUATION.match(cleaned))
+
+
+def _is_table_caption(text: str) -> bool:
+    return bool(_TABLE_CAPTION.match(_plain_text(text)))
+
+
+def _is_structural_line(line: str) -> bool:
+    stripped = line.strip()
+    if not stripped:
+        return False
+    if stripped.startswith(("#", ">", "|", "```", "~~~")):
+        return True
+    if is_list_line(stripped):
+        return True
+    return _is_continuation_cue(stripped) or _is_table_caption(stripped)
+
+
+def _is_structural_text(text: str) -> bool:
+    return any(_is_structural_line(line) for line in text.splitlines() if line.strip())
 
 
 def _bbox(block) -> list[float]:
@@ -144,7 +199,7 @@ def _remove_repeated_blocks(pages: list[tuple[object, list]]) -> int:
         size = _page_size(image, blocks)
         for block_index, block in enumerate(blocks):
             text = _normalized(_block_text(block))
-            if not text or _is_image(block):
+            if not text or _is_image(block) or _is_table_block(block) or _is_continuation_cue(text):
                 continue
             label = str(getattr(block, "label", "")).lower()
             edge = _at_page_edge(block, size)
@@ -173,6 +228,8 @@ def _remove_repeated_markdown(pages: list[str]) -> int:
         content = [(index, line.strip()) for index, line in enumerate(lines) if line.strip()]
         edge = set(range(min(6, len(content)))) | set(range(max(0, len(content) - 6), len(content)))
         for position, (line_index, text) in enumerate(content):
+            if _TABLE_ROW.match(text) or _TABLE_DELIMITER.match(text) or _is_continuation_cue(text):
+                continue
             normalized = _normalized(text)
             occurrences[normalized].add(page_index)
             positions.append((page_index, line_index, normalized, position in edge, bool(re.match(r"^#{1,6}\s", text))))
@@ -204,7 +261,7 @@ def _is_abbreviation(text: str) -> bool:
 
 
 def _starts_new_line(previous: str, following: str) -> bool:
-    if re.match(r"^(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|\|)", following):
+    if _is_structural_line(following) or _is_structural_line(previous):
         return True
     left = _without_closing_marks(previous)
     if _TERMINAL.search(left):
@@ -240,6 +297,8 @@ def _join_paragraph(text: str) -> str:
 def _normalize_block_html(html: str) -> str:
     soup = BeautifulSoup(html, "html.parser")
     for br in soup.find_all("br"):
+        if br.find_parent("table") is not None:
+            continue
         br.replace_with(" ")
     for node in soup.find_all(string=True):
         if node.find_parent(["pre", "code", "table"]):
@@ -274,7 +333,7 @@ def _normalize_markdown(text: str) -> str:
         elif fenced or not stripped:
             flush()
             output.append(line)
-        elif line[:1].isspace() or re.match(r"^(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\|)", stripped):
+        elif line[:1].isspace() or _is_structural_line(stripped):
             flush()
             output.append(line)
         else:
@@ -497,8 +556,15 @@ def _merge_blocks(pages: list[tuple[object, list]], validator, report: FlowRepor
                 continue
             left_text = _block_text(left).strip()
             right_text = _block_text(right).strip()
-            if left_text and right_text and (
-                left_text.endswith("-") or (not _TERMINAL.search(left_text) and right_text[:1].islower())
+            if (
+                left_text
+                and right_text
+                and not _is_structural_block(left)
+                and not _is_structural_block(right)
+                and (
+                    left_text.endswith("-")
+                    or (not _TERMINAL.search(left_text) and right_text[:1].islower())
+                )
             ):
                 candidates.append((page_index, block_index, page_index, block_index + 1))
         if page_index + 1 < len(pages):
@@ -506,7 +572,18 @@ def _merge_blocks(pages: list[tuple[object, list]], validator, report: FlowRepor
             right_page = pages[page_index + 1][1]
             if left_page and right_page:
                 left, right = left_page[-1], right_page[0]
-                if not _is_image(left) and not _is_image(right) and str(getattr(left, "label", "")).lower() in _MERGE_LABELS and str(getattr(right, "label", "")).lower() in _MERGE_LABELS and not _TERMINAL.search(_block_text(left)) and _block_text(right)[:1].islower():
+                left_text = _block_text(left)
+                right_text = _block_text(right)
+                if (
+                    not _is_image(left)
+                    and not _is_image(right)
+                    and str(getattr(left, "label", "")).lower() in _MERGE_LABELS
+                    and str(getattr(right, "label", "")).lower() in _MERGE_LABELS
+                    and not _is_structural_block(left)
+                    and not _is_structural_block(right)
+                    and not _TERMINAL.search(left_text)
+                    and right_text[:1].islower()
+                ):
                     candidates.append((page_index, len(left_page) - 1, page_index + 1, 0))
     if not candidates:
         return
@@ -539,7 +616,12 @@ def _merge_markdown_pages(pages: list[str]) -> int:
             continue
         left_paragraph = left.rsplit("\n\n", 1)[-1]
         right_paragraph, separator, rest = right.partition("\n\n")
-        if _TERMINAL.search(left_paragraph) or not right_paragraph[:1].islower():
+        if (
+            _TERMINAL.search(left_paragraph)
+            or not right_paragraph[:1].islower()
+            or _is_structural_text(left_paragraph)
+            or _is_structural_text(right_paragraph)
+        ):
             index += 1
             continue
         joiner = "" if left_paragraph.endswith("-") else " "
@@ -551,6 +633,358 @@ def _merge_markdown_pages(pages: list[str]) -> int:
             del pages[index + 1]
         merged += 1
     return merged
+
+
+def _table_cells(line: str) -> list[str]:
+    value = line.strip()
+    if value.startswith("|"):
+        value = value[1:]
+    if value.endswith("|"):
+        value = value[:-1]
+    return [cell.strip() for cell in value.split("|")]
+
+
+def _table_header_key(line: str) -> tuple[str, ...]:
+    return tuple(_normalized(_plain_text(cell)) for cell in _table_cells(line))
+
+
+def _table_shape(line: str) -> tuple[str, ...]:
+    shape = []
+    for cell in _table_cells(line):
+        left = cell.startswith(":")
+        right = cell.endswith(":")
+        shape.append("both" if left and right else "left" if left else "right" if right else "plain")
+    return tuple(shape)
+
+
+def _markdown_table_start(lines: list[str]) -> dict | None:
+    index = 0
+    while index < len(lines) and not lines[index].strip():
+        index += 1
+    cue_index = None
+    if index < len(lines) and _is_continuation_cue(lines[index]):
+        cue_index = index
+        index += 1
+        while index < len(lines) and not lines[index].strip():
+            index += 1
+    if index + 1 >= len(lines) or not _TABLE_ROW.match(lines[index]) or not _TABLE_DELIMITER.match(lines[index + 1]):
+        return None
+    end = index + 2
+    while end < len(lines) and _TABLE_ROW.match(lines[end]):
+        end += 1
+    if end == index + 2:
+        return None
+    header = _table_header_key(lines[index])
+    return {
+        "cue_index": cue_index,
+        "start": index,
+        "end": end,
+        "header": header,
+        "columns": len(header),
+        "shape": _table_shape(lines[index + 1]),
+        "rows": lines[index + 2 : end],
+    }
+
+
+def _markdown_table_end(lines: list[str]) -> dict | None:
+    end = len(lines)
+    while end > 0 and not lines[end - 1].strip():
+        end -= 1
+    if end == 0 or not _TABLE_ROW.match(lines[end - 1]):
+        return None
+    start = end - 1
+    while start > 0 and _TABLE_ROW.match(lines[start - 1]):
+        start -= 1
+    if start + 2 >= end or not _TABLE_DELIMITER.match(lines[start + 1]):
+        return None
+    header = _table_header_key(lines[start])
+    return {
+        "start": start,
+        "end": end,
+        "header": header,
+        "columns": len(header),
+        "shape": _table_shape(lines[start + 1]),
+        "rows": lines[start + 2 : end],
+    }
+
+
+def _compatible_markdown_tables(first: dict, second: dict) -> bool:
+    if not first["columns"] or first["columns"] != second["columns"]:
+        return False
+    if first["header"] == second["header"]:
+        return True
+    return second["cue_index"] is not None and first["shape"] == second["shape"]
+
+
+def _merge_continued_markdown_tables(pages: list[str]) -> int:
+    merged = 0
+    table_page = None
+    for index, page in enumerate(pages):
+        lines = page.splitlines()
+        continuation = _markdown_table_start(lines)
+        if continuation is not None and table_page is not None and table_page < index:
+            previous_lines = pages[table_page].splitlines()
+            previous = _markdown_table_end(previous_lines)
+            if previous is not None and _compatible_markdown_tables(previous, continuation):
+                previous_lines[previous["end"] : previous["end"]] = continuation["rows"]
+                pages[table_page] = "\n".join(previous_lines).strip("\n")
+                remove_start = (
+                    continuation["cue_index"]
+                    if continuation["cue_index"] is not None
+                    else continuation["start"]
+                )
+                remaining = lines[:remove_start] + lines[continuation["end"] :]
+                pages[index] = "\n".join(remaining).strip("\n")
+                merged += 1
+                if any(line.strip() for line in remaining):
+                    table_page = None
+                continue
+        table_page = index if _markdown_table_end(lines) is not None else None
+    return merged
+
+
+def _table_element(html: str) -> dict | None:
+    soup = BeautifulSoup(html, "html.parser")
+    table = soup.find("table")
+    if table is None:
+        return None
+    rows = [row for row in table.find_all("tr") if row.find_parent("table") is table]
+    if not rows:
+        return None
+    cells = rows[0].find_all(["th", "td"], recursive=False)
+    if not cells:
+        return None
+    header = tuple(_normalized(cell.get_text(" ", strip=True)) for cell in cells)
+    columns = sum(int(cell.get("colspan", 1) or 1) for cell in cells)
+    shape = tuple((cell.name, str(cell.get("colspan", 1))) for cell in cells)
+    data = [
+        row
+        for row in rows[1:]
+        if row.find_parent("thead") is None and row is not rows[0]
+    ]
+    return {
+        "table": table,
+        "rows": rows,
+        "header": header,
+        "columns": columns,
+        "shape": shape,
+        "data": data,
+    }
+
+
+def _is_table_block(block) -> bool:
+    if _is_image(block):
+        return False
+    label = str(getattr(block, "label", "")).lower().rstrip("+")
+    html = str(getattr(block, "html", "") or "")
+    return label in _TABLE_LABELS or "<table" in html.lower()
+
+
+def _is_structural_block(block) -> bool:
+    if _is_table_block(block):
+        return True
+    label = str(getattr(block, "label", "")).lower().rstrip("+")
+    if label in {"listgroup", "list"}:
+        return True
+    html = str(getattr(block, "html", "") or "")
+    if BeautifulSoup(html, "html.parser").find(["ul", "ol"]):
+        return True
+    return _is_structural_text(_block_text(block))
+
+
+def _compatible_html_tables(first: dict, second: dict, cue: object | None) -> bool:
+    if not first["columns"] or first["columns"] != second["columns"]:
+        return False
+    if first["header"] == second["header"]:
+        return True
+    return cue is not None and first["shape"] == second["shape"]
+
+
+def _merge_table_html(first_html: str, second_html: str) -> str:
+    first_soup = BeautifulSoup(first_html, "html.parser")
+    second_soup = BeautifulSoup(second_html, "html.parser")
+    first_table = first_soup.find("table")
+    second_table = second_soup.find("table")
+    if first_table is None or second_table is None:
+        return first_html
+    second_rows = [row for row in second_table.find_all("tr") if row.find_parent("table") is second_table]
+    if not second_rows:
+        return first_html
+    data = [
+        row
+        for row in second_rows
+        if row.find_parent("thead") is None and row is not second_rows[0]
+    ]
+    target = first_table.find("tbody") or first_table
+    for row in data:
+        target.append(row.extract())
+    return str(first_soup)
+
+
+def _merge_continued_table_blocks(pages: list[tuple[object, list]]) -> int:
+    merged = 0
+    last_table = None
+    for page_index, (_, blocks) in enumerate(pages):
+        if not blocks:
+            continue
+        start = 0
+        cue = None
+        if not _is_table_block(blocks[0]) and _is_continuation_cue(_block_text(blocks[0])):
+            cue = blocks[0]
+            start = 1
+        table_block = blocks[start] if start < len(blocks) and _is_table_block(blocks[start]) else None
+        if table_block is not None and last_table is not None:
+            first_block = pages[last_table[0]][1][last_table[1]]
+            first = _table_element(str(getattr(first_block, "html", "") or ""))
+            second = _table_element(str(getattr(table_block, "html", "") or ""))
+            if first is not None and second is not None and _compatible_html_tables(first, second, cue):
+                first_block.html = _merge_table_html(str(first_block.html), str(table_block.html))
+                del blocks[start]
+                if cue is not None:
+                    del blocks[0]
+                merged += 1
+                if blocks:
+                    last_table = None
+                continue
+        if blocks and _is_table_block(blocks[-1]):
+            last_table = (page_index, len(blocks) - 1)
+        else:
+            last_table = None
+    return merged
+
+
+def _plain_list_lines(block) -> list[str] | None:
+    if _is_image(block):
+        return None
+    html = str(getattr(block, "html", "") or "").strip()
+    if not html:
+        return None
+    soup = BeautifulSoup(html, "html.parser")
+    if soup.find(["ul", "ol"]):
+        return None
+    text = markdownify(html, heading_style="ATX", bullets="-")
+    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
+    return lines if lines and all(is_list_line(line) for line in lines) else None
+
+
+def _group_has_geometry_levels(page_index: int, group: list[tuple[int, list[str]]], pages: list[tuple[object, list]]) -> bool:
+    if len(group) < 2:
+        return False
+    blocks = pages[page_index][1]
+    size = _page_size(pages[page_index][0], blocks)
+    tolerance = max(6.0, float(size[0] if size else 0) * 0.015)
+    lefts = [_bbox(blocks[block_index])[0] for block_index, _ in group]
+    return max(lefts) - min(lefts) > tolerance
+
+
+def _resolve_block_lists(pages: list[tuple[object, list]], validator, report: FlowReport) -> int:
+    candidates = []
+    for page_index, (_, blocks) in enumerate(pages):
+        index = 0
+        while index < len(blocks):
+            lines = _plain_list_lines(blocks[index])
+            if lines is None:
+                index += 1
+                continue
+            group = [(index, lines)]
+            index += 1
+            while index < len(blocks):
+                more = _plain_list_lines(blocks[index])
+                if more is None:
+                    break
+                group.append((index, more))
+                index += 1
+            all_lines = [line for _, lines in group for line in lines]
+            normalized = normalize_bullet_markers("\n".join(all_lines)).splitlines()
+            levels = [len(line) - len(line.lstrip(" ")) for line in normalized]
+            levels = [level // 4 + 1 for level in levels]
+            if max(levels, default=1) > 1:
+                blocks = pages[page_index][1]
+                first = blocks[group[0][0]]
+                first.html = nested_list_html(all_lines, levels)
+                first.label = "ListGroup"
+                for block_index, _ in group[1:]:
+                    blocks[block_index].html = ""
+                continue
+            if (
+                len(all_lines) <= 30
+                and list_hierarchy_is_ambiguous(all_lines)
+                and not _group_has_geometry_levels(page_index, group, pages)
+            ):
+                candidates.append((page_index, group, all_lines))
+    if validator is None or not candidates or not hasattr(validator, "list_levels"):
+        return 0
+    groups = [
+        {"id": candidate_id, "items": [list_item_text(line) for line in all_lines]}
+        for candidate_id, (_, _, all_lines) in enumerate(candidates)
+    ]
+    levels = validator.list_levels(groups)
+    report.model_requests += validator.request_count
+    validator.request_count = 0
+    for candidate_id, candidate_levels in levels.items():
+        page_index, group, all_lines = candidates[candidate_id]
+        nested = nested_list_html(all_lines, candidate_levels)
+        blocks = pages[page_index][1]
+        first = blocks[group[0][0]]
+        first.html = nested
+        first.label = "ListGroup"
+        for block_index, _ in group[1:]:
+            blocks[block_index].html = ""
+    return len(levels)
+
+
+def _resolve_markdown_lists(pages: list[str], validator, report: FlowReport) -> int:
+    candidates = []
+    page_lines = []
+    for page_index, page in enumerate(pages):
+        lines = page.splitlines()
+        page_lines.append(lines)
+        fenced = False
+        index = 0
+        while index < len(lines):
+            stripped = lines[index].strip()
+            if stripped.startswith(("```", "~~~")):
+                fenced = not fenced
+                index += 1
+                continue
+            if fenced or not stripped or not is_list_line(lines[index]):
+                index += 1
+                continue
+            indices = [index]
+            index += 1
+            while index < len(lines):
+                if not lines[index].strip():
+                    probe = index
+                    while probe < len(lines) and not lines[probe].strip():
+                        probe += 1
+                    if probe < len(lines) and is_list_line(lines[probe]):
+                        index = probe
+                        continue
+                    break
+                if not is_list_line(lines[index]):
+                    break
+                indices.append(index)
+                index += 1
+            group = [lines[line_index] for line_index in indices]
+            if len(group) <= 30 and list_hierarchy_is_ambiguous(group):
+                candidates.append((page_index, indices, group))
+    if validator is None or not candidates or not hasattr(validator, "list_levels"):
+        return 0
+    groups = [
+        {"id": candidate_id, "items": [list_item_text(line) for line in group]}
+        for candidate_id, (_, _, group) in enumerate(candidates)
+    ]
+    levels = validator.list_levels(groups)
+    report.model_requests += validator.request_count
+    validator.request_count = 0
+    for candidate_id, candidate_levels in levels.items():
+        page_index, indices, group = candidates[candidate_id]
+        normalized = apply_list_levels(group, candidate_levels)
+        lines = page_lines[page_index]
+        for line_index, value in zip(indices, normalized):
+            lines[line_index] = value
+        pages[page_index] = "\n".join(lines)
+    return len(levels)
 
 
 def document_markdown(document: ExportDocument) -> str:
@@ -581,6 +1015,8 @@ def fix_document_flow(
     if document.markdown_pages is not None:
         report.scanned_toc_removed = _strip_scanned_toc_markdown(document.markdown_pages)
         report.repeated_removed += _remove_repeated_markdown(document.markdown_pages)
+        report.blocks_merged += _merge_continued_markdown_tables(document.markdown_pages)
+        _resolve_markdown_lists(document.markdown_pages, validator, report)
         document.markdown_pages = [_normalize_markdown(page) for page in document.markdown_pages]
         report.blocks_merged += _merge_markdown_pages(document.markdown_pages)
         document.toc_entries = _process_markdown_headings(document.markdown_pages, anchor_prefix)
@@ -588,13 +1024,20 @@ def fix_document_flow(
         return report
     report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
     report.repeated_removed += _remove_repeated_blocks(document.pages)
+    _reorder_pages(document.pages, validator, report, progress)
+    report.blocks_merged += _merge_continued_table_blocks(document.pages)
+    _resolve_block_lists(document.pages, validator, report)
     for _, blocks in document.pages:
         for block in blocks:
             if not _is_image(block) and getattr(block, "html", ""):
+                block.html = normalize_list_html(block.html)
                 block.html = _normalize_block_html(block.html)
-    _reorder_pages(document.pages, validator, report, progress)
     _merge_blocks(document.pages, validator, report, progress)
-    document.pages = [(image, blocks) for image, blocks in document.pages if blocks]
+    document.pages = [
+        (image, normalize_block_lists(blocks))
+        for image, blocks in document.pages
+        if blocks
+    ]
     document.layout = False
     document.toc_entries = _process_block_headings(document.pages, anchor_prefix)
     report.headings = len(document.toc_entries)
@@ -680,6 +1123,74 @@ class QwenFlowValidator:
             return None
         return order
 
+    @staticmethod
+    def _valid_levels(levels, count: int) -> list[int] | None:
+        if not isinstance(levels, list) or len(levels) != count:
+            return None
+        cleaned = []
+        previous = 0
+        for value in levels:
+            if isinstance(value, bool) or not isinstance(value, int):
+                return None
+            if value < 1 or value > previous + 1:
+                return None
+            cleaned.append(value)
+            previous = value
+        return cleaned
+
+    def list_levels(self, groups: list[dict]) -> dict[int, list[int]]:
+        self.last_error = None
+        result: dict[int, list[int]] = {}
+        for offset in range(0, len(groups), 8):
+            batch = groups[offset : offset + 8]
+            batch_ids = {group["id"] for group in batch}
+            items = [
+                {
+                    "id": group["id"],
+                    "items": [str(text)[:180] for text in group["items"][:30]],
+                }
+                for group in batch
+            ]
+            prompt = (
+                "Assign nesting levels to OCR list items. Return JSON only: "
+                '{"groups":[{"id":0,"levels":[1,2,2]}]}. Levels start at 1 and never jump by more '
+                "than 1. All 1 means a flat list. Return one level per item, in order. "
+                "Never repeat or rewrite any text.\n"
+                + json.dumps({"groups": items}, ensure_ascii=False)
+            )
+            token_budget = min(1024, 32 + 8 * sum(len(item["items"]) for item in items))
+            try:
+                data = self._request(
+                    {
+                        "model": self.model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "max_tokens": token_budget,
+                        "temperature": 0.2,
+                        "top_p": 0.8,
+                        "chat_template_kwargs": {"enable_thinking": False},
+                    }
+                )
+            except RuntimeError as error:
+                self.last_error = str(error)
+                return result
+            entries = data.get("groups")
+            if not isinstance(entries, list):
+                self.last_error = "Qwen3.5-9B zwrócił nieprawidłowe poziomy listy."
+                return result
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                group_id = entry.get("id")
+                if isinstance(group_id, bool) or not isinstance(group_id, int) or group_id not in batch_ids:
+                    continue
+                group = next(item for item in batch if item["id"] == group_id)
+                levels = self._valid_levels(entry.get("levels"), len(group["items"]))
+                if levels is None:
+                    self.last_error = "Qwen3.5-9B zwrócił nieprawidłowe poziomy listy."
+                    continue
+                result[group_id] = levels
+        return result
+
     def merge_pairs(self, candidates: list[tuple[int, int, int, int]], pages: list[tuple[object, list]]) -> set[int]:
         self.last_error = None
         selected: set[int] = set()
@@ -703,7 +1214,7 @@ class QwenFlowValidator:
                         "messages": [{"role": "user", "content": prompt}],
                         "max_tokens": 512,
                         "temperature": 0.2,
-                    "top_p": 0.8,
+                        "top_p": 0.8,
                         "chat_template_kwargs": {"enable_thinking": False},
                     }
                 )

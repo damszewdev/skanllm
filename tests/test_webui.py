@@ -327,6 +327,7 @@ class WebUiTests(unittest.TestCase):
 
     def test_fix_flow_runs_after_lighton_ocr_and_updates_markdown(self):
         images = [Image.new("RGB", (10, 10), "white") for _ in range(2)]
+        retained = []
         pages = [
             "Nagłówek\n\n# Rozdział 1\n\nTo jest\nzdanie.\n\nStrona 1",
             "Nagłówek\n\n# Rozdział 2\n\nNowa treść.\n\nStrona 2",
@@ -359,6 +360,7 @@ class WebUiTests(unittest.TestCase):
                     model="hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
                     grounding=False,
                     fix_flow=True,
+                    retain_exports=retained.extend,
                 )
 
             self.assertTrue(payload["ok"])
@@ -366,6 +368,8 @@ class WebUiTests(unittest.TestCase):
             self.assertIn("To jest zdanie.", payload["markdown"])
             self.assertNotIn("Nagłówek", payload["markdown"])
             self.assertEqual((output / "flow.md").read_text(encoding="utf-8"), payload["markdown"])
+            self.assertEqual(len(retained), 1)
+            self.assertTrue(retained[0].toc_entries)
 
     def test_download_endpoint_serves_generated_file(self):
         token = "a" * 32

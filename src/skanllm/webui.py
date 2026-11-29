@@ -161,6 +161,7 @@ def _ocr_uploads(
     grounding: bool = True,
     fix_flow: bool = False,
     flow_qwen: bool = False,
+    retain_exports: Callable[[list[ExportDocument]], None] | None = None,
     progress: Callable[[dict], None] | None = None,
 ) -> dict:
     from .cli import _configure_surya, _natural_key, _server_info
@@ -368,6 +369,8 @@ def _ocr_uploads(
                     "model_requests": sum(report.model_requests for report in reports),
                 }
             )
+    if retain_exports:
+        retain_exports(export_data)
     if batch:
         payload = {
             "ok": not errors,

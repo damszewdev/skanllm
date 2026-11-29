@@ -2,7 +2,14 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from skanllm.markdown import blocks_to_markdown, combine_markdown, document_to_markdown, index_to_markdown
+from skanllm.markdown import (
+    blocks_to_markdown,
+    combine_markdown,
+    document_to_markdown,
+    index_to_markdown,
+    normalize_bullet_markers,
+    normalize_list_html,
+)
 
 
 def block(label, html, order=0, skipped=False, error=False):
@@ -48,6 +55,60 @@ class MarkdownTests(unittest.TestCase):
         )
         self.assertIn("1. ważne", later_number)
 
+    def test_bullet_parent_and_dash_children_become_one_nested_list(self):
+        text = (
+            "• wstępne szkolenia praktyczne z chirurgii:\n\n"
+            "– w pierwszej kolejności na tkankach ludzkich w prosektoriach, anatomia chirurgiczna;\n\n"
+            "– w drugiej kolejności na zwierzętach, podstawowe techniki chirurgiczne;\n\n"
+            "• równolegle do ww. szkoleń – szkolenie symulacyjne podstawowe;\n\n"
+            "• szkolenie specjalizacyjne w akredytowanych jednostkach chirurgii."
+        )
+
+        result = normalize_bullet_markers(text)
+
+        self.assertEqual(
+            result,
+            "- wstępne szkolenia praktyczne z chirurgii:\n\n"
+            "    - w pierwszej kolejności na tkankach ludzkich w prosektoriach, anatomia chirurgiczna;\n\n"
+            "    - w drugiej kolejności na zwierzętach, podstawowe techniki chirurgiczne;\n\n"
+            "- równolegle do ww. szkoleń – szkolenie symulacyjne podstawowe;\n\n"
+            "- szkolenie specjalizacyjne w akredytowanych jednostkach chirurgii.",
+        )
+
+    def test_all_bullet_glyphs_and_dashes_are_normalized(self):
+        result = normalize_bullet_markers("• a\n● b\n▪ c\n◦ d\n‣ e\n⁃ f\n– g\n— h")
+
+        self.assertNotRegex(result, "[•●▪◦‣⁃–—]")
+        self.assertEqual(result.count("- "), 8)
+
+    def test_inconsistent_source_indentation_is_normalized(self):
+        result = normalize_bullet_markers("• Rodzic\n  • Dziecko\n    • Wnuk")
+        shifted = normalize_bullet_markers("  • Rodzic\n    • Dziecko")
+
+        self.assertEqual(result, "- Rodzic\n    - Dziecko\n        - Wnuk")
+        self.assertEqual(shifted, "- Rodzic\n    - Dziecko")
+
+    def test_html_paragraph_list_gets_nested_structure(self):
+        html = (
+            "<p>• Rodzaje szkoleń:<br>"
+            "– pierwszy rodzaj;<br>"
+            "– drugi rodzaj;</p>"
+        )
+
+        result = normalize_list_html(html)
+
+        self.assertIn("<ul>", result)
+        self.assertEqual(result.count("<ul>"), 2)
+        self.assertLess(result.index("Rodzaje szkoleń"), result.index("pierwszy rodzaj"))
+        self.assertIn("pierwszy rodzaj", result)
+
+    def test_single_html_paragraph_list_item_becomes_a_list(self):
+        result = normalize_list_html("<p>• pierwszy punkt</p>")
+
+        self.assertIn("<ul>", result)
+        self.assertIn("<li>pierwszy punkt</li>", result)
+        self.assertNotIn("•", result)
+
     def test_math_and_picture_placeholder(self):
         result = blocks_to_markdown(
             [
@@ -63,6 +124,11 @@ class MarkdownTests(unittest.TestCase):
         self.assertTrue(result.startswith("# test.pdf\n"))
         self.assertIn("## Strona 1", result)
         self.assertIn("## Strona 2", result)
+
+    def test_empty_pages_do_not_create_empty_headings(self):
+        result = document_to_markdown("test.pdf", [[block("Text", "<p>Jeden</p>")], []])
+        self.assertIn("## Strona 1", result)
+        self.assertNotIn("## Strona 2", result)
 
     def test_index_escapes_link_path(self):
         result = index_to_markdown("Skany", [("plik z spacją.png", Path("output/plik z spacją.png.md"))], Path("output"))

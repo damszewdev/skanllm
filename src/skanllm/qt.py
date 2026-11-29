@@ -33,6 +33,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .export import ExportDocument, export_document, export_documents, safe_stem
+from .flow import document_markdown
+from .markdown import combine_markdown
 from .ocr import LIGHTON_MODEL, SURYA_MODEL
 from .webui import MAX_UPLOAD_BYTES, _engine_status, _ocr_uploads, _start_local_server, _stop_local_server
 
@@ -57,7 +60,6 @@ class Settings:
     fix_flow: bool = True
     flow_qwen: bool = False
     webp_images: bool = False
-    dark: bool = False
 
 
 def as_bool(value) -> bool:
@@ -85,7 +87,6 @@ def load_settings() -> Settings:
     settings.fix_flow = as_bool(settings.fix_flow)
     settings.flow_qwen = as_bool(settings.flow_qwen)
     settings.webp_images = as_bool(settings.webp_images)
-    settings.dark = as_bool(settings.dark)
     return settings
 
 
@@ -208,6 +209,7 @@ class OcrWorker(QThread):
         self.output_format = output_format
         self.filename = filename
         self.batch = batch
+        self.exports: list[ExportDocument] | None = None
 
     def run(self) -> None:
         try:
@@ -231,6 +233,7 @@ class OcrWorker(QThread):
                 grounding=self.settings.grounding,
                 fix_flow=self.settings.fix_flow,
                 flow_qwen=self.settings.flow_qwen,
+                retain_exports=lambda documents: setattr(self, "exports", documents),
                 progress=self.progress.emit,
             )
         except Exception as error:
@@ -322,7 +325,6 @@ class SettingsDialog(QDialog):
             fix_flow=self.fix_flow.isChecked(),
             flow_qwen=self.fix_flow.isChecked() and self.flow_qwen.isChecked(),
             webp_images=self.webp.isChecked(),
-            dark=self.settings.dark,
         )
 
     def update_fields(self) -> None:
@@ -373,7 +375,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("skanllm")
         self.setWindowIcon(QIcon.fromTheme("skanllm"))
         self.resize(1440, 900)
-        self.setMinimumSize(980, 600)
+        self.setMinimumSize(980, 680)
         self.setAcceptDrops(True)
         self.settings = load_settings()
         self.files: list[Path] = []
@@ -382,6 +384,8 @@ class MainWindow(QMainWindow):
         self.task_worker: TaskWorker | None = None
         self.output_paths: list[Path] = []
         self.last_markdown = ""
+        self.last_export_documents: list[ExportDocument] = []
+        self.last_names: list[str] = []
         self.queue_done = 0
         self.build_ui()
         self.apply_settings(self.settings, save=False)
@@ -403,13 +407,11 @@ class MainWindow(QMainWindow):
         self.status_label.setMaximumWidth(420)
         self.settings_button = QPushButton("Ustawienia")
         self.stop_button = QPushButton("Zatrzymaj serwer")
-        self.theme_button = QPushButton("Tryb ciemny")
         header.addWidget(self.brand)
         header.addStretch(1)
         header.addWidget(self.status_label)
         header.addWidget(self.settings_button)
         header.addWidget(self.stop_button)
-        header.addWidget(self.theme_button)
         root.addLayout(header)
 
         body = QHBoxLayout()
@@ -446,13 +448,14 @@ class MainWindow(QMainWindow):
         left_layout.addWidget(inputs, 3)
 
         export = QGroupBox("Eksport")
-        export_layout = QFormLayout(export)
-        export_layout.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-        export_layout.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        export_layout = QVBoxLayout(export)
+        form = QFormLayout()
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setRowWrapPolicy(QFormLayout.WrapLongRows)
         self.format = QComboBox()
         for key, label in (("markdown", "Markdown"), ("html", "HTML"), ("docx", "DOCX"), ("odt", "ODT"), ("epub", "EPUB")):
             self.format.addItem(label, key)
-        self.batch = QCheckBox("Batch: osobne pliki")
+        self.batch = QCheckBox("Osobne pliki dla każdego dokumentu")
         self.filename = QLineEdit("scany")
         output_row = QHBoxLayout()
         self.output_dir = QLineEdit()
@@ -461,15 +464,24 @@ class MainWindow(QMainWindow):
         self.output_button = QPushButton("Zmień")
         output_row.addWidget(self.output_dir, 1)
         output_row.addWidget(self.output_button)
-        export_layout.addRow("Format", self.format)
-        export_layout.addRow(self.batch)
-        export_layout.addRow("Nazwa", self.filename)
-        export_layout.addRow("Folder wyników", output_row)
+        form.addRow("Format", self.format)
+        form.addRow("Tryb", self.batch)
+        form.addRow("Nazwa", self.filename)
+        form.addRow("Folder wyników", output_row)
+        export_layout.addLayout(form)
+        self.export_help = QLabel("Ten sam wynik możesz wyeksportować w innym formacie bez ponownego OCR.")
+        self.export_help.setWordWrap(True)
+        export_layout.addWidget(self.export_help)
         left_layout.addWidget(export)
 
+        action_row = QHBoxLayout()
+        self.reexport_button = QPushButton("Eksportuj ponownie")
+        self.reexport_button.setEnabled(False)
         self.run_button = QPushButton("Uruchom OCR")
-        self.run_button.setObjectName("run")
-        left_layout.addWidget(self.run_button)
+        action_row.addStretch(1)
+        action_row.addWidget(self.reexport_button)
+        action_row.addWidget(self.run_button)
+        left_layout.addLayout(action_row)
 
         progress_group = QGroupBox("Postęp")
         progress_layout = QVBoxLayout(progress_group)
@@ -515,66 +527,23 @@ class MainWindow(QMainWindow):
         self.remove_button.clicked.connect(self.remove_selected)
         self.clear_button.clicked.connect(lambda: self.set_files([]))
         self.output_button.clicked.connect(self.choose_output)
+        self.batch.toggled.connect(lambda checked: self.filename.setEnabled(not checked))
+        self.reexport_button.clicked.connect(self.reexport)
         self.run_button.clicked.connect(self.run_ocr)
         self.settings_button.clicked.connect(self.open_settings)
         self.stop_button.clicked.connect(self.stop_server)
-        self.theme_button.clicked.connect(self.toggle_theme)
         self.copy_button.clicked.connect(self.copy_result)
         self.open_file_button.clicked.connect(self.open_last_file)
         self.open_folder_button.clicked.connect(self.open_output_folder)
         default_output = QStandardPaths.writableLocation(QStandardPaths.DownloadLocation)
         self.output_dir.setText(default_output or str(Path.home()))
 
-    def apply_theme(self, dark: bool) -> None:
-        self.settings.dark = dark
-        QApplication.instance().setStyleSheet(
-            """
-            QWidget { background: #171b18; color: #e8e5dc; font-size: 14px; }
-            QGroupBox { border: 1px solid #3a423b; border-radius: 6px; margin-top: 12px; padding: 12px; }
-            QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; font-size: 15px; font-weight: 600; }
-            QLineEdit, QTextEdit, QListWidget, QComboBox, QSpinBox { background: #202620; border: 1px solid #465047; border-radius: 3px; padding: 7px; min-height: 24px; }
-            QListWidget::item { padding: 7px; }
-            QTextEdit { font-size: 14px; }
-            QPushButton { background: #2a332c; border: 1px solid #465047; border-radius: 4px; padding: 8px 14px; min-height: 34px; }
-            QPushButton:hover { background: #354139; }
-            QPushButton:disabled { color: #79827b; background: #222923; }
-            QPushButton#run { background: #35654a; color: white; font-weight: 600; padding: 11px; min-height: 40px; }
-            QCheckBox { min-height: 30px; }
-            QProgressBar { min-height: 20px; }
-            #brand { font-size: 26px; font-weight: 700; }
-            #server-state { color: #a9b4ab; font-size: 13px; }
-            """
-            if dark
-            else """
-            QWidget { background: #f3f0e7; color: #20251f; font-size: 14px; }
-            QGroupBox { border: 1px solid #d2d0c7; border-radius: 6px; margin-top: 12px; padding: 12px; }
-            QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; font-size: 15px; font-weight: 600; }
-            QLineEdit, QTextEdit, QListWidget, QComboBox, QSpinBox { background: white; border: 1px solid #c5c7bf; border-radius: 3px; padding: 7px; min-height: 24px; }
-            QListWidget::item { padding: 7px; }
-            QTextEdit { font-size: 14px; }
-            QPushButton { background: #e8e5dc; border: 1px solid #c5c7bf; border-radius: 4px; padding: 8px 14px; min-height: 34px; }
-            QPushButton:hover { background: #ddd9cf; }
-            QPushButton:disabled { color: #8a8f88; background: #e1ded5; }
-            QPushButton#run { background: #285c40; color: white; font-weight: 600; padding: 11px; min-height: 40px; }
-            QCheckBox { min-height: 30px; }
-            QProgressBar { min-height: 20px; }
-            #brand { font-size: 26px; font-weight: 700; }
-            #server-state { color: #5c655e; font-size: 13px; }
-            """
-        )
-        self.theme_button.setText("Tryb jasny" if dark else "Tryb ciemny")
-
     def apply_settings(self, settings: Settings, save: bool = True) -> None:
         self.settings = settings
         if save:
             save_settings(settings)
-        self.apply_theme(settings.dark)
         self.update_status(False)
         self.check_health()
-
-    def toggle_theme(self) -> None:
-        self.apply_theme(not self.settings.dark)
-        save_settings(self.settings)
 
     def update_status(self, ok: bool) -> None:
         label = model_label(self.settings) if ok else f"{model_label(self.settings)} · niedostępny"
@@ -588,7 +557,7 @@ class MainWindow(QMainWindow):
         for path in self.files:
             name = path.relative_to(self.base_dir).as_posix() if self.base_dir else path.name
             self.file_list.addItem(name)
-        self.run_button.setEnabled(bool(self.files))
+        self.run_button.setEnabled(bool(self.files) and not (self.ocr_worker and self.ocr_worker.isRunning()))
 
     def choose_files(self) -> None:
         paths = pick_files(self, str(Path.home()))
@@ -643,13 +612,28 @@ class MainWindow(QMainWindow):
             return
         if button:
             button.setEnabled(False)
+        self.reexport_button.setEnabled(False)
         self.task_worker = TaskWorker(function)
         self.task_worker.result.connect(on_result or (lambda _result: None))
         self.task_worker.failed.connect(self.task_failed)
-        self.task_worker.finished.connect(lambda: button.setEnabled(True) if button else None)
+        self.task_worker.finished.connect(lambda: self.task_finished(button))
         self.task_worker.start()
 
+    def task_finished(self, button: QPushButton | None) -> None:
+        if button:
+            button.setEnabled(True)
+        ocr_running = bool(self.ocr_worker and self.ocr_worker.isRunning())
+        self.set_export_controls(not ocr_running)
+        self.reexport_button.setEnabled(not ocr_running and bool(self.last_export_documents))
+
+    def set_export_controls(self, enabled: bool) -> None:
+        self.format.setEnabled(enabled)
+        self.batch.setEnabled(enabled)
+        self.filename.setEnabled(enabled and not self.batch.isChecked())
+        self.output_button.setEnabled(enabled)
+
     def task_failed(self, message: str) -> None:
+        self.progress_label.setText("Błąd")
         QMessageBox.critical(self, "Błąd", message)
 
     def check_health(self, _result: dict | None = None) -> None:
@@ -663,7 +647,11 @@ class MainWindow(QMainWindow):
         self.run_task(_stop_local_server, self.stop_button, lambda _result: self.check_health())
 
     def run_ocr(self) -> None:
-        if not self.files or (self.ocr_worker and self.ocr_worker.isRunning()):
+        if (
+            not self.files
+            or (self.ocr_worker and self.ocr_worker.isRunning())
+            or (self.task_worker and self.task_worker.isRunning())
+        ):
             return
         output = Path(self.output_dir.text()).expanduser()
         if not output.is_dir():
@@ -675,6 +663,8 @@ class MainWindow(QMainWindow):
             return
         self.output_paths = []
         self.last_markdown = ""
+        self.last_export_documents = []
+        self.last_names = []
         self.result.clear()
         self.queue_done = 0
         self.queue_bar.setRange(0, len(self.files))
@@ -685,6 +675,8 @@ class MainWindow(QMainWindow):
         self.metrics_label.clear()
         self.run_button.setEnabled(False)
         self.settings_button.setEnabled(False)
+        self.set_export_controls(False)
+        self.reexport_button.setEnabled(False)
         self.ocr_worker = OcrWorker(
             self.files,
             self.base_dir,
@@ -699,6 +691,68 @@ class MainWindow(QMainWindow):
         self.ocr_worker.failed.connect(self.on_ocr_failed)
         self.ocr_worker.finished.connect(self.ocr_finished)
         self.ocr_worker.start()
+
+    def reexport(self) -> None:
+        if self.task_worker and self.task_worker.isRunning():
+            return
+        self.set_export_controls(False)
+        self.progress_bar.setRange(0, 0)
+        self.progress_label.setText("Eksportuję wynik...")
+        self.run_task(self.export_again, self.reexport_button, self.export_finished)
+
+    def export_again(self) -> list[Path]:
+        if not self.last_export_documents:
+            raise ValueError("Brak wyniku do ponownego eksportu.")
+        output = Path(self.output_dir.text()).expanduser()
+        if not output.is_dir():
+            raise ValueError("Wybierz istniejący folder wyników.")
+        output_format = self.format.currentData()
+        options = {
+            "chunk_pages": self.settings.pandoc_chunk_pages,
+            "webp_images": self.settings.webp_images,
+            "include_images": self.settings.grounding,
+        }
+        if not self.batch.isChecked():
+            stem = safe_stem(self.filename.text().strip() or "scany")
+            if output_format == "markdown":
+                target = output / f"{stem}.md"
+                content = combine_markdown(document_markdown(document) for document in self.last_export_documents)
+                target.write_text(content, encoding="utf-8")
+                return [target]
+            return [
+                export_documents(
+                    self.last_export_documents,
+                    output,
+                    output_format,
+                    stem,
+                    **options,
+                )
+            ]
+
+        paths = []
+        used = set()
+        for index, document in enumerate(self.last_export_documents):
+            base = self.last_names[index] if index < len(self.last_names) else safe_stem(document.name)
+            stem = base
+            serial = 2
+            while stem.casefold() in used:
+                stem = f"{base}-{serial}"
+                serial += 1
+            used.add(stem.casefold())
+            if output_format == "markdown":
+                target = output / f"{stem}.md"
+                target.write_text(document_markdown(document), encoding="utf-8")
+            else:
+                target = export_document(document, output, output_format, stem=stem, **options)
+            paths.append(target)
+        return paths
+
+    def export_finished(self, paths: list[Path]) -> None:
+        self.output_paths = paths
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(100)
+        self.progress_label.setText("Gotowe")
+        self.metrics_label.setText(f"Zapisano {len(paths)} plików.")
 
     def on_progress(self, event: dict) -> None:
         kind = event.get("type")
@@ -732,6 +786,13 @@ class MainWindow(QMainWindow):
 
     def on_ocr_result(self, payload: dict) -> None:
         self.last_markdown = payload.get("markdown", "")
+        self.last_export_documents = (self.ocr_worker.exports or []) if self.ocr_worker else []
+        result_names = {
+            item["name"]: Path(item["filename"]).stem
+            for item in payload.get("results", [])
+            if item.get("name") and item.get("filename")
+        }
+        self.last_names = [result_names.get(document.name, safe_stem(document.name)) for document in self.last_export_documents]
         if self.last_markdown:
             self.result.setPlainText(self.last_markdown[:200000])
         elif payload.get("results"):
@@ -752,8 +813,12 @@ class MainWindow(QMainWindow):
         QMessageBox.critical(self, "OCR nie powiódł się", message)
 
     def ocr_finished(self) -> None:
+        if self.ocr_worker and self.ocr_worker.exports:
+            self.last_export_documents = self.ocr_worker.exports
         self.run_button.setEnabled(bool(self.files))
         self.settings_button.setEnabled(True)
+        self.set_export_controls(True)
+        self.reexport_button.setEnabled(bool(self.last_export_documents))
         self.check_health()
 
     def copy_result(self) -> None:

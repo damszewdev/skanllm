@@ -6,7 +6,8 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="description" content="OCR PDF-ów i skanów przez Surya, LightOnOCR lub Chrome Lens. Wynik pojedynczy albo batch.">
-  <meta name="theme-color" content="#f3f0e7">
+  <meta name="theme-color" content="#f3f0e7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171b18" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="skanllm: lokalny OCR i batch">
   <meta property="og:description" content="Lokalny OCR przez Surya 2.5 i Ramalama.">
   <meta property="og:type" content="website">
@@ -28,7 +29,6 @@
         </p>
         <button class="btn btn--secondary" id="open-settings" type="button">Ustawienia</button>
         <button class="btn btn--secondary btn--danger" id="stop-server" type="button" hidden>Zatrzymaj serwer</button>
-        <button class="btn btn--secondary" id="theme-toggle" type="button" aria-pressed="false">Tryb ciemny</button>
       </div>
     </div>
   </header>
@@ -204,9 +204,9 @@
         <div class="settings-wide">
           <label class="toggle-row" for="flow-qwen">
             <input id="flow-qwen" type="checkbox">
-            <span>Walidacja kolejności i łączenia fragmentów przez Qwen3.5-9B</span>
+            <span>Walidacja kolejności, łączenia fragmentów i poziomów list przez Qwen3.5-9B</span>
           </label>
-          <p class="filename-help">Po OCR aplikacja zatrzymuje model OCR, uruchamia Qwen3.5-9B Q4_K_M i używa jej tylko do niejednoznacznych przypadków. Wymaga około 6,6 GB wolnej pamięci RAM. Po walidacji model OCR zostaje wznowiony, jeśli wcześniej działał.</p>
+          <p class="filename-help">Po OCR aplikacja zatrzymuje model OCR, uruchamia Qwen3.5-9B Q4_K_M i używa jej tylko do niejednoznacznych przypadków, w tym płaskich list bez czytelnych poziomów. Wymaga około 6,6 GB wolnej pamięci RAM. Po walidacji model OCR zostaje wznowiony, jeśli wcześniej działał.</p>
         </div>
         <div class="settings-wide">
           <label class="toggle-row" for="webp-images">

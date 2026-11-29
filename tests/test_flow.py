@@ -4,10 +4,34 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from bs4 import BeautifulSoup
 from PIL import Image
 
 from skanllm.export import ExportDocument, render_html
 from skanllm.flow import QwenFlowValidator, document_markdown, fix_document_flow, fix_documents_flow
+
+
+class FakeListValidator:
+    def __init__(self, levels=None, error=None):
+        self.levels = levels or {}
+        self.error = error
+        self.calls = []
+        self.request_count = 0
+        self.last_error = None
+
+    def list_levels(self, groups):
+        self.calls.append(groups)
+        self.request_count += 1
+        if self.error:
+            self.last_error = self.error
+            return {}
+        return self.levels
+
+    def order_page(self, page, blocks, size):
+        return None
+
+    def merge_pairs(self, candidates, pages):
+        return set()
 
 
 def block(label, html, order=0, box=(100, 200, 450, 500), **extra):
@@ -180,6 +204,320 @@ class FlowTests(unittest.TestCase):
             selected = validator.merge_pairs([(0, 0, 0, 1)], pages)
 
         self.assertEqual(selected, {0})
+
+    def test_bullet_and_dash_list_is_nested_without_model(self):
+        page = (
+            "• wstępne szkolenia praktyczne z chirurgii:\n\n"
+            "– w pierwszej kolejności na tkankach ludzkich w prosektoriach;\n\n"
+            "– w drugiej kolejności na zwierzętach;\n\n"
+            "• równolegle do ww. szkoleń – szkolenie symulacyjne;"
+        )
+        document = ExportDocument("test.pdf", [], markdown_pages=[page])
+        validator = FakeListValidator({0: [1, 2, 2, 1]})
+
+        report = fix_document_flow(document, validator=validator)
+
+        self.assertEqual(validator.calls, [])
+        self.assertEqual(report.model_requests, 0)
+        self.assertEqual(
+            document.markdown_pages[0],
+            "- wstępne szkolenia praktyczne z chirurgii:\n\n"
+            "    - w pierwszej kolejności na tkankach ludzkich w prosektoriach;\n\n"
+            "    - w drugiej kolejności na zwierzętach;\n\n"
+            "- równolegle do ww. szkoleń – szkolenie symulacyjne;",
+        )
+
+    def test_same_marker_list_uses_qwen_levels(self):
+        page = "- Rodzaje szkoleń:\n- pierwszy rodzaj\n- drugi rodzaj"
+        document = ExportDocument("test.pdf", [], markdown_pages=[page])
+        validator = FakeListValidator({0: [1, 2, 2]})
+
+        report = fix_document_flow(document, validator=validator)
+
+        self.assertEqual(len(validator.calls), 1)
+        self.assertEqual(validator.calls[0][0]["items"], ["Rodzaje szkoleń:", "pierwszy rodzaj", "drugi rodzaj"])
+        self.assertEqual(report.model_requests, 1)
+        self.assertEqual(
+            document.markdown_pages[0],
+            "- Rodzaje szkoleń:\n    - pierwszy rodzaj\n    - drugi rodzaj",
+        )
+
+    def test_malformed_qwen_levels_keep_deterministic_list(self):
+        page = "• Rodzaje szkoleń:\n• pierwszy rodzaj\n• drugi rodzaj"
+        document = ExportDocument("test.pdf", [], markdown_pages=[page])
+        validator = FakeListValidator(error="Qwen3.5-9B zwrócił nieprawidłowe poziomy listy.")
+
+        report = fix_document_flow(document, validator=validator)
+
+        self.assertEqual(report.model_requests, 1)
+        self.assertIn("nieprawidłowe poziomy", validator.last_error)
+        self.assertEqual(
+            document.markdown_pages[0],
+            "- Rodzaje szkoleń:\n- pierwszy rodzaj\n- drugi rodzaj",
+        )
+
+    def test_explicit_list_hierarchy_makes_no_model_request(self):
+        page = "• Rodzice:\n    – dziecko\n• następny rodzic"
+        document = ExportDocument("test.pdf", [], markdown_pages=[page])
+        validator = FakeListValidator({0: [1, 1, 1]})
+
+        report = fix_document_flow(document, validator=validator)
+
+        self.assertEqual(validator.calls, [])
+        self.assertEqual(report.model_requests, 0)
+        self.assertIn("    - dziecko", document.markdown_pages[0])
+
+    def test_html_nested_list_is_preserved_for_export(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        nested = "<ul><li>• Rodzic<ul><li>– Dziecko</li></ul></li><li>• Drugi</li></ul>"
+        document = ExportDocument("listy.pdf", [(image, [block("ListGroup", nested)])])
+
+        fix_document_flow(document)
+        html = render_html("listy", [document])
+        soup = BeautifulSoup(html, "html.parser")
+
+        items = soup.find_all("li")
+        self.assertEqual(len(items), 3)
+        self.assertIsNotNone(items[0].find("ul"))
+        self.assertEqual(items[0].find("ul").find("li").get_text(strip=True), "Dziecko")
+
+    def test_separate_paragraph_list_blocks_use_geometry_as_nesting(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("Text", "<p>• Rodzic</p>", 0, box=(50, 200, 450, 240)),
+            block("Text", "<p>– Dziecko</p>", 1, box=(80, 250, 450, 290)),
+            block("Text", "<p>• Drugi rodzic</p>", 2, box=(50, 300, 450, 340)),
+        ]
+        document = ExportDocument("listy.pdf", [(image, blocks)])
+
+        fix_document_flow(document)
+        html = render_html("listy", [document])
+        items = BeautifulSoup(html, "html.parser").find_all("li")
+
+        self.assertEqual(len(items), 3)
+        self.assertEqual(items[0].find("ul").find("li").get_text(strip=True), "Dziecko")
+
+    def test_separate_paragraph_list_blocks_use_dash_semantics_without_geometry(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("Text", "<p>• Rodzic</p>", 0, box=(50, 200, 450, 240)),
+            block("Text", "<p>– Dziecko</p>", 1, box=(50, 250, 450, 290)),
+            block("Text", "<p>• Drugi rodzic</p>", 2, box=(50, 300, 450, 340)),
+        ]
+        document = ExportDocument("listy.pdf", [(image, blocks)])
+
+        fix_document_flow(document)
+        html = render_html("listy", [document])
+        items = BeautifulSoup(html, "html.parser").find_all("li")
+
+        self.assertEqual(len(items), 3)
+        self.assertEqual(items[0].find("ul").find("li").get_text(strip=True), "Dziecko")
+        self.assertEqual(document.pages[0][1][0].label, "ListGroup")
+
+    def test_block_list_geometry_skips_qwen(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("Text", "<p>• Rodzic</p>", 0, box=(50, 200, 450, 240)),
+            block("Text", "<p>• Dziecko</p>", 1, box=(80, 250, 450, 290)),
+            block("Text", "<p>• Drugi rodzic</p>", 2, box=(50, 300, 450, 340)),
+        ]
+        document = ExportDocument("listy.pdf", [(image, blocks)])
+        validator = FakeListValidator({0: [1, 1, 1]})
+
+        report = fix_document_flow(document, validator=validator)
+        html = render_html("listy", [document])
+        items = BeautifulSoup(html, "html.parser").find_all("li")
+
+        self.assertEqual(validator.calls, [])
+        self.assertEqual(report.model_requests, 0)
+        self.assertEqual(items[0].find("ul").find("li").get_text(strip=True), "Dziecko")
+
+    def test_table_6_2_continuation_is_merged(self):
+        header = "| Temat z programu nauczania | Wyjaśnienie i przykłady |\n| --- | --- |"
+        page18 = (
+            "Wprowadzenie do tabeli.\n\n"
+            "**Tabela 6.2.** Rozumowanie kliniczne według projektu edukacyjnego DID-ACT\n\n"
+            f"{header}\n"
+            "| **Teorie rozumowania klinicznego** | Opis teorii |\n"
+            "| **Zbieranie informacji** | Opis zbierania |"
+        )
+        page19 = (
+            "cd. tabeli 6.2\n\n"
+            f"{header}\n"
+            "| **Błędy i strategie ich unikania** | Opis błędów |\n"
+            "| **Podejmowanie decyzji** | Opis decyzji |\n\n"
+            "Na podstawie: DID-ACT. Źródło."
+        )
+        document = ExportDocument("test.pdf", [], markdown_pages=[page18, page19])
+
+        report = fix_document_flow(document)
+        merged = document.markdown_pages[0]
+
+        self.assertEqual(report.blocks_merged, 1)
+        self.assertIn("**Tabela 6.2.**", merged)
+        self.assertEqual(merged.count("| Temat z programu nauczania |"), 1)
+        self.assertLess(merged.index("Zbieranie"), merged.index("Błędy"))
+        self.assertLess(merged.index("Błędy"), merged.index("Podejmowanie"))
+        self.assertNotIn("cd. tabeli", "\n".join(document.markdown_pages))
+        self.assertIn("Na podstawie: DID-ACT.", "\n".join(document.markdown_pages))
+
+    def test_unlabeled_identical_header_continuation_is_merged(self):
+        header = "| Kolumna A | Kolumna B |\n| --- | --- |"
+        document = ExportDocument(
+            "test.pdf",
+            [],
+            markdown_pages=[
+                f"Tabela.\n\n{header}\n| 1 | jeden |",
+                f"{header}\n| 2 | dwa |",
+            ],
+        )
+
+        fix_document_flow(document)
+
+        self.assertEqual(document.markdown_pages[0].count("| Kolumna A |"), 1)
+        self.assertIn("| 1 | jeden |\n| 2 | dwa |", document.markdown_pages[0])
+        self.assertEqual(document.markdown_pages[1], "")
+        self.assertNotIn("## Strona 2", document_markdown(document))
+
+    def test_different_table_header_is_not_merged(self):
+        document = ExportDocument(
+            "test.pdf",
+            [],
+            markdown_pages=[
+                "Tabela.\n\n| Kolumna A | Kolumna B |\n| --- | --- |\n| 1 | jeden |",
+                "| Inna kolumna | Inny opis |\n| --- | --- |\n| 2 | dwa |",
+            ],
+        )
+
+        fix_document_flow(document)
+
+        self.assertIn("| Inna kolumna | Inny opis |", document.markdown_pages[1])
+        self.assertIn("| Kolumna A | Kolumna B |", document.markdown_pages[0])
+        self.assertNotIn("Inna kolumna", document.markdown_pages[0])
+
+    def test_three_page_table_continuation_is_merged(self):
+        header = "| Temat | Opis |\n| --- | --- |"
+        document = ExportDocument(
+            "test.pdf",
+            [],
+            markdown_pages=[
+                f"**Tabela 6.2.** Test\n\n{header}\n| A | a |",
+                f"cd. tabeli 6.2\n\n{header}\n| B | b |",
+                f"tabela 6.2 (cd.)\n\n{header}\n| C | c |\n\nNa podstawie: źródło.",
+            ],
+        )
+
+        report = fix_document_flow(document)
+        merged = document.markdown_pages[0]
+
+        self.assertEqual(report.blocks_merged, 2)
+        self.assertEqual(merged.count("| Temat | Opis |"), 1)
+        self.assertLess(merged.index("| A |"), merged.index("| B |"))
+        self.assertLess(merged.index("| B |"), merged.index("| C |"))
+        self.assertEqual(document.markdown_pages[1], "")
+        self.assertIn("Na podstawie: źródło.", document.markdown_pages[2])
+
+    def test_repeated_continuation_cue_survives_repeated_line_removal(self):
+        first_header = "| Temat | Opis |\n| --- | --- |"
+        changed_header = "| Temat | Opis szczegółowy |\n| --- | --- |"
+        document = ExportDocument(
+            "test.pdf",
+            [],
+            markdown_pages=[
+                f"**Tabela 6.2.** Test\n\n{first_header}\n| A | a |",
+                f"cd. tabeli 6.2\n\n{first_header}\n| B | b |",
+                f"cd. tabeli 6.2\n\n{changed_header}\n| C | c |",
+            ],
+        )
+
+        report = fix_document_flow(document)
+
+        self.assertEqual(report.blocks_merged, 2)
+        merged = document.markdown_pages[0]
+        self.assertEqual(merged.count("| --- | --- |"), 1)
+        self.assertLess(merged.index("| B |"), merged.index("| C |"))
+        self.assertNotIn("cd. tabeli", "\n".join(document.markdown_pages))
+
+    def test_html_table_blocks_merge_across_pages(self):
+        header = "<tr><th>Temat</th><th>Opis</th></tr>"
+        first = f"<table>{header}<tr><td>A</td><td>a</td></tr></table>"
+        second = f"<table>{header}<tr><td>B</td><td>b</td></tr></table>"
+        document = ExportDocument(
+            "test.pdf",
+            [
+                (None, [block("Text", "<p>Wprowadzenie.</p>", 0), block("Table", first, 1)]),
+                (
+                    None,
+                    [
+                        block("Text", "<p>cd. tabeli 6.2</p>", 0),
+                        block("Table", second, 1),
+                        block("Text", "<p>Na podstawie: źródło.</p>", 2),
+                    ],
+                ),
+            ],
+        )
+
+        report = fix_document_flow(document)
+        html = render_html("tabele", [document])
+
+        self.assertEqual(report.blocks_merged, 1)
+        self.assertEqual(html.count("<th>Temat</th>"), 1)
+        self.assertLess(html.index("<td>A</td>"), html.index("<td>B</td>"))
+        self.assertNotIn("cd. tabeli", html)
+        self.assertIn("Na podstawie: źródło.", html)
+        self.assertEqual([item.label for item in document.pages[1][1]], ["Text"])
+
+    def test_table_rows_and_list_items_are_not_joined_into_paragraphs(self):
+        document = ExportDocument(
+            "test.pdf",
+            [],
+            markdown_pages=[
+                "| A | a |\n| --- | --- |\n| B | b |\n"
+                "zwykły tekst po tabeli\n\n"
+                "• pierwszy punkt\n"
+                "kontynuacja punktu, która nie może zostać doklejona"
+            ],
+        )
+
+        fix_document_flow(document)
+        page = document.markdown_pages[0]
+
+        self.assertIn("| B | b |\nzwykły tekst po tabeli", page)
+        self.assertIn("- pierwszy punkt\nkontynuacja punktu, która nie może zostać doklejona", page)
+        self.assertNotIn("| B | b | zwykły", page)
+
+    def test_qwen_list_levels_payload_and_validation(self):
+        response = io.BytesIO(
+            json.dumps(
+                {"choices": [{"message": {"content": '{"groups":[{"id":0,"levels":[1,2,2]}]}'}}]}
+            ).encode("utf-8")
+        )
+        validator = QwenFlowValidator("http://127.0.0.1:8082/v1")
+
+        with patch("skanllm.flow.urlopen", return_value=response) as request:
+            levels = validator.list_levels([{"id": 0, "items": ["a", "b", "c"]}])
+
+        self.assertEqual(levels, {0: [1, 2, 2]})
+        self.assertEqual(validator.request_count, 1)
+        payload = json.loads(request.call_args.args[0].data)
+        self.assertEqual(payload["temperature"], 0.2)
+        self.assertEqual(payload["top_p"], 0.8)
+        self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+        self.assertIn('"levels"', payload["messages"][0]["content"])
+
+    def test_qwen_rejects_levels_that_jump_more_than_one(self):
+        response = io.BytesIO(
+            json.dumps(
+                {"choices": [{"message": {"content": '{"groups":[{"id":0,"levels":[1,3,2]}]}'}}]}
+            ).encode("utf-8")
+        )
+        validator = QwenFlowValidator("http://127.0.0.1:8082/v1")
+
+        with patch("skanllm.flow.urlopen", return_value=response):
+            levels = validator.list_levels([{"id": 0, "items": ["a", "b", "c"]}])
+
+        self.assertEqual(levels, {})
+        self.assertIn("nieprawidłowe poziomy", validator.last_error)
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ from typing import Iterable
 from bs4 import BeautifulSoup, NavigableString
 from PIL import Image, ImageDraw
 
-from .markdown import normalize_list_markers
+from .markdown import normalize_list_html, normalize_list_markers
 
 IMAGE_LABELS = {"picture", "figure", "diagram", "image", "header_image", "footer_image"}
 PANDOC_FORMATS = {"docx", "odt", "epub"}
@@ -50,7 +50,7 @@ def safe_stem(name: str) -> str:
 
 
 def _sanitize_html(value: str) -> str:
-    soup = BeautifulSoup(normalize_list_markers(value), "html.parser")
+    soup = BeautifulSoup(normalize_list_html(normalize_list_markers(value)), "html.parser")
     for tag in soup(["script", "style", "iframe", "object", "embed", "link", "meta", "form", "input", "button", "img", "video", "audio", "source"]):
         tag.decompose()
     for tag in soup.find_all("math"):
