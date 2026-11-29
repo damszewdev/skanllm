@@ -1,4 +1,0 @@
-[[permission]]
-identifier = "allow-stop-model"
-description = "Allows stopping the local OCR model server"
-commands.allow = ["stop_model"]

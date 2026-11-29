@@ -5,6 +5,6 @@ Comment=Lokalny OCR dokumentów przez Surya i Ramalama
 Exec=skanllm-desktop
 Icon=skanllm
 Terminal=false
-StartupWMClass=skanllm-desktop
+StartupWMClass=skanllm
 Categories=Utility;Office;
 Keywords=OCR;PDF;Surya;Ramalama;Markdown;

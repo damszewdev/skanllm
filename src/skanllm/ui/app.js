@@ -2,32 +2,10 @@ const $ = (id) => document.getElementById(id);
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const supported = /\.(pdf|png|jpe?g|gif|webp|tiff?|bmp)$/i;
 const maxBytes = 200 * 1024 * 1024;
-const tauri = window.__TAURI__;
-const nativePicker = Boolean(tauri?.dialog && tauri?.fs && tauri?.path);
-const canChooseOutputFolder = Boolean(tauri?.dialog && tauri?.path?.downloadDir);
 const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
 const suryaModel = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0";
 const lightonModel = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M";
 const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: false, grounding: true, flowFix: true, flowGemma: false };
-const documentFilters = [
-  { name: "PDF", extensions: ["pdf", "PDF"] },
-  {
-    name: "Obrazy",
-    extensions: ["png", "PNG", "jpg", "JPG", "jpeg", "JPEG", "gif", "GIF", "webp", "WEBP", "tif", "TIF", "tiff", "TIFF", "bmp", "BMP"],
-  },
-  { name: "Wszystkie pliki", extensions: ["*"] },
-];
-const mimeTypes = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  tif: "image/tiff",
-  tiff: "image/tiff",
-  bmp: "image/bmp",
-};
 function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem("skanllm-settings") || "null");
@@ -73,7 +51,6 @@ const state = {
   busy: false,
   markdown: "",
   format: "markdown",
-  outputDir: "",
   downloadUrl: "",
   batch: false,
   singleFilename: "scany",
@@ -108,8 +85,6 @@ const startServerButton = $("start-server");
 const stopServerSettingsButton = $("stop-server-settings");
 const formatSelect = $("export-format");
 const filenameInput = $("filename");
-const outputFolderButton = $("choose-output-folder");
-const outputFolderPath = $("output-folder-path");
 const modeInputs = [...document.querySelectorAll('input[name="output-mode"]')];
 const batchResults = $("batch-results");
 const currentProgress = $("current-file-progress");
@@ -121,14 +96,10 @@ const queueProgress = $("queue-progress");
 const queueProgressBlock = $("queue-progress-block");
 const queueProgressCount = $("queue-progress-count");
 
-if (!nativePicker && !("webkitdirectory" in folderInput)) $("choose-folder").hidden = true;
+if (!("webkitdirectory" in folderInput)) $("choose-folder").hidden = true;
 
 function fileName(file) {
   return file.webkitRelativePath || file.name;
-}
-
-function mimeType(name) {
-  return mimeTypes[name.split(".").pop().toLowerCase()] || "application/octet-stream";
 }
 
 function outputName(value) {
@@ -168,39 +139,11 @@ function updateControls() {
   fileInput.disabled = state.busy;
   folderInput.disabled = state.busy;
   formatSelect.disabled = state.busy;
-  outputFolderButton.disabled = state.busy;
   openSettingsButton.disabled = state.busy;
   stopServerButton.disabled = state.busy || state.serverBusy;
   filenameInput.disabled = state.busy || state.batch;
   for (const input of modeInputs) input.disabled = state.busy;
   for (const button of fileList.querySelectorAll("button")) button.disabled = state.busy;
-}
-
-async function initOutputFolder() {
-  if (!canChooseOutputFolder) return;
-  outputFolderButton.hidden = false;
-  try {
-    state.outputDir = await tauri.path.downloadDir();
-    outputFolderPath.textContent = state.outputDir;
-  } catch {
-    outputFolderPath.textContent = "Plik zostanie pobrany przez przeglądarkę";
-  }
-}
-
-async function pickOutputFolder() {
-  if (!canChooseOutputFolder) return;
-  try {
-    const selected = await tauri.dialog.open({
-      title: "Wybierz folder zapisu",
-      directory: true,
-      multiple: false,
-    });
-    if (!selected) return;
-    state.outputDir = String(selected);
-    outputFolderPath.textContent = state.outputDir;
-  } catch (error) {
-    showError(`Nie udało się wybrać folderu zapisu: ${error.message || error}`);
-  }
 }
 
 function formatBytes(bytes) {
@@ -265,93 +208,6 @@ function addFiles(files) {
     showError("Wybrane pliki przekraczają 200 MB po uwzględnieniu danych przesyłania.");
   }
   renderFiles();
-}
-
-async function collectNativeFolder(root) {
-  const entries = [];
-  async function walk(directory, prefix) {
-    const items = await tauri.fs.readDir(directory);
-    items.sort((a, b) => collator.compare(a.name, b.name));
-    for (const item of items) {
-      if (item.isSymlink) continue;
-      const path = await tauri.path.join(directory, item.name);
-      const name = prefix ? `${prefix}/${item.name}` : item.name;
-      if (item.isDirectory) await walk(path, name);
-      else if (item.isFile && supported.test(item.name)) entries.push({ path, name });
-    }
-  }
-  await walk(root, "");
-  return entries;
-}
-
-async function loadNativeEntries(entries) {
-  const described = [];
-  for (const entry of entries) {
-    const info = await tauri.fs.stat(entry.path);
-    if (info.isFile && info.size > 0) described.push({ ...entry, info });
-  }
-  if (!described.length) {
-    showError("Nie wybrano obsługiwanych plików.");
-    return;
-  }
-
-  const total = state.files.reduce((sum, file) => sum + file.size, 0)
-    + described.reduce((sum, entry) => sum + entry.info.size, 0)
-    + (state.files.length + described.length) * 1024 + 65536;
-  if (total > maxBytes) {
-    showError("Wybrane pliki przekraczają 200 MB po uwzględnieniu danych przesyłania.");
-    return;
-  }
-
-  const files = [];
-  const errors = [];
-  for (const entry of described) {
-    try {
-      const data = await tauri.fs.readFile(entry.path);
-      const modified = entry.info.mtime ? new Date(entry.info.mtime).getTime() : 0;
-      files.push(new File([data], entry.name, {
-        type: mimeType(entry.name),
-        lastModified: modified || Date.now(),
-      }));
-    } catch (error) {
-      errors.push(`${entry.name}: ${error.message || error}`);
-    }
-  }
-  addFiles(files);
-  if (errors.length) showError(`Nie udało się odczytać: ${errors.join("; ")}`);
-}
-
-async function pickNativeFiles() {
-  const selected = await tauri.dialog.open({
-    title: "Wybierz dokumenty",
-    multiple: true,
-    filters: documentFilters,
-  });
-  if (!selected) return;
-  const paths = (Array.isArray(selected) ? selected : [selected]).map(String);
-  const entries = paths
-    .map((path) => ({ path, name: path.split(/[/\\]/).pop() }))
-    .filter((entry) => supported.test(entry.name));
-  await loadNativeEntries(entries);
-}
-
-async function pickNativeFolder() {
-  const selected = await tauri.dialog.open({
-    title: "Wybierz folder",
-    directory: true,
-    multiple: false,
-    recursive: true,
-  });
-  if (!selected) return;
-  await loadNativeEntries(await collectNativeFolder(String(selected)));
-}
-
-async function runNativePicker(pick) {
-  try {
-    await pick();
-  } catch (error) {
-    showError(`Nie udało się użyć natywnego wyboru plików: ${error.message || error}`);
-  }
 }
 
 function showError(message) {
@@ -646,14 +502,6 @@ function openSettings() {
   settingsDialog.showModal();
 }
 
-function localServerPort() {
-  const parsed = new URL(state.settings.url);
-  if (parsed.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(parsed.hostname)) {
-    throw new Error("Uruchamianie serwera wymaga adresu HTTP na localhost.");
-  }
-  return parsed.port ? Number(parsed.port) : 80;
-}
-
 async function serverRequest(path, payload = {}) {
   const response = await fetch(path, {
     method: "POST",
@@ -676,11 +524,7 @@ async function startServer() {
   stopServerSettingsButton.disabled = true;
   settingsStatus.textContent = "Uruchamianie modelu. To może potrwać kilka minut.";
   try {
-    if (tauri?.core?.invoke) {
-      await tauri.core.invoke("start_model", { model: state.settings.model, port: localServerPort() });
-    } else {
-      await serverRequest("/api/server/start", state.settings);
-    }
+    await serverRequest("/api/server/start", state.settings);
     settingsStatus.textContent = "Serwer uruchomiony. Sprawdzam gotowość.";
     await checkHealth();
   } catch (error) {
@@ -705,8 +549,7 @@ async function stopServer() {
   stopServerSettingsButton.disabled = true;
   settingsStatus.textContent = "Zatrzymywanie serwera OCR.";
   try {
-    if (tauri?.core?.invoke) await tauri.core.invoke("stop_model");
-    else await serverRequest("/api/server/stop");
+    await serverRequest("/api/server/stop");
     await checkHealth();
     settingsStatus.textContent = "Serwer zatrzymany.";
   } catch (error) {
@@ -800,7 +643,6 @@ async function runOcr() {
   form.append("fix_flow", state.settings.flowFix ? "1" : "0");
   form.append("flow_gemma", state.settings.flowGemma ? "1" : "0");
   form.append("webp_images", state.settings.webpImages ? "1" : "0");
-  if (state.outputDir) form.append("output_dir", state.outputDir);
 
   try {
     const healthy = await checkHealth();
@@ -948,14 +790,8 @@ async function copyMarkdown() {
   }
 }
 
-$("choose-files").addEventListener("click", () => {
-  if (nativePicker) runNativePicker(pickNativeFiles);
-  else fileInput.click();
-});
-$("choose-folder").addEventListener("click", () => {
-  if (nativePicker) runNativePicker(pickNativeFolder);
-  else folderInput.click();
-});
+$("choose-files").addEventListener("click", () => fileInput.click());
+$("choose-folder").addEventListener("click", () => folderInput.click());
 fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
 folderInput.addEventListener("change", () => { addFiles(folderInput.files); folderInput.value = ""; });
 runButton.addEventListener("click", runOcr);
@@ -980,7 +816,7 @@ for (const input of modeInputs) {
 filenameInput.addEventListener("input", () => {
   if (!state.batch) state.singleFilename = filenameInput.value;
 });
-outputFolderButton.addEventListener("click", pickOutputFolder);
+
 copyButton.addEventListener("click", copyMarkdown);
 downloadButton.addEventListener("click", downloadResult);
 
@@ -1005,5 +841,4 @@ renderFiles();
 setOutputMode(false);
 applyTheme(state.theme);
 updatePrivacyNote();
-initOutputFolder();
 checkHealth();

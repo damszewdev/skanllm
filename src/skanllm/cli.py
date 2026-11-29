@@ -337,6 +337,14 @@ def _web(args: argparse.Namespace) -> int:
     return 0
 
 
+def _desktop(_args: argparse.Namespace) -> int:
+    try:
+        from .qt import main as qt_main
+    except ImportError as error:
+        raise RuntimeError("Brak PySide6. Zainstaluj zależności desktop: pip install '.[desktop]'.") from error
+    return qt_main()
+
+
 def _stop(_args: argparse.Namespace) -> int:
     subprocess.run([_ramalama(), "stop", CONTAINER_NAME, "--ignore"], check=True)
     return 0
@@ -395,6 +403,9 @@ def _parser() -> argparse.ArgumentParser:
     web.add_argument("--parallel", type=_positive_int, default=4)
     web.add_argument("--dpi", type=_positive_int, default=192)
     web.set_defaults(func=_web)
+
+    desktop = commands.add_parser("desktop", help="uruchom natywny interfejs Qt")
+    desktop.set_defaults(func=_desktop)
 
     stop = commands.add_parser("stop", help="zatrzymaj serwer uruchomiony przez skanllm")
     stop.set_defaults(func=_stop)

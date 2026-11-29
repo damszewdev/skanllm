@@ -141,7 +141,7 @@ Limit jednego żądania to 200 MB. Pliki są zapisywane w katalogu tymczasowym t
 
 ## Aplikacja desktopowa i AppImage
 
-Aplikacja Tauri wykorzystuje ten sam interfejs HTML. Wybór plików wejściowych i folderu zapisu korzysta z natywnego okna systemowego, więc w KDE, GNOME i innych środowiskach pulpitowych pojawia się ich standardowy picker. Domyślnie wynik trafia do folderu pobierania, a ścieżkę można zmienić przyciskiem „Wybierz folder”. W przeglądarce pozostaje picker HTML i standardowe pobieranie plików. Backend Python z obsługą Surya, LightOnOCR i Chrome Lens jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Sidecar jest lekkim skryptem uruchamiającym `python3 -m skanllm web`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`.
+Aplikacja desktopowa PySide6 ma własny natywny interfejs Qt Widgets i korzysta z tego samego backendu Python co interfejs HTML. Wybór plików wejściowych i folderu zapisu korzysta z natywnego okna systemowego, więc w KDE, GNOME i innych środowiskach pulpitowych pojawia się ich standardowy picker. Domyślnie wynik trafia do folderu pobierania, a ścieżkę można zmienić przyciskiem „Wybierz folder”. W przeglądarce pozostaje osobny interfejs HTML z pickerem przeglądarkowym i standardowym pobieraniem plików. Backend Python z obsługą Surya, LightOnOCR i Chrome Lens jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Aplikacja desktopowa jest uruchamiana jako `python3 -m skanllm desktop`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`. Interfejs przeglądarkowy pozostaje dostępny przez `python3 -m skanllm web`.
 
 Wymagania runtime:
 
@@ -149,7 +149,7 @@ Wymagania runtime:
 - Serwer Surya lub LightOnOCR, domyślnie `http://127.0.0.1:8080/v1`. Gdy nie działa, aplikacja desktopowa pozwala uruchomić wybrany model z ustawień.
 - System x86_64.
 
-Model i Ramalama nie są dołączane do AppImage. Na Linuxie aplikacja korzysta z portalu wyboru plików środowiska pulpitu, na przykład `xdg-desktop-portal-kde`, więc picker ma wygląd KDE, GNOME lub innego używanego środowiska. Gdy portal nie jest dostępny, używany jest dołączony zenity. Build odbywa się na Arch Linux zgodnie z wytycznymi [PkgForge AnyLinux-AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages/blob/main/HOW-TO-MAKE-THESE.md). `quick-sharun` pakuje biblioteki aplikacji, a runtime AppImage nie wymaga FUSE.
+Model, Ramalama, Podman lub Docker oraz wagi modeli pozostają zależnościami hosta. AppImage zawiera PySide6 Essentials, biblioteki i wtyczki Qt, Pandoca oraz CaesiumCLT. Build odbywa się na Arch Linux zgodnie z wytycznymi [PkgForge AnyLinux-AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages/blob/main/HOW-TO-MAKE-THESE.md). `quick-sharun` pakuje biblioteki aplikacji, a runtime AppImage nie wymaga FUSE.
 
 Zalecany build w kontenerze Arch:
 
@@ -175,10 +175,8 @@ Development bez kontenera:
 
 ```bash
 source .venv/bin/activate
-scripts/build_sidecar.sh
-cd desktop
-npm ci
-npx tauri dev
+.venv/bin/python -m pip install -e '.[desktop]'
+.venv/bin/python -m skanllm desktop
 ```
 
 Ikony w `desktop/icons/` są placeholderami do zastąpienia przed publicznym wydaniem.

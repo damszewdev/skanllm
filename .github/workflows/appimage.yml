@@ -22,11 +22,11 @@ jobs:
       - name: Install Arch build dependencies
         run: |
           pacman -Syu --noconfirm --needed \
-            base-devel python python-pip nodejs npm rust git \
-            webkit2gtk-4.1 gtk3 libappindicator librsvg xdotool zenity pandoc \
+            base-devel python python-pip git qt6-base \
+            gtk3 librsvg xdotool zenity pandoc \
             openssl curl wget file patchelf xz squashfs-tools \
             dbus xorg-server-xvfb xorg-xhost desktop-file-utils ca-certificates
-          cargo install caesiumclt --locked --root /usr
+          sh packaging/install_caesiumclt.sh
 
       - name: Build and package AppImage
         run: sh scripts/build_appimage_in_container.sh

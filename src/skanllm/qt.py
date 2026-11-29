@@ -1,0 +1,688 @@
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Callable
+
+from PySide6.QtCore import QObject, QSettings, QStandardPaths, Qt, QThread, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QDragEnterEvent, QDropEvent, QIcon
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMainWindow,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QSpinBox,
+    QSplitter,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .ocr import LIGHTON_MODEL, SURYA_MODEL
+from .webui import MAX_UPLOAD_BYTES, _engine_status, _ocr_uploads, _start_local_server, _stop_local_server
+
+SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
+FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub"}
+MODEL_LABELS = {
+    SURYA_MODEL: "Surya 2.5 Q8_0",
+    LIGHTON_MODEL: "LightOnOCR 3 Q4_K_M",
+    "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q8_0": "LightOnOCR 3 Q8_0",
+}
+
+
+@dataclass
+class Settings:
+    engine: str = "surya"
+    model: str = SURYA_MODEL
+    url: str = "http://127.0.0.1:8080/v1"
+    parallel: int = 4
+    dpi: int = 192
+    pandoc_chunk_pages: int = 50
+    grounding: bool = True
+    fix_flow: bool = True
+    flow_gemma: bool = False
+    webp_images: bool = False
+    dark: bool = False
+
+
+def as_bool(value) -> bool:
+    return value is True or str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def load_settings() -> Settings:
+    store = QSettings("skanllm", "desktop")
+    values = asdict(Settings())
+    for key in values:
+        stored = store.value(key)
+        if stored is not None:
+            values[key] = stored
+    settings = Settings(**values)
+    if settings.engine == "lighton" and "LightOnOCR" not in settings.model:
+        settings.model = LIGHTON_MODEL
+    elif settings.engine == "surya" and "surya-ocr" not in settings.model:
+        settings.model = SURYA_MODEL
+    settings.parallel = max(1, min(32, int(settings.parallel)))
+    settings.dpi = max(72, min(600, int(settings.dpi)))
+    settings.pandoc_chunk_pages = max(1, min(1000, int(settings.pandoc_chunk_pages)))
+    settings.grounding = as_bool(settings.grounding)
+    settings.fix_flow = as_bool(settings.fix_flow)
+    settings.flow_gemma = as_bool(settings.flow_gemma)
+    settings.webp_images = as_bool(settings.webp_images)
+    settings.dark = as_bool(settings.dark)
+    return settings
+
+
+def save_settings(settings: Settings) -> None:
+    store = QSettings("skanllm", "desktop")
+    for key, value in asdict(settings).items():
+        store.setValue(key, value)
+    store.sync()
+
+
+def natural_key(path: Path):
+    return [int(part) if part.isdigit() else part.casefold() for part in re.split(r"(\d+)", path.name)]
+
+
+def collect_files(paths: list[Path]) -> tuple[list[Path], Path | None]:
+    files: list[Path] = []
+    base = paths[0] if len(paths) == 1 and paths[0].is_dir() else None
+    for path in paths:
+        if path.is_dir():
+            files.extend(item for item in path.rglob("*") if item.is_file() and item.suffix.lower() in SUPPORTED_SUFFIXES)
+        elif path.suffix.lower() in SUPPORTED_SUFFIXES:
+            files.append(path)
+    return sorted(dict.fromkeys(files), key=natural_key), base
+
+
+def model_label(settings: Settings) -> str:
+    if settings.engine == "chrome-lens":
+        return "Chrome Lens"
+    return MODEL_LABELS.get(settings.model, settings.model.removeprefix("hf://").split(":", 1)[0])
+
+
+def settings_summary(settings: Settings) -> str:
+    flags = []
+    if settings.engine == "chrome-lens":
+        flags.append("chmura")
+    elif settings.grounding:
+        flags.append("grounding")
+    if settings.engine == "lighton":
+        flags.append("MTP")
+    if settings.fix_flow:
+        flags.append("fix-flow")
+    if settings.fix_flow and settings.flow_gemma:
+        flags.append("Gemma 4")
+    if settings.webp_images:
+        flags.append("WebP")
+    return " · ".join([model_label(settings), *flags])
+
+
+class TaskWorker(QThread):
+    result = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, function: Callable, *args, parent: QObject | None = None):
+        super().__init__(parent)
+        self.function = function
+        self.args = args
+
+    def run(self) -> None:
+        try:
+            self.result.emit(self.function(*self.args))
+        except Exception as error:
+            self.failed.emit(str(error))
+
+
+class OcrWorker(QThread):
+    progress = Signal(dict)
+    result = Signal(dict)
+    failed = Signal(str)
+
+    def __init__(self, paths: list[Path], base: Path | None, output_dir: Path, settings: Settings, output_format: str, filename: str, batch: bool):
+        super().__init__()
+        self.paths = paths
+        self.base = base
+        self.output_dir = output_dir
+        self.settings = settings
+        self.output_format = output_format
+        self.filename = filename
+        self.batch = batch
+
+    def run(self) -> None:
+        try:
+            uploads = []
+            for path in self.paths:
+                name = path.relative_to(self.base).as_posix() if self.base else path.name
+                uploads.append((name, path.read_bytes()))
+            payload = _ocr_uploads(
+                uploads,
+                self.settings.url,
+                self.settings.parallel,
+                self.settings.dpi,
+                self.output_format,
+                self.output_dir,
+                self.filename,
+                batch=self.batch,
+                engine=self.settings.engine,
+                model=self.settings.model,
+                pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
+                webp_images=self.settings.webp_images,
+                grounding=self.settings.grounding,
+                fix_flow=self.settings.fix_flow,
+                flow_gemma=self.settings.flow_gemma,
+                progress=self.progress.emit,
+            )
+        except Exception as error:
+            self.failed.emit(str(error))
+        else:
+            self.result.emit(payload)
+
+
+class SettingsDialog(QDialog):
+    def __init__(self, settings: Settings, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setWindowTitle("Ustawienia skanllm")
+        self.setMinimumWidth(560)
+        self.settings = settings
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+        self.engine = QComboBox()
+        self.engine.addItem("Surya 2.5", "surya")
+        self.engine.addItem("LightOnOCR 3", "lighton")
+        self.engine.addItem("Chrome Lens", "chrome-lens")
+        self.engine.setCurrentIndex(max(0, self.engine.findData(settings.engine)))
+        self.model = QComboBox()
+        for model, label in MODEL_LABELS.items():
+            self.model.addItem(label, model)
+        self.model.setCurrentIndex(max(0, self.model.findData(settings.model)))
+        self.url = QLineEdit(settings.url)
+        self.parallel = QSpinBox()
+        self.parallel.setRange(1, 32)
+        self.parallel.setValue(settings.parallel)
+        self.dpi = QSpinBox()
+        self.dpi.setRange(72, 600)
+        self.dpi.setValue(settings.dpi)
+        self.pandoc = QSpinBox()
+        self.pandoc.setRange(1, 1000)
+        self.pandoc.setValue(settings.pandoc_chunk_pages)
+        self.grounding = QCheckBox("Grounding: wyciągaj obrazy i opisy z układu strony")
+        self.grounding.setChecked(settings.grounding)
+        self.fix_flow = QCheckBox("Fix flow: porządkuje tekst i buduje spis treści")
+        self.fix_flow.setChecked(settings.fix_flow)
+        self.flow_gemma = QCheckBox("Walidacja niejednoznacznych fragmentów przez Gemma 4")
+        self.flow_gemma.setChecked(settings.flow_gemma)
+        self.webp = QCheckBox("Konwertuj obrazy do WebP przez CaesiumCLT")
+        self.webp.setChecked(settings.webp_images)
+        form.addRow("Silnik", self.engine)
+        form.addRow("Model", self.model)
+        form.addRow("Adres serwera", self.url)
+        form.addRow("Równoległość", self.parallel)
+        form.addRow("DPI", self.dpi)
+        form.addRow("Stron na partię Pandoc", self.pandoc)
+        form.addRow(self.grounding)
+        form.addRow(self.fix_flow)
+        form.addRow(self.flow_gemma)
+        form.addRow(self.webp)
+        layout.addLayout(form)
+        note = QLabel("Gemma 4 jest opcjonalna i wymaga około 18 GB wolnej pamięci. Chrome Lens wysyła obrazy do Google.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        buttons = QHBoxLayout()
+        self.check_button = QPushButton("Sprawdź połączenie")
+        self.start_button = QPushButton("Uruchom model")
+        self.stop_button = QPushButton("Zatrzymaj model")
+        self.save_button = QPushButton("Zapisz")
+        self.close_button = QPushButton("Zamknij")
+        for button in (self.check_button, self.start_button, self.stop_button, self.save_button, self.close_button):
+            buttons.addWidget(button)
+        layout.addLayout(buttons)
+        self.status = QLabel("Wybierz silnik i sprawdź połączenie.")
+        layout.addWidget(self.status)
+        self.engine.currentIndexChanged.connect(self.update_fields)
+        self.fix_flow.toggled.connect(lambda checked: self.flow_gemma.setEnabled(checked))
+        self.check_button.clicked.connect(lambda: self.parent().run_task(self.check, self.check_button, self.check_result))
+        self.start_button.clicked.connect(lambda: self.parent().run_task(self.start, self.start_button, lambda _result: self.parent().check_health()))
+        self.stop_button.clicked.connect(lambda: self.parent().run_task(self.stop, self.stop_button, lambda _result: self.parent().check_health()))
+        self.save_button.clicked.connect(self.save)
+        self.close_button.clicked.connect(self.reject)
+        self.update_fields()
+
+    def values(self) -> Settings:
+        return Settings(
+            engine=self.engine.currentData(),
+            model=self.model.currentData(),
+            url=self.url.text().strip(),
+            parallel=self.parallel.value(),
+            dpi=self.dpi.value(),
+            pandoc_chunk_pages=self.pandoc.value(),
+            grounding=self.grounding.isChecked(),
+            fix_flow=self.fix_flow.isChecked(),
+            flow_gemma=self.fix_flow.isChecked() and self.flow_gemma.isChecked(),
+            webp_images=self.webp.isChecked(),
+            dark=self.settings.dark,
+        )
+
+    def update_fields(self) -> None:
+        engine = self.engine.currentData()
+        lens = engine == "chrome-lens"
+        if engine == "lighton" and "LightOnOCR" not in self.model.currentData():
+            self.model.setCurrentIndex(self.model.findData(LIGHTON_MODEL))
+        elif engine == "surya" and "surya-ocr" not in self.model.currentData():
+            self.model.setCurrentIndex(self.model.findData(SURYA_MODEL))
+        self.model.setVisible(not lens)
+        self.url.setVisible(not lens)
+        self.parallel.setEnabled(not lens)
+        self.dpi.setEnabled(not lens)
+        self.grounding.setEnabled(not lens)
+        self.flow_gemma.setEnabled(self.fix_flow.isChecked())
+        self.start_button.setVisible(not lens)
+        self.stop_button.setVisible(not lens)
+
+    def save(self) -> None:
+        self.settings = self.values()
+        self.parent().apply_settings(self.settings)
+        self.status.setText("Ustawienia zapisane.")
+        self.accept()
+
+    def check(self) -> dict:
+        settings = self.values()
+        self.status.setText("Sprawdzam połączenie...")
+        return _engine_status(settings.engine, settings.model, settings.url)
+
+    def check_result(self, result: dict) -> None:
+        ok = bool(result.get("ok"))
+        self.status.setText(result.get("message") or ("Silnik gotowy." if ok else "Silnik niedostępny."))
+        self.parent().update_status(ok)
+
+    def start(self) -> None:
+        settings = self.values()
+        self.status.setText("Uruchamianie modelu...")
+        _start_local_server(settings.model, settings.url)
+
+    def stop(self) -> None:
+        self.status.setText("Zatrzymywanie modelu...")
+        _stop_local_server()
+
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("skanllm")
+        self.setWindowIcon(QIcon.fromTheme("skanllm"))
+        self.resize(1180, 780)
+        self.setMinimumSize(760, 600)
+        self.setAcceptDrops(True)
+        self.settings = load_settings()
+        self.files: list[Path] = []
+        self.base_dir: Path | None = None
+        self.ocr_worker: OcrWorker | None = None
+        self.task_worker: TaskWorker | None = None
+        self.output_paths: list[Path] = []
+        self.last_markdown = ""
+        self.queue_done = 0
+        self.build_ui()
+        self.apply_settings(self.settings, save=False)
+
+    def build_ui(self) -> None:
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        header = QHBoxLayout()
+        self.brand = QLabel("skanllm")
+        self.brand.setObjectName("brand")
+        self.status_label = QLabel("Sprawdzanie silnika OCR")
+        self.status_label.setObjectName("server-state")
+        self.settings_button = QPushButton("Ustawienia")
+        self.stop_button = QPushButton("Zatrzymaj serwer")
+        self.theme_button = QPushButton("Tryb ciemny")
+        header.addWidget(self.brand)
+        header.addStretch(1)
+        header.addWidget(self.status_label)
+        header.addWidget(self.settings_button)
+        header.addWidget(self.stop_button)
+        header.addWidget(self.theme_button)
+        root.addLayout(header)
+
+        splitter = QSplitter(Qt.Vertical)
+        root.addWidget(splitter, 1)
+        top = QWidget()
+        top_layout = QVBoxLayout(top)
+        inputs = QGroupBox("Dokumenty wejściowe")
+        input_layout = QVBoxLayout(inputs)
+        self.file_list = QListWidget()
+        self.file_list.setSelectionMode(QListWidget.ExtendedSelection)
+        self.file_list.setMinimumHeight(150)
+        input_layout.addWidget(self.file_list)
+        file_buttons = QHBoxLayout()
+        self.files_button = QPushButton("Wybierz pliki")
+        self.folder_button = QPushButton("Wybierz folder")
+        self.remove_button = QPushButton("Usuń")
+        self.clear_button = QPushButton("Wyczyść")
+        for button in (self.files_button, self.folder_button, self.remove_button, self.clear_button):
+            file_buttons.addWidget(button)
+        input_layout.addLayout(file_buttons)
+        top_layout.addWidget(inputs)
+
+        export = QGroupBox("Eksport")
+        export_layout = QFormLayout(export)
+        self.format = QComboBox()
+        for key, label in (("markdown", "Markdown"), ("html", "HTML"), ("docx", "DOCX"), ("odt", "ODT"), ("epub", "EPUB")):
+            self.format.addItem(label, key)
+        self.batch = QCheckBox("Batch: osobne pliki")
+        self.filename = QLineEdit("scany")
+        output_row = QHBoxLayout()
+        self.output_dir = QLineEdit()
+        self.output_dir.setReadOnly(True)
+        self.output_button = QPushButton("Wybierz folder")
+        output_row.addWidget(self.output_dir, 1)
+        output_row.addWidget(self.output_button)
+        export_layout.addRow("Format", self.format)
+        export_layout.addRow(self.batch)
+        export_layout.addRow("Nazwa dokumentu", self.filename)
+        export_layout.addRow("Folder wyników", output_row)
+        top_layout.addWidget(export)
+
+        self.run_button = QPushButton("Uruchom OCR")
+        self.run_button.setObjectName("run")
+        top_layout.addWidget(self.run_button)
+        self.progress_bar = QProgressBar()
+        self.progress_label = QLabel("Gotowy")
+        self.metrics_label = QLabel("")
+        self.queue_bar = QProgressBar()
+        self.queue_label = QLabel("Kolejka: 0/0")
+        top_layout.addWidget(self.progress_label)
+        top_layout.addWidget(self.progress_bar)
+        top_layout.addWidget(self.metrics_label)
+        top_layout.addWidget(self.queue_label)
+        top_layout.addWidget(self.queue_bar)
+        splitter.addWidget(top)
+
+        bottom = QWidget()
+        bottom_layout = QVBoxLayout(bottom)
+        result_group = QGroupBox("Wynik")
+        result_layout = QVBoxLayout(result_group)
+        self.result = QTextEdit()
+        self.result.setReadOnly(True)
+        self.result.setPlaceholderText("Tutaj pojawi się rozpoznany tekst.")
+        result_layout.addWidget(self.result)
+        result_buttons = QHBoxLayout()
+        self.copy_button = QPushButton("Kopiuj tekst")
+        self.open_file_button = QPushButton("Otwórz plik")
+        self.open_folder_button = QPushButton("Otwórz folder")
+        for button in (self.copy_button, self.open_file_button, self.open_folder_button):
+            result_buttons.addWidget(button)
+        result_layout.addLayout(result_buttons)
+        bottom_layout.addWidget(result_group)
+        splitter.addWidget(bottom)
+
+        self.files_button.clicked.connect(self.choose_files)
+        self.folder_button.clicked.connect(self.choose_folder)
+        self.remove_button.clicked.connect(self.remove_selected)
+        self.clear_button.clicked.connect(lambda: self.set_files([]))
+        self.output_button.clicked.connect(self.choose_output)
+        self.run_button.clicked.connect(self.run_ocr)
+        self.settings_button.clicked.connect(self.open_settings)
+        self.stop_button.clicked.connect(self.stop_server)
+        self.theme_button.clicked.connect(self.toggle_theme)
+        self.copy_button.clicked.connect(self.copy_result)
+        self.open_file_button.clicked.connect(self.open_last_file)
+        self.open_folder_button.clicked.connect(self.open_output_folder)
+        default_output = QStandardPaths.writableLocation(QStandardPaths.DownloadLocation)
+        self.output_dir.setText(default_output or str(Path.home()))
+
+    def apply_theme(self, dark: bool) -> None:
+        self.settings.dark = dark
+        QApplication.instance().setStyleSheet(
+            """
+            QWidget { background: #171b18; color: #e8e5dc; }
+            QGroupBox { border: 1px solid #3a423b; border-radius: 6px; margin-top: 10px; padding: 10px; }
+            QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
+            QLineEdit, QTextEdit, QListWidget, QComboBox, QSpinBox { background: #202620; border: 1px solid #465047; padding: 5px; }
+            QPushButton { background: #2a332c; border: 1px solid #465047; border-radius: 4px; padding: 7px 12px; }
+            QPushButton:hover { background: #354139; }
+            QPushButton#run { background: #35654a; color: white; font-weight: 600; padding: 10px; }
+            #brand { font-size: 24px; font-weight: 700; }
+            #server-state { color: #a9b4ab; }
+            """
+            if dark
+            else """
+            QWidget { background: #f3f0e7; color: #20251f; }
+            QGroupBox { border: 1px solid #d2d0c7; border-radius: 6px; margin-top: 10px; padding: 10px; }
+            QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
+            QLineEdit, QTextEdit, QListWidget, QComboBox, QSpinBox { background: white; border: 1px solid #c5c7bf; padding: 5px; }
+            QPushButton { background: #e8e5dc; border: 1px solid #c5c7bf; border-radius: 4px; padding: 7px 12px; }
+            QPushButton:hover { background: #ddd9cf; }
+            QPushButton#run { background: #285c40; color: white; font-weight: 600; padding: 10px; }
+            #brand { font-size: 24px; font-weight: 700; }
+            #server-state { color: #5c655e; }
+            """
+        )
+        self.theme_button.setText("Tryb jasny" if dark else "Tryb ciemny")
+
+    def apply_settings(self, settings: Settings, save: bool = True) -> None:
+        self.settings = settings
+        if save:
+            save_settings(settings)
+        self.apply_theme(settings.dark)
+        self.update_status(False)
+        self.check_health()
+
+    def toggle_theme(self) -> None:
+        self.apply_theme(not self.settings.dark)
+        save_settings(self.settings)
+
+    def update_status(self, ok: bool) -> None:
+        label = model_label(self.settings) if ok else f"{model_label(self.settings)} · niedostępny"
+        self.status_label.setText(label)
+        self.status_label.setToolTip(settings_summary(self.settings))
+        self.stop_button.setVisible(ok and self.settings.engine != "chrome-lens")
+
+    def set_files(self, paths: list[Path]) -> None:
+        self.files, self.base_dir = collect_files(paths)
+        self.file_list.clear()
+        for path in self.files:
+            name = path.relative_to(self.base_dir).as_posix() if self.base_dir else path.name
+            self.file_list.addItem(name)
+        self.run_button.setEnabled(bool(self.files))
+
+    def choose_files(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Wybierz dokumenty",
+            str(Path.home()),
+            "Dokumenty (*.pdf *.png *.jpg *.jpeg *.gif *.webp *.tif *.tiff *.bmp);;Wszystkie pliki (*)",
+        )
+        if paths:
+            self.set_files([Path(path) for path in paths])
+
+    def choose_folder(self) -> None:
+        path = QFileDialog.getExistingDirectory(self, "Wybierz folder", str(Path.home()))
+        if path:
+            self.set_files([Path(path)])
+
+    def choose_output(self) -> None:
+        path = QFileDialog.getExistingDirectory(self, "Wybierz folder wyników", self.output_dir.text())
+        if path:
+            self.output_dir.setText(path)
+
+    def remove_selected(self) -> None:
+        selected = {item.text() for item in self.file_list.selectedItems()}
+        remaining = []
+        for path in self.files:
+            name = path.relative_to(self.base_dir).as_posix() if self.base_dir else path.name
+            if name not in selected:
+                remaining.append(path)
+        self.set_files(remaining)
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event: QDropEvent) -> None:
+        paths = [Path(url.toLocalFile()) for url in event.mimeData().urls() if url.isLocalFile()]
+        if paths:
+            self.set_files(paths)
+            event.acceptProposedAction()
+
+    def open_settings(self) -> None:
+        SettingsDialog(self.settings, self).exec()
+
+    def closeEvent(self, event) -> None:
+        if self.ocr_worker and self.ocr_worker.isRunning():
+            QMessageBox.warning(self, "OCR w toku", "Poczekaj na zakończenie przetwarzania lub zamknij aplikację po jego zakończeniu.")
+            event.ignore()
+            return
+        if self.task_worker and self.task_worker.isRunning():
+            QMessageBox.warning(self, "Operacja w toku", "Poczekaj na zakończenie operacji serwera.")
+            event.ignore()
+            return
+        event.accept()
+
+    def run_task(self, function: Callable, button: QPushButton | None = None, on_result: Callable | None = None) -> None:
+        if self.task_worker and self.task_worker.isRunning():
+            return
+        if button:
+            button.setEnabled(False)
+        self.task_worker = TaskWorker(function)
+        self.task_worker.result.connect(on_result or (lambda _result: None))
+        self.task_worker.failed.connect(self.task_failed)
+        self.task_worker.finished.connect(lambda: button.setEnabled(True) if button else None)
+        self.task_worker.start()
+
+    def task_failed(self, message: str) -> None:
+        QMessageBox.critical(self, "Błąd", message)
+
+    def check_health(self, _result: dict | None = None) -> None:
+        if _result is None:
+            self.run_task(lambda: _engine_status(self.settings.engine, self.settings.model, self.settings.url), on_result=self.check_health)
+            return
+        ok = bool(_result.get("ok"))
+        self.update_status(ok)
+
+    def stop_server(self) -> None:
+        self.run_task(_stop_local_server, self.stop_button, lambda _result: self.check_health())
+
+    def run_ocr(self) -> None:
+        if not self.files or (self.ocr_worker and self.ocr_worker.isRunning()):
+            return
+        output = Path(self.output_dir.text()).expanduser()
+        if not output.is_dir():
+            QMessageBox.warning(self, "Brak folderu", "Wybierz istniejący folder wyników.")
+            return
+        total_size = sum(path.stat().st_size for path in self.files)
+        if total_size > MAX_UPLOAD_BYTES:
+            QMessageBox.warning(self, "Za duże dokumenty", "Wybierz mniej niż 200 MB danych wejściowych.")
+            return
+        self.output_paths = []
+        self.last_markdown = ""
+        self.result.clear()
+        self.queue_done = 0
+        self.queue_bar.setRange(0, len(self.files))
+        self.queue_bar.setValue(0)
+        self.queue_label.setText(f"Kolejka: 0/{len(self.files)}")
+        self.progress_bar.setRange(0, 0)
+        self.progress_label.setText("Przygotowuję dokumenty...")
+        self.metrics_label.clear()
+        self.run_button.setEnabled(False)
+        self.settings_button.setEnabled(False)
+        self.ocr_worker = OcrWorker(
+            self.files,
+            self.base_dir,
+            output,
+            self.settings,
+            self.format.currentData(),
+            self.filename.text().strip() or "scany",
+            self.batch.isChecked(),
+        )
+        self.ocr_worker.progress.connect(self.on_progress)
+        self.ocr_worker.result.connect(self.on_ocr_result)
+        self.ocr_worker.failed.connect(self.on_ocr_failed)
+        self.ocr_worker.finished.connect(self.ocr_finished)
+        self.ocr_worker.start()
+
+    def on_progress(self, event: dict) -> None:
+        kind = event.get("type")
+        if kind == "start":
+            self.progress_bar.setRange(0, event.get("total", 1))
+            self.progress_bar.setValue(0)
+        elif kind in {"file-start", "file-pages"}:
+            self.progress_label.setText(event.get("name", "Przetwarzanie"))
+        elif kind in {"file-done", "file-error"}:
+            self.queue_done += 1
+            self.queue_bar.setValue(self.queue_done)
+            self.queue_label.setText(f"Kolejka: {self.queue_done}/{len(self.files)}")
+        elif kind == "page-progress":
+            total = event.get("total_pages", 1)
+            self.progress_bar.setRange(0, total)
+            self.progress_bar.setValue(event.get("processed_pages", 0))
+            self.progress_label.setText(f"{event.get('name', '')} — {event.get('processed_pages', 0)}/{total}")
+            self.metrics_label.setText(
+                f"{event.get('pages_per_second', 0):.2f} str./s · ETA {event.get('eta_seconds', 0):.0f} s"
+            )
+        elif kind in {"flow-stage", "output-stage"}:
+            self.progress_label.setText(event.get("stage", "Kończenie"))
+        elif kind == "flow-progress":
+            self.progress_bar.setRange(0, max(1, event.get("total", 1)))
+            self.progress_bar.setValue(event.get("current", 0))
+            self.progress_label.setText(event.get("stage", "Fix flow"))
+        elif kind == "flow-done":
+            self.progress_label.setText(
+                f"Fix flow: {event.get('repeated_removed', 0)} powtórzeń, {event.get('blocks_merged', 0)} połączeń"
+            )
+
+    def on_ocr_result(self, payload: dict) -> None:
+        self.last_markdown = payload.get("markdown", "")
+        if self.last_markdown:
+            self.result.setPlainText(self.last_markdown[:200000])
+        elif payload.get("results"):
+            self.result.setPlainText("\n\n".join(item.get("markdown", "") for item in payload["results"])[:200000])
+        if payload.get("saved_path"):
+            self.output_paths = [Path(payload["saved_path"])]
+        else:
+            self.output_paths = [Path(item["saved_path"]) for item in payload.get("results", []) if item.get("saved_path")]
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(100)
+        self.progress_label.setText("Gotowe")
+        self.metrics_label.setText(f"Zapisano {len(self.output_paths)} plików.")
+        if payload.get("errors"):
+            QMessageBox.warning(self, "Częściowy wynik", "\n".join(payload["errors"]))
+
+    def on_ocr_failed(self, message: str) -> None:
+        self.progress_label.setText("Błąd")
+        QMessageBox.critical(self, "OCR nie powiódł się", message)
+
+    def ocr_finished(self) -> None:
+        self.run_button.setEnabled(bool(self.files))
+        self.settings_button.setEnabled(True)
+        self.check_health()
+
+    def copy_result(self) -> None:
+        QApplication.clipboard().setText(self.last_markdown or self.result.toPlainText())
+
+    def open_last_file(self) -> None:
+        if self.output_paths:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.output_paths[-1])))
+
+    def open_output_folder(self) -> None:
+        QDesktopServices.openUrl(QUrl.fromLocalFile(self.output_dir.text()))
+
+
+def main() -> int:
+    app = QApplication.instance() or QApplication([])
+    app.setApplicationName("skanllm")
+    app.setOrganizationName("skanllm")
+    window = MainWindow()
+    window.show()
+    return app.exec()

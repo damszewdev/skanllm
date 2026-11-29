@@ -1,11 +1,14 @@
 FROM archlinux:latest
 
+COPY packaging/install_caesiumclt.sh /tmp/install_caesiumclt.sh
+
 RUN pacman -Syu --noconfirm --needed \
-    base-devel python python-pip nodejs npm rust git \
-    webkit2gtk-4.1 gtk3 libappindicator librsvg xdotool zenity pandoc \
+    base-devel python python-pip git qt6-base \
+    gtk3 librsvg xdotool zenity pandoc \
     openssl curl wget file patchelf xz squashfs-tools \
     dbus xorg-server-xvfb xorg-xhost desktop-file-utils ca-certificates \
-    && cargo install caesiumclt --locked --root /usr \
+    && sh /tmp/install_caesiumclt.sh \
+    && rm -f /tmp/install_caesiumclt.sh \
     && pacman -Scc --noconfirm
 
 WORKDIR /workspace
