@@ -144,6 +144,8 @@ class WebUiTests(unittest.TestCase):
             pandoc_chunk_pages,
             webp_images,
             grounding,
+            fix_flow,
+            flow_gemma,
             progress,
         ):
             self.assertTrue(batch)
@@ -322,6 +324,48 @@ class WebUiTests(unittest.TestCase):
             for path in directory.iterdir():
                 path.unlink()
             directory.rmdir()
+
+    def test_fix_flow_runs_after_lighton_ocr_and_updates_markdown(self):
+        images = [Image.new("RGB", (10, 10), "white") for _ in range(2)]
+        pages = [
+            "Nagłówek\n\n# Rozdział 1\n\nTo jest\nzdanie.\n\nStrona 1",
+            "Nagłówek\n\n# Rozdział 2\n\nNowa treść.\n\nStrona 2",
+        ]
+
+        def load(path, page_range, dpi):
+            return [images[index] for index in page_range], None
+
+        def recognize(batch, model, url, progress, grounding=False):
+            return OCRResult(markdown_pages=pages[: len(batch)])
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            with (
+                patch("skanllm.cli._server_info", return_value=(True, ["prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked"])),
+                patch("skanllm.webui._pdf_page_count", return_value=2),
+                patch("surya.input.load.load_from_file", side_effect=load),
+                patch("skanllm.webui.recognize_lighton", side_effect=recognize),
+            ):
+                payload = _ocr_uploads(
+                    [("book.pdf", b"pdf")],
+                    "http://127.0.0.1:8080/v1",
+                    2,
+                    192,
+                    "markdown",
+                    output,
+                    "flow",
+                    batch=False,
+                    engine="lighton",
+                    model="hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
+                    grounding=False,
+                    fix_flow=True,
+                )
+
+            self.assertTrue(payload["ok"])
+            self.assertIn("## Spis treści", payload["markdown"])
+            self.assertIn("To jest zdanie.", payload["markdown"])
+            self.assertNotIn("Nagłówek", payload["markdown"])
+            self.assertEqual((output / "flow.md").read_text(encoding="utf-8"), payload["markdown"])
 
     def test_download_endpoint_serves_generated_file(self):
         token = "a" * 32

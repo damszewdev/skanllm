@@ -179,7 +179,9 @@ class ExportTests(unittest.TestCase):
                     )
                 sections.append(f'<section class="ocr-page" data-page="{number}">{content}</section>')
             source.write_text(
-                "<html><head><title>Scan</title></head><body>" + "".join(sections) + "</body></html>",
+                '<html><head><title>Scan</title></head><body><nav class="skanllm-toc"><h1>Spis treści</h1><ul><li><a href="#flow-0">Rozdział</a></li></ul></nav>'
+                + "".join(sections)
+                + "</body></html>",
                 encoding="utf-8",
             )
             commands = []
@@ -195,6 +197,8 @@ class ExportTests(unittest.TestCase):
                 self.assertNotIn("style=", prepared)
                 self.assertNotIn("<li>•", prepared)
                 self.assertNotIn("<li>1.", prepared)
+                self.assertNotIn("skanllm-toc", prepared)
+                self.assertIn("--toc", command)
                 resource_arg = next(value for value in command if value.startswith("--resource-path="))
                 resource_root = Path(resource_arg.split("=", 1)[1])
                 self.assertEqual((resource_root / "media/image-0001.png").read_bytes(), b"image-bytes")
@@ -203,7 +207,7 @@ class ExportTests(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
             with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
-                target = convert_html([source], root / "result.docx", "docx", chunk_pages=2)
+                target = convert_html([source], root / "result.docx", "docx", chunk_pages=2, toc=True)
 
             self.assertEqual(target.read_bytes(), b"docx")
             self.assertIn("--file-scope", commands[0])

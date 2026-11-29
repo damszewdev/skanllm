@@ -32,6 +32,15 @@ class ExportDocument:
     pages: list[tuple[Image.Image | None, list]]
     markdown_pages: list[str] | None = None
     layout: bool = True
+    toc_entries: list["TocEntry"] | None = None
+
+
+@dataclass(frozen=True)
+class TocEntry:
+    level: int
+    text: str
+    anchor: str
+    page: int | None = None
 
 
 def safe_stem(name: str) -> str:
@@ -205,6 +214,11 @@ HTML_CSS = """
 :root { color-scheme: light; font-family: ui-serif, Georgia, serif; color: #20251f; background: #e8e5dc; }
 body { margin: 0; padding: 24px; }
 h1.document-title { margin: 32px 0 16px; font-size: 28px; }
+.skanllm-toc { max-width: 1100px; margin: 0 auto 28px; padding: 20px 24px; background: white; box-shadow: 0 2px 12px #0002; }
+.skanllm-toc h1 { margin: 0 0 12px; font-size: 24px; }
+.skanllm-toc ul { list-style: none; margin: 0; padding: 0; }
+.skanllm-toc li { display: flex; justify-content: space-between; gap: 16px; margin: 6px 0; }
+.skanllm-toc .toc-page { color: #666; white-space: nowrap; }
 .ocr-page { position: relative; width: min(100%, 1100px); margin: 0 auto 28px; background: white; box-shadow: 0 2px 12px #0002; overflow: hidden; }
 .ocr-page.reflow { position: static; overflow: visible; box-shadow: none; }
 .ocr-block { position: absolute; overflow: visible; font-size: 12px; line-height: 1.35; }
@@ -237,6 +251,18 @@ def _markdown_pages_html(pages: list[str]) -> str:
         )
 
 
+def _toc_html(entries: list[TocEntry]) -> str:
+    items = []
+    for entry in entries:
+        level = max(1, min(3, entry.level))
+        page = f'<span class="toc-page">str. {entry.page}</span>' if entry.page is not None else ""
+        items.append(
+            f'<li style="margin-left:{(level - 1) * 16}px"><a href="#{escape(entry.anchor, quote=True)}">'
+            f"{escape(entry.text)}</a>{page}</li>"
+        )
+    return '<nav class="skanllm-toc" aria-label="Spis treści"><h1>Spis treści</h1><ul>' + "".join(items) + "</ul></nav>"
+
+
 def render_html(
     title: str,
     documents: Iterable[ExportDocument],
@@ -252,6 +278,8 @@ def render_html(
     ]
     for document in documents:
         parts.append(f'<h1 class="document-title">{escape(document.name)}</h1>')
+        if document.toc_entries:
+            parts.append(_toc_html(document.toc_entries))
         if document.markdown_pages is not None:
             parts.append(_markdown_pages_html(document.markdown_pages))
             continue
@@ -351,6 +379,7 @@ _LAYOUT_ATTRIBUTES = re.compile(
     rb"""\s(?:style|data-label|data-bbox|class)=(?:"[^"]*"|'[^']*')""",
     flags=re.IGNORECASE,
 )
+_TOC_NAV = re.compile(rb'<nav class="skanllm-toc"[^>]*>.*?</nav>', flags=re.DOTALL)
 
 
 def _prepare_pandoc_html(content: bytes, root: Path, image_index: int) -> tuple[bytes, int]:
@@ -368,6 +397,7 @@ def _prepare_pandoc_html(content: bytes, root: Path, image_index: int) -> tuple[
         return f'src="{relative}"'.encode("utf-8")
 
     content = _IMAGE_DATA_URI.sub(replace_image, content)
+    content = _TOC_NAV.sub(b"", content)
     content = normalize_list_markers(content.decode("utf-8")).encode("utf-8")
     return _LAYOUT_ATTRIBUTES.sub(b"", content), image_index
 
@@ -378,6 +408,7 @@ def convert_html(
     output_format: str,
     *,
     chunk_pages: int = 50,
+    toc: bool = False,
 ) -> Path:
     if output_format not in PANDOC_FORMATS:
         raise ValueError(f"Nieobsługiwany format Pandoca: {output_format}")
@@ -406,6 +437,7 @@ def convert_html(
             f"--to={output_format}",
             "--output",
             str(temporary),
+            *(["--toc", "--toc-depth=3"] if toc else []),
             *[str(path) for path in inputs],
         ]
         result = subprocess.run(command, capture_output=True, text=True, cwd=working_dir)
@@ -440,7 +472,7 @@ def export_document(
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
-    return convert_html([html_path], output_path, output_format, chunk_pages=chunk_pages)
+    return convert_html([html_path], output_path, output_format, chunk_pages=chunk_pages, toc=bool(document.toc_entries))
 
 
 def export_documents(
@@ -465,7 +497,13 @@ def export_documents(
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"
-    return convert_html([html_path], output_path, output_format, chunk_pages=chunk_pages)
+    return convert_html(
+        [html_path],
+        output_path,
+        output_format,
+        chunk_pages=chunk_pages,
+        toc=any(document.toc_entries for document in documents),
+    )
 
 
 def merge_html_files(html_paths: list[Path], output_path: Path, title: str) -> Path:

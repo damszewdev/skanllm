@@ -8,7 +8,7 @@ const canChooseOutputFolder = Boolean(tauri?.dialog && tauri?.path?.downloadDir)
 const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
 const suryaModel = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0";
 const lightonModel = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M";
-const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: false, grounding: true };
+const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: false, grounding: true, flowFix: true, flowGemma: false };
 const documentFilters = [
   { name: "PDF", extensions: ["pdf", "PDF"] },
   {
@@ -48,6 +48,8 @@ function loadSettings() {
       pandocChunkPages: Math.min(1000, Math.max(1, Number(saved.pandocChunkPages) || 50)),
       webpImages: Boolean(saved.webpImages),
       grounding: saved.grounding !== false,
+      flowFix: saved.flowFix !== false,
+      flowGemma: Boolean(saved.flowGemma),
     };
   } catch {
     return { ...defaultSettings };
@@ -98,6 +100,8 @@ const parallelInput = $("ocr-parallel");
 const dpiInput = $("ocr-dpi");
 const pandocChunkInput = $("pandoc-chunk-pages");
 const groundingInput = $("grounding");
+const flowFixInput = $("fix-flow");
+const flowGemmaInput = $("flow-gemma");
 const webpImagesInput = $("webp-images");
 const settingsStatus = $("settings-status");
 const startServerButton = $("start-server");
@@ -535,6 +539,8 @@ function settingsSummary(settings) {
   if (settings.engine === "chrome-lens") flags.push("chmura");
   else if (settings.grounding) flags.push("grounding");
   if (settings.engine === "lighton") flags.push("MTP");
+  if (settings.flowFix) flags.push("fix-flow");
+  if (settings.flowFix && settings.flowGemma) flags.push("Gemma 4");
   if (settings.webpImages) flags.push("WebP");
   return [modelLabel(settings), ...flags].join(" · ");
 }
@@ -543,6 +549,8 @@ function settingsDetails(settings) {
   return [
     settings.engine === "chrome-lens" ? "Chrome Lens" : settings.model,
     `grounding: ${settings.grounding ? "włączony" : "wyłączony"}`,
+    `fix flow: ${settings.flowFix ? "włączony" : "wyłączony"}`,
+    `Gemma 4: ${settings.flowFix && settings.flowGemma ? "włączona" : "wyłączona"}`,
     `WebP: ${settings.webpImages ? "włączone" : "wyłączone"}`,
     `DPI: ${settings.dpi}`,
     `równoległość: ${settings.parallel}`,
@@ -569,6 +577,7 @@ function updateEngineFields() {
   parallelInput.disabled = lens;
   dpiInput.disabled = lens;
   groundingInput.disabled = lens;
+  flowGemmaInput.disabled = !flowFixInput.checked;
   $("cloud-warning").hidden = !lens;
   startServerButton.hidden = lens;
   stopServerSettingsButton.hidden = lens;
@@ -583,6 +592,8 @@ function fillSettingsForm() {
   dpiInput.value = state.settings.dpi;
   pandocChunkInput.value = state.settings.pandocChunkPages;
   groundingInput.checked = state.settings.grounding;
+  flowFixInput.checked = state.settings.flowFix;
+  flowGemmaInput.checked = state.settings.flowGemma;
   webpImagesInput.checked = state.settings.webpImages;
   updateEngineFields();
 }
@@ -609,6 +620,8 @@ function readSettingsForm() {
     pandocChunkPages,
     webpImages: webpImagesInput.checked,
     grounding: groundingInput.checked,
+    flowFix: flowFixInput.checked,
+    flowGemma: flowFixInput.checked && flowGemmaInput.checked,
   };
 }
 
@@ -784,6 +797,8 @@ async function runOcr() {
   form.append("dpi", String(state.settings.dpi));
   form.append("pandoc_chunk_pages", String(state.settings.pandocChunkPages));
   form.append("grounding", state.settings.grounding ? "1" : "0");
+  form.append("fix_flow", state.settings.flowFix ? "1" : "0");
+  form.append("flow_gemma", state.settings.flowGemma ? "1" : "0");
   form.append("webp_images", state.settings.webpImages ? "1" : "0");
   if (state.outputDir) form.append("output_dir", state.outputDir);
 
@@ -800,7 +815,18 @@ async function runOcr() {
       else if (["file-start", "file-pages", "page-progress", "file-stage"].includes(event.type)) updateCurrentFile(event);
       else if (event.type === "file-done") finishCurrentFile(event);
       else if (event.type === "file-error") finishCurrentFile(event, true);
-      else if (event.type === "output-stage") {
+      else if (event.type === "flow-progress") {
+        currentProgress.max = Math.max(1, event.total);
+        currentProgress.value = event.current;
+        currentProgressCount.textContent = `${event.current}/${event.total}`;
+        currentFileLabel.textContent = event.stage;
+        currentFileMetrics.hidden = true;
+        currentProgress.setAttribute("aria-valuetext", `${event.stage}: ${event.current}/${event.total}`);
+      } else if (event.type === "flow-warning") {
+        currentFileLabel.textContent = event.message;
+      } else if (event.type === "flow-done") {
+        currentFileLabel.textContent = `Fix flow: ${event.repeated_removed} powtórzeń, ${event.blocks_merged} połączeń, ${event.headings} nagłówków`;
+      } else if (event.type === "output-stage" || event.type === "flow-stage") {
         currentProgress.removeAttribute("max");
         currentProgress.removeAttribute("value");
         currentProgressCount.textContent = "Kończenie";
@@ -941,6 +967,7 @@ engineSelect.addEventListener("change", () => {
   if (engineSelect.value === "lighton" && !modelSelect.value.includes("LightOnOCR")) modelSelect.value = lightonModel;
   updateEngineFields();
 });
+flowFixInput.addEventListener("change", updateEngineFields);
 $("check-server").addEventListener("click", checkHealth);
 startServerButton.addEventListener("click", startServer);
 stopServerSettingsButton.addEventListener("click", stopServer);

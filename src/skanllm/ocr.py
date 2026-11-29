@@ -52,6 +52,8 @@ class LayoutBlock:
     crop: bytes | None = field(default=None, repr=False)
     description: str = ""
     width_percent: float | None = None
+    page_width: int | None = None
+    page_height: int | None = None
 
 
 def model_alias(model: str) -> str:
@@ -151,7 +153,16 @@ def _grounding_page(image: Image.Image, raw: str) -> tuple[list[LayoutBlock], st
             return [], ""
         bbox = [0.0, 0.0, float(image.width), float(image.height)]
         polygon = [[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[2], bbox[3]], [bbox[0], bbox[3]]]
-        block = LayoutBlock("Text", bbox, polygon, _markdown_html(text), 0, width_percent=100.0)
+        block = LayoutBlock(
+            "Text",
+            bbox,
+            polygon,
+            _markdown_html(text),
+            0,
+            width_percent=100.0,
+            page_width=image.width,
+            page_height=image.height,
+        )
         return [block], text
 
     blocks: list[LayoutBlock] = []
@@ -165,6 +176,7 @@ def _grounding_page(image: Image.Image, raw: str) -> tuple[list[LayoutBlock], st
         if bbox is None:
             continue
         polygon = [[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[2], bbox[3]], [bbox[0], bbox[3]]]
+        width_percent = (bbox[2] - bbox[0]) / image.width * 100
         if label in _DROPPED_LABELS:
             continue
         if label in _IMAGE_LABELS:
@@ -183,7 +195,9 @@ def _grounding_page(image: Image.Image, raw: str) -> tuple[list[LayoutBlock], st
                     skipped=True,
                     crop=crop,
                     description=text,
-                    width_percent=(bbox[2] - bbox[0]) / image.width * 100,
+                    width_percent=width_percent,
+                    page_width=image.width,
+                    page_height=image.height,
                 )
             )
             markdown.append(f"*[Obraz: {text}]*" if text else "*[Obraz]*")
@@ -216,7 +230,9 @@ def _grounding_page(image: Image.Image, raw: str) -> tuple[list[LayoutBlock], st
                 polygon,
                 html,
                 len(blocks),
-                width_percent=(bbox[2] - bbox[0]) / image.width * 100,
+                width_percent=width_percent,
+                page_width=image.width,
+                page_height=image.height,
             )
         )
         markdown.append(text)

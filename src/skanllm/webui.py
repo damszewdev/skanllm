@@ -22,6 +22,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 
 from .export import EXPORT_FORMATS, IMAGE_LABELS, ExportDocument, export_document, export_documents, safe_stem
+from .flow import GEMMA_MODEL, GemmaFlowValidator, document_markdown, fix_documents_flow
 from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
 from .ocr import (
     LIGHTON_MODEL,
@@ -158,6 +159,8 @@ def _ocr_uploads(
     pandoc_chunk_pages: int = 50,
     webp_images: bool = False,
     grounding: bool = True,
+    fix_flow: bool = False,
+    flow_gemma: bool = False,
     progress: Callable[[dict], None] | None = None,
 ) -> dict:
     from .cli import _configure_surya, _natural_key, _server_info
@@ -315,6 +318,56 @@ def _ocr_uploads(
             manager.stop()
 
     export_data = [document["export"] for document in documents]
+    if fix_flow and export_data:
+        validator = None
+        gemma_started = False
+        ocr_was_running = False
+        if flow_gemma:
+            parsed = urlsplit(normalize_url(ocr_url))
+            if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}:
+                raise HTTPError(400, "Gemma 4 wymaga lokalnego adresu serwera HTTP.")
+            healthy, models = _server_info(ocr_url)
+            ocr_was_running = healthy and model_alias(model) in models
+            if progress:
+                progress({"type": "flow-stage", "stage": "Zwalniam pamięć i uruchamiam Gemma 4"})
+        try:
+            if flow_gemma:
+                try:
+                    _stop_local_server()
+                    _start_local_server(GEMMA_MODEL, ocr_url, ctx_size=16384, parallel=1, timeout=900)
+                    gemma_started = True
+                    validator = GemmaFlowValidator(ocr_url)
+                except Exception as error:
+                    if progress:
+                        progress({"type": "flow-warning", "message": f"Gemma 4 niedostępna: {error}. Używam tylko skryptów."})
+            reports = fix_documents_flow(
+                export_data,
+                validator=validator,
+                progress=lambda stage, current, total: progress(
+                    {"type": "flow-progress", "stage": stage, "current": current, "total": total}
+                ) if progress else None,
+            )
+        finally:
+            if gemma_started:
+                _stop_local_server()
+            if flow_gemma and ocr_was_running:
+                _start_local_server(model, ocr_url)
+        if validator is not None and validator.last_error and progress:
+            progress({"type": "flow-warning", "message": f"Gemma 4: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
+        for document in documents:
+            document["markdown"] = document_markdown(document["export"])
+        if progress:
+            progress(
+                {
+                    "type": "flow-done",
+                    "repeated_removed": sum(report.repeated_removed for report in reports),
+                    "blocks_merged": sum(report.blocks_merged for report in reports),
+                    "pages_reordered": sum(report.pages_reordered for report in reports),
+                    "headings": sum(report.headings for report in reports),
+                    "scanned_toc_removed": any(report.scanned_toc_removed for report in reports),
+                    "model_requests": sum(report.model_requests for report in reports),
+                }
+            )
     if batch:
         payload = {
             "ok": not errors,
@@ -452,7 +505,14 @@ def _server_port(url: str) -> int:
     return port
 
 
-def _start_local_server(model: str, url: str) -> None:
+def _start_local_server(
+    model: str,
+    url: str,
+    *,
+    ctx_size: int | None = None,
+    parallel: int = 4,
+    timeout: int = 360,
+) -> None:
     from .cli import _ramalama, _runtime
 
     _ramalama()
@@ -467,8 +527,12 @@ def _start_local_server(model: str, url: str) -> None:
         str(_server_port(url)),
         "--model",
         model,
+        "--parallel",
+        str(parallel),
     ]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=360)
+    if ctx_size is not None:
+        command.extend(["--ctx-size", str(ctx_size)])
+    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
     if result.returncode != 0:
         details = (result.stderr or result.stdout).strip()
         raise HTTPError(500, details or "Nie udało się uruchomić serwera OCR.")
@@ -744,6 +808,8 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                     pandoc_chunk_pages = int(fields.get("pandoc_chunk_pages", "50"))
                     webp_images = fields.get("webp_images") == "1"
                     grounding = fields.get("grounding", "1") != "0"
+                    fix_flow = fields.get("fix_flow") == "1"
+                    flow_gemma = fields.get("flow_gemma") == "1"
                 except ValueError as error:
                     raise HTTPError(400, "Nieprawidłowe wartości ustawień.") from error
                 if not 1 <= request_parallel <= 32 or not 72 <= request_dpi <= 600 or not 1 <= pandoc_chunk_pages <= 1000:
@@ -765,6 +831,8 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                             pandoc_chunk_pages=pandoc_chunk_pages,
                             webp_images=webp_images,
                             grounding=grounding,
+                            fix_flow=fix_flow,
+                            flow_gemma=flow_gemma,
                             progress=self._stream_event,
                         )
                     except HTTPError as error:
@@ -796,6 +864,8 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                         pandoc_chunk_pages=pandoc_chunk_pages,
                         webp_images=webp_images,
                         grounding=grounding,
+                        fix_flow=fix_flow,
+                        flow_gemma=flow_gemma,
                     )
             except HTTPError as error:
                 self._json(error.status, {"error": error.message})
