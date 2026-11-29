@@ -5,7 +5,7 @@ const maxBytes = 200 * 1024 * 1024;
 const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
 const suryaModel = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0";
 const lightonModel = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M";
-const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: false, grounding: true, flowFix: true, flowGemma: false };
+const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: false, grounding: true, flowFix: true, flowQwen: false };
 function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem("skanllm-settings") || "null");
@@ -27,7 +27,7 @@ function loadSettings() {
       webpImages: Boolean(saved.webpImages),
       grounding: saved.grounding !== false,
       flowFix: saved.flowFix !== false,
-      flowGemma: Boolean(saved.flowGemma),
+      flowQwen: Boolean(saved.flowQwen ?? saved.flowGemma),
     };
   } catch {
     return { ...defaultSettings };
@@ -78,7 +78,7 @@ const dpiInput = $("ocr-dpi");
 const pandocChunkInput = $("pandoc-chunk-pages");
 const groundingInput = $("grounding");
 const flowFixInput = $("fix-flow");
-const flowGemmaInput = $("flow-gemma");
+const flowQwenInput = $("flow-qwen");
 const webpImagesInput = $("webp-images");
 const settingsStatus = $("settings-status");
 const startServerButton = $("start-server");
@@ -396,7 +396,7 @@ function settingsSummary(settings) {
   else if (settings.grounding) flags.push("grounding");
   if (settings.engine === "lighton") flags.push("MTP");
   if (settings.flowFix) flags.push("fix-flow");
-  if (settings.flowFix && settings.flowGemma) flags.push("Gemma 4");
+  if (settings.flowFix && settings.flowQwen) flags.push("Qwen3.5-9B");
   if (settings.webpImages) flags.push("WebP");
   return [modelLabel(settings), ...flags].join(" · ");
 }
@@ -406,7 +406,7 @@ function settingsDetails(settings) {
     settings.engine === "chrome-lens" ? "Chrome Lens" : settings.model,
     `grounding: ${settings.grounding ? "włączony" : "wyłączony"}`,
     `fix flow: ${settings.flowFix ? "włączony" : "wyłączony"}`,
-    `Gemma 4: ${settings.flowFix && settings.flowGemma ? "włączona" : "wyłączona"}`,
+    `Qwen3.5-9B: ${settings.flowFix && settings.flowQwen ? "włączona" : "wyłączona"}`,
     `WebP: ${settings.webpImages ? "włączone" : "wyłączone"}`,
     `DPI: ${settings.dpi}`,
     `równoległość: ${settings.parallel}`,
@@ -433,7 +433,7 @@ function updateEngineFields() {
   parallelInput.disabled = lens;
   dpiInput.disabled = lens;
   groundingInput.disabled = lens;
-  flowGemmaInput.disabled = !flowFixInput.checked;
+  flowQwenInput.disabled = !flowFixInput.checked;
   $("cloud-warning").hidden = !lens;
   startServerButton.hidden = lens;
   stopServerSettingsButton.hidden = lens;
@@ -449,7 +449,7 @@ function fillSettingsForm() {
   pandocChunkInput.value = state.settings.pandocChunkPages;
   groundingInput.checked = state.settings.grounding;
   flowFixInput.checked = state.settings.flowFix;
-  flowGemmaInput.checked = state.settings.flowGemma;
+  flowQwenInput.checked = state.settings.flowQwen;
   webpImagesInput.checked = state.settings.webpImages;
   updateEngineFields();
 }
@@ -477,7 +477,7 @@ function readSettingsForm() {
     webpImages: webpImagesInput.checked,
     grounding: groundingInput.checked,
     flowFix: flowFixInput.checked,
-    flowGemma: flowFixInput.checked && flowGemmaInput.checked,
+    flowQwen: flowFixInput.checked && flowQwenInput.checked,
   };
 }
 
@@ -641,7 +641,7 @@ async function runOcr() {
   form.append("pandoc_chunk_pages", String(state.settings.pandocChunkPages));
   form.append("grounding", state.settings.grounding ? "1" : "0");
   form.append("fix_flow", state.settings.flowFix ? "1" : "0");
-  form.append("flow_gemma", state.settings.flowGemma ? "1" : "0");
+  form.append("flow_qwen", state.settings.flowQwen ? "1" : "0");
   form.append("webp_images", state.settings.webpImages ? "1" : "0");
 
   try {

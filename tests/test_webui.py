@@ -145,7 +145,7 @@ class WebUiTests(unittest.TestCase):
             webp_images,
             grounding,
             fix_flow,
-            flow_gemma,
+            flow_qwen,
             progress,
         ):
             self.assertTrue(batch)

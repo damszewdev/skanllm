@@ -15,7 +15,7 @@ from .export import IMAGE_LABELS, ExportDocument, TocEntry
 from .markdown import document_to_markdown, text_pages_to_markdown
 from .ocr import model_alias, normalize_url
 
-GEMMA_MODEL = "hf://unsloth/gemma-4-26B-A4B-it-GGUF"
+QWEN_MODEL = "hf://unsloth/Qwen3.5-9B-GGUF:Q4_K_M"
 
 FlowProgress = Callable[[str, int, int], None]
 
@@ -555,8 +555,8 @@ def fix_documents_flow(
     ]
 
 
-class GemmaFlowValidator:
-    def __init__(self, url: str, model: str = GEMMA_MODEL):
+class QwenFlowValidator:
+    def __init__(self, url: str, model: str = QWEN_MODEL):
         self.endpoint = f"{normalize_url(url)}/chat/completions"
         self.model = model_alias(model)
         self.last_error: str | None = None
@@ -575,17 +575,17 @@ class GemmaFlowValidator:
             content = str(data["choices"][0]["message"]["content"] or "").strip()
         except HTTPError as error:
             details = error.read().decode("utf-8", errors="replace").strip()
-            raise RuntimeError(f"Gemma 4 odpowiedziała {error.code}: {details}") from error
+            raise RuntimeError(f"Qwen3.5-9B odpowiedział {error.code}: {details}") from error
         except (URLError, TimeoutError, KeyError, IndexError, TypeError, json.JSONDecodeError) as error:
-            raise RuntimeError(f"Gemma 4 nie zwróciła JSON: {error}") from error
+            raise RuntimeError(f"Qwen3.5-9B nie zwrócił JSON: {error}") from error
         content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.IGNORECASE).strip()
         start, end = content.find("{"), content.rfind("}")
         if start < 0 or end < start:
-            raise RuntimeError("Gemma 4 nie zwróciła obiektu JSON.")
+            raise RuntimeError("Qwen3.5-9B nie zwrócił obiektu JSON.")
         try:
             return json.loads(content[start : end + 1])
         except json.JSONDecodeError as error:
-            raise RuntimeError(f"Gemma 4 zwróciła nieprawidłowy JSON: {error}") from error
+            raise RuntimeError(f"Qwen3.5-9B zwrócił nieprawidłowy JSON: {error}") from error
 
     def order_page(self, page: int, blocks: list, size: tuple[int, int]) -> list[int] | None:
         self.last_error = None
@@ -604,7 +604,8 @@ class GemmaFlowValidator:
                     "model": self.model,
                     "messages": [{"role": "user", "content": prompt}],
                     "max_tokens": 1024,
-                    "temperature": 0,
+                    "temperature": 0.2,
+                    "top_p": 0.8,
                     "chat_template_kwargs": {"enable_thinking": False},
                 }
             )
@@ -628,7 +629,8 @@ class GemmaFlowValidator:
                 pairs.append({"id": index, "left": left, "right": right})
             prompt = (
                 "Decide whether OCR fragments form one continuous sentence or paragraph. "
-                "Return JSON only: {\"merge\":[pair ids]}. Merge only clear continuations; never merge headings, lists or unrelated text.\n"
+                "Return JSON only: {\"reject\":[pair ids]}. Reject only pairs that are clearly unrelated; "
+                "if unsure, do not reject. Never reject a clear sentence continuation.\n"
                 + json.dumps({"pairs": pairs}, ensure_ascii=False)
             )
             try:
@@ -637,13 +639,19 @@ class GemmaFlowValidator:
                         "model": self.model,
                         "messages": [{"role": "user", "content": prompt}],
                         "max_tokens": 512,
-                        "temperature": 0,
+                        "temperature": 0.2,
+                    "top_p": 0.8,
                         "chat_template_kwargs": {"enable_thinking": False},
                     }
                 )
             except RuntimeError as error:
                 self.last_error = str(error)
                 return set()
+            rejected = data.get("reject")
+            if isinstance(rejected, list):
+                rejected_ids = {item for item in rejected if isinstance(item, int) and 0 <= item < len(batch)}
+                selected.update(offset + index for index in range(len(batch)) if index not in rejected_ids)
+                continue
             merged = data.get("merge", [])
             if not isinstance(merged, list):
                 return set()

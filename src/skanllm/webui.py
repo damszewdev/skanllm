@@ -22,7 +22,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 
 from .export import EXPORT_FORMATS, IMAGE_LABELS, ExportDocument, export_document, export_documents, safe_stem
-from .flow import GEMMA_MODEL, GemmaFlowValidator, document_markdown, fix_documents_flow
+from .flow import QWEN_MODEL, QwenFlowValidator, document_markdown, fix_documents_flow
 from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
 from .ocr import (
     LIGHTON_MODEL,
@@ -160,7 +160,7 @@ def _ocr_uploads(
     webp_images: bool = False,
     grounding: bool = True,
     fix_flow: bool = False,
-    flow_gemma: bool = False,
+    flow_qwen: bool = False,
     progress: Callable[[dict], None] | None = None,
 ) -> dict:
     from .cli import _configure_surya, _natural_key, _server_info
@@ -320,26 +320,26 @@ def _ocr_uploads(
     export_data = [document["export"] for document in documents]
     if fix_flow and export_data:
         validator = None
-        gemma_started = False
+        validator_started = False
         ocr_was_running = False
-        if flow_gemma:
+        if flow_qwen:
             parsed = urlsplit(normalize_url(ocr_url))
             if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}:
-                raise HTTPError(400, "Gemma 4 wymaga lokalnego adresu serwera HTTP.")
+                raise HTTPError(400, "Qwen3.5-9B wymaga lokalnego adresu serwera HTTP.")
             healthy, models = _server_info(ocr_url)
             ocr_was_running = healthy and model_alias(model) in models
             if progress:
-                progress({"type": "flow-stage", "stage": "Zwalniam pamięć i uruchamiam Gemma 4"})
+                progress({"type": "flow-stage", "stage": "Zwalniam pamięć i uruchamiam Qwen3.5-9B"})
         try:
-            if flow_gemma:
+            if flow_qwen:
                 try:
                     _stop_local_server()
-                    _start_local_server(GEMMA_MODEL, ocr_url, ctx_size=16384, parallel=1, timeout=900)
-                    gemma_started = True
-                    validator = GemmaFlowValidator(ocr_url)
+                    _start_local_server(QWEN_MODEL, ocr_url, ctx_size=16384, parallel=1, timeout=900)
+                    validator_started = True
+                    validator = QwenFlowValidator(ocr_url)
                 except Exception as error:
                     if progress:
-                        progress({"type": "flow-warning", "message": f"Gemma 4 niedostępna: {error}. Używam tylko skryptów."})
+                        progress({"type": "flow-warning", "message": f"Qwen3.5-9B niedostępny: {error}. Używam tylko skryptów."})
             reports = fix_documents_flow(
                 export_data,
                 validator=validator,
@@ -348,12 +348,12 @@ def _ocr_uploads(
                 ) if progress else None,
             )
         finally:
-            if gemma_started:
+            if validator_started:
                 _stop_local_server()
-            if flow_gemma and ocr_was_running:
+            if flow_qwen and ocr_was_running:
                 _start_local_server(model, ocr_url)
         if validator is not None and validator.last_error and progress:
-            progress({"type": "flow-warning", "message": f"Gemma 4: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
+            progress({"type": "flow-warning", "message": f"Qwen3.5-9B: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
         for document in documents:
             document["markdown"] = document_markdown(document["export"])
         if progress:
@@ -809,7 +809,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                     webp_images = fields.get("webp_images") == "1"
                     grounding = fields.get("grounding", "1") != "0"
                     fix_flow = fields.get("fix_flow") == "1"
-                    flow_gemma = fields.get("flow_gemma") == "1"
+                    flow_qwen = fields.get("flow_qwen") == "1"
                 except ValueError as error:
                     raise HTTPError(400, "Nieprawidłowe wartości ustawień.") from error
                 if not 1 <= request_parallel <= 32 or not 72 <= request_dpi <= 600 or not 1 <= pandoc_chunk_pages <= 1000:
@@ -832,7 +832,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                             webp_images=webp_images,
                             grounding=grounding,
                             fix_flow=fix_flow,
-                            flow_gemma=flow_gemma,
+                            flow_qwen=flow_qwen,
                             progress=self._stream_event,
                         )
                     except HTTPError as error:
@@ -865,7 +865,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                         webp_images=webp_images,
                         grounding=grounding,
                         fix_flow=fix_flow,
-                        flow_gemma=flow_gemma,
+                        flow_qwen=flow_qwen,
                     )
             except HTTPError as error:
                 self._json(error.status, {"error": error.message})

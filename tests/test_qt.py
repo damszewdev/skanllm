@@ -43,7 +43,7 @@ class QtTests(unittest.TestCase):
                 model="hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
                 grounding=True,
                 fix_flow=True,
-                flow_gemma=True,
+                flow_qwen=True,
                 webp_images=True,
                 dark=True,
             )
@@ -57,7 +57,7 @@ class QtTests(unittest.TestCase):
             self.assertIn("grounding", summary)
             self.assertIn("MTP", summary)
             self.assertIn("fix-flow", summary)
-            self.assertIn("Gemma 4", summary)
+            self.assertIn("Qwen3.5-9B", summary)
             self.assertIn("WebP", summary)
 
     def test_native_picker_uses_zenity_and_preserves_paths(self):

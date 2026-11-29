@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from skanllm.export import ExportDocument, render_html
-from skanllm.flow import GemmaFlowValidator, document_markdown, fix_document_flow
+from skanllm.flow import QwenFlowValidator, document_markdown, fix_document_flow
 
 
 def block(label, html, order=0, box=(100, 200, 450, 500), **extra):
@@ -117,11 +117,11 @@ class FlowTests(unittest.TestCase):
         self.assertIn('href="#flow-0"', html)
         self.assertIn("Rozdział 1", html)
 
-    def test_gemma_validator_disables_thinking_and_parses_json(self):
+    def test_qwen_validator_disables_thinking_and_parses_json(self):
         response = io.BytesIO(
             json.dumps({"choices": [{"message": {"content": '{"order":[1,0]}<turn|>'}}]}).encode("utf-8")
         )
-        validator = GemmaFlowValidator("http://127.0.0.1:8082/v1")
+        validator = QwenFlowValidator("http://127.0.0.1:8082/v1")
         blocks = [
             block("Text", "<p>Lewa</p>", 0, (100, 100, 450, 300)),
             block("Text", "<p>Prawa</p>", 1, (550, 100, 900, 300)),
@@ -132,7 +132,22 @@ class FlowTests(unittest.TestCase):
 
         self.assertEqual(order, [1, 0])
         payload = json.loads(request.call_args.args[0].data)
+        self.assertEqual(payload["model"], "unsloth/Qwen3.5-9B-GGUF")
+        self.assertEqual(payload["temperature"], 0.2)
         self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
+    def test_qwen_validator_keeps_clear_continuations_unless_rejected(self):
+        response = io.BytesIO(json.dumps({"choices": [{"message": {"content": '{"reject":[]}'}}]}).encode("utf-8"))
+        validator = QwenFlowValidator("http://127.0.0.1:8082/v1")
+        blocks = [
+            block("Text", "<p>Początek</p>", 0),
+            block("Text", "<p>kontynuacja</p>", 1),
+        ]
+        pages = [(None, blocks)]
+
+        with patch("skanllm.flow.urlopen", return_value=response):
+            selected = validator.merge_pairs([(0, 0, 0, 1)], pages)
+
+        self.assertEqual(selected, {0})
 
 
 if __name__ == "__main__":

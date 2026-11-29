@@ -55,7 +55,7 @@ class Settings:
     pandoc_chunk_pages: int = 50
     grounding: bool = True
     fix_flow: bool = True
-    flow_gemma: bool = False
+    flow_qwen: bool = False
     webp_images: bool = False
     dark: bool = False
 
@@ -71,6 +71,8 @@ def load_settings() -> Settings:
         stored = store.value(key)
         if stored is not None:
             values[key] = stored
+    if store.value("flow_qwen") is None and store.contains("flow_gemma"):
+        values["flow_qwen"] = store.value("flow_gemma")
     settings = Settings(**values)
     if settings.engine == "lighton" and "LightOnOCR" not in settings.model:
         settings.model = LIGHTON_MODEL
@@ -81,7 +83,7 @@ def load_settings() -> Settings:
     settings.pandoc_chunk_pages = max(1, min(1000, int(settings.pandoc_chunk_pages)))
     settings.grounding = as_bool(settings.grounding)
     settings.fix_flow = as_bool(settings.fix_flow)
-    settings.flow_gemma = as_bool(settings.flow_gemma)
+    settings.flow_qwen = as_bool(settings.flow_qwen)
     settings.webp_images = as_bool(settings.webp_images)
     settings.dark = as_bool(settings.dark)
     return settings
@@ -169,8 +171,8 @@ def settings_summary(settings: Settings) -> str:
         flags.append("MTP")
     if settings.fix_flow:
         flags.append("fix-flow")
-    if settings.fix_flow and settings.flow_gemma:
-        flags.append("Gemma 4")
+    if settings.fix_flow and settings.flow_qwen:
+        flags.append("Qwen3.5-9B")
     if settings.webp_images:
         flags.append("WebP")
     return " · ".join([model_label(settings), *flags])
@@ -228,7 +230,7 @@ class OcrWorker(QThread):
                 webp_images=self.settings.webp_images,
                 grounding=self.settings.grounding,
                 fix_flow=self.settings.fix_flow,
-                flow_gemma=self.settings.flow_gemma,
+                flow_qwen=self.settings.flow_qwen,
                 progress=self.progress.emit,
             )
         except Exception as error:
@@ -270,8 +272,8 @@ class SettingsDialog(QDialog):
         self.grounding.setChecked(settings.grounding)
         self.fix_flow = QCheckBox("Fix flow — porządek tekstu i spis treści")
         self.fix_flow.setChecked(settings.fix_flow)
-        self.flow_gemma = QCheckBox("Gemma 4 — walidacja niejednoznacznych fragmentów")
-        self.flow_gemma.setChecked(settings.flow_gemma)
+        self.flow_qwen = QCheckBox("Qwen3.5-9B — walidacja niejednoznacznych fragmentów")
+        self.flow_qwen.setChecked(settings.flow_qwen)
         self.webp = QCheckBox("WebP — mniejsze obrazy")
         self.webp.setChecked(settings.webp_images)
         form.addRow("Silnik", self.engine)
@@ -282,10 +284,10 @@ class SettingsDialog(QDialog):
         form.addRow("Stron na partię Pandoc", self.pandoc)
         form.addRow(self.grounding)
         form.addRow(self.fix_flow)
-        form.addRow(self.flow_gemma)
+        form.addRow(self.flow_qwen)
         form.addRow(self.webp)
         layout.addLayout(form)
-        note = QLabel("Gemma 4 jest opcjonalna i wymaga około 18 GB wolnej pamięci. Chrome Lens wysyła obrazy do Google.")
+        note = QLabel("Qwen3.5-9B jest opcjonalny i wymaga około 6,6 GB wolnej pamięci. Chrome Lens wysyła obrazy do Google.")
         note.setWordWrap(True)
         layout.addWidget(note)
         buttons = QHBoxLayout()
@@ -300,7 +302,7 @@ class SettingsDialog(QDialog):
         self.status = QLabel("Wybierz silnik i sprawdź połączenie.")
         layout.addWidget(self.status)
         self.engine.currentIndexChanged.connect(self.update_fields)
-        self.fix_flow.toggled.connect(lambda checked: self.flow_gemma.setEnabled(checked))
+        self.fix_flow.toggled.connect(lambda checked: self.flow_qwen.setEnabled(checked))
         self.check_button.clicked.connect(lambda: self.parent().run_task(self.check, self.check_button, self.check_result))
         self.start_button.clicked.connect(lambda: self.parent().run_task(self.start, self.start_button, lambda _result: self.parent().check_health()))
         self.stop_button.clicked.connect(lambda: self.parent().run_task(self.stop, self.stop_button, lambda _result: self.parent().check_health()))
@@ -318,7 +320,7 @@ class SettingsDialog(QDialog):
             pandoc_chunk_pages=self.pandoc.value(),
             grounding=self.grounding.isChecked(),
             fix_flow=self.fix_flow.isChecked(),
-            flow_gemma=self.fix_flow.isChecked() and self.flow_gemma.isChecked(),
+            flow_qwen=self.fix_flow.isChecked() and self.flow_qwen.isChecked(),
             webp_images=self.webp.isChecked(),
             dark=self.settings.dark,
         )
@@ -335,7 +337,7 @@ class SettingsDialog(QDialog):
         self.parallel.setEnabled(not lens)
         self.dpi.setEnabled(not lens)
         self.grounding.setEnabled(not lens)
-        self.flow_gemma.setEnabled(self.fix_flow.isChecked())
+        self.flow_qwen.setEnabled(self.fix_flow.isChecked())
         self.start_button.setVisible(not lens)
         self.stop_button.setVisible(not lens)
 
