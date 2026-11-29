@@ -13,6 +13,11 @@ _LIST_MARKER = re.compile(
     r"^\s*(?:(?:\d+(?:\.\d+)*|[A-Za-z])[.)]|•|●|▪|◦|‣|⁃|[-*+])(?:\s+|$)",
     flags=re.IGNORECASE,
 )
+_BULLET_MARKER = re.compile(r"^(\s*)[•●▪◦‣⁃]\s*", flags=re.MULTILINE)
+
+
+def normalize_bullet_markers(text: str) -> str:
+    return _BULLET_MARKER.sub(r"\1- ", text)
 
 
 def _list_text_nodes(node):
@@ -118,7 +123,7 @@ def document_to_markdown(filename: str, pages: Iterable[Iterable]) -> str:
 
 
 def text_pages_to_markdown(filename: str, pages: Iterable[str]) -> str:
-    pages = [page.strip() for page in pages]
+    pages = [normalize_bullet_markers(page.strip()) for page in pages]
     parts = [f"# {filename.replace(chr(10), ' ')}"]
     for number, text in enumerate(pages, start=1):
         if len(pages) > 1:

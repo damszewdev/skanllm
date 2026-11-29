@@ -56,10 +56,13 @@ def _sanitize_html(value: str) -> str:
     for tag in soup.find_all("math"):
         latex = tag.get_text(" ", strip=True)
         tag.replace_with(NavigableString(f"\\({latex}\\)"))
-    allowed = {"colspan", "rowspan", "align", "valign", "dir", "lang"}
+    allowed = {"colspan", "rowspan", "align", "valign", "dir", "lang", "id"}
     for tag in soup.find_all(True):
         for attribute in list(tag.attrs):
-            if attribute.lower().startswith("on") or attribute.lower() not in allowed:
+            name = attribute.lower()
+            if name.startswith("on") or name not in allowed:
+                del tag.attrs[attribute]
+            elif name == "id" and not re.fullmatch(r"[A-Za-z][\w:-]*", str(tag[attribute])):
                 del tag.attrs[attribute]
     return str(soup)
 
@@ -217,7 +220,9 @@ h1.document-title { margin: 32px 0 16px; font-size: 28px; }
 .skanllm-toc { max-width: 1100px; margin: 0 auto 28px; padding: 20px 24px; background: white; box-shadow: 0 2px 12px #0002; }
 .skanllm-toc h1 { margin: 0 0 12px; font-size: 24px; }
 .skanllm-toc ul { list-style: none; margin: 0; padding: 0; }
-.skanllm-toc li { display: flex; justify-content: space-between; gap: 16px; margin: 6px 0; }
+.skanllm-toc ul ul { margin-left: 18px; }
+.skanllm-toc li { margin: 6px 0; }
+.skanllm-toc .toc-line { display: flex; justify-content: space-between; gap: 16px; }
 .skanllm-toc .toc-page { color: #666; white-space: nowrap; }
 .ocr-page { position: relative; width: min(100%, 1100px); margin: 0 auto 28px; background: white; box-shadow: 0 2px 12px #0002; overflow: hidden; }
 .ocr-page.reflow { position: static; overflow: visible; box-shadow: none; }
@@ -251,16 +256,29 @@ def _markdown_pages_html(pages: list[str]) -> str:
         )
 
 
-def _toc_html(entries: list[TocEntry]) -> str:
-    items = []
+def _toc_html(entries: list[TocEntry], *, include_pages: bool = True) -> str:
+    tree: list[tuple[TocEntry, list]] = []
+    stack: list[tuple[int, list]] = [(0, tree)]
     for entry in entries:
-        level = max(1, min(3, entry.level))
-        page = f'<span class="toc-page">str. {entry.page}</span>' if entry.page is not None else ""
-        items.append(
-            f'<li style="margin-left:{(level - 1) * 16}px"><a href="#{escape(entry.anchor, quote=True)}">'
-            f"{escape(entry.text)}</a>{page}</li>"
-        )
-    return '<nav class="skanllm-toc" aria-label="Spis treści"><h1>Spis treści</h1><ul>' + "".join(items) + "</ul></nav>"
+        level = max(1, min(6, entry.level))
+        while len(stack) > 1 and stack[-1][0] >= level:
+            stack.pop()
+        children: list[tuple[TocEntry, list]] = []
+        stack[-1][1].append((entry, children))
+        stack.append((level, children))
+
+    def render(items: list[tuple[TocEntry, list]]) -> str:
+        output = []
+        for entry, children in items:
+            page = f'<span class="toc-page">str. {entry.page}</span>' if include_pages and entry.page is not None else ""
+            nested = render(children) if children else ""
+            output.append(
+                f'<li><div class="toc-line"><a href="#{escape(entry.anchor, quote=True)}">'
+                f"{escape(entry.text)}</a>{page}</div>{nested}</li>"
+            )
+        return "<ul>" + "".join(output) + "</ul>"
+
+    return '<nav class="skanllm-toc" aria-label="Spis treści"><h1>Spis treści</h1>' + render(tree) + "</nav>"
 
 
 def render_html(
@@ -270,6 +288,7 @@ def render_html(
     layout: bool = True,
     webp_images: bool = False,
     include_images: bool = True,
+    toc_pages: bool = True,
 ) -> str:
     parts = [
         "<!doctype html>",
@@ -279,7 +298,7 @@ def render_html(
     for document in documents:
         parts.append(f'<h1 class="document-title">{escape(document.name)}</h1>')
         if document.toc_entries:
-            parts.append(_toc_html(document.toc_entries))
+            parts.append(_toc_html(document.toc_entries, include_pages=toc_pages))
         if document.markdown_pages is not None:
             parts.append(_markdown_pages_html(document.markdown_pages))
             continue
@@ -382,7 +401,7 @@ _LAYOUT_ATTRIBUTES = re.compile(
 _TOC_NAV = re.compile(rb'<nav class="skanllm-toc"[^>]*>.*?</nav>', flags=re.DOTALL)
 
 
-def _prepare_pandoc_html(content: bytes, root: Path, image_index: int) -> tuple[bytes, int]:
+def _prepare_pandoc_html(content: bytes, root: Path, image_index: int, *, keep_toc: bool = False) -> tuple[bytes, int]:
     media = root / "media"
     media.mkdir(exist_ok=True)
     extensions = {"png": "png", "jpg": "jpg", "jpeg": "jpg", "webp": "webp", "gif": "gif", "bmp": "bmp", "tif": "tiff", "tiff": "tiff"}
@@ -397,7 +416,8 @@ def _prepare_pandoc_html(content: bytes, root: Path, image_index: int) -> tuple[
         return f'src="{relative}"'.encode("utf-8")
 
     content = _IMAGE_DATA_URI.sub(replace_image, content)
-    content = _TOC_NAV.sub(b"", content)
+    if not keep_toc:
+        content = _TOC_NAV.sub(b"", content)
     content = normalize_list_markers(content.decode("utf-8")).encode("utf-8")
     return _LAYOUT_ATTRIBUTES.sub(b"", content), image_index
 
@@ -425,7 +445,12 @@ def convert_html(
         inputs = []
         image_index = 1
         for index, raw_input in enumerate(raw_inputs, start=1):
-            content, image_index = _prepare_pandoc_html(raw_input.read_bytes(), root, image_index)
+            content, image_index = _prepare_pandoc_html(
+                raw_input.read_bytes(),
+                root,
+                image_index,
+                keep_toc=output_format == "odt",
+            )
             target = root / f"input-{index:04d}.html"
             target.write_bytes(content)
             inputs.append(target)
@@ -437,7 +462,7 @@ def convert_html(
             f"--to={output_format}",
             "--output",
             str(temporary),
-            *(["--toc", "--toc-depth=3"] if toc else []),
+            *(["--toc", "--toc-depth=3"] if toc and output_format != "odt" else []),
             *[str(path) for path in inputs],
         ]
         result = subprocess.run(command, capture_output=True, text=True, cwd=working_dir)
@@ -467,7 +492,13 @@ def export_document(
     html_path = output_dir / f"{output_stem}.html"
     _write_html(
         html_path,
-        render_html(document.name, [document], webp_images=webp_images, include_images=include_images),
+        render_html(
+            document.name,
+            [document],
+            webp_images=webp_images,
+            include_images=include_images,
+            toc_pages=output_format != "odt",
+        ),
     )
     if output_format == "html":
         return html_path
@@ -492,7 +523,13 @@ def export_documents(
     html_path = output_dir / f"{stem}.html"
     _write_html(
         html_path,
-        render_html(name, documents, webp_images=webp_images, include_images=include_images),
+        render_html(
+            name,
+            documents,
+            webp_images=webp_images,
+            include_images=include_images,
+            toc_pages=output_format != "odt",
+        ),
     )
     if output_format == "html":
         return html_path

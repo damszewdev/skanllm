@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from skanllm.export import ExportDocument, render_html
-from skanllm.flow import QwenFlowValidator, document_markdown, fix_document_flow
+from skanllm.flow import QwenFlowValidator, document_markdown, fix_document_flow, fix_documents_flow
 
 
 def block(label, html, order=0, box=(100, 200, 450, 500), **extra):
@@ -107,6 +107,37 @@ class FlowTests(unittest.TestCase):
         self.assertIn("## Spis treści", markdown)
         self.assertIn("[Rozdział 1](#flow-0)", markdown)
 
+    def test_markdown_abbreviations_and_bullets_keep_flow(self):
+        document = ExportDocument(
+            "test.pdf",
+            [],
+            markdown_pages=[
+                "Tekst (ang.\nclinical reasoning, CT).\n\n"
+                "• pierwszy punkt\n"
+                "• drugi punkt\n"
+                "•trzeci punkt\n\n"
+                "Nowe zdanie.\nKolejny akapit."
+            ],
+        )
+
+        fix_document_flow(document)
+
+        page = document.markdown_pages[0]
+        self.assertIn("ang. clinical reasoning, CT", page)
+        self.assertIn("- pierwszy punkt\n- drugi punkt\n- trzeci punkt", page)
+        self.assertIn("Nowe zdanie.\nKolejny akapit.", page)
+
+    def test_combined_documents_use_unique_toc_anchors(self):
+        documents = [
+            ExportDocument("one.pdf", [], markdown_pages=["# Pierwszy"]),
+            ExportDocument("two.pdf", [], markdown_pages=["# Drugi"]),
+        ]
+
+        fix_documents_flow(documents)
+
+        self.assertEqual(documents[0].toc_entries[0].anchor, "flow-0")
+        self.assertEqual(documents[1].toc_entries[0].anchor, "doc1-flow-0")
+
     def test_html_contains_linked_toc(self):
         document = ExportDocument("test.pdf", [], markdown_pages=["# Rozdział 1\n\nTreść."])
         fix_document_flow(document)
@@ -115,6 +146,7 @@ class FlowTests(unittest.TestCase):
 
         self.assertIn('class="skanllm-toc"', html)
         self.assertIn('href="#flow-0"', html)
+        self.assertIn('id="flow-0"', html)
         self.assertIn("Rozdział 1", html)
 
     def test_qwen_validator_disables_thinking_and_parses_json(self):

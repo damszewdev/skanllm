@@ -1,13 +1,14 @@
 import base64
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from skanllm.export import ExportDocument, convert_html, export_document, merge_html_files, render_html, safe_stem
+from skanllm.export import ExportDocument, TocEntry, convert_html, export_document, merge_html_files, render_html, safe_stem
 from skanllm.ocr import LayoutBlock
 
 
@@ -100,6 +101,23 @@ class ExportTests(unittest.TestCase):
             target = export_document(document, Path(directory), "html")
             self.assertTrue(target.is_file())
             self.assertIn("OK", target.read_text(encoding="utf-8"))
+
+    def test_odt_contains_static_toc_and_heading_bookmark(self):
+        image = Image.new("RGB", (100, 100), "white")
+        heading = block("SectionHeader", '<h1 id="flow-0">Rozdział 1</h1>')
+        document = ExportDocument(
+            "test.pdf",
+            [(image, [heading])],
+            toc_entries=[TocEntry(1, "Rozdział 1", "flow-0", 1)],
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            target = export_document(document, Path(directory), "odt")
+            with zipfile.ZipFile(target) as archive:
+                content = archive.read("content.xml").decode("utf-8")
+
+        self.assertGreaterEqual(content.count("Rozdział 1"), 2)
+        self.assertIn('text:name="flow-0"', content)
+        self.assertNotIn("text:table-of-content", content)
 
     def test_export_document_uses_explicit_batch_stem(self):
         image = Image.new("RGB", (100, 100), "white")

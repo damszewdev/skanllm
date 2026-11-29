@@ -16,6 +16,8 @@ from urllib.request import Request, urlopen
 from markdown_it import MarkdownIt
 from PIL import Image
 
+from .markdown import normalize_bullet_markers
+
 SURYA_MODEL = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0"
 LIGHTON_MODEL = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M"
 OCR_ENGINES = {"surya", "lighton", "chrome-lens"}
@@ -107,7 +109,7 @@ def _lighton_image(image: Image.Image) -> str:
 
 
 def _markdown_html(text: str) -> str:
-    return _MARKDOWN.render(text).strip()
+    return _MARKDOWN.render(normalize_bullet_markers(text)).strip()
 
 
 def _pixel_bbox(image: Image.Image, x1: float, y1: float, x2: float, y2: float) -> list[float] | None:
@@ -286,7 +288,7 @@ def recognize_lighton(
             blocks.append(page_blocks)
             pages.append(page_markdown)
         else:
-            pages.append(_clean_image_placeholders(raw))
+            pages.append(normalize_bullet_markers(_clean_image_placeholders(raw)))
         _report(progress, index, len(images), started)
     return OCRResult(blocks=blocks, markdown_pages=pages)
 
@@ -306,7 +308,7 @@ def recognize_chrome_lens(
         async with LensAPI(max_concurrent=1, max_retries=2) as api:
             for index, image in enumerate(images, start=1):
                 result = await api.process_image(image, output_format="full_text")
-                pages.append(str(result.get("ocr_text", "")).strip())
+                pages.append(normalize_bullet_markers(str(result.get("ocr_text", "")).strip()))
                 _report(progress, index, len(images), started)
         return pages
 

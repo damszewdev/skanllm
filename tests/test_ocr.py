@@ -112,6 +112,22 @@ class OcrEngineTests(unittest.TestCase):
         self.assertIn("*[Obraz: Opis obrazu.]*", result.markdown_pages[0])
         self.assertNotIn("Nagłówek strony", result.markdown_pages[0])
 
+    def test_lighton_grounding_converts_bullet_markers(self):
+        response = io.BytesIO(
+            json.dumps({"choices": [{"message": {"content": "![list](0,0,1000,1000) • pierwszy\n• drugi"}}]}).encode("utf-8")
+        )
+        with patch("skanllm.ocr.urlopen", return_value=response):
+            result = recognize_lighton(
+                [Image.new("RGB", (100, 100), "white")],
+                "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
+                "http://127.0.0.1:8080/v1",
+                None,
+                grounding=True,
+            )
+
+        self.assertIn("<ul>", result.blocks[0][0].html)
+        self.assertIn("<li>pierwszy</li>", result.blocks[0][0].html)
+
     def test_chrome_lens_uses_async_api_and_reports_pages(self):
         progress = []
 

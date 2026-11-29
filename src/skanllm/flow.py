@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup, NavigableString
 
 from .export import IMAGE_LABELS, ExportDocument, TocEntry
-from .markdown import document_to_markdown, text_pages_to_markdown
+from .markdown import document_to_markdown, normalize_bullet_markers, text_pages_to_markdown
 from .ocr import model_alias, normalize_url
 
 QWEN_MODEL = "hf://unsloth/Qwen3.5-9B-GGUF:Q4_K_M"
@@ -32,7 +32,36 @@ _PAGE_NUMBER = re.compile(r"^(?:strona\s*|page\s*)?[-–—]?\s*\d+[-–—]?\s*
 _TOC_ENTRY = re.compile(r"^(?:.{2,120}?(?:\.{3,}|…+|\t+)\s*\d+|\d+[.)]\s+.{2,100}\s+\d+)$")
 _MARKDOWN_TOC_ENTRY = re.compile(r"^(?:[-*+]\s+)?\[[^\]]+\]\(#[^)]+\)")
 _HEADING_NUMBER = re.compile(r"^(\d+(?:\.\d+)*)[.)]?\s+")
-_TERMINAL = re.compile(r"[.!?…:;][\"'”’)]*$")
+_TERMINAL = re.compile(r"[!?…][\"'”’)]*$")
+_ABBREVIATIONS = {
+    "ang",
+    "itd",
+    "np",
+    "dr",
+    "hab",
+    "inż",
+    "mgr",
+    "prof",
+    "sg",
+    "str",
+    "tj",
+    "tzn",
+    "m",
+    "in",
+    "etc",
+    "al",
+    "vol",
+    "fig",
+    "no",
+    "nr",
+    "s",
+    "r",
+    "pkt",
+    "ust",
+    "art",
+    "por",
+    "zob",
+}
 _HEADING_TAG = re.compile(r"^h[1-6]$")
 _EDGE_LABELS = {"pageheader", "pagefooter", "pagenumber", "header", "footer"}
 _MERGE_LABELS = {"text"}
@@ -159,6 +188,35 @@ def _remove_repeated_markdown(pages: list[str]) -> int:
     return len(removed)
 
 
+def _without_closing_marks(text: str) -> str:
+    return text.rstrip('"\'”’)]}')
+
+
+def _is_abbreviation(text: str) -> bool:
+    stripped = _without_closing_marks(text)
+    if not stripped.endswith("."):
+        return False
+    if re.fullmatch(r"(?:[A-Za-z]\.){2,}", stripped):
+        return True
+    words = stripped[:-1].split()
+    token = words[-1] if words else ""
+    return token.casefold() in _ABBREVIATIONS or re.fullmatch(r"[A-Za-z]", token) is not None
+
+
+def _starts_new_line(previous: str, following: str) -> bool:
+    if re.match(r"^(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|\|)", following):
+        return True
+    left = _without_closing_marks(previous)
+    if _TERMINAL.search(left):
+        return True
+    if left.endswith("."):
+        if _is_abbreviation(left):
+            return False
+        first = following.lstrip("“”([{").lstrip("\"'")[:1]
+        return not first.islower()
+    return False
+
+
 def _join_paragraph(text: str) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\u00ad\n", "")
     paragraphs = re.split(r"\n\s*\n", text)
@@ -167,12 +225,10 @@ def _join_paragraph(text: str) -> str:
         lines = [re.sub(r"\s+", " ", line).strip() for line in paragraph.splitlines() if line.strip()]
         output: list[str] = []
         for line in lines:
-            if output:
+            if output and not _starts_new_line(output[-1], line):
                 previous = output[-1]
                 if re.search(r"\w-$", previous) and line and line[0].islower():
                     output[-1] = previous[:-1] + line
-                elif _TERMINAL.search(previous) or re.match(r"^(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|\|)", line):
-                    output.append(line)
                 else:
                     output[-1] = f"{previous} {line}"
             else:
@@ -199,6 +255,7 @@ def _normalize_block_html(html: str) -> str:
 
 
 def _normalize_markdown(text: str) -> str:
+    text = normalize_bullet_markers(text)
     output: list[str] = []
     paragraph: list[str] = []
     fenced = False
@@ -287,7 +344,7 @@ def _strip_scanned_toc_markdown(pages: list[str]) -> bool:
     return removed
 
 
-def _process_block_headings(pages: list[tuple[object, list]]) -> list[TocEntry]:
+def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str = "") -> list[TocEntry]:
     entries: list[TocEntry] = []
     serial = 0
     for page_index, (_, blocks) in enumerate(pages):
@@ -320,7 +377,7 @@ def _process_block_headings(pages: list[tuple[object, list]]) -> list[TocEntry]:
                 if entries and level > entries[-1].level + 1:
                     level = entries[-1].level + 1
                 heading.name = f"h{level}"
-                anchor = f"flow-{serial}"
+                anchor = f"{anchor_prefix}flow-{serial}"
                 serial += 1
                 heading["id"] = anchor
                 entries.append(TocEntry(level, heading_text, anchor, page_index + 1))
@@ -328,7 +385,7 @@ def _process_block_headings(pages: list[tuple[object, list]]) -> list[TocEntry]:
     return entries
 
 
-def _process_markdown_headings(pages: list[str]) -> list[TocEntry]:
+def _process_markdown_headings(pages: list[str], anchor_prefix: str = "") -> list[TocEntry]:
     entries: list[TocEntry] = []
     serial = 0
     fenced = False
@@ -350,7 +407,7 @@ def _process_markdown_headings(pages: list[str]) -> list[TocEntry]:
             level = _heading_level("", text, len(match.group(1)))
             if entries and level > entries[-1].level + 1:
                 level = entries[-1].level + 1
-            anchor = f"flow-{serial}"
+            anchor = f"{anchor_prefix}flow-{serial}"
             serial += 1
             lines[line_index] = f"{'#' * level} {text} {{#{anchor}}}"
             entries.append(TocEntry(level, text, anchor, page_index + 1))
@@ -518,6 +575,7 @@ def fix_document_flow(
     *,
     validator=None,
     progress: FlowProgress | None = None,
+    anchor_prefix: str = "",
 ) -> FlowReport:
     report = FlowReport()
     if document.markdown_pages is not None:
@@ -525,7 +583,7 @@ def fix_document_flow(
         report.repeated_removed += _remove_repeated_markdown(document.markdown_pages)
         document.markdown_pages = [_normalize_markdown(page) for page in document.markdown_pages]
         report.blocks_merged += _merge_markdown_pages(document.markdown_pages)
-        document.toc_entries = _process_markdown_headings(document.markdown_pages)
+        document.toc_entries = _process_markdown_headings(document.markdown_pages, anchor_prefix)
         report.headings = len(document.toc_entries)
         return report
     report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
@@ -538,7 +596,7 @@ def fix_document_flow(
     _merge_blocks(document.pages, validator, report, progress)
     document.pages = [(image, blocks) for image, blocks in document.pages if blocks]
     document.layout = False
-    document.toc_entries = _process_block_headings(document.pages)
+    document.toc_entries = _process_block_headings(document.pages, anchor_prefix)
     report.headings = len(document.toc_entries)
     return report
 
@@ -550,8 +608,13 @@ def fix_documents_flow(
     progress: FlowProgress | None = None,
 ) -> list[FlowReport]:
     return [
-        fix_document_flow(document, validator=validator, progress=progress)
-        for document in documents
+        fix_document_flow(
+            document,
+            validator=validator,
+            progress=progress,
+            anchor_prefix=f"doc{index}-" if index else "",
+        )
+        for index, document in enumerate(documents)
     ]
 
 
