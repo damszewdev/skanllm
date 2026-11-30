@@ -169,7 +169,7 @@ Uruchomienie:
 dist/skanllm-x86_64.AppImage
 ```
 
-Pipeline uruchamia również `quick-sharun --test` pod Xvfb. Build jest dostępny jako workflow GitHub Actions w `.github/workflows/appimage.yml`.
+Pipeline uruchamia również `quick-sharun --test` pod Xvfb. Workflow GitHub Actions w `.github/workflows/appimage.yml` buduje AppImage przy pushu do `main`, w pull requestach i na tagach `v*`. Każdy build publikuje artefakt `skanllm-appimage`, a tag tworzy GitHub Release z plikiem AppImage.
 
 Development bez kontenera:
 
@@ -179,7 +179,7 @@ source .venv/bin/activate
 .venv/bin/python -m skanllm desktop
 ```
 
-Ikony w `desktop/icons/` są placeholderami do zastąpienia przed publicznym wydaniem.
+Ikona źródłowa znajduje się w `desktop/icons/skanllm.svg`. Rozmiary 32, 128, 256 i 512 px są generowane z tego pliku i instalowane w motywie ikon XDG.
 
 ## Opcje serwera
 
@@ -220,6 +220,6 @@ OCR może popełniać błędy, szczególnie przy małych, rozmytych lub obcięty
 
 ## Model i licencja
 
-Model: [datalab-to/surya-ocr-2.5-gguf](https://huggingface.co/datalab-to/surya-ocr-2.5-gguf).
+Kod skanllm jest dostępny na licencji MIT. Model: [datalab-to/surya-ocr-2.5-gguf](https://huggingface.co/datalab-to/surya-ocr-2.5-gguf).
 
 Kod Suryi ma licencję Apache 2.0. Wagi modelu używają zmodyfikowanej licencji OpenRAIL-M. Warunki komercyjne należy sprawdzić na stronie modelu.

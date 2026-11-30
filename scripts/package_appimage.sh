@@ -18,8 +18,12 @@ EOF
 chmod +x /usr/bin/skanllm-desktop
 install -Dm644 desktop/skanllm.desktop \
 	/usr/share/applications/skanllm.desktop
-install -Dm644 desktop/icons/icon-256.png \
-	/usr/share/icons/hicolor/256x256/apps/skanllm.png
+for size in 32 128 256 512; do
+	install -Dm644 "desktop/icons/icon-$size.png" \
+		"/usr/share/icons/hicolor/${size}x${size}/apps/skanllm.png"
+done
+install -Dm644 desktop/icons/skanllm.svg \
+	/usr/share/icons/hicolor/scalable/apps/skanllm.svg
 
 rm -rf "$root/AppDir"
 export APPDIR="$root/AppDir"
