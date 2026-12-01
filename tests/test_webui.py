@@ -67,6 +67,7 @@ class WebUiTests(unittest.TestCase):
             html = response.read().decode("utf-8")
         self.assertIn('id="title"', html)
         self.assertIn('id="file-input"', html)
+        self.assertIn('id="restore-defaults"', html)
         self.assertNotIn('id="ocr-model"', html)
         self.assertNotIn('id="flow-qwen"', html)
         self.assertNotIn('id="webp-images"', html)

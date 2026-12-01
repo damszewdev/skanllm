@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import html
 import json
 import re
 from collections import defaultdict
@@ -16,6 +17,7 @@ from .export import IMAGE_LABELS, ExportDocument, TocEntry, metadata_frontmatter
 from .markdown import (
     apply_list_levels,
     document_to_markdown,
+    is_dialogue_line,
     is_list_line,
     list_hierarchy_is_ambiguous,
     list_item_text,
@@ -141,6 +143,7 @@ class FlowReport:
     headings: int = 0
     scanned_toc_removed: bool = False
     model_requests: int = 0
+    dialogue_unlisted: int = 0
 
 
 def _normalized(text: str) -> str:
@@ -228,6 +231,202 @@ def _is_heading_block(block) -> bool:
     if label in {"title", "sectionheader", "heading", "section"}:
         return True
     return bool(BeautifulSoup(str(getattr(block, "html", "") or ""), "html.parser").find(_HEADING_TAG))
+
+
+_SENTENCE_END = re.compile(r"[.!?…][\"'”’)]*$")
+_HEADING_DIALOGUE = re.compile(
+    r"(?i)\b(?:powiedzia|mówi|rzek|zapyta|odpowiedzia|odpowie|mrukn|szepn|krzykn|"
+    r"krzycza|zawoła|woła|odpar|doda|pomyśla|wyszept|stwierdzi|zauważy|wyjaśni|"
+    r"ciągną|kontynuowa|przerwa|westchn|parskn|hukn|warkn|pisn|odrzek|rzuci|bąkn|"
+    r"mamrota|zawył|rozkaza|przyzna|zgodzi|zaprotestowa|skwitowa|wycedzi|wrzasn|"
+    r"wysycza|chrypia|powtórzy|wyszczerz|szczekn|mrucz)\w*\b"
+)
+
+
+def _item_is_dialogue(text: str) -> bool:
+    stripped = text.strip()
+    if is_dialogue_line(stripped):
+        return True
+    if _HEADING_DIALOGUE.search(stripped):
+        return True
+    if stripped.endswith(("!", "?")) and len(stripped.split()) <= 6:
+        return True
+    return stripped.count("–") + stripped.count("—") >= 2
+
+
+def _dialogue_list(soup) -> bool:
+    lists = soup.find_all(["ul", "ol"])
+    if not lists:
+        return False
+    items = [item for node in lists for item in node.find_all("li", recursive=False)]
+    if not items:
+        return False
+    texts = [_plain_text(item.get_text(" ", strip=True)) for item in items]
+    if len(items) == 1:
+        return _item_is_dialogue(texts[0])
+    hits = sum(1 for text in texts if _item_is_dialogue(text))
+    required = max(2, (len(texts) * 3 + 4) // 5)
+    return hits >= required
+
+
+def _unlist_dialogue_block(block) -> bool:
+    html = str(getattr(block, "html", "") or "").strip()
+    if not html:
+        return False
+    soup = BeautifulSoup(html, "html.parser")
+    if not _dialogue_list(soup):
+        return False
+    lists = soup.find_all(["ul", "ol"])
+    items = [item for node in lists for item in node.find_all("li", recursive=False)]
+    parts = []
+    for item in items:
+        inner = "".join(str(child) for child in item.contents).strip()
+        if inner:
+            parts.append(f"<p>{inner}</p>")
+    for node in lists:
+        node.decompose()
+    leftover = soup.get_text(" ", strip=True)
+    if leftover:
+        parts.insert(0, f"<p>{leftover}</p>")
+    block.html = "".join(parts)
+    if str(getattr(block, "label", "")).lower() in {"sectionheader", "heading", "title", "section"}:
+        block.label = "Text"
+    return True
+
+
+def _unlist_dialogue_blocks(pages: list[tuple[object, list]]) -> int:
+    changed = 0
+    for _, blocks in pages:
+        for block in blocks:
+            if _unlist_dialogue_block(block):
+                changed += 1
+    return changed
+
+
+def _heading_is_plausible(text: str, block=None) -> bool:
+    cleaned = _plain_text(text).strip()
+    if not cleaned:
+        return False
+    if len(cleaned) > 110 or len(cleaned.split()) > 16:
+        return False
+    if cleaned[:1].islower():
+        return False
+    if is_dialogue_line(cleaned):
+        return False
+    if re.match(r"^[–—•●▪◦‣⁃*+<>]", cleaned):
+        return False
+    if cleaned.endswith(("?", "…")):
+        return False
+    if cleaned.endswith("!") and len(cleaned.split()) < 4 and not _HEADING_NUMBER.match(cleaned):
+        return False
+    if _HEADING_DIALOGUE.search(cleaned):
+        return False
+    if _PAGE_NUMBER.fullmatch(cleaned):
+        return False
+    if re.search(r"[.!?]\s+[a-ząćęłńóśźż]", cleaned):
+        return False
+    if block is not None:
+        soup = BeautifulSoup(str(getattr(block, "html", "") or ""), "html.parser")
+        if soup.find(["ul", "ol", "table"]):
+            return False
+        paragraphs = [item for item in soup.find_all("p") if item.get_text(" ", strip=True)]
+        if len(paragraphs) > 2:
+            return False
+    return True
+
+
+def _split_first_sentence(text: str) -> tuple[str, str]:
+    for match in re.finditer(r"[.!?…]", text):
+        prefix = text[: match.start()]
+        word = re.search(r"(\w+)$", prefix)
+        if word and word.group(1).lower() in _ABBREVIATIONS:
+            continue
+        tail = text[match.end() :].lstrip()
+        if not tail:
+            return text.strip(), ""
+        if tail[:1].isupper() or tail[:1] in "„\"«»":
+            return text[: match.end()].strip(), tail
+    return "", ""
+
+
+def _merge_text_fragment(block, text: str) -> None:
+    if not text.strip():
+        return
+    fragment = f"<p>{html.escape(text.strip())}</p>"
+    block.html = _merge_html(str(getattr(block, "html", "") or ""), fragment)
+
+
+def _image_action(before: str, after: str) -> str:
+    short_after = len(after) <= 240 or len(after.split()) <= 30
+    open_before = not _SENTENCE_END.search(before)
+    if short_after:
+        return "merge"
+    if open_before and after[:1].islower():
+        return "split"
+    return "keep"
+
+
+def _resolve_image_breaks(pages: list[tuple[object, list]], validator, report: FlowReport, progress: FlowProgress | None) -> None:
+    candidates: list[tuple[int, int, str]] = []
+    for page_index, (_, blocks) in enumerate(pages):
+        for image_index in range(1, len(blocks) - 1):
+            if not _is_image(blocks[image_index]):
+                continue
+            before, after = blocks[image_index - 1], blocks[image_index + 1]
+            if _is_image(before) or _is_image(after):
+                continue
+            if str(getattr(before, "label", "")).lower() not in _MERGE_LABELS:
+                continue
+            if str(getattr(after, "label", "")).lower() not in _MERGE_LABELS:
+                continue
+            before_text = _block_text(before).strip()
+            after_text = _block_text(after).strip()
+            if not before_text or not after_text:
+                continue
+            if _is_structural_block(before) or _is_structural_block(after):
+                continue
+            candidates.append((page_index, image_index, _image_action(before_text, after_text)))
+    if not candidates:
+        return
+    if validator is not None and hasattr(validator, "image_breaks"):
+        groups = [
+            {
+                "id": candidate_id,
+                "before": _block_text(pages[page_index][1][image_index - 1])[-320:],
+                "after": _block_text(pages[page_index][1][image_index + 1])[:420],
+            }
+            for candidate_id, (page_index, image_index, _) in enumerate(candidates)
+        ]
+        try:
+            decisions = validator.image_breaks(groups)
+        except RuntimeError:
+            decisions = {}
+        report.model_requests += validator.request_count
+        validator.request_count = 0
+        for candidate_id, action in decisions.items():
+            if action in {"merge", "split", "keep"}:
+                page_index, image_index, _ = candidates[candidate_id]
+                candidates[candidate_id] = (page_index, image_index, action)
+    for page_index, image_index, action in candidates:
+        if action == "keep":
+            continue
+        blocks = pages[page_index][1]
+        before, after = blocks[image_index - 1], blocks[image_index + 1]
+        after_text = _block_text(after).strip()
+        if action == "split":
+            first, rest = _split_first_sentence(after_text)
+            if first and rest:
+                _merge_text_fragment(before, first)
+                after.html = f"<p>{html.escape(rest)}</p>"
+                report.blocks_merged += 1
+                if progress:
+                    progress("Łączę zdania rozdzielone obrazem", page_index + 1, len(pages))
+                continue
+        _merge_text_fragment(before, after_text)
+        after.html = ""
+        report.blocks_merged += 1
+        if progress:
+            progress("Przenoszę krótki tekst przed obraz", page_index + 1, len(pages))
 
 
 def _remove_repeated_blocks(pages: list[tuple[object, list]]) -> int:
@@ -444,6 +643,7 @@ def _strip_scanned_toc_markdown(pages: list[str]) -> bool:
 
 def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str = "") -> list[TocEntry]:
     entries: list[TocEntry] = []
+    seen: set[str] = set()
     serial = 0
     for page_index, (_, blocks) in enumerate(pages):
         for block in blocks:
@@ -455,6 +655,9 @@ def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
             label = str(getattr(block, "label", ""))
             text = _block_text(block)
             if not headings and label.lower() in {"title", "sectionheader", "heading", "section"} and text:
+                if not _heading_is_plausible(text, block):
+                    block.html = str(soup)
+                    continue
                 level = _heading_level(label, text)
                 wrapper = soup.new_tag(f"h{level}")
                 paragraph = soup.find("p")
@@ -471,6 +674,16 @@ def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
                 heading_text = heading.get_text(" ", strip=True)
                 if not heading_text:
                     continue
+                if not _heading_is_plausible(heading_text):
+                    replacement = soup.new_tag("p")
+                    for child in list(heading.contents):
+                        replacement.append(child.extract())
+                    heading.replace_with(replacement)
+                    continue
+                key = _normalized(heading_text)
+                if key in seen:
+                    continue
+                seen.add(key)
                 level = _heading_level(label, heading_text, int(heading.name[1]))
                 if entries and level > entries[-1].level + 1:
                     level = entries[-1].level + 1
@@ -485,6 +698,7 @@ def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
 
 def _process_markdown_headings(pages: list[str], anchor_prefix: str = "") -> list[TocEntry]:
     entries: list[TocEntry] = []
+    seen: set[str] = set()
     serial = 0
     fenced = False
     for page_index, page in enumerate(pages):
@@ -502,6 +716,14 @@ def _process_markdown_headings(pages: list[str], anchor_prefix: str = "") -> lis
             text = re.sub(r"\s*\{#[^}]+\}\s*$", "", match.group(2)).strip()
             if not text:
                 continue
+            if not _heading_is_plausible(text):
+                lines[line_index] = text
+                continue
+            key = _normalized(text)
+            if key in seen:
+                lines[line_index] = text
+                continue
+            seen.add(key)
             level = _heading_level("", text, len(match.group(1)))
             if entries and level > entries[-1].level + 1:
                 level = entries[-1].level + 1
@@ -544,20 +766,36 @@ def _spatial_order(blocks: list, size: tuple[int, int] | None) -> list[int] | No
     return [index for band in bands for index, _ in sorted(band, key=lambda value: (value[1][0], value[1][1]))]
 
 
+def _order_is_uncertain(blocks: list, size: tuple[int, int] | None) -> bool:
+    if not size or len(blocks) < 6:
+        return False
+    current = sorted(range(len(blocks)), key=lambda index: getattr(blocks[index], "reading_order", index))
+    by_position = sorted(range(len(blocks)), key=lambda index: (_bbox(blocks[index])[1], _bbox(blocks[index])[0]))
+    rank = {block_index: position for position, block_index in enumerate(by_position)}
+    deviation = sum(abs(position - rank[block_index]) for position, block_index in enumerate(current))
+    return deviation > len(blocks) * 1.5
+
+
 def _reorder_pages(pages: list[tuple[object, list]], validator, report: FlowReport, progress: FlowProgress | None) -> None:
     for page_index, (image, blocks) in enumerate(pages):
         current = sorted(range(len(blocks)), key=lambda index: getattr(blocks[index], "reading_order", index))
         size = _page_size(image, blocks)
         spatial = _spatial_order(blocks, size)
-        if spatial is None or spatial == current:
-            continue
+        if spatial is None:
+            if validator is None or not _order_is_uncertain(blocks, size):
+                continue
+            fallback = None
+        else:
+            if spatial == current:
+                continue
+            fallback = spatial
         order = validator.order_page(page_index + 1, blocks, size) if validator else None
         if validator:
             report.model_requests += validator.request_count
             validator.request_count = 0
         if order is None or sorted(order) != list(range(len(blocks))):
-            order = spatial
-        if order == current:
+            order = fallback
+        if order is None or order == current:
             continue
         reordered = [copy.copy(blocks[index]) for index in order]
         for reading_order, block in enumerate(reordered):
@@ -1064,6 +1302,7 @@ def fix_document_flow(
         return report
     report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
     report.repeated_removed += _remove_repeated_blocks(document.pages)
+    report.dialogue_unlisted = _unlist_dialogue_blocks(document.pages)
     _reorder_pages(document.pages, validator, report, progress)
     report.blocks_merged += _merge_continued_table_blocks(document.pages)
     _resolve_block_lists(document.pages, validator, report)
@@ -1073,6 +1312,7 @@ def fix_document_flow(
                 block.html = normalize_list_html(block.html)
                 block.html = _normalize_block_html(block.html)
     _merge_blocks(document.pages, validator, report, progress)
+    _resolve_image_breaks(document.pages, validator, report, progress)
     document.pages = [
         (image, normalize_block_lists(blocks))
         for image, blocks in document.pages
@@ -1172,9 +1412,66 @@ class FlowEditor:
             self.last_error = str(error)
             return None
         order = data.get("order")
-        if not isinstance(order, list) or not all(isinstance(item, int) for item in order):
+        if not isinstance(order, list):
             return None
-        return order
+        cleaned = []
+        for item in order:
+            if isinstance(item, bool):
+                return None
+            if isinstance(item, int):
+                cleaned.append(item)
+            elif isinstance(item, str) and item.isdigit():
+                cleaned.append(int(item))
+            else:
+                return None
+        return cleaned
+
+    def image_breaks(self, candidates: list[dict]) -> dict[int, str]:
+        self.last_error = None
+        result: dict[int, str] = {}
+        for offset in range(0, len(candidates), 8):
+            batch = candidates[offset : offset + 8]
+            items = [
+                {
+                    "id": item["id"],
+                    "before": item["before"][-320:],
+                    "after": item["after"][:420],
+                }
+                for item in batch
+            ]
+            prompt = (
+                "Repair OCR text split by an image. For each item choose one action: "
+                "merge (the text after the image belongs to the paragraph before it; put the image after the joined text), "
+                "split (join only the first sentence after the image to the text before, keep the rest after the image), "
+                "keep (do not change). Return JSON only: {\"actions\":[{\"id\":0,\"action\":\"merge\"}]}. "
+                "Do not rewrite text.\n"
+                + json.dumps({"items": items}, ensure_ascii=False)
+            )
+            try:
+                data = self._request(
+                    {
+                        "model": self.model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        **self._generation(512),
+                        "chat_template_kwargs": {"enable_thinking": False},
+                    }
+                )
+            except RuntimeError as error:
+                self.last_error = str(error)
+                break
+            actions = data.get("actions")
+            if not isinstance(actions, list):
+                continue
+            for action in actions:
+                if not isinstance(action, dict):
+                    continue
+                candidate_id = action.get("id")
+                value = action.get("action")
+                if isinstance(candidate_id, str) and candidate_id.isdigit():
+                    candidate_id = int(candidate_id)
+                if isinstance(candidate_id, int) and not isinstance(candidate_id, bool) and value in {"merge", "split", "keep"}:
+                    result[candidate_id] = value
+        return result
 
     @staticmethod
     def _valid_levels(levels, count: int) -> list[int] | None:

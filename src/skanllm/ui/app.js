@@ -752,6 +752,11 @@ runButton.addEventListener("click", runOcr);
 openSettingsButton.addEventListener("click", openSettings);
 $("close-settings").addEventListener("click", () => settingsDialog.close());
 settingsForm.addEventListener("submit", saveSettings);
+$("restore-defaults").addEventListener("click", () => {
+  parallelInput.value = 4;
+  dpiInput.value = 192;
+  pandocChunkInput.value = 50;
+});
 engineSelect.addEventListener("change", updateEngineFields);
 flowFixInput.addEventListener("change", updateEngineFields);
 editorActiveInput.addEventListener("change", updateEngineFields);

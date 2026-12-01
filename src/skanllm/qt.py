@@ -375,6 +375,8 @@ class SettingsDialog(QDialog):
         form.addRow(self.t("settings.parallel"), self.parallel)
         form.addRow(self.t("settings.dpi"), self.dpi)
         form.addRow(self.t("settings.pandoc_pages"), self.pandoc)
+        self.restore_defaults = QPushButton(self.t("settings.restore_defaults"))
+        form.addRow(self.restore_defaults)
         form.addRow(self.grounding)
         form.addRow(self.fix_flow)
         form.addRow(self.editor_active)
@@ -400,9 +402,16 @@ class SettingsDialog(QDialog):
         self.engine.currentIndexChanged.connect(self.update_fields)
         self.fix_flow.toggled.connect(self.update_fields)
         self.editor_active.toggled.connect(self.update_fields)
+        self.restore_defaults.clicked.connect(self.restore_default_values)
         self.save_button.clicked.connect(self.save)
         self.close_button.clicked.connect(self.reject)
         self.update_fields()
+
+    def restore_default_values(self) -> None:
+        defaults = Settings()
+        self.parallel.setValue(defaults.parallel)
+        self.dpi.setValue(defaults.dpi)
+        self.pandoc.setValue(defaults.pandoc_chunk_pages)
 
     def values(self) -> Settings:
         engine = self.engine.currentData()

@@ -112,7 +112,7 @@
   "browser.grounding_help": "Surya embeds illustration crops. LightOnOCR returns labels, block coordinates and image descriptions. Chrome Lens does not support grounding.",
   "browser.fix_flow": "Fix flow: normalize text order and build a table of contents",
   "browser.fix_flow_help": "Scripts remove repeated headers, footers and page numbers, join broken sentences, normalize heading levels and replace a scanned table of contents with a generated one.",
-  "browser.auto_features": "The AI editor can check ambiguous order, continuations and list levels.",
+  "browser.auto_features": "The AI editor checks ambiguous block order, text split by images, dialogue, list levels and headings.",
   "browser.auto_features_help": "The OCR model is stopped before the editor starts, then all models are unloaded after the run.",
   "browser.cloud_warning": "Chrome Lens sends images to Google. This mode is not local or offline and may be limited by Google.",
   "browser.privacy_local": "Files are sent only to the local Ramalama server.",
@@ -201,9 +201,9 @@
   "browser.file_stage": "{name}, {stage}.",
   "common.apply": "Apply",
   "progress.editor_start": "Switching from OCR to the AI editor: {model}",
-  "settings.editor_active": "AI editor: validate ambiguous order, continuations and list levels",
+  "settings.editor_active": "AI editor: validate ambiguous order, continuations, image splits, dialogue and headings",
   "settings.editor_model": "Editor model",
-  "settings.editor_help": "LFM3 1.7B is the recommended default: it supports Polish and uses about 1 GB. Qwen3.5 9B uses more memory and may give better decisions on difficult text.",
+  "settings.editor_help": "LFM3 1.7B is the recommended default: it supports Polish and uses about 1 GB. The editor reviews block order on single-column pages, text split by images, dialogue, list levels and headings. Qwen3.5 9B uses more memory and may give better decisions on difficult text.",
   "settings.ramalama_setup": "Ramalama setup",
   "main.format_html": "HTML (editable)",
   "browser.format_html_editable": "HTML (editable)",
@@ -214,5 +214,6 @@
   "messages.replace_result": "Result already exists",
   "messages.replace_result_detail": "Starting OCR again will replace the current result in memory. Continue?",
   "messages.unsaved_result": "Unsaved result",
-  "messages.unsaved_result_detail": "The current result has not been saved. Close the application and discard it?"
+  "messages.unsaved_result_detail": "The current result has not been saved. Close the application and discard it?",
+  "settings.restore_defaults": "Restore defaults"
 }

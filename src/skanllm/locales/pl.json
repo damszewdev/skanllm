@@ -112,7 +112,7 @@
   "browser.grounding_help": "Surya osadza wycinki ilustracji. LightOnOCR zwraca etykiety, współrzędne bloków i opisy obrazów. Chrome Lens nie obsługuje groundingu.",
   "browser.fix_flow": "Fix flow: porządkuje tekst i buduje spis treści",
   "browser.fix_flow_help": "Skrypty usuwają powtarzane nagłówki, stopki i numery stron, łączą złamane zdania, normalizują hierarchię nagłówków oraz zastępują skanowany spis treści wygenerowanym.",
-  "browser.auto_features": "Redaktor AI może sprawdzać niejednoznaczną kolejność, kontynuacje i poziomy list.",
+  "browser.auto_features": "Redaktor AI sprawdza niejednoznaczną kolejność bloków, tekst rozdzielony obrazem, dialogi, poziomy list i nagłówki.",
   "browser.auto_features_help": "Przed uruchomieniem redaktora model OCR jest zatrzymywany, a po całym przebiegu wszystkie modele są zwalniane.",
   "browser.cloud_warning": "Chrome Lens wysyła obrazy do Google. Ten tryb nie jest lokalny ani offline i może być ograniczany przez Google.",
   "browser.privacy_local": "Pliki trafiają tylko do lokalnego serwera Ramalama.",
@@ -201,9 +201,9 @@
   "browser.file_stage": "{name}, {stage}.",
   "common.apply": "Zastosuj",
   "progress.editor_start": "Przełączam z OCR na redaktora AI: {model}",
-  "settings.editor_active": "Redaktor AI: sprawdza niejednoznaczną kolejność, kontynuacje i poziomy list",
+  "settings.editor_active": "Redaktor AI: sprawdza niejednoznaczną kolejność, kontynuacje, podział tekstu obrazem, dialogi i nagłówki",
   "settings.editor_model": "Model redaktora",
-  "settings.editor_help": "LFM3 1.7B jest polecany jako domyślny: obsługuje polski i zajmuje około 1 GB. Qwen3.5 9B zużywa więcej pamięci i może podejmować lepsze decyzje w trudnych tekstach.",
+  "settings.editor_help": "LFM3 1.7B jest polecany jako domyślny: obsługuje polski i zajmuje około 1 GB. Redaktor sprawdza kolejność bloków na stronach jednokolumnowych, tekst rozdzielony obrazem, dialogi, poziomy list i nagłówki. Qwen3.5 9B zużywa więcej pamięci i może podejmować lepsze decyzje w trudnych tekstach.",
   "settings.ramalama_setup": "Instalacja Ramalama",
   "main.format_html": "HTML (edytowalny)",
   "browser.format_html_editable": "HTML (edytowalny)",
@@ -214,5 +214,6 @@
   "messages.replace_result": "Wynik już istnieje",
   "messages.replace_result_detail": "Ponowne OCR zastąpi bieżący wynik w pamięci. Kontynuować?",
   "messages.unsaved_result": "Niezapisany wynik",
-  "messages.unsaved_result_detail": "Bieżący wynik nie został zapisany. Zamknąć aplikację i go odrzucić?"
+  "messages.unsaved_result_detail": "Bieżący wynik nie został zapisany. Zamknąć aplikację i go odrzucić?",
+  "settings.restore_defaults": "Przywróć domyślne"
 }

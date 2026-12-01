@@ -140,6 +140,13 @@ assert values.flow_qwen is True
 assert values.flow_model == "lfm3-1.7b"
 assert values.webp_images is True
 assert values.language == "system"
+settings.parallel.setValue(12)
+settings.dpi.setValue(300)
+settings.pandoc.setValue(200)
+settings.restore_default_values()
+assert settings.parallel.value() == 4
+assert settings.dpi.value() == 192
+assert settings.pandoc.value() == 50
 window.close()
 app.processEvents()
 """

@@ -40,6 +40,29 @@ class FakeListValidator:
         return set()
 
 
+class FakeOrderValidator(FakeListValidator):
+    def __init__(self, order):
+        super().__init__()
+        self.order = order
+        self.order_calls = []
+
+    def order_page(self, page, blocks, size):
+        self.order_calls.append(page)
+        return self.order
+
+
+class FakeImageValidator(FakeListValidator):
+    def __init__(self, decisions):
+        super().__init__()
+        self.decisions = decisions
+        self.image_calls = []
+
+    def image_breaks(self, groups):
+        self.image_calls.append(groups)
+        self.request_count += 1
+        return self.decisions
+
+
 def block(label, html, order=0, box=(100, 200, 450, 500), **extra):
     x0, y0, x1, y1 = box
     return SimpleNamespace(
@@ -78,7 +101,104 @@ class FlowTests(unittest.TestCase):
         self.assertFalse(document.layout)
         self.assertEqual([item.label for item in document.pages[0][1]], ["SectionHeader", "Text"])
         self.assertIn("To jest zdanie które trwa.", document.pages[0][1][1].html)
-        self.assertEqual([entry.text for entry in document.toc_entries], ["Rozdział 1"] * 4)
+        self.assertEqual([entry.text for entry in document.toc_entries], ["Rozdział 1"])
+
+    def test_dialogue_in_list_is_rendered_as_paragraphs(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        dialogue = (
+            "<ul><li>– Co jest?</li>"
+            "<li>– Nie wiem – powiedział Rumo.</li></ul>"
+        )
+        document = ExportDocument("dialog.pdf", [(image, [block("Text", dialogue, 0)])])
+
+        report = fix_document_flow(document)
+        html = render_html("dialog", [document])
+        soup = BeautifulSoup(html, "html.parser")
+
+        self.assertEqual(report.dialogue_unlisted, 1)
+        self.assertIsNone(soup.find("ul"))
+        self.assertIn("Co jest?", html)
+        self.assertIn("powiedział Rumo", html)
+
+    def test_dialogue_and_exclamation_are_not_toc_headings(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("SectionHeader", "<p>Jeszcze raz!</p>", 0, (100, 100, 900, 140)),
+            block("SectionHeader", "<ul><li>– Co jest?</li><li>– Nie wiem – powiedział Rumo.</li></ul>", 1, (100, 160, 900, 220)),
+            block("SectionHeader", "<p>Rozdział 1</p>", 2, (100, 240, 900, 280)),
+        ]
+        document = ExportDocument("dialog.pdf", [(image, blocks)])
+
+        fix_document_flow(document)
+
+        self.assertEqual([entry.text for entry in document.toc_entries], ["Rozdział 1"])
+
+    def test_short_text_after_image_is_merged_before_the_image(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("Text", "<p>To jest długi akapit akapit przed obrazem.</p>", 0, (100, 100, 900, 160)),
+            block("Picture", "", 1, (100, 180, 900, 400), description="Ilustracja"),
+            block("Text", "<p>I krótki tekst po obrazie.</p>", 2, (100, 420, 900, 460)),
+        ]
+        document = ExportDocument("obraz.pdf", [(image, blocks)])
+
+        fix_document_flow(document)
+
+        self.assertIn("krótki tekst po obrazie", document.pages[0][1][0].html)
+        self.assertEqual(document.pages[0][1][2].html, "")
+
+    def test_long_text_after_image_keeps_first_sentence_before_the_image(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        continuation = (
+            "w tym miejscu. " + ("To jest dalszy długi tekst, który powinien pozostać po obrazie. " * 6)
+        ).strip()
+        blocks = [
+            block("Text", "<p>To jest zdanie, które nie kończy się</p>", 0, (100, 100, 900, 160)),
+            block("Picture", "", 1, (100, 180, 900, 400), description="Ilustracja"),
+            block("Text", f"<p>{continuation}</p>", 2, (100, 420, 900, 560)),
+        ]
+        document = ExportDocument("obraz.pdf", [(image, blocks)])
+
+        fix_document_flow(document)
+
+        before = document.pages[0][1][0]
+        after = document.pages[0][1][2]
+        self.assertIn("w tym miejscu.", before.html)
+        self.assertNotIn("dalszy długi tekst", before.html)
+        self.assertIn("dalszy długi tekst", after.html)
+
+    def test_editor_can_override_image_break_decision(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("Text", "<p>Zakończony akapit przed obrazem.</p>", 0, (100, 100, 900, 160)),
+            block("Picture", "", 1, (100, 180, 900, 400), description="Ilustracja"),
+            block("Text", "<p>Osobny długi akapit po obrazie, który redaktor może połączyć z poprzednim.</p>", 2, (100, 420, 900, 500)),
+        ]
+        document = ExportDocument("obraz.pdf", [(image, blocks)])
+        validator = FakeImageValidator({0: "merge"})
+
+        report = fix_document_flow(document, validator=validator)
+
+        self.assertTrue(validator.image_calls)
+        self.assertEqual(report.model_requests, 1)
+        self.assertIn("Osobny długi akapit", document.pages[0][1][0].html)
+        self.assertEqual(document.pages[0][1][2].html, "")
+
+    def test_single_column_order_is_validated_when_blocks_are_uncertain(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("Text", f"<p>Unikalny blok numer {number}.</p>", number, (100, 100 + (5 - number) * 60, 900, 150 + (5 - number) * 60))
+            for number in range(6)
+        ]
+        document = ExportDocument("kolejnosc.pdf", [(image, blocks)])
+        validator = FakeOrderValidator(list(reversed(range(6))))
+
+        report = fix_document_flow(document, validator=validator)
+
+        self.assertEqual(validator.order_calls, [1])
+        self.assertEqual(report.pages_reordered, 1)
+        self.assertIn("numer 5", document.pages[0][1][0].html)
+        self.assertEqual([item.reading_order for item in document.pages[0][1]], list(range(6)))
 
     def test_removes_scanned_toc_and_generates_new_headings(self):
         image = Image.new("RGB", (1000, 1400), "white")
@@ -538,6 +658,26 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(payload["top_k"], 50)
         self.assertEqual(payload["repetition_penalty"], 1.1)
         self.assertNotIn("top_p", payload)
+
+    def test_image_break_actions_are_parsed(self):
+        response = io.BytesIO(
+            json.dumps(
+                {"choices": [{"message": {"content": '{"actions":[{"id":0,"action":"merge"},{"id":1,"action":"bogus"}]}'}}]}
+            ).encode("utf-8")
+        )
+        spec = editor_model("lfm3-1.7b")
+        validator = FlowEditor("http://127.0.0.1:8082/v1", spec.reference, spec.label, spec=spec)
+
+        with patch("skanllm.flow.urlopen", return_value=response):
+            result = validator.image_breaks(
+                [
+                    {"id": 0, "before": "akapit", "after": "dokończenie"},
+                    {"id": 1, "before": "inny", "after": "tekst"},
+                ]
+            )
+
+        self.assertEqual(result, {0: "merge"})
+        self.assertEqual(validator.request_count, 1)
 
     def test_qwen_list_levels_payload_and_validation(self):
         response = io.BytesIO(

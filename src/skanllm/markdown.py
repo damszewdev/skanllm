@@ -18,10 +18,34 @@ _MARKER = rf"(?:(?:\d+(?:\.\d+)*|[A-Za-z])[.)](?=\s|$)|(?:[{re.escape(_ALL_BULLE
 _LIST_LINE = re.compile(rf"^(?P<indent>[ \t]*)(?P<marker>{_MARKER})(?P<gap>[ \t]*)(?P<text>.*)$")
 _LIST_MARKER = re.compile(rf"^\s*(?:{_MARKER})[ \t]*")
 _HTML_MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable("table")
+_DASH_DIALOGUE = re.compile(r"^[ \t]*[–—][ \t]*")
+_DIALOGUE_ATTRIBUTION = re.compile(
+    r"(?i)\b(?:powiedzia|mówi|rzek|rzekł|zapyta|odpowiedzia|odpowie|mrukn|szepn|"
+    r"krzykn|krzycza|zawoła|woła|odpar|doda|pomyśla|wyszept|stwierdzi|zauważy|"
+    r"wyjaśni|ciągną|kontynuowa|przerwa|westchn|parskn|hukn|warkn|pisn|odrzek|"
+    r"rzuci|bąkn|mamrota|zawył|rozkaza|przyzna|zgodzi|zaprotestowa|skwitowa|"
+    r"wycedzi|wrzasn|wysycza|chrypia|powtórzy|wyszczerz|szczekn|mrucz)\w*\b"
+)
+
+
+def is_dialogue_line(line: str) -> bool:
+    stripped = line.strip()
+    if not _DASH_DIALOGUE.match(stripped):
+        return False
+    body = _DASH_DIALOGUE.sub("", stripped, count=1).strip()
+    if not body:
+        return False
+    if len(re.findall(r"[–—]", stripped)) >= 2:
+        return True
+    if _DIALOGUE_ATTRIBUTION.search(stripped):
+        return True
+    if body[:1] in "„\"«»'":
+        return True
+    return body[:1].isupper() and body[-1:] in ".!?…"
 
 
 def is_list_line(line: str) -> bool:
-    return _LIST_LINE.match(line) is not None
+    return _LIST_LINE.match(line) is not None and not is_dialogue_line(line)
 
 
 def _marker_kind(marker: str) -> tuple[str, bool]:
@@ -76,6 +100,8 @@ def normalize_bullet_markers(text: str) -> str:
             active = False
             continue
         match = None if fenced else _LIST_LINE.match(line)
+        if match is not None and is_dialogue_line(line):
+            match = None
         if match is not None:
             matches[index] = match
             if not active:
@@ -113,13 +139,13 @@ def normalize_bullet_markers(text: str) -> str:
 
 def list_lines(text: str) -> list[str] | None:
     lines = [line.rstrip() for line in text.splitlines() if line.strip()]
-    if len(lines) < 2 or not all(_LIST_LINE.match(line) for line in lines):
+    if len(lines) < 2 or not all(is_list_line(line) for line in lines):
         return None
     return lines
 
 
 def list_hierarchy_is_ambiguous(lines: list[str]) -> bool:
-    matches = [_LIST_LINE.match(line) for line in lines]
+    matches = [_LIST_LINE.match(line) if is_list_line(line) else None for line in lines]
     if len(matches) < 2 or any(match is None for match in matches):
         return False
     if any(match.group("indent").strip() for match in matches):
@@ -175,6 +201,8 @@ def _strip_list_marker(node) -> bool:
     if text_node is None:
         return False
     text = str(text_node)
+    if is_dialogue_line(text):
+        return False
     cleaned = _LIST_MARKER.sub("", text, count=1)
     if cleaned == text:
         return False
@@ -201,7 +229,7 @@ def normalize_list_html(html: str) -> str:
             continue
         markdown = normalize_bullet_markers(markdownify(str(tag), bullets="-").strip())
         lines = [line for line in markdown.splitlines() if line.strip()]
-        markers = [_LIST_LINE.match(line) for line in lines]
+        markers = [_LIST_LINE.match(line) if is_list_line(line) else None for line in lines]
         if not any(markers) or any(
             match is None and not line[:1].isspace() for line, match in zip(lines, markers)
         ):
