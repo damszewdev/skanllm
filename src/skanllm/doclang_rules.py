@@ -498,4 +498,6 @@ def toc_guidelines() -> list[str]:
         "en dash and a space ('– '); keep genuine noun lists as <list>.",
         "Preserve page furniture (<page_header>, <page_footer>) untouched, and "
         "make sure the result still passes doclang.validate.",
+        "Chapter author bylines after a dash are not TOC structure; omitting "
+        "them is allowed and is not data loss for the body.",
     ]
