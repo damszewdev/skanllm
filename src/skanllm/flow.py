@@ -235,7 +235,7 @@ def _is_heading_block(block) -> bool:
 
 _SENTENCE_END = re.compile(r"[.!?…][\"'”’)]*$")
 _HEADING_DIALOGUE = re.compile(
-    r"(?i)\b(?:powiedzia|mówi|rzek|zapyta|odpowiedzia|odpowie|mrukn|szepn|krzykn|"
+    r"(?i)(?:powiedzia|mówi|rzek|zapyta|odpowiedzia|odpowie|mrukn|szepn|krzykn|"
     r"krzycza|zawoła|woła|odpar|doda|pomyśla|wyszept|stwierdzi|zauważy|wyjaśni|"
     r"ciągną|kontynuowa|przerwa|westchn|parskn|hukn|warkn|pisn|odrzek|rzuci|bąkn|"
     r"mamrota|zawył|rozkaza|przyzna|zgodzi|zaprotestowa|skwitowa|wycedzi|wrzasn|"
@@ -251,44 +251,78 @@ def _item_is_dialogue(text: str) -> bool:
         return True
     if stripped.endswith(("!", "?")) and len(stripped.split()) <= 6:
         return True
-    return stripped.count("–") + stripped.count("—") >= 2
+    if re.search(r"\s[–—]\s", stripped):
+        return True
+    if stripped.count("-") >= 2:
+        return True
+    return stripped.endswith((".", "!", "?", "…")) and len(stripped) > 40
 
 
-def _dialogue_list(soup) -> bool:
-    lists = soup.find_all(["ul", "ol"])
-    if not lists:
+def _list_texts(soup) -> list[str]:
+    items = [item for node in soup.find_all(["ul", "ol"]) for item in node.find_all("li") if not item.find("li")]
+    return [_plain_text(item.get_text(" ", strip=True)) for item in items]
+
+
+def _dialogue_list(soup, label: str = "") -> bool:
+    if not soup.find_all(["ul", "ol"]):
         return False
-    items = [item for node in lists for item in node.find_all("li", recursive=False)]
-    if not items:
+    texts = _list_texts(soup)
+    if not texts:
         return False
-    texts = [_plain_text(item.get_text(" ", strip=True)) for item in items]
-    if len(items) == 1:
+    if label == "text" and all(len(text) > 30 for text in texts):
+        return True
+    if len(texts) == 1:
         return _item_is_dialogue(texts[0])
     hits = sum(1 for text in texts if _item_is_dialogue(text))
+    if len(texts) <= 3:
+        return hits >= 1
     required = max(2, (len(texts) * 3 + 4) // 5)
     return hits >= required
 
 
+def _imported_list_is_dialogue(texts: list[str], label: str) -> bool:
+    if label == "listgroup" and len(texts) >= 5:
+        terminal = sum(1 for text in texts if text[-1:] in ".!?…")
+        if terminal < len(texts) * 0.6:
+            return False
+    return True
+
+
 def _unlist_dialogue_block(block) -> bool:
+    label = str(getattr(block, "label", "")).lower()
+    if label in {"table", "index"}:
+        return False
     html = str(getattr(block, "html", "") or "").strip()
     if not html:
         return False
     soup = BeautifulSoup(html, "html.parser")
-    if not _dialogue_list(soup):
-        return False
     lists = soup.find_all(["ul", "ol"])
-    items = [item for node in lists for item in node.find_all("li", recursive=False)]
-    parts = []
-    for item in items:
-        inner = "".join(str(child) for child in item.contents).strip()
-        if inner:
-            parts.append(f"<p>{inner}</p>")
-    for node in lists:
-        node.decompose()
-    leftover = soup.get_text(" ", strip=True)
-    if leftover:
-        parts.insert(0, f"<p>{leftover}</p>")
-    block.html = "".join(parts)
+    if not lists:
+        return False
+    texts = _list_texts(soup)
+    if getattr(block, "imported", False):
+        if not _imported_list_is_dialogue(texts, label):
+            return False
+    elif not _dialogue_list(soup, label):
+        return False
+    for node in soup.find_all(["ul", "ol"]):
+        paragraphs = []
+        for item in node.find_all("li"):
+            if item.find("li"):
+                continue
+            inner = "".join(str(child) for child in item.contents).strip()
+            if inner:
+                paragraphs.append(f"<p>{inner}</p>")
+        fragment = BeautifulSoup("".join(paragraphs), "html.parser")
+        parent = node.parent
+        if parent is not None and parent.name == "p" and not parent.get_text(" ", strip=True).strip():
+            parent.replace_with(fragment)
+        else:
+            node.replace_with(fragment)
+    for paragraph in soup.find_all("p"):
+        if not paragraph.get_text(" ", strip=True):
+            paragraph.decompose()
+    block.html = str(soup)
     if str(getattr(block, "label", "")).lower() in {"sectionheader", "heading", "title", "section"}:
         block.label = "Text"
     return True
@@ -1402,13 +1436,22 @@ class FlowEditor:
         except (URLError, TimeoutError, KeyError, IndexError, TypeError, json.JSONDecodeError) as error:
             raise RuntimeError(f"{self.label} nie zwrócił JSON: {error}") from error
         content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.IGNORECASE).strip()
-        start, end = content.find("{"), content.rfind("}")
-        if start < 0 or end < start:
+        start = content.find("{")
+        if start < 0:
             raise RuntimeError(f"{self.label} nie zwrócił obiektu JSON.")
         try:
-            return json.loads(content[start : end + 1])
-        except json.JSONDecodeError as error:
-            raise RuntimeError(f"{self.label} zwrócił nieprawidłowy JSON: {error}") from error
+            data, _ = json.JSONDecoder().raw_decode(content, start)
+        except json.JSONDecodeError:
+            end = content.rfind("}")
+            if end < start:
+                raise RuntimeError(f"{self.label} nie zwrócił obiektu JSON.")
+            try:
+                data = json.loads(content[start : end + 1])
+            except json.JSONDecodeError as error:
+                raise RuntimeError(f"{self.label} zwrócił nieprawidłowy JSON: {error}") from error
+        if not isinstance(data, dict):
+            raise RuntimeError(f"{self.label} nie zwrócił obiektu JSON.")
+        return data
 
     def order_page(self, page: int, blocks: list, size: tuple[int, int]) -> list[int] | None:
         self.last_error = None

@@ -153,6 +153,7 @@ def import_html_document(name: str, content: bytes | str) -> ExportDocument:
                 error=False,
                 page_width=0,
                 page_height=0,
+                imported=True,
             )
             if label.lower().rstrip("+") in IMAGE_LABELS:
                 image_tag = article.find("img")
@@ -184,6 +185,7 @@ def import_html_document(name: str, content: bytes | str) -> ExportDocument:
             error=False,
             page_width=1200,
             page_height=1700,
+            imported=True,
         )])]
     return ExportDocument(name=name, pages=pages, layout=False, metadata=metadata, cover=cover)
 

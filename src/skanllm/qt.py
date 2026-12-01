@@ -172,6 +172,26 @@ def pick_files(parent: QWidget | None, start: str, translator: Translator | None
     )
 
 
+def pick_html(parent: QWidget | None, start: str, translator: Translator | None = None) -> list[str]:
+    t = translator or Translator()
+    return _native_picker(
+        [
+            "--file-selection",
+            f"--title={t('dialogs.choose_html')}",
+            f"--filename={start}/",
+            f"--file-filter={t('dialogs.html_filter')}",
+        ],
+        lambda: list(
+            QFileDialog.getOpenFileName(
+                parent,
+                t("dialogs.choose_html"),
+                start,
+                t("dialogs.html_filter"),
+            )[:1]
+        ),
+    )
+
+
 def pick_directory(parent: QWidget | None, start: str, title: str) -> list[str]:
     def fallback() -> list[str]:
         path = QFileDialog.getExistingDirectory(parent, title, start)
@@ -1015,12 +1035,7 @@ class MainWindow(QMainWindow):
     def import_html_file(self) -> None:
         if self.is_working():
             return
-        path, _ = QFileDialog.getOpenFileName(
-            self,
-            self.t("dialogs.choose_html"),
-            str(Path.home()),
-            "HTML (*.html *.htm)",
-        )
+        path = (pick_html(self, str(Path.home()), self.t) or [""])[0]
         if not path:
             return
         output = Path(self.output_dir.text()).expanduser()
@@ -1170,6 +1185,9 @@ class MainWindow(QMainWindow):
                 self.progress_label.setText(event.get("stage", self.t("status.model")))
         elif kind == "model-warning":
             self.metrics_label.setText(event.get("message", ""))
+        elif kind == "flow-warning":
+            self.metrics_label.setText(event.get("message", ""))
+            self.progress_label.setText(event.get("message", ""))
         elif kind == "flow-progress":
             self.progress_bar.setRange(0, max(1, event.get("total", 1)))
             self.progress_bar.setValue(event.get("current", 0))

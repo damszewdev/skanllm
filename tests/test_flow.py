@@ -120,6 +120,79 @@ class FlowTests(unittest.TestCase):
         self.assertIn("Co jest?", html)
         self.assertIn("powiedział Rumo", html)
 
+    def test_imported_text_dialogue_list_is_unlisted(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        dialogue = (
+            "<ul><li>Cześć – przemówiła istota.</li>"
+            "<li>Trzy istoty. Wszystkie nieumyte.</li></ul>"
+        )
+        document = ExportDocument(
+            "import.pdf",
+            [(image, [block("Text", dialogue, 0, imported=True)])],
+        )
+
+        report = fix_document_flow(document)
+        html = render_html("import", [document])
+        soup = BeautifulSoup(html, "html.parser")
+
+        self.assertGreaterEqual(report.dialogue_unlisted, 1)
+        self.assertIsNone(soup.find("ul"))
+        self.assertIn("Cześć – przemówiła istota.", html)
+        self.assertIn("Trzy istoty. Wszystkie nieumyte.", html)
+
+    def test_imported_text_single_item_list_is_unlisted(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        document = ExportDocument(
+            "import.pdf",
+            [(image, [block("Text", "<ul><li>Trzy istoty. Wszystkie nieumyte.</li></ul>", 0, imported=True)])],
+        )
+
+        report = fix_document_flow(document)
+        html = render_html("import", [document])
+
+        self.assertGreaterEqual(report.dialogue_unlisted, 1)
+        self.assertIsNone(BeautifulSoup(html, "html.parser").find("ul"))
+        self.assertIn("Trzy istoty. Wszystkie nieumyte.", html)
+
+    def test_imported_catalogue_list_stays_a_list(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        catalogue = (
+            "<ul><li>jabłka</li><li>gruszki</li><li>śliwki</li>"
+            "<li>wiśnie</li><li>morele</li></ul>"
+        )
+        document = ExportDocument(
+            "katalog.pdf",
+            [(image, [block("ListGroup", catalogue, 0, imported=True)])],
+        )
+
+        report = fix_document_flow(document)
+        soup = BeautifulSoup(render_html("katalog", [document]), "html.parser")
+
+        self.assertEqual(report.dialogue_unlisted, 0)
+        self.assertIsNotNone(soup.find("ul"))
+        self.assertEqual(len(soup.find_all("li")), 5)
+
+    def test_imported_dialogue_list_group_is_unlisted(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        dialogue = (
+            "<ul><li>– Co jest?</li>"
+            "<li>– Nie wiem – powiedział Rumo.</li>"
+            "<li>– A ty?</li>"
+            "<li>– Ja też nie.</li>"
+            "<li>– Dobrze.</li></ul>"
+        )
+        document = ExportDocument(
+            "import.pdf",
+            [(image, [block("ListGroup", dialogue, 0, imported=True)])],
+        )
+
+        report = fix_document_flow(document)
+        html = render_html("import", [document])
+
+        self.assertGreaterEqual(report.dialogue_unlisted, 1)
+        self.assertIsNone(BeautifulSoup(html, "html.parser").find("ul"))
+        self.assertIn("powiedział Rumo", html)
+
     def test_dialogue_and_exclamation_are_not_toc_headings(self):
         image = Image.new("RGB", (1000, 1400), "white")
         blocks = [
@@ -764,6 +837,24 @@ class FlowTests(unittest.TestCase):
 
         self.assertEqual(levels, {})
         self.assertIn("nieprawidłowe poziomy", validator.last_error)
+
+    def test_editor_parses_first_json_object_with_trailing_text(self):
+        contents = [
+            '{"groups":[{"id":0,"levels":[1,1]}]} {"extra":1}',
+            '{"groups":[{"id":0,"levels":[1,1]}]}<|im_end|>',
+        ]
+        for content in contents:
+            with self.subTest(content=content):
+                response = io.BytesIO(
+                    json.dumps({"choices": [{"message": {"content": content}}]}).encode("utf-8")
+                )
+                validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
+
+                with patch("skanllm.flow.urlopen", return_value=response):
+                    levels = validator.list_levels([{"id": 0, "items": ["a", "b"]}])
+
+                self.assertEqual(levels, {0: [1, 1]})
+                self.assertIsNone(validator.last_error)
 
 
 if __name__ == "__main__":

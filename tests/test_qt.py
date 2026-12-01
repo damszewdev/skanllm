@@ -11,7 +11,7 @@ try:
     from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication
 
-    from skanllm.qt import MainWindow, Settings, collect_files, load_settings, pick_directory, pick_files, save_settings, settings_summary
+    from skanllm.qt import MainWindow, Settings, collect_files, load_settings, pick_directory, pick_files, pick_html, save_settings, settings_summary
 except ImportError:
     QApplication = None
 
@@ -72,6 +72,19 @@ class QtTests(unittest.TestCase):
         self.assertIn("--multiple", command)
         self.assertIn("--separator", command)
         self.assertIn("--file-selection", command)
+
+    def test_native_html_picker_uses_zenity_filter(self):
+        result = SimpleNamespace(returncode=0, stdout="/tmp/book.html\n", stderr="")
+        with (
+            patch("skanllm.qt.shutil.which", return_value="/usr/bin/zenity"),
+            patch("skanllm.qt.subprocess.run", return_value=result) as run,
+        ):
+            paths = pick_html(None, "/home/test")
+
+        self.assertEqual(paths, ["/tmp/book.html"])
+        command = run.call_args.args[0]
+        self.assertIn("--file-selection", command)
+        self.assertIn("--file-filter=HTML | *.html *.htm", command)
 
     def test_native_directory_cancel_does_not_open_qt_fallback(self):
         result = SimpleNamespace(returncode=1, stdout="", stderr="")

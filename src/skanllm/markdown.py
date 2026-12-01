@@ -19,8 +19,9 @@ _LIST_LINE = re.compile(rf"^(?P<indent>[ \t]*)(?P<marker>{_MARKER})(?P<gap>[ \t]
 _LIST_MARKER = re.compile(rf"^\s*(?:{_MARKER})[ \t]*")
 _HTML_MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable("table")
 _DASH_DIALOGUE = re.compile(r"^[ \t]*[–—][ \t]*")
+_HYPHEN_DIALOGUE = re.compile(r"^[ \t]*-[ \t]+")
 _DIALOGUE_ATTRIBUTION = re.compile(
-    r"(?i)\b(?:powiedzia|mówi|rzek|rzekł|zapyta|odpowiedzia|odpowie|mrukn|szepn|"
+    r"(?i)(?:powiedzia|mówi|rzek|rzekł|zapyta|odpowiedzia|odpowie|mrukn|szepn|"
     r"krzykn|krzycza|zawoła|woła|odpar|doda|pomyśla|wyszept|stwierdzi|zauważy|"
     r"wyjaśni|ciągną|kontynuowa|przerwa|westchn|parskn|hukn|warkn|pisn|odrzek|"
     r"rzuci|bąkn|mamrota|zawył|rozkaza|przyzna|zgodzi|zaprotestowa|skwitowa|"
@@ -30,12 +31,26 @@ _DIALOGUE_ATTRIBUTION = re.compile(
 
 def is_dialogue_line(line: str) -> bool:
     stripped = line.strip()
-    if not _DASH_DIALOGUE.match(stripped):
+    dash = _DASH_DIALOGUE.match(stripped)
+    if dash:
+        body = _DASH_DIALOGUE.sub("", stripped, count=1).strip()
+        if not body:
+            return False
+        if len(body.split()) >= 3 and body[:1].isupper():
+            return True
+        if len(re.findall(r"[–—]", stripped)) >= 2:
+            return True
+        if _DIALOGUE_ATTRIBUTION.search(stripped):
+            return True
+        if body[:1] in "„\"«»'":
+            return True
+        return body[:1].isupper() and body[-1:] in ".!?…"
+    if not _HYPHEN_DIALOGUE.match(stripped):
         return False
-    body = _DASH_DIALOGUE.sub("", stripped, count=1).strip()
+    body = _HYPHEN_DIALOGUE.sub("", stripped, count=1).strip()
     if not body:
         return False
-    if len(re.findall(r"[–—]", stripped)) >= 2:
+    if stripped.count("-") >= 2:
         return True
     if _DIALOGUE_ATTRIBUTION.search(stripped):
         return True

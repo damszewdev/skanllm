@@ -224,5 +224,6 @@
   "progress.import_html": "Processing OCR HTML",
   "browser.import_html": "Load OCR HTML",
   "browser.import_html_help": "Choose HTML from a previous OCR run to pass it through the editor and export it again.",
-  "browser.importing_html": "Processing OCR HTML"
+  "browser.importing_html": "Processing OCR HTML",
+  "dialogs.html_filter": "HTML | *.html *.htm"
 }
