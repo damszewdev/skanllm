@@ -673,6 +673,20 @@ def _heading_level(label: str, text: str, existing: int | None = None) -> int:
     return 2 if lowered in {"sectionheader", "heading", "section"} else existing or 2
 
 
+def _toc_blank() -> object:
+    return SimpleNamespace(
+        label="TOCBlank",
+        html="",
+        reading_order=0,
+        bbox=[0.0, 0.0, 0.0, 0.0],
+        polygon=[],
+        skipped=False,
+        error=False,
+        page_width=0,
+        page_height=0,
+    )
+
+
 def _toc_placeholder() -> object:
     return SimpleNamespace(
         label="TOCPlaceholder",
@@ -721,8 +735,9 @@ def _strip_scanned_toc_blocks(pages: list[tuple[object, list]]) -> bool:
         if not inserted:
             remaining.insert(0, _toc_placeholder())
             inserted = True
-        if remaining:
-            kept.append((image, remaining))
+        elif not remaining:
+            remaining.append(_toc_blank())
+        kept.append((image, remaining))
     pages[:] = kept
     return removed
 

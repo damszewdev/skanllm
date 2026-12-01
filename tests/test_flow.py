@@ -467,6 +467,20 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(document.toc_entries[0].text, "Rozdział 1")
         self.assertIn('id="flow-0"', document.pages[0][1][1].html)
 
+    def test_scanned_toc_pages_keep_original_page_numbers(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (image, [block("TableOfContents", "<p>Spis treści</p>", 0)]),
+            (image, [block("TableOfContents", "<p>Ciąg dalszy spisu.</p>", 0)]),
+            (image, [block("SectionHeader", "<p>Księga pierwsza Wstęp</p>", 0)]),
+            (image, [block("SectionHeader", "<p>I. Rozdział</p>", 0)]),
+        ]
+        document = ExportDocument("test.pdf", pages)
+
+        fix_document_flow(document)
+
+        self.assertEqual([entry.page for entry in document.toc_entries], [3, 4])
+
     def test_toc_is_inserted_before_first_part_when_document_has_none(self):
         image = Image.new("RGB", (1000, 1400), "white")
         pages = [

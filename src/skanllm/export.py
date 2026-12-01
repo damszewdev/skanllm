@@ -541,6 +541,8 @@ def render_html(
                     if document.toc_entries:
                         parts.append(_toc_html(document.toc_entries, include_pages=toc_pages))
                     continue
+                if str(getattr(block, "label", "")) == "TOCBlank":
+                    continue
                 content = _render_block(
                     block,
                     image,
