@@ -101,7 +101,7 @@ Oprócz Markdownu aplikacja może tworzyć:
 - EPUB jako książkę z obrazami i okładką z pierwszej strony dokumentu,
 - DocLang XML (`.dclg`) jako kanoniczny, walidowany artefakt do późniejszego re-eksportu.
 
-Możesz też wczytać HTML z poprzedniego OCR przyciskiem „Wczytaj HTML z OCR”, przepuścić go przez Fix flow i redaktora AI, a następnie wyeksportować ponownie do Markdown, HTML, DOCX, ODT lub EPUB. Ten tryb nie wykonuje OCR od nowa. Dialogi zapisane w starym HTML jako listy punktowane są przywracane do akapitów z myślnikiem, a prawdziwe listy pozostają listami. Spis treści jest ujednolicany do części i rozdziałów, z fałszywymi nagłówkami odsuniętymi z nawigacji. Plik wybierasz natywnym oknem systemowym (XDG/Zenity).
+Możesz też wczytać HTML z poprzedniego OCR przyciskiem „Wczytaj OCR (DocLang/HTML)”, przepuścić go przez Fix flow i redaktora AI, a następnie wyeksportować ponownie do Markdown, HTML, DOCX, ODT lub EPUB. Ten tryb nie wykonuje OCR od nowa. Dialogi zapisane w starym HTML jako listy punktowane są przywracane do akapitów z myślnikiem, a prawdziwe listy pozostają listami. Spis treści jest ujednolicany do części i rozdziałów, z fałszywymi nagłówkami odsuniętymi z nawigacji. Plik wybierasz natywnym oknem systemowym (XDG/Zenity); pole nazwy wyników uzupełnia się z pierwszego wgranego dokumentu.
 
 Przy każdym eksporcie powstaje dodatkowy plik `.dclg` DocLang: samodzielny XML z obrazami w `data:` URI, walidowany XSD i Schematron. To kanoniczne źródło do późniejszego re-eksportu:
 

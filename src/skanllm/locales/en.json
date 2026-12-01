@@ -218,13 +218,13 @@
   "settings.restore_defaults": "Restore defaults",
   "common.copied": "Copied",
   "browser.download_short": "Download",
-  "main.import_html": "Load OCR HTML",
-  "dialogs.choose_html": "Choose OCR HTML file",
+  "main.import_html": "Load OCR (DocLang/HTML)",
+  "dialogs.choose_html": "Choose an OCR document (DocLang/HTML)",
   "messages.import_failed": "Could not process HTML",
   "progress.import_html": "Processing OCR HTML",
-  "browser.import_html": "Load OCR HTML",
-  "browser.import_html_help": "Choose HTML from a previous OCR run to pass it through the editor and export it again.",
+  "browser.import_html": "Load OCR (DocLang/HTML)",
+  "browser.import_html_help": "Choose DocLang XML or HTML from a previous OCR run to pass it through the editor and export it again.",
   "browser.importing_html": "Processing OCR HTML",
-  "dialogs.html_filter": "HTML | *.html *.htm",
+  "dialogs.html_filter": "DocLang/HTML | *.dclg *.html *.htm",
   "browser.format_doclang": "DocLang XML"
 }

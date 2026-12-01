@@ -461,3 +461,167 @@ def doclang_to_html(xml: str, *, include_page_furniture: bool = False) -> str:
     render(root)
     return "\n".join(part for part in parts if part)
 
+
+
+def _inline_html(element) -> str:
+    from html import escape as html_escape
+
+    parts = [html_escape(element.text or "")]
+    for child in list(element):
+        name = _local(child.tag)
+        content = _inline_html(child)
+        if name == "italic":
+            parts.append(f"<i>{content}</i>")
+        elif name == "bold":
+            parts.append(f"<b>{content}</b>")
+        elif name == "code":
+            parts.append(f"<code>{content}</code>")
+        elif name == "src":
+            parts.append("")
+        else:
+            parts.append(content)
+        parts.append(html_escape(child.tail or ""))
+    return "".join(parts)
+
+
+def _location_bbox(element) -> list[float]:
+    values = []
+    for child in list(element):
+        if _local(child.tag) == "location":
+            try:
+                values.append(float(child.get("value", "0")))
+            except ValueError:
+                values.append(0.0)
+    return values[:4] if len(values) == 4 else []
+
+
+def _list_html(element) -> str:
+    items: list[str] = []
+    current: list[str] | None = None
+    for child in list(element):
+        if _local(child.tag) == "ldiv":
+            if current is not None:
+                items.append("".join(current).strip())
+            current = []
+            if child.tail and child.tail.strip():
+                current.append(child.tail)
+            continue
+        if current is not None:
+            current.append(_inline_html(child))
+            if child.tail and child.tail.strip():
+                current.append(child.tail)
+    if current is not None:
+        items.append("".join(current).strip())
+    tag = "ol" if element.get("class") == "ordered" else "ul"
+    return f"<{tag}>" + "".join(f"<li>{item}</li>" for item in items) + f"</{tag}>"
+
+
+def _table_html(element) -> str:
+    rows: list[list[str]] = []
+    row: list[str] = []
+    cell: list[str] = []
+    for child in list(element):
+        name = _local(child.tag)
+        if name in {"ched", "fcel", "ecel", "rhed", "corn", "srow", "lcel", "ucel", "xcel"}:
+            if cell:
+                row.append("".join(cell).strip())
+                cell.clear()
+            if child.tail:
+                cell.append(child.tail)
+        elif name == "nl":
+            if cell:
+                row.append("".join(cell).strip())
+                cell.clear()
+            if row:
+                rows.append(list(row))
+                row.clear()
+        elif name == "text":
+            cell.append(_inline_html(child))
+            if child.tail:
+                cell.append(child.tail)
+    if cell:
+        row.append("".join(cell).strip())
+    if row:
+        rows.append(list(row))
+    return "<table>" + "".join(
+        "<tr>" + "".join(f"<td>{value}</td>" for value in values) + "</tr>" for values in rows
+    ) + "</table>"
+
+
+def doclang_to_export(xml: str, name: str):
+    """Build an ExportDocument from DocLang XML, preserving images and structure."""
+
+    from .export import DocumentMetadata, ExportDocument
+
+    root = ET.fromstring(xml)
+    width = 1200.0
+    height = 1700.0
+    head = root.find(_q("head"))
+    if head is not None:
+        resolution = head.find(_q("default_resolution"))
+        if resolution is not None:
+            try:
+                width = float(resolution.get("width", width))
+                height = float(resolution.get("height", height))
+            except ValueError:
+                pass
+    pages: list[tuple[object, list]] = []
+    blocks: list = []
+    order = 0
+
+    def flush_page() -> None:
+        nonlocal blocks, order
+        if blocks:
+            pages.append((None, blocks))
+        blocks = []
+        order = 0
+
+    def add(label: str, html: str, bbox: list[float], **extra) -> None:
+        nonlocal order
+        block = type("DocLangBlock", (), {})()
+        block.label = label
+        block.html = html
+        block.reading_order = order
+        block.bbox = bbox or [0.0, 0.0, 0.0, 0.0]
+        block.polygon = [[block.bbox[0], block.bbox[1]], [block.bbox[2], block.bbox[1]], [block.bbox[2], block.bbox[3]], [block.bbox[0], block.bbox[3]]]
+        block.skipped = False
+        block.error = False
+        block.page_width = int(width)
+        block.page_height = int(height)
+        for key, value in extra.items():
+            setattr(block, key, value)
+        blocks.append(block)
+        order += 1
+
+    for element in list(root):
+        name_tag = _local(element.tag)
+        if name_tag in {"head"}:
+            continue
+        if name_tag == "page_break":
+            flush_page()
+            continue
+        bbox = _location_bbox(element)
+        if name_tag == "heading":
+            level = max(1, min(6, int(element.get("level", "1"))))
+            add("SectionHeader", f"<h{level}>{_inline_html(element)}</h{level}>", bbox)
+        elif name_tag == "text":
+            add("Text", f"<p>{_inline_html(element)}</p>", bbox)
+        elif name_tag == "list":
+            add("ListGroup", _list_html(element), bbox)
+        elif name_tag == "table":
+            add("Table", _table_html(element), bbox)
+        elif name_tag == "picture":
+            source = element.find(_q("src"))
+            uri = source.get("uri", "") if source is not None else ""
+            if uri:
+                add("Picture", f'<img src="{uri}">', bbox, image_src=uri, crop=None)
+        elif name_tag == "formula":
+            add("Equation", f"<p>{_inline_html(element)}</p>", bbox)
+        elif name_tag == "page_header":
+            add("PageHeader", f"<p>{_inline_html(element)}</p>", bbox)
+        elif name_tag == "page_footer":
+            add("PageFooter", f"<p>{_inline_html(element)}</p>", bbox)
+    flush_page()
+    if not pages:
+        pages = [(None, [])]
+    return ExportDocument(name=name, pages=pages, layout=False, metadata=DocumentMetadata(title=Path(name).stem), cover=None)

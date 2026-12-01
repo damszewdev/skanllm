@@ -103,6 +103,46 @@ class WebUiTests(unittest.TestCase):
             path.unlink()
         directory.rmdir()
 
+    def test_import_doclang_endpoint_exports_existing_doclang(self):
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<doclang xmlns="https://www.doclang.ai/ns/v0" version="0.8">'
+            '<head><default_resolution width="1200" height="1700"/></head>'
+            '<heading level="1">Part</heading>'
+            '<text>Treść z DocLang.</text>'
+            '<page_break/>'
+            '<heading level="2">1. Chapter</heading>'
+            '<text>Dalszy tekst.</text>'
+            '</doclang>'
+        )
+        body = (
+            b"--boundary\r\n"
+            b'Content-Disposition: form-data; name="html"; filename="import.dclg"\r\n'
+            b"Content-Type: application/xml\r\n\r\n"
+            + xml.encode()
+            + b"\r\n"
+            b"--boundary\r\n"
+            b'Content-Disposition: form-data; name="format"\r\n\r\n'
+            b"html\r\n"
+            b"--boundary--\r\n"
+        )
+        request = Request(
+            f"{self.base}/api/import-html",
+            data=body,
+            method="POST",
+            headers={"Content-Type": "multipart/form-data; boundary=boundary"},
+        )
+        with urlopen(request) as response:
+            payload = json.load(response)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["engine"], "doclang")
+        self.assertIn("Treść z DocLang.", payload["markdown"])
+        self.assertIn("download_url", payload)
+        directory = DOWNLOAD_ROOT / payload["download_id"]
+        for path in directory.iterdir():
+            path.unlink()
+        directory.rmdir()
+
     def test_static_page_and_health(self):
         with urlopen(f"{self.base}/") as response:
             html = response.read().decode("utf-8")

@@ -40,7 +40,7 @@ from .flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_markdown, editor
 from .i18n import Translator, available_languages
 from .markdown import combine_markdown
 from .ocr import LIGHTON_MODEL, SURYA_MODEL
-from .webui import MAX_UPLOAD_BYTES, _import_html, _ocr_uploads, managed_local_server
+from .webui import MAX_UPLOAD_BYTES, _import_doclang, _import_html, _ocr_uploads, managed_local_server
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
 FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub", "doclang": "dclg"}
@@ -316,22 +316,36 @@ class HtmlWorker(QThread):
 
     def run(self) -> None:
         try:
-            payload = _import_html(
-                self.path.read_bytes(),
-                self.path.name,
-                self.settings.url,
-                self.output_format,
-                self.output_dir,
-                self.filename,
-                pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
-                webp_images=True,
-                include_images=self.settings.grounding,
-                fix_flow=self.settings.fix_flow,
-                flow_qwen=self.settings.flow_qwen,
-                flow_model=self.settings.flow_model,
-                retain_exports=lambda documents: setattr(self, "exports", documents),
-                progress=self.progress.emit,
-            )
+            if self.path.suffix.lower() == ".dclg":
+                payload = _import_doclang(
+                    self.path.read_bytes(),
+                    self.path.name,
+                    self.output_format,
+                    self.output_dir,
+                    self.filename,
+                    pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
+                    webp_images=True,
+                    include_images=self.settings.grounding,
+                    retain_exports=lambda documents: setattr(self, "exports", documents),
+                    progress=self.progress.emit,
+                )
+            else:
+                payload = _import_html(
+                    self.path.read_bytes(),
+                    self.path.name,
+                    self.settings.url,
+                    self.output_format,
+                    self.output_dir,
+                    self.filename,
+                    pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
+                    webp_images=True,
+                    include_images=self.settings.grounding,
+                    fix_flow=self.settings.fix_flow,
+                    flow_qwen=self.settings.flow_qwen,
+                    flow_model=self.settings.flow_model,
+                    retain_exports=lambda documents: setattr(self, "exports", documents),
+                    progress=self.progress.emit,
+                )
         except Exception as error:
             self.failed.emit(str(error))
         else:
@@ -543,6 +557,7 @@ class MainWindow(QMainWindow):
         self.last_names: list[str] = []
         self.metadata = DocumentMetadata()
         self.auto_title: str | None = None
+        self.auto_filename: str | None = None
         self.queue_done = 0
         self.build_ui()
         self.apply_settings(self.settings, save=False)
@@ -622,6 +637,7 @@ class MainWindow(QMainWindow):
             self.format.addItem(label, key)
         self.batch = QCheckBox(self.t("main.batch"))
         self.filename = QLineEdit("scany")
+        self.filename.textEdited.connect(lambda _value: setattr(self, "auto_filename", None))
         self.metadata_type = QComboBox()
         for key, label_key in METADATA_TYPES:
             self.metadata_type.addItem(self.t(label_key), key)
@@ -793,6 +809,13 @@ class MainWindow(QMainWindow):
             name = path.relative_to(self.base_dir).as_posix() if self.base_dir else path.name
             self.file_list.addItem(name)
         self.update_auto_title()
+        first_input = next((path for path in paths if path.is_file() and path.suffix.lower() in SUPPORTED_SUFFIXES), None)
+        auto_source = first_input or (self.files[0] if self.files else None)
+        auto_filename = safe_stem(auto_source.stem) if auto_source is not None else ""
+        current = self.filename.text().strip()
+        if current in {"", "scany"} or current == self.auto_filename:
+            self.filename.setText(auto_filename or "scany")
+            self.auto_filename = auto_filename or None
         self.run_button.setEnabled(bool(self.files) and not (self.ocr_worker and self.ocr_worker.isRunning()))
 
     def is_working(self) -> bool:

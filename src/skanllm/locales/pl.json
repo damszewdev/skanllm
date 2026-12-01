@@ -218,13 +218,13 @@
   "settings.restore_defaults": "Przywróć domyślne",
   "common.copied": "Skopiowano",
   "browser.download_short": "Pobierz",
-  "main.import_html": "Wczytaj HTML z OCR",
-  "dialogs.choose_html": "Wybierz plik HTML z OCR",
+  "main.import_html": "Wczytaj OCR (DocLang/HTML)",
+  "dialogs.choose_html": "Wybierz dokument OCR (DocLang/HTML)",
   "messages.import_failed": "Nie udało się przetworzyć HTML",
   "progress.import_html": "Przetwarzam HTML z OCR",
-  "browser.import_html": "Wczytaj HTML z OCR",
-  "browser.import_html_help": "Wybierz HTML z poprzedniego OCR, aby przepuścić go przez redaktora i wyeksportować ponownie.",
+  "browser.import_html": "Wczytaj OCR (DocLang/HTML)",
+  "browser.import_html_help": "Wybierz DocLang XML lub HTML z poprzedniego OCR, aby przepuścić go przez redaktora i wyeksportować ponownie.",
   "browser.importing_html": "Przetwarzam HTML z OCR",
-  "dialogs.html_filter": "HTML | *.html *.htm",
+  "dialogs.html_filter": "DocLang/HTML | *.dclg *.html *.htm",
   "browser.format_doclang": "DocLang XML"
 }

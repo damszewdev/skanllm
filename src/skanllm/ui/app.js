@@ -40,6 +40,8 @@ const state = {
   downloadUrl: "",
   batch: false,
   singleFilename: "scany",
+  autoFilename: "scany",
+  firstFileName: "",
   results: [],
   selectedResult: 0,
 };
@@ -147,7 +149,26 @@ function fileName(file) {
 }
 
 function outputName(value) {
-  return value.trim().replace(/\.(md|html|docx|odt|epub)$/i, "") || "scany";
+  return value.trim().replace(/\.(md|html|docx|odt|epub|dclg)$/i, "") || "scany";
+}
+
+function updateAutoFilename() {
+  if (state.batch) return;
+  const current = state.singleFilename;
+  if (!state.files.length) {
+    if (current === state.autoFilename || current === "scany") {
+      state.singleFilename = "scany";
+      state.autoFilename = "scany";
+      filenameInput.value = "scany";
+    }
+    return;
+  }
+  if (current !== "scany" && current !== state.autoFilename) return;
+  const source = state.firstFileName || fileName(state.files[0]);
+  const stem = source.replace(/\.[^.]+$/, "");
+  state.singleFilename = stem;
+  state.autoFilename = stem;
+  filenameInput.value = stem;
 }
 
 function updateFormat() {
@@ -219,7 +240,11 @@ function renderFiles() {
     remove.disabled = state.busy;
     remove.addEventListener("click", () => {
       state.files = state.files.filter((entry) => entry !== file);
+      if (state.firstFileName === fileName(file)) {
+        state.firstFileName = state.files.length ? fileName(state.files[0]) : "";
+      }
       renderFiles();
+      updateAutoFilename();
     });
     item.append(name, size, remove);
     fileList.append(item);
@@ -235,6 +260,7 @@ function addFiles(files) {
   if (state.busy) return;
   const incoming = [...files].filter((file) => supported.test(file.name) && file.size > 0);
   if (files.length && !incoming.length) showError(t("browser.invalid_type"));
+  if (!state.files.length && incoming.length) state.firstFileName = fileName(incoming[0]);
   const known = new Set(state.files.map((file) => `${fileName(file)}:${file.size}:${file.lastModified}`));
   for (const file of incoming) {
     const key = `${fileName(file)}:${file.size}:${file.lastModified}`;
@@ -248,9 +274,11 @@ function addFiles(files) {
   const requestSize = total + state.files.length * 1024 + 65536;
   if (requestSize > maxBytes) {
     state.files = [];
+    state.firstFileName = "";
     showError(t("browser.size_limit"));
   }
   renderFiles();
+  updateAutoFilename();
 }
 
 function showError(message) {
@@ -843,7 +871,10 @@ for (const input of modeInputs) {
   input.addEventListener("change", () => setOutputMode(input.value === "batch"));
 }
 filenameInput.addEventListener("input", () => {
-  if (!state.batch) state.singleFilename = filenameInput.value;
+  if (!state.batch) {
+    state.singleFilename = filenameInput.value;
+    state.autoFilename = filenameInput.value;
+  }
 });
 
 copyButton.addEventListener("click", copyMarkdown);

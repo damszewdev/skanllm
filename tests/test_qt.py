@@ -84,7 +84,7 @@ class QtTests(unittest.TestCase):
         self.assertEqual(paths, ["/tmp/book.html"])
         command = run.call_args.args[0]
         self.assertIn("--file-selection", command)
-        self.assertIn("--file-filter=HTML | *.html *.htm", command)
+        self.assertIn("--file-filter=DocLang/HTML | *.dclg *.html *.htm", command)
 
     def test_native_directory_cancel_does_not_open_qt_fallback(self):
         result = SimpleNamespace(returncode=1, stdout="", stderr="")
@@ -204,10 +204,16 @@ with TemporaryDirectory() as directory:
     second.write_bytes(b"pdf")
     window.set_files([first])
     assert window.metadata.title == "Rumo i cuda w ciemnosciach"
+    assert window.filename.text() == "Rumo_i_cuda_w_ciemnosciach"
     window.set_files([first, second])
     assert window.metadata.title == ""
+    assert window.filename.text() == "Rumo_i_cuda_w_ciemnosciach"
     window.set_files([second])
     assert window.metadata.title == "Dodatek"
+    assert window.filename.text() == "Dodatek"
+    window.filename.setText("moj-wynik")
+    window.set_files([first])
+    assert window.filename.text() == "moj-wynik"
 window.close()
 app.processEvents()
 """
@@ -237,6 +243,36 @@ with TemporaryDirectory() as directory:
     assert worker.exports
     assert (root / "result.html").exists()
     assert "Treść z importu." in (root / "result.html").read_text(encoding="utf-8")
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_doclang_import_worker_exports_without_ocr(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from PySide6.QtWidgets import QApplication
+from skanllm.qt import HtmlWorker, Settings
+app = QApplication([])
+with TemporaryDirectory() as directory:
+    root = Path(directory)
+    source = root / "import.dclg"
+    source.write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<doclang xmlns="https://www.doclang.ai/ns/v0" version="0.8">'
+        '<head><default_resolution width="1200" height="1700"/></head>'
+        '<heading level="1">Part</heading>'
+        '<text>Treść z DocLang.</text>'
+        '</doclang>',
+        encoding="utf-8",
+    )
+    worker = HtmlWorker(source, root, Settings(flow_qwen=False), "html", "result")
+    worker.run()
+    assert worker.exports
+    assert (root / "result.html").exists()
+    assert "Treść z DocLang." in (root / "result.html").read_text(encoding="utf-8")
 app.processEvents()
 """
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)

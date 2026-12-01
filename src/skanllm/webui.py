@@ -508,6 +508,102 @@ def _ocr_uploads(
     return payload
 
 
+def _import_doclang(
+    content: bytes,
+    name: str,
+    output_format: str,
+    output_dir: Path | None,
+    filename: str,
+    *,
+    pandoc_chunk_pages: int = 50,
+    webp_images: bool = False,
+    include_images: bool = True,
+    retain_exports: Callable[[list[ExportDocument]], None] | None = None,
+    progress: Callable[[dict], None] | None = None,
+) -> dict:
+    from .doclang import doclang_to_export, validate_doclang
+    from .doclang_rules import derive_toc, normalize_doclang
+    from .export import TocEntry
+
+    xml = normalize_doclang(content.decode("utf-8", errors="replace"))
+    validate_doclang(xml)
+    document = doclang_to_export(xml, name)
+    document.pdf_toc = [
+        TocEntry(entry["level"], entry["title"], "", entry["page"]) for entry in derive_toc(xml)
+    ]
+    if progress:
+        progress({"type": "file-start", "index": 0, "name": name})
+    fix_documents_flow([document], validate_order=False)
+    if retain_exports:
+        retain_exports([document])
+    markdown = document_markdown(document)
+    stem = safe_stem(filename or Path(name).stem)
+
+    if output_dir is not None:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        if output_format == "doclang":
+            target = output_dir / f"{stem}.dclg"
+            target.write_text(xml, encoding="utf-8")
+        elif output_format == "markdown":
+            target = output_dir / f"{stem}.md"
+            target.write_text(markdown, encoding="utf-8")
+            (output_dir / f"{stem}.dclg").write_text(xml, encoding="utf-8")
+        else:
+            target = export_document(
+                document,
+                output_dir,
+                output_format,
+                stem=stem,
+                chunk_pages=pandoc_chunk_pages,
+                webp_images=webp_images,
+                include_images=include_images,
+            )
+        payload = {
+            "ok": True,
+            "markdown": markdown,
+            "files": [name],
+            "errors": [],
+            "format": output_format,
+            "engine": "doclang",
+            "saved_path": str(target),
+        }
+        if output_format != "doclang" and (output_dir / f"{stem}.dclg").exists():
+            payload["doclang_path"] = str(output_dir / f"{stem}.dclg")
+        return payload
+
+    token = secrets.token_hex(16)
+    root = DOWNLOAD_ROOT / token
+    root.mkdir(parents=True, exist_ok=True)
+    if output_format == "doclang":
+        target = root / f"{stem}.dclg"
+        target.write_text(xml, encoding="utf-8")
+    elif output_format == "markdown":
+        target = root / f"{stem}.md"
+        target.write_text(markdown, encoding="utf-8")
+        (root / f"{stem}.dclg").write_text(xml, encoding="utf-8")
+    else:
+        target = export_document(
+            document,
+            root,
+            output_format,
+            stem=stem,
+            chunk_pages=pandoc_chunk_pages,
+            webp_images=webp_images,
+            include_images=include_images,
+        )
+    return {
+        "ok": True,
+        "markdown": markdown,
+        "files": [name],
+        "errors": [],
+        "format": output_format,
+        "engine": "doclang",
+        "download_id": token,
+        "download_url": f"/api/download/{token}/{target.name}",
+        "filename": target.name,
+    }
+
+
 def _import_html(
     content: bytes,
     name: str,
@@ -1004,7 +1100,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                     acquired = True
                     self.connection.settimeout(None)
                     upload_name, content = next(
-                        ((name, data) for name, data in uploads if name.lower().endswith((".html", ".htm"))),
+                        ((name, data) for name, data in uploads if name.lower().endswith((".html", ".htm", ".dclg"))),
                         uploads[0],
                     )
                     output_format = fields.get("format", "epub").lower()
@@ -1019,20 +1115,33 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                         raise HTTPError(400, "Nieprawidłowe wartości ustawień.") from error
                     if not 1 <= pandoc_chunk_pages <= 1000:
                         raise HTTPError(400, "Wartości ustawień są poza dozwolonym zakresem.")
-                    result = _import_html(
-                        content,
-                        upload_name,
-                        request_url,
-                        output_format,
-                        output_dir,
-                        filename,
-                        pandoc_chunk_pages=pandoc_chunk_pages,
-                        webp_images=fields.get("webp_images") == "1",
-                        include_images=fields.get("grounding", "1") != "0",
-                        fix_flow=fields.get("fix_flow", "1") == "1",
-                        flow_qwen=fields.get("flow_qwen", "1") == "1",
-                        flow_model=fields.get("flow_model", DEFAULT_EDITOR_MODEL),
-                    )
+                    is_doclang = upload_name.lower().endswith(".dclg") or content.lstrip().startswith(b"<doclang")
+                    if is_doclang:
+                        result = _import_doclang(
+                            content,
+                            upload_name,
+                            output_format,
+                            output_dir,
+                            filename,
+                            pandoc_chunk_pages=pandoc_chunk_pages,
+                            webp_images=fields.get("webp_images") == "1",
+                            include_images=fields.get("grounding", "1") != "0",
+                        )
+                    else:
+                        result = _import_html(
+                            content,
+                            upload_name,
+                            request_url,
+                            output_format,
+                            output_dir,
+                            filename,
+                            pandoc_chunk_pages=pandoc_chunk_pages,
+                            webp_images=fields.get("webp_images") == "1",
+                            include_images=fields.get("grounding", "1") != "0",
+                            fix_flow=fields.get("fix_flow", "1") == "1",
+                            flow_qwen=fields.get("flow_qwen", "1") == "1",
+                            flow_model=fields.get("flow_model", DEFAULT_EDITOR_MODEL),
+                        )
                     self._json(200, result)
                 except HTTPError as error:
                     self._json(error.status, {"error": error.message})
