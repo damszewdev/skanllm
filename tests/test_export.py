@@ -507,5 +507,17 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(safe_stem("folder/raport 1.pdf"), "raport_1")
 
 
+class HeadingLevelTests(unittest.TestCase):
+    def test_heading_levels_follow_generated_toc(self):
+        from skanllm.export import _align_heading_levels
+
+        html = b'<h3 id="part">Part</h3><h1 id="chapter">Chapter</h1><h2 id="other">Other</h2>'
+        aligned = _align_heading_levels(html, {"part": 1, "chapter": 2})
+
+        self.assertIn(b'<h1 id="part">Part</h1>', aligned)
+        self.assertIn(b'<h2 id="chapter">Chapter</h2>', aligned)
+        self.assertIn(b'<h2 id="other">Other</h2>', aligned)
+
+
 if __name__ == "__main__":
     unittest.main()

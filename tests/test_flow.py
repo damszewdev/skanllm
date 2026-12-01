@@ -495,6 +495,52 @@ class FlowTests(unittest.TestCase):
         self.assertTrue(any('id="flow-1"' in item.html for item in document.pages[3][1]))
         self.assertIn('id="flow-0"', document.pages[0][1][0].html)
 
+    def test_pdf_toc_prefers_heading_close_to_outline_page(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [(image, [block("Text", "<p>Strona tytułowa.</p>", 0)])]
+        pages.append((image, [
+            block("SectionHeader", "<h2>Księga druga Podświat</h2>", 0),
+            block("Text", "<p>Spis treści.</p>", 1),
+        ]))
+        for index in range(2, 6):
+            pages.append((image, [block("Text", f"<p>Akapit {index}.</p>", 0)]))
+        pages.append((image, [block("SectionHeader", "<h1>Księga druga Podświat</h1>", 0)]))
+        document = ExportDocument("outline.pdf", pages)
+        document.pdf_toc = [TocEntry(1, "Księga druga – Podświat", "", 7)]
+
+        fix_document_flow(document)
+
+        self.assertEqual([entry.page for entry in document.toc_entries], [7])
+
+    def test_imported_toc_page_leftovers_are_cleaned(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        placeholder = SimpleNamespace(
+            label="TOCPlaceholder",
+            html="",
+            reading_order=0,
+            bbox=[0.0, 0.0, 0.0, 0.0],
+            polygon=[],
+            skipped=False,
+            error=False,
+            page_width=0,
+            page_height=0,
+        )
+        pages = [
+            (image, [
+                placeholder,
+                block("SectionHeader", "<h3>Księga druga Podświat</h3>", 1),
+                block("SectionHeader", "<h3>Księga pierwsza Nadświat</h3>", 2),
+                block("Text", "<p>Srebrna Nić Nieistniejący Maciupi</p>", 3),
+            ]),
+            (image, [block("SectionHeader", "<h1>Księga pierwsza Nadświat</h1>", 0)]),
+        ]
+        document = ExportDocument("toc.pdf", pages)
+
+        fix_document_flow(document)
+
+        self.assertEqual([item.label for item in document.pages[0][1]], ["TOCPlaceholder"])
+        self.assertEqual([entry.text for entry in document.toc_entries], ["Księga pierwsza - Nadświat"])
+
     def test_scanned_toc_leftovers_do_not_become_toc_entries(self):
         image = Image.new("RGB", (1000, 1400), "white")
         pages = [

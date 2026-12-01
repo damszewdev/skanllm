@@ -714,12 +714,24 @@ def _insert_default_toc_placeholder(document: ExportDocument, entries: list[TocE
 def _looks_like_toc_page(blocks: list) -> bool:
     """A scanned TOC page is a TOC title plus short lines only, never body paragraphs."""
 
-    if any(str(getattr(block, "label", "")).lower() == "tableofcontents" for block in blocks):
+    labels = [str(getattr(block, "label", "")).lower() for block in blocks]
+    if "tableofcontents" in labels:
         return True
     texts = [_block_text(block).strip() for block in blocks]
-    if not any(_normalized(text) in _TOC_TITLES for text in texts):
+    if any(len(text.split()) > 60 for text in texts):
         return False
-    return not any(len(text.split()) > 60 for text in texts)
+    if any(_normalized(text) in _TOC_TITLES for text in texts):
+        return True
+    # Re-imported HTML keeps the generated TOC placeholder; leftovers of the old
+    # scanned TOC page still hold part/chapter lines and must not become headings.
+    if "tocplaceholder" in labels:
+        headingish = sum(
+            1
+            for text in texts
+            if _PART_LINE.match(text) or _CHAPTER_LINE.match(text) or _TOC_ENTRY.match(text)
+        )
+        return headingish >= 2
+    return False
 
 
 def _strip_scanned_toc_blocks(pages: list[tuple[object, list]]) -> bool:
@@ -1482,16 +1494,19 @@ def _apply_pdf_toc(
         target = _comparable(_strip_entry_prefix(text, key))
         best: TocEntry | None = None
         best_score = 0
+        best_distance = 0
         for heading in headings:
             if not heading.anchor or heading.anchor in used:
                 continue
             score = _heading_match_score(heading.text, key, target)
             if score <= 0:
                 continue
+            distance = 0
             if entry.page and heading.page:
-                score -= min(abs(heading.page - entry.page), 10)
-            if score > best_score:
-                best, best_score = heading, score
+                distance = abs(heading.page - entry.page)
+                score -= min(distance, 100)
+            if score > best_score or (score == best_score and best is not None and distance < best_distance):
+                best, best_score, best_distance = heading, score, distance
         if best is not None and best_score >= 50:
             used.add(best.anchor)
             anchor = best.anchor

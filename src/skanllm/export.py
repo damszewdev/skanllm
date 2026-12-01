@@ -641,7 +641,36 @@ _LAYOUT_ATTRIBUTES = re.compile(
 _TOC_NAV = re.compile(rb'<nav class="skanllm-toc"[^>]*>.*?</nav>', flags=re.DOTALL)
 
 
-def _prepare_pandoc_html(content: bytes, root: Path, image_index: int, *, keep_toc: bool = False) -> tuple[bytes, int]:
+_HEADING_ELEMENT = re.compile(rb"<h([1-6])([^>]*)>(.*?)</h\1>", flags=re.DOTALL | re.IGNORECASE)
+_HEADING_ID = re.compile(rb'id="([^"]+)"')
+
+
+def _align_heading_levels(content: bytes, levels: dict[str, int]) -> bytes:
+    """Give every TOC anchor the level from the generated table of contents."""
+
+    if not levels:
+        return content
+
+    def replace(match: re.Match[bytes]) -> bytes:
+        current = int(match.group(1))
+        identifier = _HEADING_ID.search(match.group(2))
+        level = levels.get(identifier.group(1).decode("utf-8")) if identifier else None
+        if level is None or level == current:
+            return match.group(0)
+        level_bytes = str(level).encode("ascii")
+        return b"<h" + level_bytes + match.group(2) + b">" + match.group(3) + b"</h" + level_bytes + b">"
+
+    return _HEADING_ELEMENT.sub(replace, content)
+
+
+def _prepare_pandoc_html(
+    content: bytes,
+    root: Path,
+    image_index: int,
+    *,
+    keep_toc: bool = False,
+    heading_levels: dict[str, int] | None = None,
+) -> tuple[bytes, int]:
     media = root / "media"
     media.mkdir(exist_ok=True)
     extensions = {"png": "png", "jpg": "jpg", "jpeg": "jpg", "webp": "webp", "gif": "gif", "bmp": "bmp", "tif": "tiff", "tiff": "tiff"}
@@ -660,6 +689,7 @@ def _prepare_pandoc_html(content: bytes, root: Path, image_index: int, *, keep_t
         content = _TOC_NAV.sub(b"", content)
     content = re.sub(rb'<section class="ocr-page[^"]*"[^>]*>|</section>', b"", content, flags=re.IGNORECASE)
     content = normalize_list_markers(content.decode("utf-8")).encode("utf-8")
+    content = _align_heading_levels(content, heading_levels or {})
     return _LAYOUT_ATTRIBUTES.sub(b"", content), image_index
 
 
@@ -673,6 +703,7 @@ def convert_html(
     toc_depth: int = 6,
     metadata: DocumentMetadata | None = None,
     cover_image: Image.Image | None = None,
+    heading_levels: dict[str, int] | None = None,
 ) -> Path:
     if output_format not in PANDOC_FORMATS:
         raise ValueError(f"Nieobsługiwany format Pandoca: {output_format}")
@@ -708,6 +739,7 @@ def convert_html(
                 root,
                 image_index,
                 keep_toc=output_format == "odt",
+                heading_levels=heading_levels,
             )
             target = root / f"input-{index:04d}.html"
             target.write_bytes(content)
@@ -803,6 +835,7 @@ def export_document(
         toc_depth=toc_depth,
         metadata=document.metadata,
         cover_image=cover_image,
+        heading_levels={entry.anchor: entry.level for entry in entries if entry.anchor},
     )
     _write_doclang(document, output_dir, output_stem)
     return result
