@@ -125,7 +125,7 @@ def _batch_stems(
     output_format: str,
     output_dir: Path | None,
 ) -> list[str]:
-    extension = ".md" if output_format == "markdown" else f".{output_format}"
+    extension = ".md" if output_format == "markdown" else ".dclg" if output_format == "doclang" else f".{output_format}"
     used = set()
     stems = []
     for document in documents:
