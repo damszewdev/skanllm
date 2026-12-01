@@ -5,18 +5,13 @@ const maxBytes = 200 * 1024 * 1024;
 const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
 const suryaModel = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0";
 const lightonModel = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M";
-const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: false, grounding: true, flowFix: true, flowQwen: false };
+const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: true, grounding: true, flowFix: true, flowQwen: true, language: "system" };
 function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem("skanllm-settings") || "null");
     if (!saved || !["surya", "lighton", "chrome-lens"].includes(saved.engine)) return { ...defaultSettings };
     const engine = saved.engine;
-    const savedModel = saved.model || "";
-    const model = engine === "lighton"
-      ? savedModel.includes("LightOnOCR") ? savedModel : lightonModel
-      : engine === "surya"
-        ? savedModel.includes("surya-ocr") ? savedModel : suryaModel
-        : savedModel;
+    const model = engine === "lighton" ? lightonModel : engine === "surya" ? suryaModel : saved.model || "";
     return {
       engine,
       model,
@@ -24,10 +19,11 @@ function loadSettings() {
       parallel: Math.min(32, Math.max(1, Number(saved.parallel) || 4)),
       dpi: Math.min(600, Math.max(72, Number(saved.dpi) || 192)),
       pandocChunkPages: Math.min(1000, Math.max(1, Number(saved.pandocChunkPages) || 50)),
-      webpImages: Boolean(saved.webpImages),
+      webpImages: true,
       grounding: saved.grounding !== false,
       flowFix: saved.flowFix !== false,
-      flowQwen: Boolean(saved.flowQwen ?? saved.flowGemma),
+      flowQwen: true,
+      language: saved.language || "system",
     };
   } catch {
     return { ...defaultSettings };
@@ -36,8 +32,6 @@ function loadSettings() {
 
 const state = {
   settings: loadSettings(),
-  serverOk: false,
-  serverBusy: false,
   files: [],
   busy: false,
   markdown: "",
@@ -49,6 +43,66 @@ const state = {
   selectedResult: 0,
 };
 
+const translations = {
+  code: "pl",
+  catalog: {},
+  languages: [],
+};
+
+function t(key, values = {}) {
+  let text = translations.catalog[key] || key;
+  for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, String(value));
+  return text;
+}
+
+function browserLanguage(systemCode) {
+  const preferences = Array.isArray(navigator.languages) ? navigator.languages : [navigator.language || systemCode];
+  const available = new Set(translations.languages.map((language) => language.code));
+  for (const preference of preferences) {
+    const code = String(preference || "").split(/[-_]/)[0].toLowerCase();
+    if (available.has(code)) return code;
+  }
+  return systemCode || "en";
+}
+
+async function loadI18n() {
+  const metadata = await (await fetch("/api/languages")).json();
+  translations.languages = Array.isArray(metadata.languages) ? metadata.languages : [];
+  const forced = new URLSearchParams(location.search).get("lang");
+  const preference = forced || state.settings.language || "system";
+  const code = preference === "system" ? browserLanguage(metadata.system) : preference;
+  const response = await fetch(`/api/locales/${encodeURIComponent(code)}`);
+  if (!response.ok) throw new Error(`Missing locale: ${code}`);
+  const payload = await response.json();
+  translations.code = payload.code;
+  translations.catalog = payload.catalog || {};
+  document.documentElement.lang = translations.code;
+
+  const current = preference;
+  languageSelect.replaceChildren();
+  const system = new Option(t("settings.language_system"), "system");
+  languageSelect.append(system);
+  for (const language of translations.languages) languageSelect.append(new Option(language.name, language.code));
+  languageSelect.value = current;
+  applyTranslations();
+}
+
+function applyTranslations() {
+  for (const element of document.querySelectorAll("[data-i18n]")) {
+    element.textContent = t(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll("[data-i18n-aria]")) {
+    element.setAttribute("aria-label", t(element.dataset.i18nAria));
+  }
+  for (const element of document.querySelectorAll("[data-i18n-values]")) {
+    const values = Object.fromEntries(
+      element.dataset.i18nValues.split(",").map((pair) => pair.split(":").map((part) => part.trim())),
+    );
+    element.textContent = t(element.dataset.i18n, values);
+  }
+  document.title = t("browser.page_title");
+}
+
 const fileInput = $("file-input");
 const folderInput = $("folder-input");
 const fileList = $("file-list");
@@ -57,22 +111,17 @@ const output = $("markdown-output");
 const copyButton = $("copy-markdown");
 const downloadButton = $("download-markdown");
 const openSettingsButton = $("open-settings");
-const stopServerButton = $("stop-server");
 const settingsDialog = $("settings-dialog");
 const settingsForm = $("settings-form");
 const engineSelect = $("ocr-engine");
-const modelSelect = $("ocr-model");
+const languageSelect = $("ui-language");
 const urlInput = $("ocr-url");
 const parallelInput = $("ocr-parallel");
 const dpiInput = $("ocr-dpi");
 const pandocChunkInput = $("pandoc-chunk-pages");
 const groundingInput = $("grounding");
 const flowFixInput = $("fix-flow");
-const flowQwenInput = $("flow-qwen");
-const webpImagesInput = $("webp-images");
 const settingsStatus = $("settings-status");
-const startServerButton = $("start-server");
-const stopServerSettingsButton = $("stop-server-settings");
 const formatSelect = $("export-format");
 const filenameInput = $("filename");
 const modeInputs = [...document.querySelectorAll('input[name="output-mode"]')];
@@ -98,7 +147,7 @@ function outputName(value) {
 
 function updateFormat() {
   state.format = formatSelect.value;
-  downloadButton.textContent = state.batch ? "Pobierz ZIP" : `Pobierz .${formatExtensions[state.format]}`;
+  downloadButton.textContent = state.batch ? t("browser.download_zip") : t("browser.download", { extension: formatExtensions[state.format] });
   downloadButton.disabled = true;
 }
 
@@ -110,11 +159,11 @@ function setOutputMode(batch) {
   state.downloadUrl = "";
   filenameInput.disabled = state.busy || batch;
   filenameInput.value = batch ? "" : state.singleFilename;
-  filenameInput.placeholder = batch ? "Nazwy plików źródłowych" : "np. skany";
+  filenameInput.placeholder = batch ? t("browser.placeholder_batch") : t("browser.placeholder_single");
   $("filename-help").textContent = batch
-    ? "Każdy wynik zachowa nazwę pliku źródłowego."
-    : "Rozszerzenie doda aplikacja.";
-  $("result-status").textContent = batch ? "Osobne pliki w nazwach źródłowych." : "Jeden scalony dokument.";
+    ? t("browser.batch_name_help")
+    : t("browser.filename_help");
+  $("result-status").textContent = batch ? t("browser.batch_result") : t("browser.single_result");
   output.hidden = true;
   batchResults.hidden = true;
   $("result-empty").hidden = false;
@@ -130,7 +179,6 @@ function updateControls() {
   folderInput.disabled = state.busy;
   formatSelect.disabled = state.busy;
   openSettingsButton.disabled = state.busy;
-  stopServerButton.disabled = state.busy || state.serverBusy;
   filenameInput.disabled = state.busy || state.batch;
   for (const input of modeInputs) input.disabled = state.busy;
   for (const button of fileList.querySelectorAll("button")) button.disabled = state.busy;
@@ -147,7 +195,7 @@ function renderFiles() {
     const empty = document.createElement("li");
     empty.className = "file-list__empty";
     empty.id = "files-empty";
-    empty.textContent = "Wybrane dokumenty pojawią się w tej liście.";
+    empty.textContent = t("browser.selected_note");
     fileList.append(empty);
   }
   for (const file of state.files) {
@@ -162,7 +210,7 @@ function renderFiles() {
     remove.type = "button";
     remove.className = "remove-file";
     remove.textContent = "×";
-    remove.setAttribute("aria-label", `Usuń ${fileName(file)}`);
+    remove.setAttribute("aria-label", `${t("main.remove")} ${fileName(file)}`);
     remove.disabled = state.busy;
     remove.addEventListener("click", () => {
       state.files = state.files.filter((entry) => entry !== file);
@@ -173,15 +221,15 @@ function renderFiles() {
   }
   const total = state.files.reduce((sum, file) => sum + file.size, 0);
   $("file-summary").textContent = state.files.length
-    ? `${state.files.length} plików · ${formatBytes(total)}`
-    : "Nie wybrano plików.";
+    ? t("browser.files_count", { count: state.files.length, size: formatBytes(total) })
+    : t("browser.no_files");
   updateControls();
 }
 
 function addFiles(files) {
   if (state.busy) return;
   const incoming = [...files].filter((file) => supported.test(file.name) && file.size > 0);
-  if (files.length && !incoming.length) showError("Wybierz PDF lub obsługiwany plik graficzny.");
+  if (files.length && !incoming.length) showError(t("browser.invalid_type"));
   const known = new Set(state.files.map((file) => `${fileName(file)}:${file.size}:${file.lastModified}`));
   for (const file of incoming) {
     const key = `${fileName(file)}:${file.size}:${file.lastModified}`;
@@ -195,7 +243,7 @@ function addFiles(files) {
   const requestSize = total + state.files.length * 1024 + 65536;
   if (requestSize > maxBytes) {
     state.files = [];
-    showError("Wybrane pliki przekraczają 200 MB po uwzględnieniu danych przesyłania.");
+    showError(t("browser.size_limit"));
   }
   renderFiles();
 }
@@ -257,7 +305,7 @@ function renderBatchResults(results, errors) {
     const preview = document.createElement("button");
     preview.type = "button";
     preview.className = "btn btn--secondary batch-result__preview";
-    preview.textContent = "Podgląd";
+    preview.textContent = t("browser.preview");
     preview.setAttribute("aria-pressed", "false");
     preview.addEventListener("click", () => selectBatchResult(index));
     actions.append(preview);
@@ -309,8 +357,8 @@ function resetProgress(total) {
   currentFileMetrics.hidden = true;
   queueProgress.max = total;
   queueProgress.value = 0;
-  currentProgressCount.textContent = "Oczekiwanie";
-  currentFileLabel.textContent = "Przygotowuję dokumenty.";
+  currentProgressCount.textContent = t("browser.waiting");
+  currentFileLabel.textContent = t("browser.preparing");
   queueProgressCount.textContent = `0 z ${total}`;
   queueProgress.setAttribute("aria-valuetext", queueProgressCount.textContent);
 }
@@ -320,27 +368,27 @@ function updateCurrentFile(event) {
   if (event.type === "file-start") {
     currentProgress.removeAttribute("max");
     currentProgress.removeAttribute("value");
-    currentProgressCount.textContent = "Ładowanie";
-    currentFileLabel.textContent = `${event.name}, przygotowuję plik.`;
+    currentProgressCount.textContent = t("browser.loading");
+    currentFileLabel.textContent = t("browser.file_preparing", { name: event.name });
     currentFileMetrics.hidden = true;
   } else if (event.type === "file-pages") {
     currentProgress.max = event.pages;
     currentProgress.value = 0;
-    currentProgressCount.textContent = `0 z ${event.pages}`;
-    currentFileLabel.textContent = `${event.name}, trwa OCR.`;
+    currentProgressCount.textContent = t("browser.queue_count", { current: 0, total: event.pages });
+    currentFileLabel.textContent = t("browser.ocr_running", { name: event.name });
     currentFileMetrics.hidden = true;
   } else if (event.type === "page-progress") {
     currentProgress.max = event.total_pages;
     currentProgress.value = event.processed_pages;
     currentProgressCount.textContent = `${event.processed_pages} z ${event.total_pages}`;
-    currentFileLabel.textContent = `${event.name}, trwa OCR.`;
-    currentFileMetrics.textContent = `Średnia ${formatSpeed(event.pages_per_second)} · ${formatEta(event.eta_seconds)}`;
+    currentFileLabel.textContent = t("browser.ocr_running", { name: event.name });
+    currentFileMetrics.textContent = t("browser.page_metrics", { speed: formatSpeed(event.pages_per_second), eta: formatEta(event.eta_seconds) });
     currentFileMetrics.hidden = false;
   } else if (event.type === "file-stage") {
     currentProgress.removeAttribute("max");
     currentProgress.removeAttribute("value");
-    currentProgressCount.textContent = "Zapis";
-    currentFileLabel.textContent = `${event.name}, ${event.stage.toLowerCase()}.`;
+    currentProgressCount.textContent = t("browser.saving");
+    currentFileLabel.textContent = t("browser.file_stage", { name: event.name, stage: event.stage.toLowerCase() });
     currentFileMetrics.hidden = true;
   }
   currentProgress.setAttribute("aria-valuetext", `${currentFileLabel.textContent} ${currentProgressCount.textContent}`);
@@ -350,7 +398,7 @@ function finishCurrentFile(event, failed = false) {
   currentProgress.max = 1;
   currentProgress.value = 1;
   currentProgressBlock.dataset.state = failed ? "error" : "done";
-  currentProgressCount.textContent = failed ? "Błąd" : "Gotowe";
+  currentProgressCount.textContent = failed ? t("messages.error") : t("common.ready");
   currentFileLabel.textContent = failed ? `${event.name}: ${event.error}` : event.name;
   currentProgress.setAttribute("aria-valuetext", currentFileLabel.textContent);
   queueProgress.value = Math.max(Number(queueProgress.value) || 0, event.index + 1);
@@ -385,53 +433,46 @@ function settingsSummary(settings) {
 function settingsDetails(settings) {
   return [
     settings.engine === "chrome-lens" ? "Chrome Lens" : settings.model,
-    `grounding: ${settings.grounding ? "włączony" : "wyłączony"}`,
-    `fix flow: ${settings.flowFix ? "włączony" : "wyłączony"}`,
-    `Qwen3.5-9B: ${settings.flowFix && settings.flowQwen ? "włączona" : "wyłączona"}`,
-    `WebP: ${settings.webpImages ? "włączone" : "wyłączone"}`,
+    `grounding: ${settings.grounding ? t("browser.enabled") : t("browser.disabled")}`,
+    `fix flow: ${settings.flowFix ? t("browser.enabled") : t("browser.disabled")}`,
+    `Qwen3.5-9B: ${settings.flowFix && settings.flowQwen ? t("browser.enabled") : t("browser.disabled")}`,
+    `WebP: ${settings.webpImages ? t("browser.enabled") : t("browser.disabled")}`,
     `DPI: ${settings.dpi}`,
-    `równoległość: ${settings.parallel}`,
+    `${t("browser.parallel")}: ${settings.parallel}`,
   ].join("\n");
 }
 
-function updateServerLabel(ok) {
+function updateServerLabel() {
   const label = $("server-label");
   const status = $("server-state");
-  label.textContent = ok ? settingsSummary(state.settings) : `${modelLabel(state.settings)} · niedostępny`;
+  label.textContent = settingsSummary(state.settings);
   status.title = settingsDetails(state.settings);
 }
 
 function updatePrivacyNote() {
   $("privacy-note").textContent = state.settings.engine === "chrome-lens"
-    ? "Uwaga: Chrome Lens wysyła obrazy do Google."
-    : "Pliki trafiają tylko do lokalnego serwera Ramalama.";
+    ? t("browser.privacy_cloud")
+    : t("browser.privacy_local");
 }
 
 function updateEngineFields() {
   const lens = engineSelect.value === "chrome-lens";
-  $("model-field").hidden = lens;
   $("url-field").hidden = lens;
   parallelInput.disabled = lens;
   dpiInput.disabled = lens;
   groundingInput.disabled = lens;
-  flowQwenInput.disabled = !flowFixInput.checked;
   $("cloud-warning").hidden = !lens;
-  startServerButton.hidden = lens;
-  stopServerSettingsButton.hidden = lens;
 }
 
 function fillSettingsForm() {
   engineSelect.value = state.settings.engine;
-  modelSelect.value = state.settings.model;
-  if (!modelSelect.value) modelSelect.value = state.settings.engine === "lighton" ? lightonModel : suryaModel;
+  if (languageSelect.options.length) languageSelect.value = state.settings.language;
   urlInput.value = state.settings.url;
   parallelInput.value = state.settings.parallel;
   dpiInput.value = state.settings.dpi;
   pandocChunkInput.value = state.settings.pandocChunkPages;
   groundingInput.checked = state.settings.grounding;
   flowFixInput.checked = state.settings.flowFix;
-  flowQwenInput.checked = state.settings.flowQwen;
-  webpImagesInput.checked = state.settings.webpImages;
   updateEngineFields();
 }
 
@@ -440,38 +481,40 @@ function readSettingsForm() {
   const parallel = Number(parallelInput.value);
   const dpi = Number(dpiInput.value);
   const pandocChunkPages = Number(pandocChunkInput.value);
-  if (parallel < 1 || parallel > 32) throw new Error("Równoległość musi być z zakresu 1-32.");
-  if (dpi < 72 || dpi > 600) throw new Error("DPI musi być z zakresie 72-600.");
-  if (pandocChunkPages < 1 || pandocChunkPages > 1000) throw new Error("Partia Pandoc musi mieć 1-1000 stron.");
+  if (parallel < 1 || parallel > 32) throw new Error(t("browser.invalid_parallel"));
+  if (dpi < 72 || dpi > 600) throw new Error(t("browser.invalid_dpi"));
+  if (pandocChunkPages < 1 || pandocChunkPages > 1000) throw new Error(t("browser.invalid_pandoc"));
   const url = engine === "chrome-lens" ? state.settings.url : urlInput.value.trim();
   if (engine !== "chrome-lens") {
     const parsed = new URL(url);
-    if (parsed.protocol !== "http:") throw new Error("Adres serwera musi używać HTTP.");
+    if (parsed.protocol !== "http:") throw new Error(t("browser.invalid_url"));
   }
   return {
     engine,
-    model: engine === "chrome-lens" ? state.settings.model : modelSelect.value,
+    model: engine === "lighton" ? lightonModel : engine === "surya" ? suryaModel : state.settings.model || "",
     url,
     parallel,
     dpi,
     pandocChunkPages,
-    webpImages: webpImagesInput.checked,
+    webpImages: true,
     grounding: groundingInput.checked,
     flowFix: flowFixInput.checked,
-    flowQwen: flowFixInput.checked && flowQwenInput.checked,
+    flowQwen: true,
+    language: languageSelect.value,
   };
 }
 
-function saveSettings(event) {
+async function saveSettings(event) {
   event.preventDefault();
   try {
     state.settings = readSettingsForm();
     try { localStorage.setItem("skanllm-settings", JSON.stringify(state.settings)); } catch {}
+    await loadI18n();
     updatePrivacyNote();
-    settingsStatus.textContent = "Ustawienia zapisane.";
+    updateServerLabel();
+    settingsStatus.textContent = t("browser.settings_saved");
     settingsDialog.close();
     clearError();
-    checkHealth();
   } catch (error) {
     settingsStatus.textContent = error.message;
   }
@@ -479,98 +522,12 @@ function saveSettings(event) {
 
 function openSettings() {
   fillSettingsForm();
-  settingsStatus.textContent = "Wybierz silnik i sprawdź połączenie.";
+  settingsStatus.textContent = "";
   settingsDialog.showModal();
 }
 
-async function serverRequest(path, payload = {}) {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Nie udało się zmienić stanu serwera.");
-  return data;
-}
-
-async function startServer() {
-  if (state.serverBusy || state.settings.engine === "chrome-lens") return;
-  if (state.busy) {
-    showError("Zakończ OCR przed zmianą serwera.");
-    return;
-  }
-  state.serverBusy = true;
-  startServerButton.disabled = true;
-  stopServerSettingsButton.disabled = true;
-  settingsStatus.textContent = "Uruchamianie modelu. To może potrwać kilka minut.";
-  try {
-    await serverRequest("/api/server/start", state.settings);
-    settingsStatus.textContent = "Serwer uruchomiony. Sprawdzam gotowość.";
-    await checkHealth();
-  } catch (error) {
-    settingsStatus.textContent = error.message || String(error);
-    showError(error.message || String(error));
-  } finally {
-    state.serverBusy = false;
-    startServerButton.disabled = false;
-    stopServerSettingsButton.disabled = false;
-  }
-}
-
-async function stopServer() {
-  if (state.serverBusy || state.settings.engine === "chrome-lens") return;
-  if (state.busy) {
-    showError("Zakończ OCR przed zatrzymaniem serwera.");
-    return;
-  }
-  state.serverBusy = true;
-  stopServerButton.disabled = true;
-  startServerButton.disabled = true;
-  stopServerSettingsButton.disabled = true;
-  settingsStatus.textContent = "Zatrzymywanie serwera OCR.";
-  try {
-    await serverRequest("/api/server/stop");
-    await checkHealth();
-    settingsStatus.textContent = "Serwer zatrzymany.";
-  } catch (error) {
-    settingsStatus.textContent = error.message || String(error);
-    showError(error.message || String(error));
-  } finally {
-    state.serverBusy = false;
-    stopServerButton.disabled = false;
-    startServerButton.disabled = false;
-    stopServerSettingsButton.disabled = false;
-  }
-}
-
-async function checkHealth() {
-  const status = $("server-state");
-  try {
-    const response = await fetch("/api/server/check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(state.settings),
-    });
-    const data = await response.json();
-    const ok = response.ok && data.ok;
-    state.serverOk = ok;
-    status.dataset.state = ok ? "ok" : "error";
-    updateServerLabel(ok);
-    stopServerButton.hidden = !ok || state.settings.engine === "chrome-lens";
-    if (settingsDialog.open) settingsStatus.textContent = data.message || (ok ? "Silnik gotowy." : "Silnik niedostępny.");
-    return ok;
-  } catch {
-    state.serverOk = false;
-    status.dataset.state = "error";
-    updateServerLabel(false);
-    stopServerButton.hidden = true;
-    return false;
-  }
-}
-
 async function readOcrStream(response, onEvent) {
-  if (!response.body) throw new Error("Przeglądarka nie obsługuje strumienia postępu.");
+  if (!response.body) throw new Error(t("browser.stream_error"));
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -579,7 +536,7 @@ async function readOcrStream(response, onEvent) {
     if (!line.trim()) return;
     const event = JSON.parse(line);
     if (event.type === "done") result = event.result;
-    else if (event.type === "error") throw new Error(event.error || "OCR nie powiodło się.");
+    else if (event.type === "error") throw new Error(event.error || t("browser.ocr_error"));
     else onEvent(event);
   };
   while (true) {
@@ -590,7 +547,7 @@ async function readOcrStream(response, onEvent) {
     for (const line of lines) consume(line);
     if (done) break;
   }
-  if (!result) throw new Error("Serwer zakończył strumień bez wyniku.");
+  if (!result) throw new Error(t("browser.stream_incomplete"));
   return result;
 }
 
@@ -603,10 +560,10 @@ async function runOcr() {
   $("result-empty").hidden = true;
   output.hidden = true;
   batchResults.hidden = true;
-  $("result-status").textContent = state.batch ? "Przetwarzanie batch." : "Przetwarzanie dokumentów.";
+  $("result-status").textContent = state.batch ? t("browser.progress_batch") : t("browser.progress_docs");
   copyButton.disabled = true;
   downloadButton.disabled = true;
-  downloadButton.textContent = state.batch ? "Pobierz ZIP" : `Pobierz .${formatExtensions[state.format]}`;
+  downloadButton.textContent = state.batch ? t("browser.download_zip") : t("browser.download", { extension: formatExtensions[state.format] });
   resetProgress(state.files.length);
 
   const form = new FormData();
@@ -626,12 +583,10 @@ async function runOcr() {
   form.append("webp_images", state.settings.webpImages ? "1" : "0");
 
   try {
-    const healthy = await checkHealth();
-    if (!healthy) throw new Error("Silnik OCR jest niedostępny. Otwórz ustawienia i sprawdź połączenie.");
     const response = await fetch("/api/ocr/stream", { method: "POST", body: form });
     if (!response.ok || response.headers.get("Content-Type")?.includes("application/json")) {
       const error = await response.json();
-      throw new Error(error.error || "OCR nie powiodło się.");
+      throw new Error(error.error || t("browser.ocr_error"));
     }
     const data = await readOcrStream(response, (event) => {
       if (event.type === "start") resetProgress(event.total);
@@ -642,55 +597,58 @@ async function runOcr() {
         currentProgress.max = Math.max(1, event.total);
         currentProgress.value = event.current;
         currentProgressCount.textContent = `${event.current}/${event.total}`;
-        currentFileLabel.textContent = event.stage;
+        const stageKeys = { "Porządkuję kolejność bloków": "progress.ordering", "Łączę fragmenty zdań": "progress.merging" };
+        const stage = stageKeys[event.stage] ? t(stageKeys[event.stage]) : event.stage;
+        currentFileLabel.textContent = stage;
         currentFileMetrics.hidden = true;
-        currentProgress.setAttribute("aria-valuetext", `${event.stage}: ${event.current}/${event.total}`);
-      } else if (event.type === "flow-warning") {
+        currentProgress.setAttribute("aria-valuetext", `${stage}: ${event.current}/${event.total}`);
+      } else if (event.type === "flow-warning" || event.type === "model-warning") {
         currentFileLabel.textContent = event.message;
       } else if (event.type === "flow-done") {
-        currentFileLabel.textContent = `Fix flow: ${event.repeated_removed} powtórzeń, ${event.blocks_merged} połączeń, ${event.headings} nagłówków`;
-      } else if (event.type === "output-stage" || event.type === "flow-stage") {
+        currentFileLabel.textContent = t("browser.fix_flow_result", { repeated: event.repeated_removed, merged: event.blocks_merged, headings: event.headings });
+      } else if (event.type === "output-stage" || event.type === "flow-stage" || event.type === "model-stage") {
         currentProgress.removeAttribute("max");
         currentProgress.removeAttribute("value");
-        currentProgressCount.textContent = "Kończenie";
-        currentFileLabel.textContent = event.stage;
+        currentProgressCount.textContent = t("browser.finishing");
+        const stage = event.stage_key ? t(event.stage_key, { model: event.model || "" }) : event.stage;
+        currentFileLabel.textContent = stage;
         currentFileMetrics.hidden = true;
-        currentProgress.setAttribute("aria-valuetext", event.stage);
+        currentProgress.setAttribute("aria-valuetext", stage);
       }
     });
 
     if (state.batch) {
-      if (!data.results.length && data.errors?.length) throw new Error(`Nie przetworzono plików: ${data.errors.join("; ")}`);
+      if (!data.results.length && data.errors?.length) throw new Error(t("browser.unprocessed", { errors: data.errors.join("; ") }));
       renderBatchResults(data.results, data.errors || []);
       const saved = data.results.length > 0 && data.results.every((result) => result.saved_path);
       const downloadable = data.results.some((result) => result.download_id);
       $("result-status").textContent = saved
-        ? `Zapisano ${data.results.length} plików w wybranym folderze.`
-        : `Gotowe: ${data.results.length} osobnych plików.`;
+        ? t("browser.output_saved", { count: data.results.length })
+        : t("browser.results_ready", { count: data.results.length });
       downloadButton.disabled = !downloadable;
-      downloadButton.textContent = saved ? "Zapisano" : "Pobierz ZIP";
+      downloadButton.textContent = saved ? t("browser.saved") : t("browser.download_zip");
     } else {
-      if (!data.markdown && data.errors?.length) throw new Error(`Nie przetworzono plików: ${data.errors.join("; ")}`);
-      if (!data.markdown) throw new Error("Model nie zwrócił tekstu. Sprawdź wybrane dokumenty.");
+      if (!data.markdown && data.errors?.length) throw new Error(t("browser.unprocessed", { errors: data.errors.join("; ") }));
+      if (!data.markdown) throw new Error(t("browser.no_result"));
       showResult(data.markdown);
       if (data.saved_path) {
-        $("result-status").textContent = `Zapisano: ${data.saved_path}`;
+        $("result-status").textContent = t("browser.output_saved_path", { path: data.saved_path });
         downloadButton.disabled = true;
-        downloadButton.textContent = "Zapisano";
+        downloadButton.textContent = t("browser.saved");
       } else if (data.download_url) {
         state.downloadUrl = data.download_url;
         downloadButton.disabled = false;
-        $("result-status").textContent = `Gotowe: ${data.files.length} plików w jednym dokumencie.`;
+        $("result-status").textContent = t("browser.ocr_ready", { count: data.files.length });
       } else {
         downloadButton.disabled = false;
-        $("result-status").textContent = `Gotowe: ${data.files.length} plików w jednym dokumencie.`;
+        $("result-status").textContent = t("browser.ocr_ready", { count: data.files.length });
       }
     }
-    if (data.errors?.length) showError(`Część plików nie została przetworzona: ${data.errors.join("; ")}`);
+    if (data.errors?.length) showError(t("browser.unprocessed", { errors: data.errors.join("; ") }));
   } catch (error) {
-    $("result-status").textContent = "OCR nie został zakończony.";
+    $("result-status").textContent = t("browser.ocr_incomplete");
     queueProgressBlock.dataset.state = "error";
-    showError(error instanceof TypeError ? "Nie udało się połączyć z lokalnym interfejsem." : error.message);
+    showError(error instanceof TypeError ? t("browser.connection_error") : error.message);
     if (state.markdown) {
       output.textContent = state.markdown;
       output.hidden = false;
@@ -720,7 +678,7 @@ async function downloadBatch() {
     .filter((result) => result.download_id)
     .map((result) => ({ id: result.download_id, name: result.filename }));
   if (!files.length) {
-    showError("Brak plików do pobrania.");
+    showError(t("browser.no_files_download"));
     return;
   }
   downloadButton.disabled = true;
@@ -732,11 +690,11 @@ async function downloadBatch() {
     });
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || "Nie udało się przygotować ZIP.");
+      throw new Error(error.error || t("browser.zip_error"));
     }
     downloadBlob(await response.blob(), "skanllm-batch.zip");
   } catch (error) {
-    showError(error.message || "Nie udało się pobrać ZIP.");
+    showError(error.message || t("browser.zip_download_error"));
   } finally {
     downloadButton.disabled = false;
   }
@@ -753,7 +711,7 @@ function downloadResult() {
   }
   if (!state.markdown) return;
   if (state.format !== "markdown") {
-    showError("Ten format jest dostępny po zapisie do wybranego folderu.");
+    showError(t("browser.saved_folder_only"));
     return;
   }
   const name = `${outputName(filenameInput.value).replace(/[\\/]/g, "-")}.md`;
@@ -767,7 +725,7 @@ async function copyMarkdown() {
     copyButton.textContent = "Skopiowano";
     setTimeout(() => { copyButton.textContent = "Kopiuj"; }, 1600);
   } catch {
-    showError("Nie udało się skopiować tekstu. Zaznacz go w oknie wyniku.");
+    showError(t("browser.copy_error"));
   }
 }
 
@@ -779,16 +737,7 @@ runButton.addEventListener("click", runOcr);
 openSettingsButton.addEventListener("click", openSettings);
 $("close-settings").addEventListener("click", () => settingsDialog.close());
 settingsForm.addEventListener("submit", saveSettings);
-engineSelect.addEventListener("change", () => {
-  if (engineSelect.value === "surya" && !modelSelect.value.includes("surya-ocr")) modelSelect.value = suryaModel;
-  if (engineSelect.value === "lighton" && !modelSelect.value.includes("LightOnOCR")) modelSelect.value = lightonModel;
-  updateEngineFields();
-});
-flowFixInput.addEventListener("change", updateEngineFields);
-$("check-server").addEventListener("click", checkHealth);
-startServerButton.addEventListener("click", startServer);
-stopServerSettingsButton.addEventListener("click", stopServer);
-stopServerButton.addEventListener("click", stopServer);
+engineSelect.addEventListener("change", updateEngineFields);
 formatSelect.addEventListener("change", updateFormat);
 for (const input of modeInputs) {
   input.addEventListener("change", () => setOutputMode(input.value === "batch"));
@@ -817,7 +766,12 @@ for (const event of ["dragleave", "drop"]) {
 }
 dropzone.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
 
-renderFiles();
-setOutputMode(false);
-updatePrivacyNote();
-checkHealth();
+async function initialize() {
+  await loadI18n();
+  renderFiles();
+  setOutputMode(false);
+  updatePrivacyNote();
+  updateServerLabel();
+}
+
+initialize().catch((error) => showError(error.message || String(error)));

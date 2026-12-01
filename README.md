@@ -8,7 +8,7 @@ OCR dokumentów PDF i folderów z obrazami przez Surya 2.5, lokalny LightOnOCR 3
 - Ramalama 0.26.0 lub nowszy.
 - Podman lub Docker.
 - Opcjonalnie GPU AMD, NVIDIA lub Intel. Bez GPU działa CPU, ale wolniej.
-- Opcjonalnie CaesiumCLT, jeśli chcesz konwertować obrazy do WebP.
+- CaesiumCLT do automatycznej konwersji obrazów do WebP.
 - Dostęp do internetu tylko dla pobierania modeli i opcjonalnego trybu Chrome Lens.
 
 ## Instalacja
@@ -100,6 +100,8 @@ Oprócz Markdownu aplikacja może tworzyć:
 - DOCX i ODT jako edytowalne dokumenty,
 - EPUB jako książkę z obrazami.
 
+W polu „Metadane” można wybrać typ dokumentu i uzupełnić tytuł, autora, wydawcę, rok, ISBN/DOI oraz język. Wartości trafiają do YAML w Markdown, znaczników HTML oraz właściwości DOCX, ODT i EPUB. Dla książki wybierz „Książka”, a dla artykułu „Artykuł”.
+
 Przykłady:
 
 ```bash
@@ -111,7 +113,7 @@ Przykłady:
 
 Formaty DOCX, ODT i EPUB wymagają programu `pandoc` w `PATH`. AppImage ma go dołączone. Przy eksporcie edytowalnym obok dokumentu powstaje również plik HTML. Przed Pandoc osadzone obrazy base64 są wypakowywane do tymczasowych plików, a z kopii roboczej usuwane są atrybuty układu absolutnego. Oryginalny HTML pozostaje bez zmian. Duże dokumenty są dzielone na partie stron, a Pandoc używa `--file-scope` i ścieżki do tymczasowych obrazów.
 
-W ustawieniach można włączyć konwersję obrazów do WebP przez `caesiumclt`. Konwersja odbywa się po zbudowaniu HTML: osadzone PNG są zbierane, przetwarzane jednym wywołaniem CaesiumCLT i podmieniane na WebP. Wymaga to CaesiumCLT w `PATH`; AppImage ma go dołączone. WebP zmniejsza głównie pliki z dużą liczbą zdjęć i zrzutów, ale starsze wersje Worda lub LibreOffice mogą go nie obsługiwać.
+Konwersja obrazów do WebP przez `caesiumclt` jest włączona automatycznie. Konwersja odbywa się po zbudowaniu HTML: osadzone PNG są zbierane, przetwarzane jednym wywołaniem CaesiumCLT i podmieniane na WebP. Wymaga to CaesiumCLT w `PATH`; AppImage ma go dołączone. WebP zmniejsza głównie pliki z dużą liczbą zdjęć i zrzutów, ale starsze wersje Worda lub LibreOffice mogą go nie obsługiwać.
 
 Surya zachowuje układ strony. LightOnOCR i Chrome Lens zwracają tekst, więc ich eksporty działają w trybie reflow bez absolutnych współrzędnych bloków. Domyślnie włączony jest grounding: Surya osadza wycinki ilustracji, a LightOnOCR uruchamia tryb `grounding`, pobiera etykiety i współrzędne bloków oraz opisy obrazów, a następnie wycina ilustracje. Eksporty pozostają w trybie reflow. Szerokość obrazu jest zapisywana jako procent szerokości strony, dzięki czemu DOCX, ODT i EPUB dopasowują ilustracje do kolumny tekstu zamiast wstawiać je w pełnej rozdzielczości. Wyłączenie grounding pomija obrazy w Suryi albo przełącza LightOnOCR na zwykłą transkrypcję. Chrome Lens nie obsługuje groundingu.
 
@@ -125,9 +127,9 @@ W osobnym terminalu uruchom lokalny interfejs:
 
 Następnie otwórz `http://127.0.0.1:8766`. Możesz przeciągnąć pliki, wybrać je z dysku lub wskazać cały folder. Wybór folderu jest dostępny w przeglądarkach opartych na Chromium. Domyślnie wyniki trafiają do jednego dokumentu. Tryb „Batch: osobne pliki” zachowuje nazwy plików źródłowych, pokazuje osobny postęp bieżącego pliku i całej kolejki, a w przeglądarce pozwala pobrać wyniki jako ZIP. Nazwa dokumentu nie wymaga rozszerzenia, aplikacja dobiera je do wybranego formatu.
 
-Podczas OCR bieżący plik pokazuje liczbę przetworzonych stron, średnią prędkość w stronach na sekundę i ETA. Postęp całej kolejki jest osobny. Przycisk „Ustawienia” otwiera profil silnika, modelu, adresu serwera, DPI, równoległości, rozmiaru partii Pandoca, groundingu, Fix flow i WebP. Górny pasek pokazuje nazwę aktywnego modelu oraz włączone opcje (`grounding`, `MTP`, `fix-flow`, `Qwen3.5-9B`, `WebP`), a pełny identyfikator modelu i wartości ustawień są w podpowiedzi. Z górnego paska można też zatrzymać serwer OCR. Interfejs respektuje systemowy tryb jasny lub ciemny.
+Podczas OCR bieżący plik pokazuje liczbę przetworzonych stron, średnią prędkość w stronach na sekundę i ETA. Postęp całej kolejki jest osobny. W ustawieniach wybiera się jeden silnik wraz z jego modelem, DPI, równoległość, rozmiar partii Pandoca, grounding i Fix flow. Przed OCR aplikacja sama ładuje model przez Ramalama, a po zakończeniu zwalnia go z pamięci. Qwen3.5-9B i WebP są zawsze włączone. Górny pasek pokazuje aktywny silnik oraz opcje (`grounding`, `MTP`, `fix-flow`, `Qwen3.5-9B`, `WebP`). Interfejs respektuje systemowy tryb jasny lub ciemny.
 
-Fix flow działa po zakończeniu wszystkich OCR. Skrypty wykrywają powtarzane nagłówki, stopki i numery stron, łączą złamane zdania bez dzielenia po skrótach takich jak „ang.”, odtwarzają zagnieżdżone listy z jawnych znaczników i wcięć oraz scalają tabele kontynuowane przez strony, także po etykiecie „cd. tabeli”. Porządkują oczywiste kolumny, normalizują poziomy nagłówków i budują spis treści. Skanowany spis treści jest usuwany. HTML i Markdown dostają spis z odnośnikami, DOCX/EPUB używają pola Pandoc `--toc`, a ODT dostaje statyczną, zagnieżdżoną listę z odnośnikami, która renderuje się od razu bez ręcznej aktualizacji indeksu. Opcjonalna walidacja Qwen3.5-9B uruchamia się tylko dla niejednoznacznych przypadków, w tym dla płaskich list, w których OCR zgubił poziomy: aplikacja zatrzymuje model OCR, ładuje `hf://unsloth/Qwen3.5-9B-GGUF:Q4_K_M`, a po walidacji wznawia wcześniej działający model OCR. Wymaga to pobranego modelu Q4_K_M i około 6,6 GB wolnej pamięci.
+Fix flow działa po zakończeniu wszystkich OCR. Skrypty wykrywają powtarzane nagłówki, stopki i numery stron, łączą złamane zdania bez dzielenia po skrótach takich jak „ang.”, odtwarzają zagnieżdżone listy z jawnych znaczników i wcięć oraz scalają tabele kontynuowane przez strony, także po etykiecie „cd. tabeli”. Porządkują oczywiste kolumny, normalizują poziomy nagłówków i budują spis treści. Skanowany spis treści jest usuwany. HTML i Markdown dostają spis z odnośnikami, DOCX/EPUB używają pola Pandoc `--toc`, a ODT dostaje statyczną, zagnieżdżoną listę z odnośnikami, która renderuje się od razu bez ręcznej aktualizacji indeksu. Qwen3.5-9B jest włączony automatycznie i sprawdza tylko niejednoznaczne przypadki, w tym płaskie listy, w których OCR zgubił poziomy. Aplikacja zatrzymuje model OCR, ładuje `hf://unsloth/Qwen3.5-9B-GGUF:Q4_K_M`, a po walidacji zwalnia modele. Wymaga to pobranego modelu Q4_K_M i około 6,6 GB wolnej pamięci.
 
 Chrome Lens jest opcjonalnym trybem chmurowym. Obrazy są wysyłane do Google, dlatego interfejs pokazuje wyraźne ostrzeżenie przed jego użyciem.
 
@@ -141,12 +143,14 @@ Limit jednego żądania to 200 MB. Pliki są zapisywane w katalogu tymczasowym t
 
 ## Aplikacja desktopowa i AppImage
 
+Interfejs jest dostępny po polsku i angielsku. Domyślnie używa języka systemowego, a wybór można zmienić w ustawieniach. Tłumaczenia są w `src/skanllm/locales/`; nowy język dodaje się przez nowy plik JSON, bez zmian w kodzie.
+
 Aplikacja desktopowa PySide6 ma własny natywny interfejs Qt Widgets i korzysta z tego samego backendu Python co interfejs HTML. Korzysta ze stylu i motywu hosta, bez własnego przełącznika jasnego i ciemnego. Wybór plików wejściowych i folderu zapisu korzysta z natywnego dialogu XDG/GTK przez Zenity, więc w KDE, GNOME i innych środowiskach pulpitowych pojawia się standardowy picker; jeśli Zenity nie jest dostępny, aplikacja wraca do natywnego `QFileDialog`. Domyślnie wynik trafia do folderu pobierania, a ścieżkę można zmienić przyciskiem „Zmień”. Po OCR można wybrać inny format i użyć „Eksportuj ponownie”, bez ponownego rozpoznawania dokumentów. W przeglądarce pozostaje osobny interfejs HTML z pickerem przeglądarkowym i standardowym pobieraniem plików. Backend Python z obsługą Surya, LightOnOCR i Chrome Lens jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Aplikacja desktopowa jest uruchamiana jako `python3 -m skanllm desktop`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`. Interfejs przeglądarkowy pozostaje dostępny przez `python3 -m skanllm web`.
 
 Wymagania runtime:
 
 - Ramalama i Podman lub Docker.
-- Serwer Surya lub LightOnOCR, domyślnie `http://127.0.0.1:8080/v1`. Gdy nie działa, aplikacja desktopowa pozwala uruchomić wybrany model z ustawień.
+- Ramalama uruchamia lokalny model automatycznie przed OCR i zwalnia go po zakończeniu. Domyślny adres to `http://127.0.0.1:8080/v1`.
 - System x86_64.
 
 Model, Ramalama, Podman lub Docker oraz wagi modeli pozostają zależnościami hosta. AppImage zawiera PySide6 Essentials, biblioteki i wtyczki Qt, Pandoca oraz CaesiumCLT. Build odbywa się na Arch Linux zgodnie z wytycznymi [PkgForge AnyLinux-AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages/blob/main/HOW-TO-MAKE-THESE.md). `quick-sharun` pakuje biblioteki aplikacji, a runtime AppImage nie wymaga FUSE.

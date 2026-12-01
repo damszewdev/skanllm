@@ -302,11 +302,6 @@ def normalize_block_lists(blocks: Iterable) -> list:
                         nested.append(child.extract())
                     container.append(nested)
                     stack.append((level, nested))
-            boxes = [_block_bbox(block) for block in group]
-            x0, y0 = min(box[0] for box in boxes), min(box[1] for box in boxes)
-            x1, y1 = max(box[2] for box in boxes), max(box[3] for box in boxes)
-            first.bbox = [x0, y0, x1, y1]
-            first.polygon = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
             first.html = str(combined)
         output.append(first)
     return output
@@ -404,6 +399,25 @@ def index_to_markdown(title: str, entries: Iterable[tuple[str, Path]], root: Pat
     return f"# {title}\n\n" + "\n".join(links) + "\n"
 
 
+_FRONTMATTER = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n*", flags=re.DOTALL)
+
+
+def _split_frontmatter(markdown: str) -> tuple[str, str]:
+    match = _FRONTMATTER.match(markdown)
+    if match is None:
+        return "", markdown
+    return match.group(0).rstrip() + "\n\n", markdown[match.end() :]
+
+
 def combine_markdown(documents: Iterable[str]) -> str:
-    parts = [document.strip() for document in documents if document.strip()]
-    return "\n\n---\n\n".join(parts) + "\n" if parts else ""
+    parts = []
+    frontmatter = ""
+    for document in documents:
+        current, body = _split_frontmatter(document)
+        if current and not frontmatter:
+            frontmatter = current
+        if body.strip():
+            parts.append(body.strip())
+    if not parts:
+        return frontmatter
+    return frontmatter + "\n\n---\n\n".join(parts) + "\n"

@@ -5,6 +5,7 @@ import tempfile
 import threading
 import unittest
 import zipfile
+from contextlib import nullcontext
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
@@ -13,7 +14,7 @@ from urllib.request import Request, urlopen
 
 from PIL import Image
 
-from skanllm.ocr import LayoutBlock, OCRResult
+from skanllm.ocr import LayoutBlock, OCRResult, SURYA_MODEL
 from skanllm.webui import (
     DOWNLOAD_ROOT,
     OCR_LOCK,
@@ -24,6 +25,7 @@ from skanllm.webui import (
     _parse_uploads,
     _safe_relative_path,
     make_server,
+    managed_local_server,
 )
 
 
@@ -39,11 +41,37 @@ class WebUiTests(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=5)
 
+    def test_managed_local_server_starts_and_always_unloads(self):
+        with (
+            patch("skanllm.cli._server_info", return_value=(False, [])),
+            patch("skanllm.webui._start_local_server") as start,
+            patch("skanllm.webui._stop_local_server") as stop,
+        ):
+            with managed_local_server("surya", SURYA_MODEL, "http://127.0.0.1:8080/v1", 4):
+                self.assertTrue(start.called)
+
+        start.assert_called_once()
+        stop.assert_called_once()
+
+    def test_language_catalogs_are_served(self):
+        with urlopen(f"{self.base}/api/languages") as response:
+            languages = json.load(response)
+        self.assertIn("pl", [language["code"] for language in languages["languages"]])
+        self.assertIn("en", [language["code"] for language in languages["languages"]])
+        with urlopen(f"{self.base}/api/locales/en") as response:
+            locale = json.load(response)
+        self.assertEqual(locale["catalog"]["main.run"], "Run OCR")
+
     def test_static_page_and_health(self):
         with urlopen(f"{self.base}/") as response:
             html = response.read().decode("utf-8")
-        self.assertIn('<h1 id="title">', html)
+        self.assertIn('id="title"', html)
         self.assertIn('id="file-input"', html)
+        self.assertNotIn('id="ocr-model"', html)
+        self.assertNotIn('id="flow-qwen"', html)
+        self.assertNotIn('id="webp-images"', html)
+        self.assertNotIn('id="start-server"', html)
+        self.assertNotIn('id="stop-server"', html)
         with urlopen(f"{self.base}/api/health") as response:
             payload = json.load(response)
         self.assertFalse(payload["ok"])
@@ -146,12 +174,15 @@ class WebUiTests(unittest.TestCase):
             grounding,
             fix_flow,
             flow_qwen,
+            auto_unload,
+            metadata,
             progress,
         ):
             self.assertTrue(batch)
             self.assertEqual(engine, "surya")
             self.assertEqual(pandoc_chunk_pages, 50)
             self.assertTrue(webp_images)
+            self.assertTrue(auto_unload)
             progress({"type": "start", "total": 1, "files": ["test.pdf"]})
             progress({"type": "file-start", "index": 0, "name": "test.pdf"})
             progress({"type": "file-pages", "index": 0, "name": "test.pdf", "pages": 2})
@@ -190,7 +221,10 @@ class WebUiTests(unittest.TestCase):
             method="POST",
             headers={"Content-Type": "multipart/form-data; boundary=boundary"},
         )
-        with patch("skanllm.webui._ocr_uploads", side_effect=fake_ocr):
+        with (
+            patch("skanllm.webui._ocr_uploads", side_effect=fake_ocr),
+            patch("skanllm.webui.managed_local_server", return_value=nullcontext()),
+        ):
             with urlopen(request) as response:
                 self.assertIn("application/x-ndjson", response.headers["Content-Type"])
                 events = [json.loads(line) for line in response.read().decode("utf-8").splitlines()]

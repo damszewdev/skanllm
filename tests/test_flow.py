@@ -7,8 +7,14 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 from PIL import Image
 
-from skanllm.export import ExportDocument, render_html
+from skanllm.export import DocumentMetadata, ExportDocument, render_html
 from skanllm.flow import QwenFlowValidator, document_markdown, fix_document_flow, fix_documents_flow
+
+
+class ReadOnlyBboxBlock(SimpleNamespace):
+    @property
+    def bbox(self):
+        return list(self.box)
 
 
 class FakeListValidator:
@@ -109,6 +115,17 @@ class FlowTests(unittest.TestCase):
             [item.html for item in document.pages[0][1]],
             ["<p>Lewa 1</p>", "<p>Prawa 1</p>", "<p>Lewa 2</p>", "<p>Prawa 2</p>"],
         )
+
+    def test_markdown_starts_with_document_metadata_frontmatter(self):
+        metadata = DocumentMetadata(kind="book", title="Rumo", author="Walter Moers", year="2008", language="pl")
+        document = ExportDocument("rumo.pdf", [], markdown_pages=["Treść"], metadata=metadata)
+
+        markdown = document_markdown(document)
+
+        self.assertTrue(markdown.startswith('---\ntype: "book"\ntitle: "Rumo"\n'))
+        self.assertIn('author: "Walter Moers"', markdown)
+        self.assertIn('date: "2008"', markdown)
+        self.assertIn("# rumo.pdf", markdown)
 
     def test_markdown_pages_remove_repeated_lines_and_build_toc(self):
         document = ExportDocument(
@@ -312,6 +329,22 @@ class FlowTests(unittest.TestCase):
 
         self.assertEqual(len(items), 3)
         self.assertEqual(items[0].find("ul").find("li").get_text(strip=True), "Dziecko")
+        self.assertEqual(document.pages[0][1][0].label, "ListGroup")
+
+    def test_block_with_read_only_bbox_can_form_a_list_group(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        base = block("Text", "", 0)
+        fields = {key: value for key, value in vars(base).items() if key != "bbox"}
+        blocks = [
+            ReadOnlyBboxBlock(**{**fields, "html": "<p>• Rodzic</p>", "box": [50, 200, 450, 240], "reading_order": 0}),
+            ReadOnlyBboxBlock(**{**fields, "html": "<p>– Dziecko</p>", "box": [50, 250, 450, 290], "reading_order": 1}),
+        ]
+        document = ExportDocument("listy.pdf", [(image, blocks)])
+
+        fix_document_flow(document)
+        html = render_html("listy", [document])
+
+        self.assertIn("Dziecko", html)
         self.assertEqual(document.pages[0][1][0].label, "ListGroup")
 
     def test_block_list_geometry_skips_qwen(self):

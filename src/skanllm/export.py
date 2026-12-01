@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import mmap
 import re
 import shutil
@@ -26,6 +27,28 @@ class ExportError(RuntimeError):
     pass
 
 
+@dataclass(frozen=True)
+class DocumentMetadata:
+    kind: str = ""
+    title: str = ""
+    author: str = ""
+    publisher: str = ""
+    year: str = ""
+    identifier: str = ""
+    language: str = "pl"
+
+    def fields(self) -> dict[str, str]:
+        return {
+            "type": self.kind,
+            "title": self.title,
+            "author": self.author,
+            "publisher": self.publisher,
+            "date": self.year,
+            "identifier": self.identifier,
+            "lang": self.language,
+        }
+
+
 @dataclass
 class ExportDocument:
     name: str
@@ -33,6 +56,7 @@ class ExportDocument:
     markdown_pages: list[str] | None = None
     layout: bool = True
     toc_entries: list["TocEntry"] | None = None
+    metadata: DocumentMetadata | None = None
 
 
 @dataclass(frozen=True)
@@ -47,6 +71,30 @@ def safe_stem(name: str) -> str:
     stem = Path(name).stem or "dokument"
     stem = re.sub(r"[^\w.-]+", "_", stem, flags=re.UNICODE).strip("._")
     return stem or "dokument"
+
+
+def metadata_values(metadata: DocumentMetadata | None) -> dict[str, str]:
+    if metadata is None:
+        return {}
+    return {key: value.strip() for key, value in metadata.fields().items() if value and value.strip()}
+
+
+def metadata_frontmatter(metadata: DocumentMetadata | None) -> str:
+    values = metadata_values(metadata)
+    if not values:
+        return ""
+    lines = ["---"]
+    lines.extend(f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in values.items())
+    lines.extend(["---", ""])
+    return "\n".join(lines)
+
+
+def _metadata_from_documents(documents: list[ExportDocument]) -> DocumentMetadata | None:
+    return next((document.metadata for document in documents if document.metadata is not None), None)
+
+
+def _pandoc_metadata_args(metadata: DocumentMetadata | None) -> list[str]:
+    return [f"--metadata={key}:{value}" for key, value in metadata_values(metadata).items()]
 
 
 def _sanitize_html(value: str) -> str:
@@ -217,6 +265,7 @@ HTML_CSS = """
 :root { color-scheme: light; font-family: ui-serif, Georgia, serif; color: #20251f; background: #e8e5dc; }
 body { margin: 0; padding: 24px; }
 h1.document-title { margin: 32px 0 16px; font-size: 28px; }
+.document-meta { max-width: 1100px; margin: -8px auto 28px; color: #555; font-size: 16px; }
 .skanllm-toc { max-width: 1100px; margin: 0 auto 28px; padding: 20px 24px; background: white; box-shadow: 0 2px 12px #0002; }
 .skanllm-toc h1 { margin: 0 0 12px; font-size: 24px; }
 .skanllm-toc ul { list-style: none; margin: 0; padding: 0; }
@@ -290,13 +339,39 @@ def render_html(
     include_images: bool = True,
     toc_pages: bool = True,
 ) -> str:
+    documents = list(documents)
+    metadata = _metadata_from_documents(documents)
+    values = metadata_values(metadata)
+    document_title = values.get("title", title)
+    language = values.get("lang", "pl")
+    meta_tags = [
+        f'<meta name="{name}" content="{escape(value, quote=True)}">'
+        for name, value in (
+            ("author", values.get("author", "")),
+            ("dcterms.publisher", values.get("publisher", "")),
+            ("dcterms.issued", values.get("date", "")),
+            ("identifier", values.get("identifier", "")),
+            ("document-type", values.get("type", "")),
+        )
+        if value
+    ]
     parts = [
         "<!doctype html>",
-        '<html lang="pl"><head><meta charset="utf-8">',
-        f"<title>{escape(title)}</title><style>{HTML_CSS}</style></head><body>",
+        f'<html lang="{escape(language, quote=True)}"><head><meta charset="utf-8">',
+        *meta_tags,
+        f"<title>{escape(document_title)}</title><style>{HTML_CSS}</style></head><body>",
     ]
-    for document in documents:
-        parts.append(f'<h1 class="document-title">{escape(document.name)}</h1>')
+    for document_index, document in enumerate(documents):
+        heading = values.get("title", "") if document_index == 0 and values.get("title") else document.name
+        parts.append(f'<h1 class="document-title">{escape(heading)}</h1>')
+        if document_index == 0:
+            details = " · ".join(
+                values[key]
+                for key in ("author", "publisher", "date")
+                if values.get(key)
+            )
+            if details:
+                parts.append(f'<p class="document-meta">{escape(details)}</p>')
         if document.toc_entries:
             parts.append(_toc_html(document.toc_entries, include_pages=toc_pages))
         if document.markdown_pages is not None:
@@ -429,6 +504,7 @@ def convert_html(
     *,
     chunk_pages: int = 50,
     toc: bool = False,
+    metadata: DocumentMetadata | None = None,
 ) -> Path:
     if output_format not in PANDOC_FORMATS:
         raise ValueError(f"Nieobsługiwany format Pandoca: {output_format}")
@@ -462,6 +538,7 @@ def convert_html(
             f"--to={output_format}",
             "--output",
             str(temporary),
+            *_pandoc_metadata_args(metadata),
             *(["--toc", "--toc-depth=3"] if toc and output_format != "odt" else []),
             *[str(path) for path in inputs],
         ]
@@ -503,7 +580,14 @@ def export_document(
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
-    return convert_html([html_path], output_path, output_format, chunk_pages=chunk_pages, toc=bool(document.toc_entries))
+    return convert_html(
+        [html_path],
+        output_path,
+        output_format,
+        chunk_pages=chunk_pages,
+        toc=bool(document.toc_entries),
+        metadata=document.metadata,
+    )
 
 
 def export_documents(
@@ -540,6 +624,7 @@ def export_documents(
         output_format,
         chunk_pages=chunk_pages,
         toc=any(document.toc_entries for document in documents),
+        metadata=_metadata_from_documents(documents),
     )
 
 

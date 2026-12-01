@@ -13,6 +13,7 @@ import threading
 import time
 import zipfile
 from collections.abc import Callable
+from contextlib import contextmanager
 from email import policy
 from email.errors import MessageError
 from email.parser import BytesParser
@@ -21,8 +22,9 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 
-from .export import EXPORT_FORMATS, IMAGE_LABELS, ExportDocument, export_document, export_documents, safe_stem
+from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
 from .flow import QWEN_MODEL, QwenFlowValidator, document_markdown, fix_documents_flow
+from .i18n import available_languages, load_catalog, system_language
 from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
 from .ocr import (
     LIGHTON_MODEL,
@@ -157,10 +159,12 @@ def _ocr_uploads(
     engine: str = "surya",
     model: str = SURYA_MODEL,
     pandoc_chunk_pages: int = 50,
-    webp_images: bool = False,
+    webp_images: bool = True,
     grounding: bool = True,
     fix_flow: bool = False,
     flow_qwen: bool = False,
+    auto_unload: bool = False,
+    metadata: DocumentMetadata | None = None,
     retain_exports: Callable[[list[ExportDocument]], None] | None = None,
     progress: Callable[[dict], None] | None = None,
 ) -> dict:
@@ -319,6 +323,11 @@ def _ocr_uploads(
             manager.stop()
 
     export_data = [document["export"] for document in documents]
+    if metadata is not None:
+        for document in export_data:
+            document.metadata = metadata
+    for document in documents:
+        document["markdown"] = document_markdown(document["export"])
     if fix_flow and export_data:
         validator = None
         validator_started = False
@@ -330,7 +339,7 @@ def _ocr_uploads(
             healthy, models = _server_info(ocr_url)
             ocr_was_running = healthy and model_alias(model) in models
             if progress:
-                progress({"type": "flow-stage", "stage": "Zwalniam pamięć i uruchamiam Qwen3.5-9B"})
+                progress({"type": "flow-stage", "stage": "Zwalniam pamięć i uruchamiam Qwen3.5-9B", "stage_key": "progress.qwen_start"})
         try:
             if flow_qwen:
                 try:
@@ -351,7 +360,7 @@ def _ocr_uploads(
         finally:
             if validator_started:
                 _stop_local_server()
-            if flow_qwen and ocr_was_running:
+            if flow_qwen and ocr_was_running and not auto_unload:
                 _start_local_server(model, ocr_url)
         if validator is not None and validator.last_error and progress:
             progress({"type": "flow-warning", "message": f"Qwen3.5-9B: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
@@ -384,7 +393,7 @@ def _ocr_uploads(
         if not documents:
             return payload
         if progress:
-            progress({"type": "output-stage", "stage": "Zapisuję wyniki batch"})
+            progress({"type": "output-stage", "stage": "Zapisuję wyniki batch", "stage_key": "progress.saving_batch"})
         stems = _batch_stems(documents, output_format, output_dir)
         for document, export_doc, stem in zip(documents, export_data, stems):
             name = document["name"]
@@ -439,7 +448,7 @@ def _ocr_uploads(
         return payload
 
     if progress:
-        progress({"type": "output-stage", "stage": "Scalam i zapisuję wynik"})
+        progress({"type": "output-stage", "stage": "Scalam i zapisuję wynik", "stage_key": "progress.saving_result"})
     markdown = combine_markdown(document["markdown"] for document in documents)
     payload = {
         "ok": not errors,
@@ -553,6 +562,40 @@ def _stop_local_server() -> None:
     if result.returncode != 0:
         details = (result.stderr or result.stdout).strip()
         raise HTTPError(500, details or "Nie udało się zatrzymać serwera OCR.")
+
+
+@contextmanager
+def managed_local_server(
+    engine: str,
+    model: str,
+    url: str,
+    parallel: int,
+    *,
+    progress: Callable[[dict], None] | None = None,
+):
+    if engine == "chrome-lens":
+        yield
+        return
+    from .cli import _server_info
+
+    alias = model_alias(model)
+    healthy, models = _server_info(url)
+    if not healthy or alias not in models:
+        if healthy:
+            _stop_local_server()
+        if progress:
+            progress({"type": "model-stage", "stage": f"Ładuję model {alias}", "stage_key": "progress.load_model", "model": alias})
+        _start_local_server(model, url, parallel=parallel)
+    try:
+        yield
+    finally:
+        if progress:
+            progress({"type": "model-stage", "stage": "Zwalniam model z pamięci", "stage_key": "progress.unload_model"})
+        try:
+            _stop_local_server()
+        except HTTPError as error:
+            if progress:
+                progress({"type": "model-warning", "message": error.message})
 
 
 def _engine_status(engine: str, model: str, url: str) -> dict:
@@ -694,21 +737,43 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
             if not self._local_request():
                 self._json(403, {"error": "Dostęp tylko z localhost."})
                 return
+            path = urlsplit(self.path).path
             routes = {
                 "/": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "text/javascript; charset=utf-8"),
                 "/style.css": ("style.css", "text/css; charset=utf-8"),
             }
-            if self.path in routes:
-                self._file(*routes[self.path])
-            elif self.path == "/api/health":
+            if path in routes:
+                self._file(*routes[path])
+            elif path == "/api/languages":
+                self._json(
+                    200,
+                    {
+                        "system": system_language(),
+                        "languages": [
+                            {"code": language.code, "name": language.name}
+                            for language in available_languages()
+                        ],
+                    },
+                )
+            elif path.startswith("/api/locales/"):
+                code = path.removeprefix("/api/locales/").strip("/")
+                if not code or any(character not in "abcdefghijklmnopqrstuvwxyz-" for character in code):
+                    self._json(404, {"error": "Nie znaleziono języka."})
+                    return
+                catalog = load_catalog(code)
+                if not catalog:
+                    self._json(404, {"error": "Nie znaleziono języka."})
+                    return
+                self._json(200, {"code": code, "catalog": catalog})
+            elif path == "/api/health":
                 query = parse_qs(urlsplit(self.path).query)
                 engine = query.get("engine", ["surya"])[0]
                 model = query.get("model", [SURYA_MODEL])[0]
                 url = query.get("url", [ocr_url])[0]
                 self._json(200, _engine_status(engine, model, url))
-            elif self.path.startswith("/api/download/"):
-                parts = self.path.split("/")
+            elif path.startswith("/api/download/"):
+                parts = path.split("/")
                 if len(parts) != 5:
                     self._json(404, {"error": "Nie znaleziono pliku."})
                     return
@@ -820,6 +885,49 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                 if stream:
                     self._stream_headers()
                     try:
+                        with managed_local_server(
+                            engine,
+                            model,
+                            request_url,
+                            request_parallel,
+                            progress=self._stream_event,
+                        ):
+                            result = _ocr_uploads(
+                                uploads,
+                                request_url,
+                                request_parallel,
+                                request_dpi,
+                                output_format,
+                                output_dir,
+                                filename,
+                                batch=batch,
+                                engine=engine,
+                                model=model,
+                                pandoc_chunk_pages=pandoc_chunk_pages,
+                                webp_images=webp_images,
+                                grounding=grounding,
+                                fix_flow=fix_flow,
+                                flow_qwen=flow_qwen,
+                                auto_unload=True,
+                                metadata=None,
+                                progress=self._stream_event,
+                            )
+                    except HTTPError as error:
+                        self._stream_event({"type": "error", "error": error.message})
+                        return
+                    except TimeoutError:
+                        self._stream_event({"type": "error", "error": "Przesyłanie plików przekroczyło limit czasu."})
+                        return
+                    except (ValueError, MessageError):
+                        self._stream_event({"type": "error", "error": "Nieprawidłowe dane żądania."})
+                        return
+                    except Exception as error:
+                        print(f"Błąd OCR: {error}", flush=True)
+                        self._stream_event({"type": "error", "error": "Nie udało się przetworzyć plików."})
+                        return
+                    self._stream_event({"type": "done", "result": result})
+                else:
+                    with managed_local_server(engine, model, request_url, request_parallel):
                         result = _ocr_uploads(
                             uploads,
                             request_url,
@@ -836,40 +944,9 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                             grounding=grounding,
                             fix_flow=fix_flow,
                             flow_qwen=flow_qwen,
-                            progress=self._stream_event,
+                            auto_unload=True,
+                            metadata=None,
                         )
-                    except HTTPError as error:
-                        self._stream_event({"type": "error", "error": error.message})
-                        return
-                    except TimeoutError:
-                        self._stream_event({"type": "error", "error": "Przesyłanie plików przekroczyło limit czasu."})
-                        return
-                    except (ValueError, MessageError):
-                        self._stream_event({"type": "error", "error": "Nieprawidłowe dane żądania."})
-                        return
-                    except Exception as error:
-                        print(f"Błąd OCR: {error}", flush=True)
-                        self._stream_event({"type": "error", "error": "Nie udało się przetworzyć plików."})
-                        return
-                    self._stream_event({"type": "done", "result": result})
-                else:
-                    result = _ocr_uploads(
-                        uploads,
-                        request_url,
-                        request_parallel,
-                        request_dpi,
-                        output_format,
-                        output_dir,
-                        filename,
-                        batch=batch,
-                        engine=engine,
-                        model=model,
-                        pandoc_chunk_pages=pandoc_chunk_pages,
-                        webp_images=webp_images,
-                        grounding=grounding,
-                        fix_flow=fix_flow,
-                        flow_qwen=flow_qwen,
-                    )
             except HTTPError as error:
                 self._json(error.status, {"error": error.message})
             except TimeoutError:
@@ -910,7 +987,7 @@ def run_web(port: int, ocr_url: str, parallel: int = 4, dpi: int = 192) -> None:
         raise RuntimeError(f"Port {port} jest już zajęty.")
     healthy, _ = _server_info(ocr_url)
     if not healthy:
-        print(f"Uwaga: serwer OCR pod {ocr_url} jest niedostępny.", flush=True)
+        print(f"Serwer OCR pod {ocr_url} nie działa. Model zostanie uruchomiony automatycznie przy OCR.", flush=True)
     server = make_server(port, ocr_url, parallel, dpi)
     actual_port = server.server_address[1]
     print(f"SKANLLM_PORT={actual_port}", flush=True)

@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup, NavigableString
 from markdownify import markdownify
 
-from .export import IMAGE_LABELS, ExportDocument, TocEntry
+from .export import IMAGE_LABELS, ExportDocument, TocEntry, metadata_frontmatter
 from .markdown import (
     apply_list_levels,
     document_to_markdown,
@@ -992,8 +992,9 @@ def document_markdown(document: ExportDocument) -> str:
         markdown = text_pages_to_markdown(document.name, document.markdown_pages)
     else:
         markdown = document_to_markdown(document.name, [blocks for _, blocks in document.pages])
+    frontmatter = metadata_frontmatter(document.metadata)
     if not document.toc_entries:
-        return markdown
+        return frontmatter + markdown
     lines = ["## Spis treści", ""]
     for entry in document.toc_entries:
         page = f" — str. {entry.page}" if entry.page is not None else ""
@@ -1001,7 +1002,7 @@ def document_markdown(document: ExportDocument) -> str:
         lines.append(f"{'  ' * max(0, entry.level - 1)}- [{text}](#{entry.anchor}){page}")
     toc = "\n".join(lines) + "\n\n"
     first_line, separator, rest = markdown.partition("\n")
-    return f"{first_line}\n\n{toc}{rest.lstrip()}"
+    return f"{frontmatter}{first_line}\n\n{toc}{rest.lstrip()}"
 
 
 def fix_document_flow(

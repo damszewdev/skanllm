@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from skanllm.export import ExportDocument, TocEntry, convert_html, export_document, merge_html_files, render_html, safe_stem
+from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, convert_html, export_document, merge_html_files, render_html, safe_stem
 from skanllm.ocr import LayoutBlock
 
 
@@ -44,6 +44,49 @@ class ExportTests(unittest.TestCase):
         self.assertIn("top:10.0000%", html)
         self.assertIn("Tytuł", html)
         self.assertNotIn("<script", html)
+
+    def test_html_includes_document_metadata(self):
+        image = Image.new("RGB", (100, 100), "white")
+        metadata = DocumentMetadata(
+            kind="book",
+            title="Rumo i cuda w ciemnościach",
+            author="Walter Moers",
+            publisher="Wydawnictwo Dolnośląskie",
+            year="2008",
+            identifier="978837...",
+            language="pl",
+        )
+        document = ExportDocument("rumo.pdf", [(image, [block("Text", "<p>Treść</p>")])], metadata=metadata)
+
+        html = render_html("rumo", [document])
+
+        self.assertIn('<html lang="pl">', html)
+        self.assertIn("<title>Rumo i cuda w ciemnościach</title>", html)
+        self.assertIn('<meta name="author" content="Walter Moers">', html)
+        self.assertIn('<meta name="dcterms.publisher" content="Wydawnictwo Dolnośląskie">', html)
+        self.assertIn('<h1 class="document-title">Rumo i cuda w ciemnościach</h1>', html)
+        self.assertIn("Walter Moers · Wydawnictwo Dolnośląskie · 2008", html)
+
+    def test_pandoc_receives_document_metadata(self):
+        metadata = DocumentMetadata(kind="book", title="Tytuł", author="Autor", year="2026", language="pl")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.html"
+            source.write_text("<html><body><p>Treść</p></body></html>", encoding="utf-8")
+            commands = []
+
+            def run(command, **kwargs):
+                commands.append(command)
+                output = Path(command[command.index("--output") + 1])
+                output.write_bytes(b"docx")
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+                convert_html([source], root / "result.docx", "docx", metadata=metadata)
+
+        self.assertIn("--metadata=title:Tytuł", commands[0])
+        self.assertIn("--metadata=author:Autor", commands[0])
+        self.assertIn("--metadata=date:2026", commands[0])
 
     def test_html_can_omit_grounded_images(self):
         image = Image.new("RGB", (400, 200), "white")

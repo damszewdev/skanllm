@@ -33,19 +33,39 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .export import ExportDocument, export_document, export_documents, safe_stem
+from .export import DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
 from .flow import document_markdown
+from .i18n import Translator, available_languages
 from .markdown import combine_markdown
 from .ocr import LIGHTON_MODEL, SURYA_MODEL
-from .webui import MAX_UPLOAD_BYTES, _engine_status, _ocr_uploads, _start_local_server, _stop_local_server
+from .webui import MAX_UPLOAD_BYTES, _ocr_uploads, managed_local_server
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
 FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub"}
 MODEL_LABELS = {
     SURYA_MODEL: "Surya 2.5 Q8_0",
     LIGHTON_MODEL: "LightOnOCR 3 Q4_K_M",
-    "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q8_0": "LightOnOCR 3 Q8_0",
 }
+METADATA_TYPES = (
+    ("", "metadata.none"),
+    ("book", "metadata.book"),
+    ("article", "metadata.article"),
+    ("report", "metadata.report"),
+    ("document", "metadata.document"),
+)
+
+
+def metadata_type_label(translator: Translator, kind: str) -> str:
+    key = next((label for value, label in METADATA_TYPES if value == kind), "metadata.none")
+    return translator(key)
+
+
+def default_model(engine: str, current: str = SURYA_MODEL) -> str:
+    if engine == "lighton":
+        return LIGHTON_MODEL
+    if engine == "surya":
+        return SURYA_MODEL
+    return current
 
 
 @dataclass
@@ -58,8 +78,9 @@ class Settings:
     pandoc_chunk_pages: int = 50
     grounding: bool = True
     fix_flow: bool = True
-    flow_qwen: bool = False
-    webp_images: bool = False
+    flow_qwen: bool = True
+    webp_images: bool = True
+    language: str = "system"
 
 
 def as_bool(value) -> bool:
@@ -76,17 +97,18 @@ def load_settings() -> Settings:
     if store.value("flow_qwen") is None and store.contains("flow_gemma"):
         values["flow_qwen"] = store.value("flow_gemma")
     settings = Settings(**values)
-    if settings.engine == "lighton" and "LightOnOCR" not in settings.model:
-        settings.model = LIGHTON_MODEL
-    elif settings.engine == "surya" and "surya-ocr" not in settings.model:
-        settings.model = SURYA_MODEL
+    if settings.engine not in {"surya", "lighton", "chrome-lens"}:
+        settings.engine = "surya"
+    if settings.language != "system" and settings.language not in {language.code for language in available_languages()}:
+        settings.language = "system"
+    settings.model = default_model(settings.engine, settings.model)
     settings.parallel = max(1, min(32, int(settings.parallel)))
     settings.dpi = max(72, min(600, int(settings.dpi)))
     settings.pandoc_chunk_pages = max(1, min(1000, int(settings.pandoc_chunk_pages)))
     settings.grounding = as_bool(settings.grounding)
     settings.fix_flow = as_bool(settings.fix_flow)
-    settings.flow_qwen = as_bool(settings.flow_qwen)
-    settings.webp_images = as_bool(settings.webp_images)
+    settings.flow_qwen = True
+    settings.webp_images = True
     return settings
 
 
@@ -123,24 +145,25 @@ def _native_picker(arguments: list[str], fallback: Callable[[], list[str]]) -> l
     return fallback()
 
 
-def pick_files(parent: QWidget | None, start: str) -> list[str]:
+def pick_files(parent: QWidget | None, start: str, translator: Translator | None = None) -> list[str]:
+    t = translator or Translator()
     return _native_picker(
         [
             "--file-selection",
-            "--title=Wybierz dokumenty",
+            f"--title={t('dialogs.choose_documents')}",
             "--multiple",
             "--separator",
             "\n",
             f"--filename={start}/",
-            "--file-filter=PDF | *.pdf",
-            "--file-filter=Obrazy | *.png *.jpg *.jpeg *.gif *.webp *.tif *.tiff *.bmp",
-            "--file-filter=Wszystkie pliki | *",
+            f"--file-filter={t('dialogs.pdf_filter')}",
+            f"--file-filter={t('dialogs.images_filter')}",
+            f"--file-filter={t('dialogs.all_files_filter')}",
         ],
         lambda: QFileDialog.getOpenFileNames(
             parent,
-            "Wybierz dokumenty",
+            t("dialogs.choose_documents"),
             start,
-            "Dokumenty (*.pdf *.png *.jpg *.jpeg *.gif *.webp *.tif *.tiff *.bmp);;Wszystkie pliki (*)",
+            t("dialogs.documents_filter"),
         )[0],
     )
 
@@ -165,7 +188,7 @@ def model_label(settings: Settings) -> str:
 def settings_summary(settings: Settings) -> str:
     flags = []
     if settings.engine == "chrome-lens":
-        flags.append("chmura")
+        flags.append("cloud")
     elif settings.grounding:
         flags.append("grounding")
     if settings.engine == "lighton":
@@ -200,7 +223,7 @@ class OcrWorker(QThread):
     result = Signal(dict)
     failed = Signal(str)
 
-    def __init__(self, paths: list[Path], base: Path | None, output_dir: Path, settings: Settings, output_format: str, filename: str, batch: bool):
+    def __init__(self, paths: list[Path], base: Path | None, output_dir: Path, settings: Settings, output_format: str, filename: str, batch: bool, metadata: DocumentMetadata):
         super().__init__()
         self.paths = paths
         self.base = base
@@ -209,6 +232,7 @@ class OcrWorker(QThread):
         self.output_format = output_format
         self.filename = filename
         self.batch = batch
+        self.metadata = metadata
         self.exports: list[ExportDocument] | None = None
 
     def run(self) -> None:
@@ -217,51 +241,113 @@ class OcrWorker(QThread):
             for path in self.paths:
                 name = path.relative_to(self.base).as_posix() if self.base else path.name
                 uploads.append((name, path.read_bytes()))
-            payload = _ocr_uploads(
-                uploads,
+            with managed_local_server(
+                self.settings.engine,
+                self.settings.model,
                 self.settings.url,
                 self.settings.parallel,
-                self.settings.dpi,
-                self.output_format,
-                self.output_dir,
-                self.filename,
-                batch=self.batch,
-                engine=self.settings.engine,
-                model=self.settings.model,
-                pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
-                webp_images=self.settings.webp_images,
-                grounding=self.settings.grounding,
-                fix_flow=self.settings.fix_flow,
-                flow_qwen=self.settings.flow_qwen,
-                retain_exports=lambda documents: setattr(self, "exports", documents),
                 progress=self.progress.emit,
-            )
+            ):
+                payload = _ocr_uploads(
+                    uploads,
+                    self.settings.url,
+                    self.settings.parallel,
+                    self.settings.dpi,
+                    self.output_format,
+                    self.output_dir,
+                    self.filename,
+                    batch=self.batch,
+                    engine=self.settings.engine,
+                    model=self.settings.model,
+                    pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
+                    webp_images=True,
+                    grounding=self.settings.grounding,
+                    fix_flow=self.settings.fix_flow,
+                    flow_qwen=True,
+                    auto_unload=True,
+                    metadata=self.metadata,
+                    retain_exports=lambda documents: setattr(self, "exports", documents),
+                    progress=self.progress.emit,
+                )
         except Exception as error:
             self.failed.emit(str(error))
         else:
             self.result.emit(payload)
 
 
-class SettingsDialog(QDialog):
-    def __init__(self, settings: Settings, parent: QWidget | None = None):
+class MetadataDialog(QDialog):
+    def __init__(self, metadata: DocumentMetadata, translator: Translator, parent: QWidget | None = None, default_title: str = ""):
         super().__init__(parent)
-        self.setWindowTitle("Ustawienia skanllm")
-        self.setMinimumWidth(700)
+        self.t = translator
+        self.setWindowTitle(self.t("metadata.title"))
+        self.setMinimumWidth(560)
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        self.kind = QComboBox()
+        for key, label_key in METADATA_TYPES:
+            self.kind.addItem(self.t(label_key), key)
+        self.kind.setCurrentIndex(max(0, self.kind.findData(metadata.kind)))
+        self.title = QLineEdit(metadata.title or default_title)
+        self.author = QLineEdit(metadata.author)
+        self.publisher = QLineEdit(metadata.publisher)
+        self.year = QLineEdit(metadata.year)
+        self.identifier = QLineEdit(metadata.identifier)
+        self.identifier.setPlaceholderText(self.t("metadata.identifier_placeholder"))
+        self.language = QLineEdit(metadata.language or "pl")
+        form.addRow(self.t("metadata.type"), self.kind)
+        form.addRow(self.t("metadata.document_title"), self.title)
+        form.addRow(self.t("metadata.author"), self.author)
+        form.addRow(self.t("metadata.publisher"), self.publisher)
+        form.addRow(self.t("metadata.year"), self.year)
+        form.addRow(self.t("metadata.identifier"), self.identifier)
+        form.addRow(self.t("metadata.language"), self.language)
+        layout.addLayout(form)
+        note = QLabel(self.t("metadata.note"))
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        buttons = QHBoxLayout()
+        save = QPushButton(self.t("common.apply"))
+        cancel = QPushButton(self.t("common.cancel"))
+        buttons.addStretch(1)
+        buttons.addWidget(cancel)
+        buttons.addWidget(save)
+        layout.addLayout(buttons)
+        save.clicked.connect(self.accept)
+        cancel.clicked.connect(self.reject)
+
+    def metadata(self) -> DocumentMetadata:
+        return DocumentMetadata(
+            kind=self.kind.currentData(),
+            title=self.title.text().strip(),
+            author=self.author.text().strip(),
+            publisher=self.publisher.text().strip(),
+            year=self.year.text().strip(),
+            identifier=self.identifier.text().strip(),
+            language=self.language.text().strip() or "pl",
+        )
+
+
+class SettingsDialog(QDialog):
+    def __init__(self, settings: Settings, translator: Translator, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.t = translator
+        self.setWindowTitle(self.t("settings.title"))
+        self.setMinimumWidth(560)
         self.settings = settings
         layout = QVBoxLayout(self)
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-        form.setRowWrapPolicy(QFormLayout.WrapLongRows)
         self.engine = QComboBox()
-        self.engine.addItem("Surya 2.5", "surya")
-        self.engine.addItem("LightOnOCR 3", "lighton")
+        self.engine.addItem("Surya 2.5 Q8_0", "surya")
+        self.engine.addItem("LightOnOCR 3 Q4_K_M", "lighton")
         self.engine.addItem("Chrome Lens", "chrome-lens")
         self.engine.setCurrentIndex(max(0, self.engine.findData(settings.engine)))
-        self.model = QComboBox()
-        for model, label in MODEL_LABELS.items():
-            self.model.addItem(label, model)
-        self.model.setCurrentIndex(max(0, self.model.findData(settings.model)))
-        self.url = QLineEdit(settings.url)
+        self.language = QComboBox()
+        self.language.addItem(self.t("settings.language_system"), "system")
+        for language in available_languages():
+            self.language.addItem(language.name, language.code)
+        self.language.setCurrentIndex(max(0, self.language.findData(settings.language)))
         self.parallel = QSpinBox()
         self.parallel.setRange(1, 32)
         self.parallel.setValue(settings.parallel)
@@ -271,102 +357,59 @@ class SettingsDialog(QDialog):
         self.pandoc = QSpinBox()
         self.pandoc.setRange(1, 1000)
         self.pandoc.setValue(settings.pandoc_chunk_pages)
-        self.grounding = QCheckBox("Grounding — obrazy i opisy")
+        self.grounding = QCheckBox(self.t("settings.grounding"))
         self.grounding.setChecked(settings.grounding)
-        self.fix_flow = QCheckBox("Fix flow — porządek tekstu i spis treści")
+        self.fix_flow = QCheckBox(self.t("settings.fix_flow"))
         self.fix_flow.setChecked(settings.fix_flow)
-        self.flow_qwen = QCheckBox("Qwen3.5-9B — walidacja niejednoznacznych fragmentów")
-        self.flow_qwen.setChecked(settings.flow_qwen)
-        self.webp = QCheckBox("WebP — mniejsze obrazy")
-        self.webp.setChecked(settings.webp_images)
-        form.addRow("Silnik", self.engine)
-        form.addRow("Model", self.model)
-        form.addRow("Adres serwera", self.url)
-        form.addRow("Równoległość", self.parallel)
-        form.addRow("DPI", self.dpi)
-        form.addRow("Stron na partię Pandoc", self.pandoc)
+        form.addRow(self.t("settings.engine"), self.engine)
+        form.addRow(self.t("settings.language"), self.language)
+        form.addRow(self.t("settings.parallel"), self.parallel)
+        form.addRow(self.t("settings.dpi"), self.dpi)
+        form.addRow(self.t("settings.pandoc_pages"), self.pandoc)
         form.addRow(self.grounding)
         form.addRow(self.fix_flow)
-        form.addRow(self.flow_qwen)
-        form.addRow(self.webp)
         layout.addLayout(form)
-        note = QLabel("Qwen3.5-9B jest opcjonalny i wymaga około 6,6 GB wolnej pamięci. Chrome Lens wysyła obrazy do Google.")
+        note = QLabel(self.t("settings.note"))
         note.setWordWrap(True)
         layout.addWidget(note)
         buttons = QHBoxLayout()
-        self.check_button = QPushButton("Sprawdź połączenie")
-        self.start_button = QPushButton("Uruchom model")
-        self.stop_button = QPushButton("Zatrzymaj model")
-        self.save_button = QPushButton("Zapisz")
-        self.close_button = QPushButton("Zamknij")
-        for button in (self.check_button, self.start_button, self.stop_button, self.save_button, self.close_button):
-            buttons.addWidget(button)
+        self.save_button = QPushButton(self.t("common.save"))
+        self.close_button = QPushButton(self.t("common.close"))
+        buttons.addStretch(1)
+        buttons.addWidget(self.close_button)
+        buttons.addWidget(self.save_button)
         layout.addLayout(buttons)
-        self.status = QLabel("Wybierz silnik i sprawdź połączenie.")
-        layout.addWidget(self.status)
         self.engine.currentIndexChanged.connect(self.update_fields)
-        self.fix_flow.toggled.connect(lambda checked: self.flow_qwen.setEnabled(checked))
-        self.check_button.clicked.connect(lambda: self.parent().run_task(self.check, self.check_button, self.check_result))
-        self.start_button.clicked.connect(lambda: self.parent().run_task(self.start, self.start_button, lambda _result: self.parent().check_health()))
-        self.stop_button.clicked.connect(lambda: self.parent().run_task(self.stop, self.stop_button, lambda _result: self.parent().check_health()))
         self.save_button.clicked.connect(self.save)
         self.close_button.clicked.connect(self.reject)
         self.update_fields()
 
     def values(self) -> Settings:
+        engine = self.engine.currentData()
         return Settings(
-            engine=self.engine.currentData(),
-            model=self.model.currentData(),
-            url=self.url.text().strip(),
+            engine=engine,
+            model=default_model(engine, self.settings.model),
+            url=self.settings.url,
             parallel=self.parallel.value(),
             dpi=self.dpi.value(),
             pandoc_chunk_pages=self.pandoc.value(),
             grounding=self.grounding.isChecked(),
             fix_flow=self.fix_flow.isChecked(),
-            flow_qwen=self.fix_flow.isChecked() and self.flow_qwen.isChecked(),
-            webp_images=self.webp.isChecked(),
+            flow_qwen=True,
+            webp_images=True,
+            language=self.language.currentData(),
         )
 
     def update_fields(self) -> None:
-        engine = self.engine.currentData()
-        lens = engine == "chrome-lens"
-        if engine == "lighton" and "LightOnOCR" not in self.model.currentData():
-            self.model.setCurrentIndex(self.model.findData(LIGHTON_MODEL))
-        elif engine == "surya" and "surya-ocr" not in self.model.currentData():
-            self.model.setCurrentIndex(self.model.findData(SURYA_MODEL))
-        self.model.setVisible(not lens)
-        self.url.setVisible(not lens)
+        lens = self.engine.currentData() == "chrome-lens"
         self.parallel.setEnabled(not lens)
         self.dpi.setEnabled(not lens)
         self.grounding.setEnabled(not lens)
-        self.flow_qwen.setEnabled(self.fix_flow.isChecked())
-        self.start_button.setVisible(not lens)
-        self.stop_button.setVisible(not lens)
 
     def save(self) -> None:
         self.settings = self.values()
         self.parent().apply_settings(self.settings)
-        self.status.setText("Ustawienia zapisane.")
         self.accept()
-
-    def check(self) -> dict:
-        settings = self.values()
-        self.status.setText("Sprawdzam połączenie...")
-        return _engine_status(settings.engine, settings.model, settings.url)
-
-    def check_result(self, result: dict) -> None:
-        ok = bool(result.get("ok"))
-        self.status.setText(result.get("message") or ("Silnik gotowy." if ok else "Silnik niedostępny."))
-        self.parent().update_status(ok)
-
-    def start(self) -> None:
-        settings = self.values()
-        self.status.setText("Uruchamianie modelu...")
-        _start_local_server(settings.model, settings.url)
-
-    def stop(self) -> None:
-        self.status.setText("Zatrzymywanie modelu...")
-        _stop_local_server()
 
 
 class MainWindow(QMainWindow):
@@ -378,6 +421,7 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(980, 680)
         self.setAcceptDrops(True)
         self.settings = load_settings()
+        self.t = Translator(self.settings.language)
         self.files: list[Path] = []
         self.base_dir: Path | None = None
         self.ocr_worker: OcrWorker | None = None
@@ -386,6 +430,7 @@ class MainWindow(QMainWindow):
         self.last_markdown = ""
         self.last_export_documents: list[ExportDocument] = []
         self.last_names: list[str] = []
+        self.metadata = DocumentMetadata()
         self.queue_done = 0
         self.build_ui()
         self.apply_settings(self.settings, save=False)
@@ -400,18 +445,16 @@ class MainWindow(QMainWindow):
         header = QHBoxLayout()
         self.brand = QLabel("skanllm")
         self.brand.setObjectName("brand")
-        self.status_label = QLabel("Sprawdzanie silnika OCR")
+        self.status_label = QLabel("")
         self.status_label.setObjectName("server-state")
         self.status_label.setWordWrap(True)
         self.status_label.setMinimumWidth(220)
         self.status_label.setMaximumWidth(420)
-        self.settings_button = QPushButton("Ustawienia")
-        self.stop_button = QPushButton("Zatrzymaj serwer")
+        self.settings_button = QPushButton(self.t("common.settings"))
         header.addWidget(self.brand)
         header.addStretch(1)
         header.addWidget(self.status_label)
         header.addWidget(self.settings_button)
-        header.addWidget(self.stop_button)
         root.addLayout(header)
 
         body = QHBoxLayout()
@@ -424,8 +467,9 @@ class MainWindow(QMainWindow):
         left_layout.setSpacing(10)
         left.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
-        inputs = QGroupBox("Dokumenty wejściowe")
-        input_layout = QVBoxLayout(inputs)
+        self.inputs_group = QGroupBox(self.t("main.inputs"))
+        self.inputs_group.setObjectName("inputs-group")
+        input_layout = QVBoxLayout(self.inputs_group)
         self.file_list = QListWidget()
         self.file_list.setSelectionMode(QListWidget.ExtendedSelection)
         self.file_list.setWordWrap(True)
@@ -436,90 +480,110 @@ class MainWindow(QMainWindow):
         self.file_list.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         input_layout.addWidget(self.file_list, 1)
         file_buttons = QGridLayout()
-        self.files_button = QPushButton("Wybierz pliki")
-        self.folder_button = QPushButton("Wybierz folder")
-        self.remove_button = QPushButton("Usuń")
-        self.clear_button = QPushButton("Wyczyść")
+        self.files_button = QPushButton(self.t("main.choose_files"))
+        self.folder_button = QPushButton(self.t("main.choose_folder"))
+        self.remove_button = QPushButton(self.t("main.remove"))
+        self.clear_button = QPushButton(self.t("main.clear"))
         file_buttons.addWidget(self.files_button, 0, 0)
         file_buttons.addWidget(self.folder_button, 0, 1)
         file_buttons.addWidget(self.remove_button, 1, 0)
         file_buttons.addWidget(self.clear_button, 1, 1)
         input_layout.addLayout(file_buttons)
-        left_layout.addWidget(inputs, 3)
+        left_layout.addWidget(self.inputs_group, 3)
 
-        export = QGroupBox("Eksport")
-        export_layout = QVBoxLayout(export)
-        form = QFormLayout()
-        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-        form.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        self.export_group = QGroupBox(self.t("main.export"))
+        export_layout = QVBoxLayout(self.export_group)
+        self.export_form = QFormLayout()
+        self.export_form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        self.export_form.setRowWrapPolicy(QFormLayout.WrapLongRows)
         self.format = QComboBox()
         for key, label in (("markdown", "Markdown"), ("html", "HTML"), ("docx", "DOCX"), ("odt", "ODT"), ("epub", "EPUB")):
             self.format.addItem(label, key)
-        self.batch = QCheckBox("Osobne pliki dla każdego dokumentu")
+        self.batch = QCheckBox(self.t("main.batch"))
         self.filename = QLineEdit("scany")
-        output_row = QHBoxLayout()
+        self.metadata_type = QComboBox()
+        for key, label_key in METADATA_TYPES:
+            self.metadata_type.addItem(self.t(label_key), key)
+        self.metadata_button = QPushButton(self.t("main.metadata_edit"))
+        metadata_widget = QWidget()
+        metadata_row = QHBoxLayout(metadata_widget)
+        metadata_row.setContentsMargins(0, 0, 0, 0)
+        metadata_row.addWidget(self.metadata_type, 1)
+        metadata_row.addWidget(self.metadata_button)
         self.output_dir = QLineEdit()
         self.output_dir.setReadOnly(True)
         self.output_dir.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.output_button = QPushButton("Zmień")
+        self.output_button = QPushButton(self.t("common.change"))
+        output_widget = QWidget()
+        output_row = QHBoxLayout(output_widget)
+        output_row.setContentsMargins(0, 0, 0, 0)
         output_row.addWidget(self.output_dir, 1)
         output_row.addWidget(self.output_button)
-        form.addRow("Format", self.format)
-        form.addRow("Tryb", self.batch)
-        form.addRow("Nazwa", self.filename)
-        form.addRow("Folder wyników", output_row)
-        export_layout.addLayout(form)
-        self.export_help = QLabel("Ten sam wynik możesz wyeksportować w innym formacie bez ponownego OCR.")
+        self.format_label = QLabel(self.t("main.format"))
+        self.mode_label = QLabel(self.t("main.mode"))
+        self.name_label = QLabel(self.t("main.name"))
+        self.metadata_label = QLabel(self.t("main.metadata"))
+        self.output_label = QLabel(self.t("main.output_folder"))
+        self.export_form.addRow(self.format_label, self.format)
+        self.export_form.addRow(self.mode_label, self.batch)
+        self.export_form.addRow(self.name_label, self.filename)
+        self.export_form.addRow(self.metadata_label, metadata_widget)
+        self.export_form.addRow(self.output_label, output_widget)
+        export_layout.addLayout(self.export_form)
+        self.metadata_summary = QLabel(self.t("metadata.none"))
+        self.metadata_summary.setWordWrap(True)
+        export_layout.addWidget(self.metadata_summary)
+        self.export_help = QLabel(self.t("main.export_help"))
         self.export_help.setWordWrap(True)
         export_layout.addWidget(self.export_help)
-        left_layout.addWidget(export)
+        left_layout.addWidget(self.export_group)
 
         action_row = QHBoxLayout()
-        self.reexport_button = QPushButton("Eksportuj ponownie")
+        self.reexport_button = QPushButton(self.t("main.reexport"))
         self.reexport_button.setEnabled(False)
-        self.run_button = QPushButton("Uruchom OCR")
+        self.run_button = QPushButton(self.t("main.run"))
         action_row.addStretch(1)
         action_row.addWidget(self.reexport_button)
         action_row.addWidget(self.run_button)
         left_layout.addLayout(action_row)
 
-        progress_group = QGroupBox("Postęp")
-        progress_layout = QVBoxLayout(progress_group)
+        self.progress_group = QGroupBox(self.t("main.progress"))
+        progress_layout = QVBoxLayout(self.progress_group)
         self.progress_bar = QProgressBar()
-        self.progress_label = QLabel("Gotowy")
+        self.progress_label = QLabel(self.t("common.ready"))
         self.progress_label.setWordWrap(True)
         self.metrics_label = QLabel("")
         self.metrics_label.setWordWrap(True)
         self.queue_bar = QProgressBar()
-        self.queue_label = QLabel("Kolejka: 0/0")
+        self.queue_label = QLabel(self.t("main.queue", current=0, total=0))
         progress_layout.addWidget(self.progress_label)
         progress_layout.addWidget(self.progress_bar)
         progress_layout.addWidget(self.metrics_label)
         progress_layout.addWidget(self.queue_label)
         progress_layout.addWidget(self.queue_bar)
-        left_layout.addWidget(progress_group)
+        left_layout.addWidget(self.progress_group)
         body.addWidget(left, 3)
 
         right = QWidget()
         right_layout = QVBoxLayout(right)
         right_layout.setContentsMargins(0, 0, 0, 0)
         right.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        result_group = QGroupBox("Wynik")
-        result_layout = QVBoxLayout(result_group)
+        self.result_group = QGroupBox(self.t("main.result"))
+        result_layout = QVBoxLayout(self.result_group)
         self.result = QTextEdit()
         self.result.setReadOnly(True)
-        self.result.setPlaceholderText("Tutaj pojawi się rozpoznany tekst.")
+        self.result.setPlaceholderText(self.t("main.result_placeholder"))
         self.result.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         result_layout.addWidget(self.result, 1)
         result_buttons = QHBoxLayout()
-        self.copy_button = QPushButton("Kopiuj")
-        self.open_file_button = QPushButton("Otwórz plik")
-        self.open_folder_button = QPushButton("Otwórz folder")
+        self.copy_button = QPushButton(self.t("common.copy"))
+        self.open_file_button = QPushButton(self.t("main.open_file"))
+        self.open_folder_button = QPushButton(self.t("main.open_folder"))
         for button in (self.copy_button, self.open_file_button, self.open_folder_button):
             result_buttons.addWidget(button)
         result_buttons.addStretch(1)
         result_layout.addLayout(result_buttons)
-        right_layout.addWidget(result_group, 1)
+        right_layout.addWidget(self.result_group, 1)
         body.addWidget(right, 4)
 
         self.files_button.clicked.connect(self.choose_files)
@@ -528,28 +592,67 @@ class MainWindow(QMainWindow):
         self.clear_button.clicked.connect(lambda: self.set_files([]))
         self.output_button.clicked.connect(self.choose_output)
         self.batch.toggled.connect(lambda checked: self.filename.setEnabled(not checked))
+        self.metadata_type.currentIndexChanged.connect(self.update_metadata_kind)
+        self.metadata_button.clicked.connect(self.edit_metadata)
         self.reexport_button.clicked.connect(self.reexport)
         self.run_button.clicked.connect(self.run_ocr)
         self.settings_button.clicked.connect(self.open_settings)
-        self.stop_button.clicked.connect(self.stop_server)
         self.copy_button.clicked.connect(self.copy_result)
         self.open_file_button.clicked.connect(self.open_last_file)
         self.open_folder_button.clicked.connect(self.open_output_folder)
         default_output = QStandardPaths.writableLocation(QStandardPaths.DownloadLocation)
         self.output_dir.setText(default_output or str(Path.home()))
 
+    def retranslate_ui(self) -> None:
+        self.t = Translator(self.settings.language)
+        self.settings_button.setText(self.t("common.settings"))
+        self.inputs_group.setTitle(self.t("main.inputs"))
+        self.files_button.setText(self.t("main.choose_files"))
+        self.folder_button.setText(self.t("main.choose_folder"))
+        self.remove_button.setText(self.t("main.remove"))
+        self.clear_button.setText(self.t("main.clear"))
+        self.export_group.setTitle(self.t("main.export"))
+        self.batch.setText(self.t("main.batch"))
+        self.metadata_button.setText(self.t("main.metadata_edit"))
+        self.output_button.setText(self.t("common.change"))
+        self.format_label.setText(self.t("main.format"))
+        self.mode_label.setText(self.t("main.mode"))
+        self.name_label.setText(self.t("main.name"))
+        self.metadata_label.setText(self.t("main.metadata"))
+        self.output_label.setText(self.t("main.output_folder"))
+        self.export_help.setText(self.t("main.export_help"))
+        self.reexport_button.setText(self.t("main.reexport"))
+        self.run_button.setText(self.t("main.run"))
+        self.progress_group.setTitle(self.t("main.progress"))
+        self.progress_label.setText(self.t("common.ready"))
+        self.queue_label.setText(self.t("main.queue", current=self.queue_done, total=len(self.files)))
+        self.metadata_summary.setText(self.t("metadata.none"))
+        self.result_group.setTitle(self.t("main.result"))
+        self.result.setPlaceholderText(self.t("main.result_placeholder"))
+        self.copy_button.setText(self.t("common.copy"))
+        self.open_file_button.setText(self.t("main.open_file"))
+        self.open_folder_button.setText(self.t("main.open_folder"))
+        kind = self.metadata_type.currentData()
+        for index, (key, label_key) in enumerate(METADATA_TYPES):
+            self.metadata_type.setItemText(index, self.t(label_key))
+            if key == kind:
+                self.metadata_type.setCurrentIndex(index)
+        self.refresh_metadata_summary()
+        self.update_status()
+
     def apply_settings(self, settings: Settings, save: bool = True) -> None:
+        language_changed = settings.language != self.settings.language
         self.settings = settings
         if save:
             save_settings(settings)
-        self.update_status(False)
-        self.check_health()
+        if language_changed:
+            self.retranslate_ui()
+        else:
+            self.update_status()
 
-    def update_status(self, ok: bool) -> None:
-        label = model_label(self.settings) if ok else f"{model_label(self.settings)} · niedostępny"
-        self.status_label.setText(label)
+    def update_status(self) -> None:
+        self.status_label.setText(model_label(self.settings))
         self.status_label.setToolTip(settings_summary(self.settings))
-        self.stop_button.setVisible(ok and self.settings.engine != "chrome-lens")
 
     def set_files(self, paths: list[Path]) -> None:
         self.files, self.base_dir = collect_files(paths)
@@ -560,17 +663,17 @@ class MainWindow(QMainWindow):
         self.run_button.setEnabled(bool(self.files) and not (self.ocr_worker and self.ocr_worker.isRunning()))
 
     def choose_files(self) -> None:
-        paths = pick_files(self, str(Path.home()))
+        paths = pick_files(self, str(Path.home()), self.t)
         if paths:
             self.set_files([Path(path) for path in paths])
 
     def choose_folder(self) -> None:
-        paths = pick_directory(self, str(Path.home()), "Wybierz folder")
+        paths = pick_directory(self, str(Path.home()), self.t("dialogs.choose_folder"))
         if paths:
             self.set_files([Path(path) for path in paths])
 
     def choose_output(self) -> None:
-        paths = pick_directory(self, self.output_dir.text(), "Wybierz folder wyników")
+        paths = pick_directory(self, self.output_dir.text(), self.t("dialogs.output_folder"))
         if paths:
             self.output_dir.setText(paths[0])
 
@@ -594,15 +697,50 @@ class MainWindow(QMainWindow):
             event.acceptProposedAction()
 
     def open_settings(self) -> None:
-        SettingsDialog(self.settings, self).exec()
+        SettingsDialog(self.settings, self.t, self).exec()
+
+    def update_metadata_kind(self) -> None:
+        kind = self.metadata_type.currentData()
+        self.metadata = DocumentMetadata(
+            kind=kind,
+            title=self.metadata.title,
+            author=self.metadata.author,
+            publisher=self.metadata.publisher,
+            year=self.metadata.year,
+            identifier=self.metadata.identifier,
+            language=self.metadata.language,
+        )
+        self.refresh_metadata_summary()
+
+    def edit_metadata(self) -> None:
+        default_title = self.files[0].stem if len(self.files) == 1 else ""
+        dialog = MetadataDialog(self.metadata, self.t, self, default_title)
+        if dialog.exec():
+            self.metadata = dialog.metadata()
+            self.metadata_type.setCurrentIndex(max(0, self.metadata_type.findData(self.metadata.kind)))
+            self.refresh_metadata_summary()
+
+    def refresh_metadata_summary(self) -> None:
+        type_label = metadata_type_label(self.t, self.metadata.kind)
+        details = " · ".join(
+            value
+            for value in (
+                self.metadata.title,
+                self.metadata.author,
+                self.metadata.publisher,
+                self.metadata.year,
+            )
+            if value
+        )
+        self.metadata_summary.setText(details or type_label)
 
     def closeEvent(self, event) -> None:
         if self.ocr_worker and self.ocr_worker.isRunning():
-            QMessageBox.warning(self, "OCR w toku", "Poczekaj na zakończenie przetwarzania lub zamknij aplikację po jego zakończeniu.")
+            QMessageBox.warning(self, self.t("messages.ocr_running"), self.t("messages.ocr_running_detail"))
             event.ignore()
             return
         if self.task_worker and self.task_worker.isRunning():
-            QMessageBox.warning(self, "Operacja w toku", "Poczekaj na zakończenie operacji serwera.")
+            QMessageBox.warning(self, self.t("messages.server_busy"), self.t("messages.server_busy_detail"))
             event.ignore()
             return
         event.accept()
@@ -633,18 +771,8 @@ class MainWindow(QMainWindow):
         self.output_button.setEnabled(enabled)
 
     def task_failed(self, message: str) -> None:
-        self.progress_label.setText("Błąd")
-        QMessageBox.critical(self, "Błąd", message)
-
-    def check_health(self, _result: dict | None = None) -> None:
-        if _result is None:
-            self.run_task(lambda: _engine_status(self.settings.engine, self.settings.model, self.settings.url), on_result=self.check_health)
-            return
-        ok = bool(_result.get("ok"))
-        self.update_status(ok)
-
-    def stop_server(self) -> None:
-        self.run_task(_stop_local_server, self.stop_button, lambda _result: self.check_health())
+        self.progress_label.setText(self.t("messages.error"))
+        QMessageBox.critical(self, self.t("messages.error"), message)
 
     def run_ocr(self) -> None:
         if (
@@ -655,11 +783,11 @@ class MainWindow(QMainWindow):
             return
         output = Path(self.output_dir.text()).expanduser()
         if not output.is_dir():
-            QMessageBox.warning(self, "Brak folderu", "Wybierz istniejący folder wyników.")
+            QMessageBox.warning(self, self.t("messages.no_output_folder"), self.t("messages.no_output_folder_detail"))
             return
         total_size = sum(path.stat().st_size for path in self.files)
         if total_size > MAX_UPLOAD_BYTES:
-            QMessageBox.warning(self, "Za duże dokumenty", "Wybierz mniej niż 200 MB danych wejściowych.")
+            QMessageBox.warning(self.t("messages.too_large"), self.t("messages.too_large_detail"))
             return
         self.output_paths = []
         self.last_markdown = ""
@@ -669,9 +797,9 @@ class MainWindow(QMainWindow):
         self.queue_done = 0
         self.queue_bar.setRange(0, len(self.files))
         self.queue_bar.setValue(0)
-        self.queue_label.setText(f"Kolejka: 0/{len(self.files)}")
+        self.queue_label.setText(self.t("main.queue", current=0, total=len(self.files)))
         self.progress_bar.setRange(0, 0)
-        self.progress_label.setText("Przygotowuję dokumenty...")
+        self.progress_label.setText(self.t("progress.prepare"))
         self.metrics_label.clear()
         self.run_button.setEnabled(False)
         self.settings_button.setEnabled(False)
@@ -685,6 +813,7 @@ class MainWindow(QMainWindow):
             self.format.currentData(),
             self.filename.text().strip() or "scany",
             self.batch.isChecked(),
+            self.metadata,
         )
         self.ocr_worker.progress.connect(self.on_progress)
         self.ocr_worker.result.connect(self.on_ocr_result)
@@ -697,15 +826,15 @@ class MainWindow(QMainWindow):
             return
         self.set_export_controls(False)
         self.progress_bar.setRange(0, 0)
-        self.progress_label.setText("Eksportuję wynik...")
+        self.progress_label.setText(self.t("messages.export_progress"))
         self.run_task(self.export_again, self.reexport_button, self.export_finished)
 
     def export_again(self) -> list[Path]:
         if not self.last_export_documents:
-            raise ValueError("Brak wyniku do ponownego eksportu.")
+            raise ValueError(self.t("messages.no_result"))
         output = Path(self.output_dir.text()).expanduser()
         if not output.is_dir():
-            raise ValueError("Wybierz istniejący folder wyników.")
+            raise ValueError(self.t("messages.no_output_folder_detail"))
         output_format = self.format.currentData()
         options = {
             "chunk_pages": self.settings.pandoc_chunk_pages,
@@ -751,8 +880,8 @@ class MainWindow(QMainWindow):
         self.output_paths = paths
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(100)
-        self.progress_label.setText("Gotowe")
-        self.metrics_label.setText(f"Zapisano {len(paths)} plików.")
+        self.progress_label.setText(self.t("common.ready"))
+        self.metrics_label.setText(self.t("messages.export_saved", count=len(paths)))
 
     def on_progress(self, event: dict) -> None:
         kind = event.get("type")
@@ -760,28 +889,47 @@ class MainWindow(QMainWindow):
             self.progress_bar.setRange(0, event.get("total", 1))
             self.progress_bar.setValue(0)
         elif kind in {"file-start", "file-pages"}:
-            self.progress_label.setText(event.get("name", "Przetwarzanie"))
+            self.progress_label.setText(event.get("name", self.t("status.processing")))
         elif kind in {"file-done", "file-error"}:
             self.queue_done += 1
             self.queue_bar.setValue(self.queue_done)
-            self.queue_label.setText(f"Kolejka: {self.queue_done}/{len(self.files)}")
+            self.queue_label.setText(self.t("main.queue", current=self.queue_done, total=len(self.files)))
         elif kind == "page-progress":
             total = event.get("total_pages", 1)
             self.progress_bar.setRange(0, total)
             self.progress_bar.setValue(event.get("processed_pages", 0))
-            self.progress_label.setText(f"{event.get('name', '')} — {event.get('processed_pages', 0)}/{total}")
+            self.progress_label.setText(f"{event.get('name', '')}: {event.get('processed_pages', 0)}/{total}")
             self.metrics_label.setText(
                 f"{event.get('pages_per_second', 0):.2f} str./s · ETA {event.get('eta_seconds', 0):.0f} s"
             )
         elif kind in {"flow-stage", "output-stage"}:
-            self.progress_label.setText(event.get("stage", "Kończenie"))
+            stage_key = event.get("stage_key")
+            self.progress_label.setText(self.t(stage_key) if stage_key else event.get("stage", self.t("status.finishing")))
+        elif kind == "model-stage":
+            self.progress_bar.setRange(0, 0)
+            stage_key = event.get("stage_key")
+            if stage_key:
+                self.progress_label.setText(self.t(stage_key, model=event.get("model", "")))
+            else:
+                self.progress_label.setText(event.get("stage", self.t("status.model")))
+        elif kind == "model-warning":
+            self.metrics_label.setText(event.get("message", ""))
         elif kind == "flow-progress":
             self.progress_bar.setRange(0, max(1, event.get("total", 1)))
             self.progress_bar.setValue(event.get("current", 0))
-            self.progress_label.setText(event.get("stage", "Fix flow"))
+            stage = event.get("stage", self.t("progress.fix_flow"))
+            stage_keys = {
+                "Porządkuję kolejność bloków": "progress.ordering",
+                "Łączę fragmenty zdań": "progress.merging",
+            }
+            self.progress_label.setText(self.t(stage_keys[stage]) if stage in stage_keys else stage)
         elif kind == "flow-done":
             self.progress_label.setText(
-                f"Fix flow: {event.get('repeated_removed', 0)} powtórzeń, {event.get('blocks_merged', 0)} połączeń"
+                self.t(
+                    "main.fix_flow_summary",
+                    repeated=event.get("repeated_removed", 0),
+                    merged=event.get("blocks_merged", 0),
+                )
             )
 
     def on_ocr_result(self, payload: dict) -> None:
@@ -803,14 +951,14 @@ class MainWindow(QMainWindow):
             self.output_paths = [Path(item["saved_path"]) for item in payload.get("results", []) if item.get("saved_path")]
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(100)
-        self.progress_label.setText("Gotowe")
-        self.metrics_label.setText(f"Zapisano {len(self.output_paths)} plików.")
+        self.progress_label.setText(self.t("common.ready"))
+        self.metrics_label.setText(self.t("main.saved_files", count=len(self.output_paths)))
         if payload.get("errors"):
-            QMessageBox.warning(self, "Częściowy wynik", "\n".join(payload["errors"]))
+            QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
 
     def on_ocr_failed(self, message: str) -> None:
-        self.progress_label.setText("Błąd")
-        QMessageBox.critical(self, "OCR nie powiódł się", message)
+        self.progress_label.setText(self.t("messages.error"))
+        QMessageBox.critical(self, self.t("messages.ocr_failed"), message)
 
     def ocr_finished(self) -> None:
         if self.ocr_worker and self.ocr_worker.exports:
@@ -819,7 +967,6 @@ class MainWindow(QMainWindow):
         self.settings_button.setEnabled(True)
         self.set_export_controls(True)
         self.reexport_button.setEnabled(bool(self.last_export_documents))
-        self.check_health()
 
     def copy_result(self) -> None:
         QApplication.clipboard().setText(self.last_markdown or self.result.toPlainText())

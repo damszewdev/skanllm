@@ -100,16 +100,6 @@ a[href] { cursor: pointer; }
   font-size: 14px;
 }
 #server-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.state-dot {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 8px;
-  border-radius: 50%;
-  background: #777;
-}
-.server-state[data-state="ok"] .state-dot { background: var(--accent); }
-.server-state[data-state="error"] .state-dot { background: var(--danger); }
-
 .tool { padding: 48px 0 64px; }
 .tool__heading { margin-bottom: 40px; }
 .kicker {

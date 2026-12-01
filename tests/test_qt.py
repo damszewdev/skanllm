@@ -90,10 +90,8 @@ class QtTests(unittest.TestCase):
         code = """
 from PySide6.QtWidgets import QApplication
 from skanllm.qt import MainWindow
-from unittest.mock import patch
 app = QApplication([])
-with patch.object(MainWindow, "check_health", lambda self, *args: None):
-    window = MainWindow()
+window = MainWindow()
 window.show()
 app.processEvents()
 assert window.windowTitle() == "skanllm"
@@ -104,6 +102,64 @@ assert window.run_button.objectName() == ""
 assert not hasattr(window, "theme_button")
 assert window.format.isEnabled()
 assert not window.reexport_button.isEnabled()
+assert window.metadata_type.currentData() == ""
+assert window.settings.flow_qwen is True
+assert window.settings.webp_images is True
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_metadata_and_simplified_settings_dialogs(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from PySide6.QtWidgets import QApplication
+from skanllm.export import DocumentMetadata
+from skanllm.qt import MainWindow, MetadataDialog, SettingsDialog
+app = QApplication([])
+window = MainWindow()
+dialog = MetadataDialog(DocumentMetadata(), window.t, window, "Domyślny tytuł")
+dialog.kind.setCurrentIndex(dialog.kind.findData("book"))
+dialog.title.setText("Rumo")
+dialog.author.setText("Walter Moers")
+dialog.year.setText("2008")
+metadata = dialog.metadata()
+assert metadata.kind == "book"
+assert metadata.title == "Rumo"
+assert metadata.author == "Walter Moers"
+
+settings = SettingsDialog(window.settings, window.t, window)
+settings.engine.setCurrentIndex(settings.engine.findData("lighton"))
+assert not hasattr(settings, "model")
+assert not hasattr(settings, "flow_qwen")
+values = settings.values()
+assert values.engine == "lighton"
+assert "LightOnOCR" in values.model
+assert values.flow_qwen is True
+assert values.webp_images is True
+assert values.language == "system"
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_language_switch_translates_main_window_and_settings(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from PySide6.QtWidgets import QApplication
+from skanllm.qt import MainWindow, Settings, SettingsDialog
+app = QApplication([])
+window = MainWindow()
+window.apply_settings(Settings(language="en"), save=False)
+assert window.run_button.text() == "Run OCR"
+assert window.inputs_group.title() == "Input documents"
+dialog = SettingsDialog(window.settings, window.t, window)
+assert dialog.language.currentData() == "en"
+window.apply_settings(Settings(language="pl"), save=False)
+assert window.run_button.text() == "Uruchom OCR"
+assert window.inputs_group.title() == "Dokumenty wejściowe"
 window.close()
 app.processEvents()
 """
@@ -120,8 +176,7 @@ from PySide6.QtWidgets import QApplication
 from skanllm.export import ExportDocument
 from skanllm.qt import MainWindow
 app = QApplication([])
-with patch.object(MainWindow, "check_health", lambda self, *args: None):
-    window = MainWindow()
+window = MainWindow()
 with TemporaryDirectory() as directory:
     root = Path(directory)
     documents = [ExportDocument("scan.pdf", [], markdown_pages=["Rozpoznany tekst."])]

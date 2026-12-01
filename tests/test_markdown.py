@@ -139,6 +139,13 @@ class MarkdownTests(unittest.TestCase):
         self.assertEqual(result, "# Pierwszy\n\nTekst\n\n---\n\n# Drugi\n\nTekst\n")
         self.assertEqual(combine_markdown([]), "")
 
+    def test_combined_markdown_keeps_only_one_frontmatter(self):
+        frontmatter = '---\ntitle: "Książka"\n---\n\n'
+        result = combine_markdown([frontmatter + "# Pierwszy", frontmatter + "# Drugi"])
+
+        self.assertTrue(result.startswith(frontmatter))
+        self.assertEqual(result.count('title: "Książka"'), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
