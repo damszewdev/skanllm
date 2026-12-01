@@ -61,6 +61,12 @@
             <li class="file-list__empty" id="files-empty" data-i18n="browser.selected_note">Wybrane dokumenty pojawią się w tej liście.</li>
           </ul>
 
+          <div class="html-import">
+            <button class="btn btn--secondary" id="import-html" type="button" data-i18n="browser.import_html">Wczytaj HTML z OCR</button>
+            <input id="html-input" type="file" accept=".html,.htm" hidden>
+            <p class="filename-help" data-i18n="browser.import_html_help">Wybierz HTML z poprzedniego OCR, aby przepuścić go przez redaktora i wyeksportować ponownie.</p>
+          </div>
+
           <div class="picker__actions">
             <button class="btn btn--primary" id="run-ocr" type="button" disabled data-i18n="browser.run">Uruchom OCR</button>
             <p class="privacy" id="privacy-note" data-i18n="browser.privacy_local">Pliki trafiają tylko do lokalnego serwera Ramalama.</p>

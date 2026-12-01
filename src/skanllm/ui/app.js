@@ -106,6 +106,8 @@ function applyTranslations() {
 
 const fileInput = $("file-input");
 const folderInput = $("folder-input");
+const htmlInput = $("html-input");
+const importHtmlButton = $("import-html");
 const fileList = $("file-list");
 const runButton = $("run-ocr");
 const output = $("markdown-output");
@@ -679,6 +681,76 @@ async function runOcr() {
   }
 }
 
+async function importHtml(file) {
+  if (state.busy) return;
+  if ((state.markdown || state.results.length) && !confirm(t("browser.replace_result"))) return;
+  state.busy = true;
+  state.downloadUrl = "";
+  state.batch = false;
+  state.results = [];
+  importHtmlButton.disabled = true;
+  for (const input of modeInputs) input.checked = input.value === "single";
+  clearError();
+  $("result-empty").hidden = true;
+  output.hidden = true;
+  batchResults.hidden = true;
+  $("result-status").textContent = t("browser.importing_html");
+  copyButton.disabled = true;
+  downloadButton.disabled = true;
+  downloadButton.textContent = t("browser.download", { extension: formatExtensions[state.format] });
+  resetProgress(1);
+  currentFileLabel.textContent = t("browser.importing_html");
+
+  const form = new FormData();
+  form.append("html", file, file.name);
+  form.append("format", state.format);
+  form.append("filename", outputName(filenameInput.value));
+  form.append("grounding", state.settings.grounding ? "1" : "0");
+  form.append("fix_flow", state.settings.flowFix ? "1" : "0");
+  form.append("flow_qwen", state.settings.flowQwen ? "1" : "0");
+  form.append("flow_model", state.settings.flowModel || "lfm3-1.7b");
+  form.append("pandoc_chunk_pages", String(state.settings.pandocChunkPages));
+  form.append("webp_images", state.settings.webpImages ? "1" : "0");
+  form.append("ocr_url", state.settings.url);
+
+  try {
+    const response = await fetch("/api/import-html", { method: "POST", body: form });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || t("browser.ocr_error"));
+    if (!data.markdown) throw new Error(t("browser.no_result"));
+    showResult(data.markdown);
+    if (data.saved_path) {
+      $("result-status").textContent = t("browser.output_saved_path", { path: data.saved_path });
+      downloadButton.disabled = true;
+      downloadButton.textContent = t("browser.saved");
+    } else if (data.download_url) {
+      state.downloadUrl = data.download_url;
+      downloadButton.disabled = false;
+      $("result-status").textContent = t("browser.ocr_ready", { count: 1 });
+    } else {
+      downloadButton.disabled = false;
+      $("result-status").textContent = t("browser.ocr_ready", { count: 1 });
+    }
+  } catch (error) {
+    $("result-status").textContent = t("browser.ocr_incomplete");
+    queueProgressBlock.dataset.state = "error";
+    showError(error instanceof TypeError ? t("browser.connection_error") : error.message);
+    if (state.markdown) {
+      output.textContent = state.markdown;
+      output.hidden = false;
+      copyButton.disabled = false;
+      downloadButton.disabled = state.format !== "markdown";
+    } else {
+      $("result-empty").hidden = false;
+    }
+  } finally {
+    state.busy = false;
+    importHtmlButton.disabled = false;
+    $("result-loading").hidden = true;
+    renderFiles();
+  }
+}
+
 function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -746,6 +818,12 @@ async function copyMarkdown() {
 
 $("choose-files").addEventListener("click", () => fileInput.click());
 $("choose-folder").addEventListener("click", () => folderInput.click());
+importHtmlButton.addEventListener("click", () => htmlInput.click());
+htmlInput.addEventListener("change", () => {
+  const file = htmlInput.files[0];
+  htmlInput.value = "";
+  if (file) importHtml(file);
+});
 fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
 folderInput.addEventListener("change", () => { addFiles(folderInput.files); folderInput.value = ""; });
 runButton.addEventListener("click", runOcr);

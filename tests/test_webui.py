@@ -62,6 +62,47 @@ class WebUiTests(unittest.TestCase):
             locale = json.load(response)
         self.assertEqual(locale["catalog"]["main.run"], "Run OCR")
 
+    def test_import_html_endpoint_exports_existing_ocr_html(self):
+        html = (
+            '<!doctype html><html><head><title>Import</title></head><body>'
+            '<h1 class="document-title">Import</h1>'
+            '<section class="ocr-page reflow"><article class="ocr-block" data-label="Text" '
+            'data-bbox="10 10 200 40"><p>Treść z importu.</p></article></section>'
+            "</body></html>"
+        )
+        body = (
+            b"--boundary\r\n"
+            b'Content-Disposition: form-data; name="html"; filename="import.html"\r\n'
+            b"Content-Type: text/html\r\n\r\n"
+            + html.encode()
+            + b"\r\n"
+            b"--boundary\r\n"
+            b'Content-Disposition: form-data; name="format"\r\n\r\n'
+            b"html\r\n"
+            b"--boundary\r\n"
+            b'Content-Disposition: form-data; name="fix_flow"\r\n\r\n'
+            b"1\r\n"
+            b"--boundary\r\n"
+            b'Content-Disposition: form-data; name="flow_qwen"\r\n\r\n'
+            b"0\r\n"
+            b"--boundary--\r\n"
+        )
+        request = Request(
+            f"{self.base}/api/import-html",
+            data=body,
+            method="POST",
+            headers={"Content-Type": "multipart/form-data; boundary=boundary"},
+        )
+        with urlopen(request) as response:
+            payload = json.load(response)
+        self.assertTrue(payload["ok"])
+        self.assertIn("Treść z importu.", payload["markdown"])
+        self.assertIn("download_url", payload)
+        directory = DOWNLOAD_ROOT / payload["download_id"]
+        for path in directory.iterdir():
+            path.unlink()
+        directory.rmdir()
+
     def test_static_page_and_health(self):
         with urlopen(f"{self.base}/") as response:
             html = response.read().decode("utf-8")

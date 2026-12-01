@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, _split_html_for_pandoc, convert_html, export_document, merge_html_files, render_html, safe_stem
+from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, _split_html_for_pandoc, convert_html, export_document, import_html_document, merge_html_files, render_html, safe_stem
 from skanllm.ocr import LayoutBlock
 
 
@@ -172,6 +172,27 @@ class ExportTests(unittest.TestCase):
                 export_document(document, root, "epub")
 
         self.assertIn("--toc", commands[0])
+
+    def test_import_html_document_roundtrip(self):
+        image = Image.new("RGB", (400, 200), "white")
+        ImageDraw.Draw(image).rectangle((40, 20, 200, 120), fill="black")
+        picture = block("Picture", order=0, polygon=[[40, 20], [200, 20], [200, 120], [40, 120]], skipped=True)
+        heading = block("SectionHeader", "<p>Rozdział 1</p>", order=1, polygon=[[20, 140], [300, 140], [300, 180], [20, 180]])
+        text = block("Text", "<p>Treść rozdziału.</p>", order=2, polygon=[[20, 180], [300, 180], [300, 240], [20, 240]])
+        document = ExportDocument(
+            "book.pdf",
+            [(image, [picture, heading, text])],
+            metadata=DocumentMetadata(kind="book", title="Import", author="Autor", language="pl"),
+        )
+
+        imported = import_html_document("book.html", render_html("book", [document]))
+
+        self.assertEqual(imported.metadata.title, "Import")
+        self.assertEqual(imported.metadata.author, "Autor")
+        self.assertEqual(len(imported.pages), 1)
+        self.assertEqual([item.label for item in imported.pages[0][1]], ["Picture", "SectionHeader", "Text"])
+        self.assertIsNotNone(imported.cover)
+        self.assertIn("Treść rozdziału.", render_html("book", [imported]))
 
     def test_pandoc_receives_document_metadata(self):
         metadata = DocumentMetadata(kind="book", title="Tytuł", author="Autor", year="2026", language="pl")

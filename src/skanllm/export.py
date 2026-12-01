@@ -11,6 +11,7 @@ import tempfile
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Iterable
 
 from bs4 import BeautifulSoup, NavigableString
@@ -92,6 +93,99 @@ def metadata_frontmatter(metadata: DocumentMetadata | None) -> str:
 
 def _metadata_from_documents(documents: list[ExportDocument]) -> DocumentMetadata | None:
     return next((document.metadata for document in documents if document.metadata is not None), None)
+
+
+def _meta_content(soup, name: str) -> str:
+    tag = soup.find("meta", attrs={"name": name})
+    return str(tag.get("content", "")).strip() if tag else ""
+
+
+def _image_from_data_uri(value: str) -> Image.Image | None:
+    match = re.match(r"data:image/[^;]+;base64,(.+)", value, flags=re.DOTALL)
+    if match is None:
+        return None
+    try:
+        return Image.open(io.BytesIO(base64.b64decode(match.group(1)))).convert("RGB")
+    except Exception:
+        return None
+
+
+def import_html_document(name: str, content: bytes | str) -> ExportDocument:
+    text = content.decode("utf-8", errors="replace") if isinstance(content, bytes) else str(content)
+    soup = BeautifulSoup(text, "html.parser")
+    title = soup.title.get_text(" ", strip=True) if soup.title else ""
+    language = str(soup.html.get("lang", "pl")) if soup.html else "pl"
+    metadata = DocumentMetadata(
+        kind=_meta_content(soup, "document-type"),
+        title=title or Path(name).stem,
+        author=_meta_content(soup, "author"),
+        publisher=_meta_content(soup, "dcterms.publisher"),
+        year=_meta_content(soup, "dcterms.issued"),
+        identifier=_meta_content(soup, "identifier"),
+        language=language or "pl",
+    )
+    sections = soup.find_all("section", class_=lambda value: value and "ocr-page" in value)
+    pages = []
+    cover = None
+    for section in sections or [soup.body or soup]:
+        articles = section.find_all("article", class_=lambda value: value and "ocr-block" in value)
+        if not articles:
+            continue
+        blocks = []
+        page_width = 0.0
+        page_height = 0.0
+        for order, article in enumerate(articles):
+            label = str(article.get("data-label", "Text") or "Text")
+            bbox_value = str(article.get("data-bbox", "") or "")
+            try:
+                bbox = [float(item) for item in bbox_value.split()[:4]]
+            except ValueError:
+                bbox = []
+            if len(bbox) != 4:
+                bbox = [0.0, 0.0, 0.0, 0.0]
+            block = SimpleNamespace(
+                label=label,
+                html="".join(str(child) for child in article.contents).strip(),
+                reading_order=order,
+                bbox=bbox,
+                polygon=[[bbox[0], bbox[1]], [bbox[2], bbox[1]], [bbox[2], bbox[3]], [bbox[0], bbox[3]]],
+                skipped=False,
+                error=False,
+                page_width=0,
+                page_height=0,
+            )
+            if label.lower().rstrip("+") in IMAGE_LABELS:
+                image_tag = article.find("img")
+                crop = _image_from_data_uri(str(image_tag.get("src", ""))) if image_tag else None
+                if crop is not None:
+                    block.crop = crop
+                    if cover is None:
+                        cover = crop
+                width = re.search(r"width:\s*([\d.]+)%", str(article.get("style", "")))
+                if width:
+                    block.width_percent = float(width.group(1))
+            blocks.append(block)
+            page_width = max(page_width, bbox[2])
+            page_height = max(page_height, bbox[3])
+        for block in blocks:
+            block.page_width = int(page_width or 1200)
+            block.page_height = int(page_height or 1700)
+        pages.append((None, blocks))
+    if not pages:
+        body = soup.body or soup
+        html = "".join(str(child) for child in body.contents).strip()
+        pages = [(None, [SimpleNamespace(
+            label="Text",
+            html=html,
+            reading_order=0,
+            bbox=[0.0, 0.0, 1200.0, 1700.0],
+            polygon=[[0.0, 0.0], [1200.0, 0.0], [1200.0, 1700.0], [0.0, 1700.0]],
+            skipped=False,
+            error=False,
+            page_width=1200,
+            page_height=1700,
+        )])]
+    return ExportDocument(name=name, pages=pages, layout=False, metadata=metadata, cover=cover)
 
 
 def _pandoc_metadata_args(metadata: DocumentMetadata | None) -> list[str]:

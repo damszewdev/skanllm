@@ -22,7 +22,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 
-from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
+from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocument, export_document, export_documents, import_html_document, safe_stem
 from .flow import DEFAULT_EDITOR_MODEL, FlowEditor, document_markdown, editor_model, fix_documents_flow
 from .i18n import available_languages, load_catalog, system_language
 from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
@@ -505,6 +505,121 @@ def _ocr_uploads(
     return payload
 
 
+def _import_html(
+    content: bytes,
+    name: str,
+    url: str,
+    output_format: str,
+    output_dir: Path | None,
+    filename: str,
+    *,
+    pandoc_chunk_pages: int = 50,
+    webp_images: bool = False,
+    include_images: bool = True,
+    fix_flow: bool = True,
+    flow_qwen: bool = True,
+    flow_model: str = DEFAULT_EDITOR_MODEL,
+    metadata: DocumentMetadata | None = None,
+    retain_exports: Callable[[list[ExportDocument]], None] | None = None,
+    progress: Callable[[dict], None] | None = None,
+) -> dict:
+    document = import_html_document(name, content)
+    if metadata is not None:
+        document.metadata = metadata
+    if progress:
+        progress({"type": "file-start", "index": 0, "name": name})
+    markdown = document_markdown(document)
+    if fix_flow:
+        validator = None
+        validator_started = False
+        editor = editor_model(flow_model)
+        if flow_qwen:
+            parsed = urlsplit(normalize_url(url))
+            if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}:
+                raise HTTPError(400, "Redaktor AI wymaga lokalnego adresu serwera HTTP.")
+            if progress:
+                progress({"type": "flow-stage", "stage": f"Zwalniam pamięć i uruchamiam {editor.label}", "stage_key": "progress.editor_start", "model": editor.label})
+            try:
+                _stop_local_server()
+                _start_local_server(editor.reference, url, ctx_size=editor.ctx_size, parallel=1, timeout=900)
+                validator_started = True
+                validator = FlowEditor(url, editor.reference, editor.label, spec=editor)
+            except Exception as error:
+                if progress:
+                    progress({"type": "flow-warning", "message": f"{editor.label} niedostępny: {error}. Używam tylko skryptów."})
+        try:
+            reports = fix_documents_flow(
+                [document],
+                validator=validator,
+                progress=lambda stage, current, total: progress(
+                    {"type": "flow-progress", "stage": stage, "current": current, "total": total}
+                ) if progress else None,
+            )
+        finally:
+            if validator_started:
+                _stop_local_server()
+        if validator is not None and validator.last_error and progress:
+            progress({"type": "flow-warning", "message": f"{editor.label}: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
+        markdown = document_markdown(document)
+        if progress:
+            progress(
+                {
+                    "type": "flow-done",
+                    "repeated_removed": sum(report.repeated_removed for report in reports),
+                    "blocks_merged": sum(report.blocks_merged for report in reports),
+                    "pages_reordered": sum(report.pages_reordered for report in reports),
+                    "headings": sum(report.headings for report in reports),
+                    "scanned_toc_removed": any(report.scanned_toc_removed for report in reports),
+                    "model_requests": sum(report.model_requests for report in reports),
+                }
+            )
+    if retain_exports:
+        retain_exports([document])
+    stem = safe_stem(filename or Path(name).stem)
+    payload = {
+        "ok": True,
+        "markdown": markdown,
+        "files": [name],
+        "errors": [],
+        "format": output_format,
+        "engine": "html",
+    }
+    if progress:
+        progress({"type": "output-stage", "stage": "Zapisuję wynik", "stage_key": "progress.saving_result"})
+    if output_format == "markdown":
+        if output_dir is not None:
+            target = output_dir / f"{stem}.md"
+            target.write_text(markdown, encoding="utf-8")
+            payload["saved_path"] = str(target)
+        return payload
+    if output_dir is not None:
+        target = export_document(
+            document,
+            output_dir,
+            output_format,
+            stem=stem,
+            chunk_pages=pandoc_chunk_pages,
+            webp_images=webp_images,
+            include_images=include_images,
+        )
+        payload["saved_path"] = str(target)
+    else:
+        token = secrets.token_hex(16)
+        target = export_document(
+            document,
+            DOWNLOAD_ROOT / token,
+            output_format,
+            stem=stem,
+            chunk_pages=pandoc_chunk_pages,
+            webp_images=webp_images,
+            include_images=include_images,
+        )
+        payload["download_id"] = token
+        payload["download_url"] = f"/api/download/{token}/{target.name}"
+        payload["filename"] = target.name
+    return payload
+
+
 def _pdf_page_count(path: Path) -> int:
     from surya.input.load import open_pdf
 
@@ -842,6 +957,72 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                 except Exception as error:
                     print(f"Błąd ZIP: {error}", flush=True)
                     self._json(500, {"error": "Nie udało się przygotować ZIP."})
+                return
+            if self.path == "/api/import-html":
+                if OCR_LOCK.locked():
+                    self._json(409, {"error": "OCR jest już w toku. Poczekaj na zakończenie."})
+                    return
+                self.connection.settimeout(60)
+                acquired = False
+                try:
+                    content_type = self.headers.get("Content-Type", "")
+                    if not content_type.lower().startswith("multipart/form-data"):
+                        raise HTTPError(400, "Oczekiwano danych multipart.")
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if length < 1:
+                        raise HTTPError(411, "Brak danych plików.")
+                    if length > MAX_UPLOAD_BYTES:
+                        raise HTTPError(413, "Pliki przekraczają limit 200 MB.")
+                    uploads, fields = _parse_form(content_type, self.rfile.read(length))
+                    if not uploads:
+                        raise HTTPError(400, "Nie wybrano pliku HTML.")
+                    if not OCR_LOCK.acquire(blocking=False):
+                        raise HTTPError(409, "OCR jest już w toku. Poczekaj na zakończenie.")
+                    acquired = True
+                    self.connection.settimeout(None)
+                    upload_name, content = next(
+                        ((name, data) for name, data in uploads if name.lower().endswith((".html", ".htm"))),
+                        uploads[0],
+                    )
+                    output_format = fields.get("format", "epub").lower()
+                    if output_format not in EXPORT_FORMATS:
+                        raise HTTPError(400, "Nieprawidłowy format eksportu.")
+                    output_dir = _output_directory(fields.get("output_dir", ""))
+                    filename = fields.get("filename", "") or Path(upload_name).stem
+                    request_url = fields.get("ocr_url", "").strip() or ocr_url
+                    try:
+                        pandoc_chunk_pages = int(fields.get("pandoc_chunk_pages", "50"))
+                    except ValueError as error:
+                        raise HTTPError(400, "Nieprawidłowe wartości ustawień.") from error
+                    if not 1 <= pandoc_chunk_pages <= 1000:
+                        raise HTTPError(400, "Wartości ustawień są poza dozwolonym zakresem.")
+                    result = _import_html(
+                        content,
+                        upload_name,
+                        request_url,
+                        output_format,
+                        output_dir,
+                        filename,
+                        pandoc_chunk_pages=pandoc_chunk_pages,
+                        webp_images=fields.get("webp_images") == "1",
+                        include_images=fields.get("grounding", "1") != "0",
+                        fix_flow=fields.get("fix_flow", "1") == "1",
+                        flow_qwen=fields.get("flow_qwen", "1") == "1",
+                        flow_model=fields.get("flow_model", DEFAULT_EDITOR_MODEL),
+                    )
+                    self._json(200, result)
+                except HTTPError as error:
+                    self._json(error.status, {"error": error.message})
+                except TimeoutError:
+                    self._json(408, {"error": "Przesyłanie plików przekroczyło limit czasu."})
+                except (ValueError, MessageError):
+                    self._json(400, {"error": "Nieprawidłowe dane żądania."})
+                except Exception as error:
+                    print(f"Błąd importu HTML: {error}", flush=True)
+                    self._json(500, {"error": "Nie udało się przetworzyć HTML."})
+                finally:
+                    if acquired:
+                        OCR_LOCK.release()
                 return
             if self.path not in {"/api/ocr", "/api/ocr/stream"}:
                 self._json(404, {"error": "Nie znaleziono zasobu."})

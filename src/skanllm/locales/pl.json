@@ -37,8 +37,8 @@
   "settings.parallel": "Równoległość",
   "settings.dpi": "DPI",
   "settings.pandoc_pages": "Stron na partię Pandoc",
-  "settings.grounding": "Grounding: obrazy i opisy",
-  "settings.fix_flow": "Fix flow: porządek tekstu i spis treści",
+  "settings.grounding": "Grounding",
+  "settings.fix_flow": "Fix flow",
   "settings.note": "Model jest uruchamiany automatycznie po kliknięciu OCR i zwalniany po zakończeniu. Chrome Lens wysyła obrazy do Google.",
   "settings.language": "Język",
   "settings.language_system": "Systemowy",
@@ -201,7 +201,7 @@
   "browser.file_stage": "{name}, {stage}.",
   "common.apply": "Zastosuj",
   "progress.editor_start": "Przełączam z OCR na redaktora AI: {model}",
-  "settings.editor_active": "Redaktor AI: sprawdza niejednoznaczną kolejność, kontynuacje, podział tekstu obrazem, dialogi i nagłówki",
+  "settings.editor_active": "Redaktor AI",
   "settings.editor_model": "Model redaktora",
   "settings.editor_help": "LFM3 1.7B jest polecany jako domyślny: obsługuje polski i zajmuje około 1 GB. Redaktor sprawdza kolejność bloków na stronach jednokolumnowych, tekst rozdzielony obrazem, dialogi, poziomy list i nagłówki. Qwen3.5 9B zużywa więcej pamięci i może podejmować lepsze decyzje w trudnych tekstach.",
   "settings.ramalama_setup": "Instalacja Ramalama",
@@ -217,5 +217,12 @@
   "messages.unsaved_result_detail": "Bieżący wynik nie został zapisany. Zamknąć aplikację i go odrzucić?",
   "settings.restore_defaults": "Przywróć domyślne",
   "common.copied": "Skopiowano",
-  "browser.download_short": "Pobierz"
+  "browser.download_short": "Pobierz",
+  "main.import_html": "Wczytaj HTML z OCR",
+  "dialogs.choose_html": "Wybierz plik HTML z OCR",
+  "messages.import_failed": "Nie udało się przetworzyć HTML",
+  "progress.import_html": "Przetwarzam HTML z OCR",
+  "browser.import_html": "Wczytaj HTML z OCR",
+  "browser.import_html_help": "Wybierz HTML z poprzedniego OCR, aby przepuścić go przez redaktora i wyeksportować ponownie.",
+  "browser.importing_html": "Przetwarzam HTML z OCR"
 }

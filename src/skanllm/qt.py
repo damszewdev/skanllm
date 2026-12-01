@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -26,6 +27,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QSizePolicy,
     QTextEdit,
@@ -38,7 +40,7 @@ from .flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_markdown, editor
 from .i18n import Translator, available_languages
 from .markdown import combine_markdown
 from .ocr import LIGHTON_MODEL, SURYA_MODEL
-from .webui import MAX_UPLOAD_BYTES, _ocr_uploads, managed_local_server
+from .webui import MAX_UPLOAD_BYTES, _import_html, _ocr_uploads, managed_local_server
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
 FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub"}
@@ -278,6 +280,44 @@ class OcrWorker(QThread):
             self.result.emit(payload)
 
 
+class HtmlWorker(QThread):
+    progress = Signal(dict)
+    result = Signal(dict)
+    failed = Signal(str)
+
+    def __init__(self, path: Path, output_dir: Path, settings: Settings, output_format: str, filename: str):
+        super().__init__()
+        self.path = path
+        self.output_dir = output_dir
+        self.settings = settings
+        self.output_format = output_format
+        self.filename = filename
+        self.exports: list[ExportDocument] | None = None
+
+    def run(self) -> None:
+        try:
+            payload = _import_html(
+                self.path.read_bytes(),
+                self.path.name,
+                self.settings.url,
+                self.output_format,
+                self.output_dir,
+                self.filename,
+                pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
+                webp_images=True,
+                include_images=self.settings.grounding,
+                fix_flow=self.settings.fix_flow,
+                flow_qwen=self.settings.flow_qwen,
+                flow_model=self.settings.flow_model,
+                retain_exports=lambda documents: setattr(self, "exports", documents),
+                progress=self.progress.emit,
+            )
+        except Exception as error:
+            self.failed.emit(str(error))
+        else:
+            self.result.emit(payload)
+
+
 class MetadataDialog(QDialog):
     def __init__(self, metadata: DocumentMetadata, translator: Translator, parent: QWidget | None = None, default_title: str = ""):
         super().__init__(parent)
@@ -337,10 +377,28 @@ class SettingsDialog(QDialog):
         self.t = translator
         self.setWindowTitle(self.t("settings.title"))
         self.setMinimumWidth(560)
+        self.resize(640, 720)
         self.settings = settings
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(0, 0, 0, 0)
+        scroll.setWidget(content)
+        outer.addWidget(scroll, 1)
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        form.setHorizontalSpacing(12)
+        form.setVerticalSpacing(8)
+
+        def label(key: str) -> QLabel:
+            widget = QLabel(self.t(key))
+            widget.setWordWrap(True)
+            widget.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            return widget
         self.engine = QComboBox()
         self.engine.addItem("Surya 2.5 Q8_0", "surya")
         self.engine.addItem("LightOnOCR 3 Q4_K_M", "lighton")
@@ -370,17 +428,17 @@ class SettingsDialog(QDialog):
         for key, model in EDITOR_MODELS.items():
             self.editor_model.addItem(model.label, key)
         self.editor_model.setCurrentIndex(max(0, self.editor_model.findData(settings.flow_model)))
-        form.addRow(self.t("settings.engine"), self.engine)
-        form.addRow(self.t("settings.language"), self.language)
-        form.addRow(self.t("settings.parallel"), self.parallel)
-        form.addRow(self.t("settings.dpi"), self.dpi)
-        form.addRow(self.t("settings.pandoc_pages"), self.pandoc)
+        form.addRow(label("settings.engine"), self.engine)
+        form.addRow(label("settings.language"), self.language)
+        form.addRow(label("settings.parallel"), self.parallel)
+        form.addRow(label("settings.dpi"), self.dpi)
+        form.addRow(label("settings.pandoc_pages"), self.pandoc)
         self.restore_defaults = QPushButton(self.t("settings.restore_defaults"))
         form.addRow(self.restore_defaults)
         form.addRow(self.grounding)
         form.addRow(self.fix_flow)
         form.addRow(self.editor_active)
-        form.addRow(self.t("settings.editor_model"), self.editor_model)
+        form.addRow(label("settings.editor_model"), self.editor_model)
         layout.addLayout(form)
         note = QLabel(self.t("settings.note"))
         note.setWordWrap(True)
@@ -398,7 +456,7 @@ class SettingsDialog(QDialog):
         buttons.addStretch(1)
         buttons.addWidget(self.close_button)
         buttons.addWidget(self.save_button)
-        layout.addLayout(buttons)
+        outer.addLayout(buttons)
         self.engine.currentIndexChanged.connect(self.update_fields)
         self.fix_flow.toggled.connect(self.update_fields)
         self.editor_active.toggled.connect(self.update_fields)
@@ -457,7 +515,7 @@ class MainWindow(QMainWindow):
         self.t = Translator(self.settings.language)
         self.files: list[Path] = []
         self.base_dir: Path | None = None
-        self.ocr_worker: OcrWorker | None = None
+        self.ocr_worker: OcrWorker | HtmlWorker | None = None
         self.task_worker: TaskWorker | None = None
         self.output_paths: list[Path] = []
         self.last_markdown = ""
@@ -518,10 +576,12 @@ class MainWindow(QMainWindow):
         self.folder_button = QPushButton(self.t("main.choose_folder"))
         self.remove_button = QPushButton(self.t("main.remove"))
         self.clear_button = QPushButton(self.t("main.clear"))
+        self.import_html_button = QPushButton(self.t("main.import_html"))
         file_buttons.addWidget(self.files_button, 0, 0)
         file_buttons.addWidget(self.folder_button, 0, 1)
         file_buttons.addWidget(self.remove_button, 1, 0)
         file_buttons.addWidget(self.clear_button, 1, 1)
+        file_buttons.addWidget(self.import_html_button, 2, 0, 1, 2)
         input_layout.addLayout(file_buttons)
         left_layout.addWidget(self.inputs_group, 3)
 
@@ -602,7 +662,12 @@ class MainWindow(QMainWindow):
         progress_layout.addWidget(self.queue_label)
         progress_layout.addWidget(self.queue_bar)
         left_layout.addWidget(self.progress_group)
-        body.addWidget(left, 3)
+        left_scroll = QScrollArea()
+        left_scroll.setWidgetResizable(True)
+        left_scroll.setFrameShape(QFrame.NoFrame)
+        left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        left_scroll.setWidget(left)
+        body.addWidget(left_scroll, 3)
 
         right = QWidget()
         right_layout = QVBoxLayout(right)
@@ -612,6 +677,7 @@ class MainWindow(QMainWindow):
         result_layout = QVBoxLayout(self.result_group)
         self.result = QTextEdit()
         self.result.setReadOnly(True)
+        self.result.setLineWrapMode(QTextEdit.WidgetWidth)
         self.result.setPlaceholderText(self.t("main.result_placeholder"))
         self.result.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         result_layout.addWidget(self.result, 1)
@@ -628,6 +694,7 @@ class MainWindow(QMainWindow):
 
         self.files_button.clicked.connect(self.choose_files)
         self.folder_button.clicked.connect(self.choose_folder)
+        self.import_html_button.clicked.connect(self.import_html_file)
         self.remove_button.clicked.connect(self.remove_selected)
         self.clear_button.clicked.connect(lambda: self.set_files([]))
         self.output_button.clicked.connect(self.choose_output)
@@ -651,6 +718,7 @@ class MainWindow(QMainWindow):
         self.folder_button.setText(self.t("main.choose_folder"))
         self.remove_button.setText(self.t("main.remove"))
         self.clear_button.setText(self.t("main.clear"))
+        self.import_html_button.setText(self.t("main.import_html"))
         self.export_group.setTitle(self.t("main.export"))
         self.batch.setText(self.t("main.batch"))
         self.metadata_button.setText(self.t("main.metadata_edit"))
@@ -718,6 +786,7 @@ class MainWindow(QMainWindow):
             self.folder_button,
             self.remove_button,
             self.clear_button,
+            self.import_html_button,
             self.file_list,
             self.metadata_type,
             self.metadata_button,
@@ -942,6 +1011,68 @@ class MainWindow(QMainWindow):
         self.ocr_worker.failed.connect(self.on_ocr_failed)
         self.ocr_worker.finished.connect(self.ocr_finished)
         self.ocr_worker.start()
+
+    def import_html_file(self) -> None:
+        if self.is_working():
+            return
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            self.t("dialogs.choose_html"),
+            str(Path.home()),
+            "HTML (*.html *.htm)",
+        )
+        if not path:
+            return
+        output = Path(self.output_dir.text()).expanduser()
+        if not output.is_dir():
+            QMessageBox.warning(self, self.t("messages.no_output_folder"), self.t("messages.no_output_folder_detail"))
+            return
+        if self.last_export_documents and not self.output_paths:
+            reply = QMessageBox.question(
+                self,
+                self.t("messages.replace_result"),
+                self.t("messages.replace_result_detail"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+        self.output_paths = []
+        self.last_markdown = ""
+        self.last_export_documents = []
+        self.last_names = []
+        self.result.clear()
+        self.queue_done = 0
+        self.queue_bar.setRange(0, 1)
+        self.queue_bar.setValue(0)
+        self.queue_label.setText(self.t("main.queue", current=0, total=1))
+        self.progress_bar.setRange(0, 0)
+        self.progress_label.setText(self.t("progress.import_html"))
+        self.metrics_label.clear()
+        self.run_button.setEnabled(False)
+        self.settings_button.setEnabled(False)
+        self.set_work_controls(False)
+        self.set_export_controls(False)
+        self.reexport_button.setEnabled(False)
+        filename = self.filename.text().strip()
+        if filename in {"", "scany"}:
+            filename = safe_stem(Path(path).stem)
+        self.ocr_worker = HtmlWorker(
+            Path(path),
+            output,
+            self.settings,
+            self.format.currentData(),
+            filename,
+        )
+        self.ocr_worker.progress.connect(self.on_progress)
+        self.ocr_worker.result.connect(self.on_ocr_result)
+        self.ocr_worker.failed.connect(self.on_import_failed)
+        self.ocr_worker.finished.connect(self.ocr_finished)
+        self.ocr_worker.start()
+
+    def on_import_failed(self, message: str) -> None:
+        self.progress_label.setText(self.t("messages.error"))
+        QMessageBox.critical(self, self.t("messages.import_failed"), message)
 
     def reexport(self) -> None:
         if self.task_worker and self.task_worker.isRunning():

@@ -201,6 +201,34 @@ app.processEvents()
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_html_import_worker_exports_without_ocr(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from PySide6.QtWidgets import QApplication
+from skanllm.export import DocumentMetadata
+from skanllm.qt import HtmlWorker, Settings
+app = QApplication([])
+with TemporaryDirectory() as directory:
+    root = Path(directory)
+    source = root / "import.html"
+    source.write_text(
+        '<!doctype html><html><head><title>Import</title></head><body>'
+        '<section class="ocr-page reflow"><article class="ocr-block" data-label="Text" '
+        'data-bbox="10 10 200 40"><p>Treść z importu.</p></article></section></body></html>',
+        encoding="utf-8",
+    )
+    worker = HtmlWorker(source, root, Settings(flow_qwen=False), "html", "result")
+    worker.run()
+    assert worker.exports
+    assert (root / "result.html").exists()
+    assert "Treść z importu." in (root / "result.html").read_text(encoding="utf-8")
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_close_warns_when_result_is_not_saved(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
         code = """

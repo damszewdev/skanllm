@@ -213,6 +213,17 @@ h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
 
 .picker__actions { margin-top: 24px; }
 .picker__actions .btn { width: 100%; }
+.html-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line, #d8d4c8);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.html-import .filename-help { flex: 1 1 260px; margin: 0; }
 .privacy { margin: 12px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
 
 .result { display: flex; flex-direction: column; min-height: 520px; }

@@ -37,8 +37,8 @@
   "settings.parallel": "Parallelism",
   "settings.dpi": "DPI",
   "settings.pandoc_pages": "Pandoc pages per batch",
-  "settings.grounding": "Grounding: images and descriptions",
-  "settings.fix_flow": "Fix flow: text order and table of contents",
+  "settings.grounding": "Grounding",
+  "settings.fix_flow": "Fix flow",
   "settings.note": "The model starts automatically when you run OCR and is unloaded afterwards. Chrome Lens sends images to Google.",
   "settings.language": "Language",
   "settings.language_system": "System default",
@@ -201,7 +201,7 @@
   "browser.file_stage": "{name}, {stage}.",
   "common.apply": "Apply",
   "progress.editor_start": "Switching from OCR to the AI editor: {model}",
-  "settings.editor_active": "AI editor: validate ambiguous order, continuations, image splits, dialogue and headings",
+  "settings.editor_active": "AI editor",
   "settings.editor_model": "Editor model",
   "settings.editor_help": "LFM3 1.7B is the recommended default: it supports Polish and uses about 1 GB. The editor reviews block order on single-column pages, text split by images, dialogue, list levels and headings. Qwen3.5 9B uses more memory and may give better decisions on difficult text.",
   "settings.ramalama_setup": "Ramalama setup",
@@ -217,5 +217,12 @@
   "messages.unsaved_result_detail": "The current result has not been saved. Close the application and discard it?",
   "settings.restore_defaults": "Restore defaults",
   "common.copied": "Copied",
-  "browser.download_short": "Download"
+  "browser.download_short": "Download",
+  "main.import_html": "Load OCR HTML",
+  "dialogs.choose_html": "Choose OCR HTML file",
+  "messages.import_failed": "Could not process HTML",
+  "progress.import_html": "Processing OCR HTML",
+  "browser.import_html": "Load OCR HTML",
+  "browser.import_html_help": "Choose HTML from a previous OCR run to pass it through the editor and export it again.",
+  "browser.importing_html": "Processing OCR HTML"
 }
