@@ -7,8 +7,17 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 from PIL import Image
 
-from skanllm.export import DocumentMetadata, ExportDocument, render_html
-from skanllm.flow import FlowEditor, QWEN_MODEL, document_markdown, editor_model, fix_document_flow, fix_documents_flow
+from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, render_html
+from skanllm.flow import (
+    FlowEditor,
+    QWEN_MODEL,
+    _sentence_case,
+    document_markdown,
+    document_toc,
+    editor_model,
+    fix_document_flow,
+    fix_documents_flow,
+)
 
 
 class ReadOnlyBboxBlock(SimpleNamespace):
@@ -1011,6 +1020,120 @@ class FlowTests(unittest.TestCase):
 
                 self.assertEqual(levels, {0: [1, 1]})
                 self.assertIsNone(validator.last_error)
+
+    def test_toc_infers_ksiega_parts_and_roman_chapters(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        titles = [
+            "Księga pierwsza Nadświat",
+            "I Pierwsza opowieść",
+            "II Druga opowieść",
+            "Wtrącenie bez numeru",
+            "Księga druga Podświat",
+            "I Nowy początek",
+        ]
+        blocks = [
+            block("SectionHeader", f"<p>{title}</p>", index, (100, 50 + index * 60, 900, 100 + index * 60))
+            for index, title in enumerate(titles)
+        ]
+        document = ExportDocument("ksiegi.pdf", [(image, blocks)])
+
+        fix_document_flow(document)
+
+        self.assertEqual(
+            [(entry.level, entry.text) for entry in document.toc_entries],
+            [
+                (1, "Księga pierwsza - Nadświat"),
+                (2, "I. Pierwsza opowieść"),
+                (2, "II. Druga opowieść"),
+                (1, "Księga druga - Podświat"),
+                (2, "I. Nowy początek"),
+            ],
+        )
+        self.assertEqual({entry.level for entry in document.toc_entries}, {1, 2})
+
+    def test_toc_infers_czesc_parts_arabic_chapters_and_subsections(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("PageHeader", "<h1>1. BIEGĄCY NAGŁÓWEK</h1>", 0, (100, 20, 900, 60)),
+            block("SectionHeader", "<h1><b>Część I.</b></h1>", 1, (100, 100, 900, 150)),
+            block("Text", "<p><b>Wprowadzenie</b></p>", 2, (100, 160, 900, 200)),
+            block("SectionHeader", "<h1>1</h1>", 3, (100, 220, 900, 260)),
+            block("SectionHeader", "<h2><b>PIERWSZY ROZDZIAŁ</b></h2>", 4, (100, 280, 900, 330)),
+            block("SectionHeader", "<h3>1.1. Podrozdział</h3>", 5, (100, 350, 900, 390)),
+            block("SectionHeader", "<h3>1.2. Inny podrozdział</h3>", 6, (100, 410, 900, 450)),
+            block("SectionHeader", "<h1><b>Cześć II.</b></h1>", 7, (100, 480, 900, 530)),
+            block("Text", "<p><b>Druga część</b></p>", 8, (100, 540, 900, 580)),
+            block("SectionHeader", "<h1>2</h1>", 9, (100, 600, 900, 640)),
+            block("SectionHeader", "<h2><b>DRUGI ROZDZIAŁ: EKG I CT</b></h2>", 10, (100, 660, 900, 710)),
+            block("SectionHeader", "<h1>SKOROWIDZ</h1>", 11, (100, 730, 900, 770)),
+        ]
+        document = ExportDocument("podrecznik.pdf", [(image, blocks)])
+
+        report = fix_document_flow(document)
+
+        self.assertEqual(
+            [(entry.level, entry.text) for entry in document.toc_entries],
+            [
+                (1, "Część I. Wprowadzenie"),
+                (2, "1. Pierwszy rozdział"),
+                (3, "1.1. Podrozdział"),
+                (3, "1.2. Inny podrozdział"),
+                (1, "Część II. Druga część"),
+                (2, "2. Drugi rozdział: EKG i CT"),
+                (1, "SKOROWIDZ"),
+            ],
+        )
+        self.assertEqual(report.headings, 7)
+        self.assertEqual({entry.level for entry in document.toc_entries}, {1, 2, 3})
+        self.assertNotIn("BIEGĄCY NAGŁÓWEK", [entry.text for entry in document.toc_entries])
+
+    def test_toc_guidelines_ignore_page_furniture_even_with_headings(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        header = block("PageHeader", "<h1>1. BIEGĄCY NAGŁÓWEK</h1>", 0, (100, 20, 900, 60))
+        footer = block("PageFooter", "<h2>Stopka</h2>", 1, (100, 1340, 900, 1380))
+        scanned = block("TableOfContents", "<h1>Spis treści</h1>", 2, (100, 100, 900, 140))
+        content = block("SectionHeader", "<p>Rozdział 1</p>", 3, (100, 200, 900, 240))
+        document = ExportDocument("furniture.pdf", [(image, [header, footer, scanned, content])])
+
+        entries = document_toc(document)
+
+        self.assertEqual([entry.text for entry in entries], ["Rozdział 1"])
+        for furniture in (header, footer, scanned):
+            self.assertNotIn("<h1", furniture.html)
+            self.assertNotIn("<h2", furniture.html)
+
+    def test_sentence_case_keeps_short_acronyms_and_numbered_parts(self):
+        self.assertEqual(
+            _sentence_case("CZĘŚĆ I. ZASADY BEZPIECZEŃSTWA I EKG"),
+            "Część I. Zasady bezpieczeństwa i EKG",
+        )
+        self.assertEqual(_sentence_case("CHOROBY NACZYŃ A CT I MR"), "Choroby naczyń a CT i MR")
+        self.assertEqual(_sentence_case("WHO ORAZ USG"), "WHO oraz USG")
+
+    def test_pdf_toc_is_authoritative_and_matched_to_body_headings(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        heading = block("SectionHeader", "<h2>PIERWSZY ROZDZIAŁ</h2>", 0, (100, 100, 900, 140))
+        body = block("Text", "<p>Treść rozdziału.</p>", 1, (100, 160, 900, 200))
+        document = ExportDocument("outline.pdf", [(image, [heading, body])])
+        document.pdf_toc = [
+            TocEntry(1, "Część I. Wstęp", "", 1),
+            TocEntry(2, "1. Pierwszy rozdział", "", 1),
+            TocEntry(2, "2. Rozdział bez nagłówka", "", 1),
+        ]
+
+        report = fix_document_flow(document)
+        html = render_html("outline", [document])
+
+        self.assertEqual(
+            [(entry.level, entry.text) for entry in document.toc_entries],
+            [(1, "Część I. Wstęp"), (2, "1. Pierwszy rozdział"), (2, "2. Rozdział bez nagłówka")],
+        )
+        self.assertEqual(report.headings, 3)
+        self.assertTrue(all(entry.anchor for entry in document.toc_entries))
+        self.assertEqual(len({entry.anchor for entry in document.toc_entries}), 3)
+        self.assertIn("1. Pierwszy rozdział", heading.html)
+        for entry in document.toc_entries:
+            self.assertIn(f'id="{entry.anchor}"', html)
 
 
 if __name__ == "__main__":

@@ -57,6 +57,7 @@ class ExportDocument:
     markdown_pages: list[str] | None = None
     layout: bool = True
     toc_entries: list["TocEntry"] | None = None
+    pdf_toc: list["TocEntry"] | None = None
     metadata: DocumentMetadata | None = None
     cover: Image.Image | None = None
 

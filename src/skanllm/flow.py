@@ -4,8 +4,9 @@ import copy
 import html
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
+from types import SimpleNamespace
 from typing import Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -235,8 +236,8 @@ def _is_heading_block(block) -> bool:
 
 _SENTENCE_END = re.compile(r"[.!?…][\"'”’)]*$")
 _HEADING_DIALOGUE = re.compile(
-    r"(?i)(?:powiedzia|mówi|rzek|zapyta|odpowiedzia|odpowie|mrukn|szepn|krzykn|"
-    r"krzycza|zawoła|woła|odpar|doda|pomyśla|wyszept|stwierdzi|zauważy|wyjaśni|"
+    r"(?i)(?<!\w)(?:powiedzia|mówi|rzek|zapyta|odpowiedzia(?!ln)|odpowie(?!dzial)|mrukn|szepn|krzykn|"
+    r"krzycza|zawoła|woła|odpar|doda(?!tk)|pomyśla|wyszept|stwierdzi|zauważy|wyjaśni|"
     r"ciągną|kontynuowa|przerwa|westchn|parskn|hukn|warkn|pisn|odrzek|rzuci|bąkn|"
     r"mamrota|zawył|rozkaza|przyzna|zgodzi|zaprotestowa|skwitowa|wycedzi|wrzasn|"
     r"wysycza|chrypia|powtórzy|wyszczerz|szczekn|mrucz)\w*\b"
@@ -381,7 +382,13 @@ def _heading_is_plausible(text: str, block=None) -> bool:
     if not cleaned:
         return False
     if len(cleaned) > 110 or len(cleaned.split()) > 16:
-        return False
+        if not (
+            cleaned.isupper()
+            and len(cleaned.split()) <= 28
+            and len(cleaned) <= 220
+            and not cleaned.endswith((".", "!", "?", "…"))
+        ):
+            return False
     if cleaned[:1].islower():
         return False
     if is_dialogue_line(cleaned):
@@ -738,8 +745,23 @@ _PART_ORDINALS = {
     "dwudziesta",
 }
 _PART_LINE = re.compile(r"(?i)^\s*ksi[ęe]ga\s+([a-ząćęłńóśźż]+)\b\s*(.*)$")
+_PART_CZESC = re.compile(r"(?i)^\s*cz[ęe][śs][ćc]\s+([IVXLCDM]+)\.?\s*(.*)$")
 _CHAPTER_LINE = re.compile(r"^\s*([IVXLCDMivxlcdm]+)\.?\s+(\S.*)$")
 _ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+_ARABIC_HEADING = re.compile(r"^\s*(\d{1,3})\.?\s+(\S.*)$")
+_ROMAN_HEADING = re.compile(r"^\s*([IVXLCDM]{1,7})\.?\s+(\S.*)$")
+_NUMBER_ONLY = re.compile(r"^\s*(\d{1,3})\.?\s*$")
+_ROMAN_ONLY = re.compile(r"^\s*([IVXLCDM]{1,7})\.?\s*$")
+_SUBSECTION = re.compile(r"^\s*(\d{1,3}(?:\.\d{1,3})+?)\.?\s+(\S.*)$")
+_RUNNING_CHAPTER = re.compile(r"^\s*(\d{1,3})\.\s+(\S.*)$")
+_RUNNING_ROMAN = re.compile(r"^\s*([IVXLCDM]{1,7})\.\s+(\S.*)$")
+_RUNNING_PART_CZESC = re.compile(r"(?i)^\s*cz[ęe][śs][ćc]\s+([IVXLCDM]+)\.?\s+(.+)$")
+_RUNNING_PART_KSIEGA = re.compile(r"(?i)^\s*ksi[ęe]ga\s+([a-ząćęłńóśźż]+)\b\s*[-–—:.]?\s+(.+)$")
+_INDEX_HEADING = re.compile(r"(?i)^\s*(?:skorowidz|indeks|index)\s*$")
+_BYLINE = re.compile(r"\s+[—–-]\s+(?=\S)")
+_ACRONYMS = frozenset({"WHO", "EBS", "EKG", "CT", "MR", "TK", "USG", "AI", "ECG", "MRI", "RTG"})
+_FURNITURE_LABELS = _EDGE_LABELS | {"tableofcontents"}
+_NAME_PARTICLES = {"van", "von", "de", "der", "den", "da", "di", "du", "la", "le", "al", "el"}
 
 
 def _roman_value(value: str) -> int | None:
@@ -758,62 +780,474 @@ def _roman_value(value: str) -> int | None:
     return total if 0 < total < 4000 else None
 
 
-def _unify_toc(entries: list[TocEntry]) -> list[TocEntry]:
-    if not any(_PART_LINE.match(entry.text.strip()) for entry in entries):
-        return entries
-    unified: list[TocEntry] = []
-    pending: TocEntry | None = None
-    expected = 1
-    started = False
-    seen_parts: set[str] = set()
+def _sentence_case(text: str) -> str:
+    """Lowercase ALL-CAPS titles while keeping acronyms and numbered part/chapter prefixes."""
+    if any(character.islower() for character in text):
+        return text
 
-    def flush_pending(title: str | None = None) -> None:
+    def fix(word: str, previous: str) -> str:
+        core = word.strip(".,;:()[]{}„”\"'!?—–-")
+        if core in _ACRONYMS or any(character.isdigit() for character in core):
+            return word
+        numbered = word.endswith(".") and _roman_value(core) is not None
+        if numbered or (core.upper() == core and previous.casefold() in {"część", "cześć", "części", "księga", "tom", "rozdział"}):
+            return word
+        return word.lower()
+
+    words = text.split()
+    result_words: list[str] = []
+    for position, word in enumerate(words):
+        previous = words[position - 1] if position else ""
+        result_words.append(fix(word, previous))
+    result = " ".join(result_words)
+    return re.sub(r"(^|[.!?]\s+)([a-ząćęłńóśźż])", lambda match: match.group(1) + match.group(2).upper(), result)
+
+
+def _looks_like_names(value: str) -> bool:
+    chunks = [chunk.strip() for chunk in value.split(",") if chunk.strip()]
+    if not chunks or len(chunks) > 8:
+        return False
+    for chunk in chunks:
+        words = chunk.split()
+        if not 1 <= len(words) <= 4:
+            return False
+        for word in words:
+            token = word.rstrip(".")
+            if token.casefold() in _NAME_PARTICLES:
+                continue
+            if not re.fullmatch(r"[A-ZĄĆĘŁŃÓŚŹŻ][\w'’.-]*", token):
+                return False
+    return True
+
+
+def _strip_byline(text: str) -> str:
+    for match in reversed(list(_BYLINE.finditer(text))):
+        head = text[: match.start()].strip()
+        tail = text[match.end() :].strip()
+        if head and _looks_like_names(tail):
+            return head
+    return text
+
+
+@dataclass(frozen=True)
+class TocProfile:
+    """TOC conventions inferred from one document's own headings and running headers."""
+
+    part_kind: str = ""
+    chapter_kind: str = ""
+    max_level: int = 2
+    chapter_titles: dict[str, str] | None = None
+    chapter_pages: dict[str, int] | None = None
+    part_titles: dict[str, str] | None = None
+
+    @property
+    def structured(self) -> bool:
+        return bool(self.part_kind or (self.chapter_kind and len(self.chapter_titles or {})))
+
+
+def _part_match(text: str, kind: str) -> tuple[str, str, str] | None:
+    if kind == "czesc":
+        match = _PART_CZESC.match(text)
+        if match:
+            roman = match.group(1).upper()
+            return f"czesc:{roman}", f"Część {roman}.", match.group(2).strip()
+        return None
+    if kind == "ksiega":
+        match = _PART_LINE.match(text)
+        if match:
+            ordinal = match.group(1).casefold()
+            if ordinal in _PART_ORDINALS:
+                title = re.sub(r"^[\s\-–—:.,]+", "", match.group(2)).strip()
+                return f"ksiega:{ordinal}", f"Księga {ordinal}", title
+    return None
+
+
+def _format_part(kind: str, base: str, title: str) -> str:
+    if not title:
+        return base
+    return f"{base} - {title}" if kind == "ksiega" else f"{base} {title}"
+
+
+def _chapter_number(text: str, kind: str) -> str | None:
+    if kind == "arabic":
+        match = _ARABIC_HEADING.match(text)
+        if match:
+            return match.group(1)
+    elif kind == "roman":
+        match = _ROMAN_HEADING.match(text)
+        if match and _roman_value(match.group(1)) is not None:
+            return match.group(1).upper()
+    return None
+
+
+def _number_only(text: str, kind: str) -> str | None:
+    if kind == "arabic":
+        match = _NUMBER_ONLY.match(text)
+        if match:
+            return match.group(1)
+    elif kind == "roman":
+        match = _ROMAN_ONLY.match(text)
+        if match and _roman_value(match.group(1)) is not None:
+            return match.group(1).upper()
+    return None
+
+
+def _format_chapter(kind: str, key: str, title: str) -> str:
+    prefix = f"{int(key)}." if kind == "arabic" else f"{key.upper()}."
+    return f"{prefix} {title}".strip()
+
+
+def _strip_chapter_prefix(text: str, kind: str) -> str:
+    if kind == "arabic":
+        match = _ARABIC_HEADING.match(text)
+        if match:
+            return match.group(2).strip()
+    elif kind == "roman":
+        match = _ROMAN_HEADING.match(text)
+        if match:
+            return match.group(2).strip()
+    return text.strip()
+
+
+def _toc_entry_key(text: str) -> tuple[str, ...] | None:
+    for kind in ("czesc", "ksiega"):
+        part = _part_match(text, kind)
+        if part:
+            return ("part", kind, part[0].split(":", 1)[1])
+    for kind in ("arabic", "roman"):
+        number = _chapter_number(text, kind)
+        if number is not None:
+            return ("chapter", kind, number)
+    if _INDEX_HEADING.match(text):
+        return ("index",)
+    return None
+
+
+def _strip_entry_prefix(text: str, key: tuple[str, ...] | None) -> str:
+    if key and key[0] == "part":
+        part = _part_match(text, key[1])
+        return part[2] if part else text
+    if key and key[0] == "chapter":
+        return _strip_chapter_prefix(text, key[1])
+    return text
+
+
+def _clean_toc_text(value: str) -> str:
+    text = re.sub(r"\s+", " ", str(value)).strip()
+    text = re.sub(r"\s*(?:\.{3,}|…)+\s*$", "", text).strip()
+    key = _toc_entry_key(text)
+    if key is not None and key[0] == "chapter":
+        text = _strip_byline(text)
+    if len(text.split()) > 1:
+        text = _sentence_case(text)
+    return text
+
+
+def _heading_records(pages: list[tuple[object, list]]) -> list[tuple[int, str]]:
+    records: list[tuple[int, str]] = []
+    for page_index, (_, blocks) in enumerate(pages):
+        for block in blocks:
+            if str(getattr(block, "label", "")).lower() in _FURNITURE_LABELS:
+                continue
+            if not _is_heading_block(block):
+                continue
+            html = str(getattr(block, "html", "") or "")
+            soup = BeautifulSoup(html, "html.parser")
+            heading = soup.find(_HEADING_TAG)
+            text = heading.get_text(" ", strip=True) if heading is not None else _block_text(block)
+            text = re.sub(r"\s+", " ", text).strip()
+            if text and (
+                (_heading_is_number(text) and str(getattr(block, "label", "")).lower() in {"title", "sectionheader", "heading", "section"})
+                or _heading_is_plausible(text, block)
+            ):
+                records.append((page_index + 1, text))
+    return records
+
+
+def _running_title_map(pages: list[tuple[object, list]]) -> tuple[dict[str, str], dict[str, str], dict[str, int]]:
+    chapters: dict[str, Counter] = defaultdict(Counter)
+    parts: dict[str, Counter] = defaultdict(Counter)
+    pages_seen: dict[str, int] = {}
+    for page_index, (_, blocks) in enumerate(pages):
+        for block in blocks:
+            if str(getattr(block, "label", "")).lower() not in _EDGE_LABELS:
+                continue
+            text = re.sub(r"\s+", " ", _block_text(block)).strip()
+            if not text:
+                continue
+            match = _RUNNING_CHAPTER.match(text)
+            if match is not None:
+                chapters[match.group(1)][_clean_toc_text(match.group(2))] += 1
+                pages_seen.setdefault(match.group(1), page_index + 1)
+                continue
+            match = _RUNNING_ROMAN.match(text)
+            if match is not None and _roman_value(match.group(1)) is not None:
+                key = match.group(1).upper()
+                chapters[key][_clean_toc_text(match.group(2))] += 1
+                pages_seen.setdefault(key, page_index + 1)
+                continue
+            part = _RUNNING_PART_CZESC.match(text)
+            if part:
+                parts[f"czesc:{part.group(1).upper()}"][_clean_toc_text(part.group(2))] += 1
+                continue
+            part = _RUNNING_PART_KSIEGA.match(text)
+            if part and part.group(1).casefold() in _PART_ORDINALS:
+                parts[f"ksiega:{part.group(1).casefold()}"][_clean_toc_text(part.group(2))] += 1
+    chapter_titles = {
+        key: counter.most_common(1)[0][0]
+        for key, counter in chapters.items()
+        if len(pages) > 3 or sum(counter.values()) >= 2
+    }
+    part_titles = {
+        key: counter.most_common(1)[0][0]
+        for key, counter in parts.items()
+        if len(pages) > 3 or sum(counter.values()) >= 2
+    }
+    chapter_pages = {key: page for key, page in pages_seen.items() if key in chapter_titles}
+    return chapter_titles, part_titles, chapter_pages
+
+
+def _part_block_titles(
+    pages: list[tuple[object, list]],
+    part_kind: str,
+    titles: dict[str, str],
+) -> dict[str, str]:
+    """Take a part title from the short block printed right under a bare part heading."""
+    for _, blocks in pages:
+        for block_index, block in enumerate(blocks):
+            if str(getattr(block, "label", "")).lower() in _FURNITURE_LABELS:
+                continue
+            text = re.sub(r"\s+", " ", _block_text(block)).strip()
+            part = _part_match(text, part_kind)
+            if part is None or part[2] or part[0] in titles:
+                continue
+            for follower in blocks[block_index + 1 : block_index + 3]:
+                if str(getattr(follower, "label", "")).lower() in _FURNITURE_LABELS:
+                    continue
+                follow_text = re.sub(r"\s+", " ", _block_text(follower)).strip()
+                if not follow_text or len(follow_text.split()) > 18:
+                    continue
+                if _toc_entry_key(follow_text) is not None or _SUBSECTION.match(follow_text):
+                    continue
+                if follow_text.endswith((".", "!", "?", ":")) and len(follow_text.split()) > 6:
+                    continue
+                titles[part[0]] = _clean_toc_text(follow_text)
+                break
+    return titles
+
+
+def _infer_toc_profile(
+    pages: list[tuple[object, list]] | None = None,
+    entries: list[TocEntry] | None = None,
+) -> TocProfile:
+    """Infer part style, chapter numbering, subsection depth and titles from the document itself."""
+    records = _heading_records(pages) if pages is not None else []
+    texts = [text for _, text in records] or [entry.text.strip() for entry in entries or []]
+    ksiega = sum(1 for text in texts if _part_match(text, "ksiega"))
+    czesc = sum(1 for text in texts if _part_match(text, "czesc"))
+    part_kind = "czesc" if czesc > ksiega else "ksiega" if ksiega else ""
+    arabic = sum(1 for text in texts if _chapter_number(text, "arabic") is not None or _number_only(text, "arabic") is not None)
+    roman = sum(1 for text in texts if _chapter_number(text, "roman") is not None or _number_only(text, "roman") is not None)
+    if roman > arabic:
+        chapter_kind = "roman"
+    elif arabic:
+        chapter_kind = "arabic"
+    elif roman:
+        chapter_kind = "roman"
+    else:
+        chapter_kind = ""
+    max_level = 3 if sum(1 for text in texts if _SUBSECTION.match(text)) >= 2 else 2
+    chapter_titles: dict[str, str] = {}
+    chapter_pages: dict[str, int] = {}
+    part_titles: dict[str, str] = {}
+    if pages is not None:
+        chapter_titles, part_titles, chapter_pages = _running_title_map(pages)
+        if chapter_kind:
+            for position, (page_number, text) in enumerate(records):
+                key = _number_only(text, chapter_kind)
+                if key is None:
+                    continue
+                for _, follower in records[position + 1 : position + 3]:
+                    if _toc_entry_key(follower) is not None or _SUBSECTION.match(follower):
+                        continue
+                    candidate = _clean_toc_text(follower)
+                    mapped = chapter_titles.get(key)
+                    if mapped is not None and (
+                        len(candidate) <= len(mapped) or _title_similarity(candidate, mapped) < 0.75
+                    ):
+                        break
+                    chapter_titles[key] = candidate
+                    chapter_pages.setdefault(key, page_number)
+                    break
+        if part_kind:
+            part_titles = _part_block_titles(pages, part_kind, part_titles)
+    return TocProfile(
+        part_kind=part_kind,
+        chapter_kind=chapter_kind,
+        max_level=max_level,
+        chapter_titles=chapter_titles,
+        chapter_pages=chapter_pages,
+        part_titles=part_titles,
+    )
+
+
+def _comparable(text: str) -> str:
+    value = re.sub(r"[^\w\s]", " ", _normalized(text))
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _title_similarity(first: str, second: str) -> float:
+    left = _comparable(first)
+    right = _comparable(second)
+    if not left or not right:
+        return 0.0
+    if left == right:
+        return 1.0
+    if min(len(left), len(right)) >= 12 and (left in right or right in left):
+        return 0.9
+    left_tokens = set(left.split())
+    right_tokens = set(right.split())
+    union = left_tokens | right_tokens
+    return len(left_tokens & right_tokens) / len(union) if union else 0.0
+
+
+def _match_chapter_title(text: str, profile: TocProfile, seen: set[str]) -> str | None:
+    target = _comparable(text)
+    if not target:
+        return None
+    best: tuple[float, str] | None = None
+    for key, title in (profile.chapter_titles or {}).items():
+        if key in seen:
+            continue
+        score = _title_similarity(text, title)
+        if score >= 0.7 and (best is None or score > best[0]):
+            best = (score, key)
+    return best[1] if best else None
+
+
+def _unify_toc(entries: list[TocEntry], profile: TocProfile | None = None) -> list[TocEntry]:
+    """Rename and re-level TOC entries according to the document's inferred conventions."""
+    if profile is None:
+        profile = _infer_toc_profile(entries=entries)
+    if not profile.structured:
+        return entries
+
+    unified: list[tuple[TocEntry, int]] = []
+    seen_parts: set[str] = set()
+    seen_chapters: set[str] = set()
+    seen_in_part: set[str] = set()
+    pending: tuple[str, str, TocEntry] | None = None
+    order = 0
+
+    def emit(entry: TocEntry) -> None:
+        nonlocal order
+        unified.append((entry, order))
+        order += 1
+
+    def emit_part(key: str, base: str, title: str, source: TocEntry) -> None:
+        nonlocal seen_in_part
+        text = _format_part(profile.part_kind, base, title or (profile.part_titles or {}).get(key, ""))
+        marker = _normalized(text)
+        if marker in seen_parts:
+            return
+        seen_parts.add(marker)
+        seen_in_part = set()
+        emit(TocEntry(1, text, source.anchor, source.page))
+
+    def flush_pending(title: str = "") -> None:
         nonlocal pending
         if pending is None:
             return
-        text = pending.text.strip()
-        if title:
-            text = f"{text} - {title.strip()}"
-        part = TocEntry(1, text, pending.anchor, pending.page)
-        key = _normalized(text)
-        if key not in seen_parts:
-            seen_parts.add(key)
-            unified.append(part)
+        key, base, source = pending
         pending = None
+        emit_part(key, base, title, source)
 
-    for entry in entries:
+    for position, entry in enumerate(entries):
         text = entry.text.strip()
-        part = _PART_LINE.match(text)
-        if part:
-            ordinal = part.group(1).casefold()
-            if ordinal not in _PART_ORDINALS:
-                continue
+        if not text:
+            continue
+        part = _part_match(text, profile.part_kind) if profile.part_kind else None
+        if part is not None:
             flush_pending()
-            title = re.sub(r"^[\s\-–—:.,]+", "", part.group(2)).strip()
-            normalized = f"Księga {ordinal}"
-            pending = TocEntry(1, normalized, entry.anchor, entry.page)
-            started = True
-            expected = 1
+            key, base, inline = part
+            title = inline or (profile.part_titles or {}).get(key, "")
             if title:
-                flush_pending(title)
+                emit_part(key, base, title, entry)
+            else:
+                pending = (key, base, entry)
             continue
-        chapter = _CHAPTER_LINE.match(text)
-        if chapter:
-            value = _roman_value(chapter.group(1))
-            if value is None or not started:
-                continue
-            if pending is not None:
+        if pending is not None:
+            following = _toc_entry_key(text)
+            if len(text.split()) <= 6 and following is None:
+                flush_pending(text)
+            else:
                 flush_pending()
-            if value < expected:
-                continue
-            expected = value + 1
-            title = chapter.group(2).strip()
-            unified.append(TocEntry(2, f"{chapter.group(1).upper()}. {title}", entry.anchor, entry.page))
+        if _INDEX_HEADING.match(text):
+            emit(TocEntry(1, text, entry.anchor, entry.page))
             continue
-        if pending is not None and len(text.split()) <= 6:
-            flush_pending(text)
+        if _SUBSECTION.match(text):
+            if profile.max_level >= 3 and seen_chapters:
+                emit(TocEntry(3, text, entry.anchor, entry.page))
+            continue
+        number = _chapter_number(text, profile.chapter_kind) if profile.chapter_kind else None
+        if number is not None:
+            if number in seen_in_part:
+                continue
+            mapped = (profile.chapter_titles or {}).get(number)
+            inline = _clean_toc_text(_strip_byline(_strip_chapter_prefix(text, profile.chapter_kind)))
+            if mapped is not None:
+                if _title_similarity(inline, mapped) < 0.55:
+                    continue
+                title = mapped
+            elif entry.level > 2:
+                continue
+            else:
+                title = inline
+            seen_in_part.add(number)
+            seen_chapters.add(number)
+            emit(TocEntry(2, _format_chapter(profile.chapter_kind, number, title), entry.anchor, entry.page))
+            continue
+        number = _number_only(text, profile.chapter_kind) if profile.chapter_kind else None
+        if number is not None:
+            if number in seen_in_part:
+                continue
+            title = (profile.chapter_titles or {}).get(number, "")
+            if not title:
+                for follower in entries[position + 1 : position + 3]:
+                    follow_text = follower.text.strip()
+                    if _toc_entry_key(follow_text) is not None or _SUBSECTION.match(follow_text):
+                        continue
+                    title = _clean_toc_text(follow_text)
+                    break
+            seen_in_part.add(number)
+            seen_chapters.add(number)
+            emit(TocEntry(2, _format_chapter(profile.chapter_kind, number, title), entry.anchor, entry.page))
+            continue
+        if not profile.chapter_kind or not profile.chapter_titles:
+            continue
+        if len(text.split()) < 2 or not text.isupper():
+            continue
+        key = _match_chapter_title(text, profile, seen_in_part)
+        if key is not None:
+            seen_in_part.add(key)
+            seen_chapters.add(key)
+            emit(TocEntry(2, _format_chapter(profile.chapter_kind, key, profile.chapter_titles[key]), entry.anchor, entry.page))
     flush_pending()
-    return unified
+    for key, title in (profile.chapter_titles or {}).items():
+        if key in seen_chapters or key not in (profile.chapter_pages or {}):
+            continue
+        seen_chapters.add(key)
+        emit(TocEntry(2, _format_chapter(profile.chapter_kind, key, title), "", profile.chapter_pages[key]))
+    unified.sort(key=lambda item: (item[0].page is None, item[0].page or 0, item[1]))
+    return [entry for entry, _ in unified]
+
+
+def _heading_is_number(text: str) -> bool:
+    match = _NUMBER_ONLY.match(text)
+    if match is not None:
+        return True
+    match = _ROMAN_ONLY.match(text)
+    return bool(match is not None and _roman_value(match.group(1)) is not None)
 
 
 def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str = "") -> list[TocEntry]:
@@ -826,11 +1260,16 @@ def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
             if not html:
                 continue
             soup = BeautifulSoup(html, "html.parser")
-            headings = soup.find_all(_HEADING_TAG)
             label = str(getattr(block, "label", ""))
+            if label.lower() in _FURNITURE_LABELS:
+                for heading in soup.find_all(_HEADING_TAG):
+                    heading.name = "p"
+                block.html = str(soup)
+                continue
+            headings = soup.find_all(_HEADING_TAG)
             text = _block_text(block)
             if not headings and label.lower() in {"title", "sectionheader", "heading", "section"} and text:
-                if not _heading_is_plausible(text, block):
+                if not (_heading_is_number(text) and label.lower() in {"title", "sectionheader", "heading", "section"}) and not _heading_is_plausible(text, block):
                     block.html = str(soup)
                     continue
                 level = _heading_level(label, text)
@@ -849,7 +1288,7 @@ def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
                 heading_text = heading.get_text(" ", strip=True)
                 if not heading_text:
                     continue
-                if not _heading_is_plausible(heading_text):
+                if not (_heading_is_number(heading_text) and label.lower() in {"title", "sectionheader", "heading", "section"}) and not _heading_is_plausible(heading_text):
                     replacement = soup.new_tag("p")
                     for child in list(heading.contents):
                         replacement.append(child.extract())
@@ -875,10 +1314,10 @@ def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
     return entries
 
 
-def _apply_toc_headings(document: ExportDocument, entries: list[TocEntry]) -> None:
-    if not any(_PART_LINE.match(entry.text.strip()) for entry in entries):
+def _apply_toc_headings(document: ExportDocument, entries: list[TocEntry], *, force: bool = False) -> None:
+    if not force and not any(_PART_LINE.match(entry.text.strip()) for entry in entries):
         return
-    by_anchor = {entry.anchor: entry for entry in entries}
+    by_anchor = {entry.anchor: entry for entry in entries if entry.anchor}
     if document.markdown_pages is not None:
         for page_index, page in enumerate(document.markdown_pages):
             lines = []
@@ -916,6 +1355,102 @@ def _apply_toc_headings(document: ExportDocument, entries: list[TocEntry]) -> No
                     changed = True
             if changed:
                 block.html = str(soup)
+
+
+def _insert_heading(document: ExportDocument, level: int, text: str, anchor: str, page: int | None) -> None:
+    heading = f"{'#' * level} {text} {{#{anchor}}}"
+    if document.markdown_pages is not None:
+        if not document.markdown_pages:
+            return
+        index = min(max((page or 1) - 1, 0), len(document.markdown_pages) - 1)
+        existing = document.markdown_pages[index]
+        document.markdown_pages[index] = heading + ("\n\n" + existing if existing.strip() else "")
+        return
+    if not document.pages:
+        return
+    index = min(max((page or 1) - 1, 0), len(document.pages) - 1)
+    document.pages[index][1].insert(
+        0,
+        SimpleNamespace(
+            label="SectionHeader",
+            html=f'<h{level} id="{anchor}">{html.escape(text)}</h{level}>',
+            reading_order=-1,
+            bbox=[0.0, 0.0, 0.0, 0.0],
+            polygon=[[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]],
+            skipped=False,
+            error=False,
+        ),
+    )
+
+
+def _heading_match_score(candidate: str, key: tuple[str, ...] | None, target: str) -> int:
+    candidate_key = _toc_entry_key(candidate)
+    if key is not None and candidate_key == key:
+        return 90
+    candidate_title = _comparable(_strip_entry_prefix(candidate, candidate_key))
+    if not target or not candidate_title:
+        return 0
+    if candidate_title == target:
+        return 100
+    if min(len(candidate_title), len(target)) >= 12 and (candidate_title in target or target in candidate_title):
+        return 85
+    tokens = set(target.split())
+    other = set(candidate_title.split())
+    union = tokens | other
+    score = len(tokens & other) / len(union) if union else 0.0
+    return 60 + int(score * 20) if score >= 0.7 else 0
+
+
+def _apply_pdf_toc(
+    document: ExportDocument,
+    entries: list[TocEntry],
+    anchor_prefix: str = "",
+    headings: list[TocEntry] | None = None,
+) -> list[TocEntry]:
+    """Use an embedded PDF outline verbatim, anchoring each entry to a body heading."""
+    if headings is None:
+        if document.markdown_pages is not None:
+            headings = _process_markdown_headings(document.markdown_pages, anchor_prefix)
+        else:
+            headings = _process_block_headings(document.pages, anchor_prefix)
+    used: set[str] = set()
+    result: list[TocEntry] = []
+    for position, entry in enumerate(entries):
+        text = _clean_toc_text(entry.text)
+        key = _toc_entry_key(text)
+        target = _comparable(_strip_entry_prefix(text, key))
+        best: TocEntry | None = None
+        best_score = 0
+        for heading in headings:
+            if not heading.anchor or heading.anchor in used:
+                continue
+            score = _heading_match_score(heading.text, key, target)
+            if score <= 0:
+                continue
+            if entry.page and heading.page:
+                score -= min(abs(heading.page - entry.page), 10)
+            if score > best_score:
+                best, best_score = heading, score
+        if best is not None and best_score >= 50:
+            used.add(best.anchor)
+            anchor = best.anchor
+        else:
+            anchor = f"{anchor_prefix}pdf-{position}"
+            _insert_heading(document, entry.level, text, anchor, entry.page)
+        result.append(TocEntry(entry.level, text, anchor, entry.page))
+    return result
+
+
+def _ensure_toc_anchors(document: ExportDocument, entries: list[TocEntry], anchor_prefix: str = "") -> list[TocEntry]:
+    filled: list[TocEntry] = []
+    for position, entry in enumerate(entries):
+        if entry.anchor:
+            filled.append(entry)
+            continue
+        anchor = f"{anchor_prefix}toc-{position}"
+        _insert_heading(document, entry.level, entry.text, anchor, entry.page)
+        filled.append(TocEntry(entry.level, entry.text, anchor, entry.page))
+    return filled
 
 
 def _process_markdown_headings(pages: list[str], anchor_prefix: str = "") -> list[TocEntry]:
@@ -1509,12 +2044,23 @@ def document_markdown(document: ExportDocument) -> str:
 
 def document_toc(document: ExportDocument) -> list[TocEntry]:
     if document.toc_entries is None:
-        if document.markdown_pages is not None:
+        if document.pdf_toc is not None:
+            document.toc_entries = _apply_pdf_toc(document, document.pdf_toc)
+        elif document.markdown_pages is not None:
             document.toc_entries = _process_markdown_headings(document.markdown_pages)
         else:
             document.toc_entries = _process_block_headings(document.pages)
-    document.toc_entries = _unify_toc(document.toc_entries)
-    _apply_toc_headings(document, document.toc_entries)
+    if document.pdf_toc is not None:
+        _apply_toc_headings(document, document.toc_entries, force=True)
+        return document.toc_entries
+    profile = getattr(document, "toc_profile", None)
+    if profile is None:
+        if document.markdown_pages is not None:
+            profile = _infer_toc_profile(entries=document.toc_entries)
+        else:
+            profile = _infer_toc_profile(document.pages, document.toc_entries)
+    document.toc_entries = _ensure_toc_anchors(document, _unify_toc(document.toc_entries, profile))
+    _apply_toc_headings(document, document.toc_entries, force=profile.structured)
     return document.toc_entries
 
 
@@ -1527,6 +2073,11 @@ def fix_document_flow(
     validate_order: bool = True,
 ) -> FlowReport:
     report = FlowReport()
+    early_profile = (
+        _infer_toc_profile(document.pages)
+        if document.markdown_pages is None and document.pdf_toc is None and document.pages
+        else None
+    )
     if document.markdown_pages is not None:
         report.scanned_toc_removed = _strip_scanned_toc_markdown(document.markdown_pages)
         report.repeated_removed += _remove_repeated_markdown(document.markdown_pages)
@@ -1534,8 +2085,14 @@ def fix_document_flow(
         _resolve_markdown_lists(document.markdown_pages, validator, report)
         document.markdown_pages = [_normalize_markdown(page) for page in document.markdown_pages]
         report.blocks_merged += _merge_markdown_pages(document.markdown_pages)
-        document.toc_entries = _unify_toc(_process_markdown_headings(document.markdown_pages, anchor_prefix))
-        _apply_toc_headings(document, document.toc_entries)
+        entries = _process_markdown_headings(document.markdown_pages, anchor_prefix)
+        if document.pdf_toc is not None:
+            document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, entries)
+            _apply_toc_headings(document, document.toc_entries, force=True)
+        else:
+            profile = _infer_toc_profile(entries=entries)
+            document.toc_entries = _ensure_toc_anchors(document, _unify_toc(entries, profile), anchor_prefix)
+            _apply_toc_headings(document, document.toc_entries, force=profile.structured)
         report.headings = len(document.toc_entries)
         return report
     report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
@@ -1558,8 +2115,16 @@ def fix_document_flow(
         if blocks
     ]
     document.layout = False
-    document.toc_entries = _unify_toc(_process_block_headings(document.pages, anchor_prefix))
-    _apply_toc_headings(document, document.toc_entries)
+    entries = _process_block_headings(document.pages, anchor_prefix)
+    if document.pdf_toc is not None:
+        document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, entries)
+        _apply_toc_headings(document, document.toc_entries, force=True)
+        report.headings = len(document.toc_entries)
+        return report
+    profile = early_profile if early_profile is not None and early_profile.structured else _infer_toc_profile(document.pages, entries)
+    document.toc_profile = profile
+    document.toc_entries = _ensure_toc_anchors(document, _unify_toc(entries, profile), anchor_prefix)
+    _apply_toc_headings(document, document.toc_entries, force=profile.structured)
     report.headings = len(document.toc_entries)
     return report
 
