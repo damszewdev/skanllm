@@ -199,7 +199,7 @@ def _block_text(block) -> str:
 
 
 def _is_image(block) -> bool:
-    return str(getattr(block, "label", "")).lower() in IMAGE_LABELS
+    return str(getattr(block, "label", "")).lower().rstrip("+") in IMAGE_LABELS
 
 
 def _page_size(image, blocks) -> tuple[int, int] | None:
@@ -375,9 +375,9 @@ def _resolve_image_breaks(pages: list[tuple[object, list]], validator, report: F
             before, after = blocks[image_index - 1], blocks[image_index + 1]
             if _is_image(before) or _is_image(after):
                 continue
-            if str(getattr(before, "label", "")).lower() not in _MERGE_LABELS:
+            if str(getattr(before, "label", "")).lower().rstrip("+") not in _MERGE_LABELS:
                 continue
-            if str(getattr(after, "label", "")).lower() not in _MERGE_LABELS:
+            if str(getattr(after, "label", "")).lower().rstrip("+") not in _MERGE_LABELS:
                 continue
             before_text = _block_text(before).strip()
             after_text = _block_text(after).strip()
@@ -721,7 +721,6 @@ def _process_markdown_headings(pages: list[str], anchor_prefix: str = "") -> lis
                 continue
             key = _normalized(text)
             if key in seen:
-                lines[line_index] = text
                 continue
             seen.add(key)
             level = _heading_level("", text, len(match.group(1)))
@@ -829,13 +828,14 @@ def _merge_blocks(pages: list[tuple[object, list]], validator, report: FlowRepor
             left, right = blocks[block_index : block_index + 2]
             if _is_image(left) or _is_image(right):
                 continue
-            if str(getattr(left, "label", "")).lower() not in _MERGE_LABELS or str(getattr(right, "label", "")).lower() not in _MERGE_LABELS:
+            if str(getattr(left, "label", "")).lower().rstrip("+") not in _MERGE_LABELS or str(getattr(right, "label", "")).lower().rstrip("+") not in _MERGE_LABELS:
                 continue
             left_text = _block_text(left).strip()
             right_text = _block_text(right).strip()
             if (
                 left_text
                 and right_text
+                and not _PAGE_NUMBER.fullmatch(left_text)
                 and not _is_structural_block(left)
                 and not _is_structural_block(right)
                 and (
@@ -854,10 +854,11 @@ def _merge_blocks(pages: list[tuple[object, list]], validator, report: FlowRepor
                 if (
                     not _is_image(left)
                     and not _is_image(right)
-                    and str(getattr(left, "label", "")).lower() in _MERGE_LABELS
-                    and str(getattr(right, "label", "")).lower() in _MERGE_LABELS
+                    and str(getattr(left, "label", "")).lower().rstrip("+") in _MERGE_LABELS
+                    and str(getattr(right, "label", "")).lower().rstrip("+") in _MERGE_LABELS
                     and not _is_structural_block(left)
                     and not _is_structural_block(right)
+                    and not _PAGE_NUMBER.fullmatch(left_text)
                     and not _TERMINAL.search(left_text)
                     and right_text[:1].islower()
                 ):
@@ -895,6 +896,7 @@ def _merge_markdown_pages(pages: list[str]) -> int:
         right_paragraph, separator, rest = right.partition("\n\n")
         if (
             _TERMINAL.search(left_paragraph)
+            or _PAGE_NUMBER.fullmatch(left_paragraph.strip())
             or not right_paragraph[:1].islower()
             or _is_structural_text(left_paragraph)
             or _is_structural_text(right_paragraph)
@@ -1282,6 +1284,16 @@ def document_markdown(document: ExportDocument) -> str:
     return f"{frontmatter}{first_line}\n\n{toc}{rest.lstrip()}"
 
 
+def document_toc(document: ExportDocument) -> list[TocEntry]:
+    if document.toc_entries is not None:
+        return document.toc_entries
+    if document.markdown_pages is not None:
+        document.toc_entries = _process_markdown_headings(document.markdown_pages)
+    else:
+        document.toc_entries = _process_block_headings(document.pages)
+    return document.toc_entries
+
+
 def fix_document_flow(
     document: ExportDocument,
     *,
@@ -1342,11 +1354,19 @@ def fix_documents_flow(
 
 
 class FlowEditor:
-    def __init__(self, url: str, model: str = QWEN_MODEL, label: str | None = None, spec: EditorModel | None = None):
+    def __init__(
+        self,
+        url: str,
+        model: str = QWEN_MODEL,
+        label: str | None = None,
+        spec: EditorModel | None = None,
+        max_requests: int = 300,
+    ):
         self.endpoint = f"{normalize_url(url)}/chat/completions"
         self.model = model_alias(model)
         self.label = label or self.model
         self.spec = spec
+        self.max_requests = max_requests
         self.last_error: str | None = None
         self.request_count = 0
 
@@ -1364,6 +1384,8 @@ class FlowEditor:
         return options
 
     def _request(self, payload: dict) -> dict:
+        if self.max_requests is not None and self.request_count >= self.max_requests:
+            raise RuntimeError(f"{self.label}: przekroczono limit {self.max_requests} zapytań redaktora.")
         self.request_count += 1
         request = Request(
             self.endpoint,

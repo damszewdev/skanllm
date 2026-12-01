@@ -215,5 +215,7 @@
   "messages.replace_result_detail": "Starting OCR again will replace the current result in memory. Continue?",
   "messages.unsaved_result": "Unsaved result",
   "messages.unsaved_result_detail": "The current result has not been saved. Close the application and discard it?",
-  "settings.restore_defaults": "Restore defaults"
+  "settings.restore_defaults": "Restore defaults",
+  "common.copied": "Copied",
+  "browser.download_short": "Download"
 }

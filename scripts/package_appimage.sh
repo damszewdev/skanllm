@@ -3,12 +3,19 @@ set -eu
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 arch=$(uname -m)
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/pyproject.toml" | head -1)
 quick=/tmp/skanllm-quick-sharun
 repo=https://raw.githubusercontent.com/pkgforge-dev/Anylinux-AppImages
 rev=b00d53f92c825818f3d86c77bad577d79acc17d2
 
 curl -fsSL \
 	"$repo/$rev/useful-tools/quick-sharun.sh" -o "$quick"
+expected=7b5cc70a34dce1bf5f3be20918f6d97f9732fc7d38201f4e8044452b5180b742
+actual=$(sha256sum "$quick" | awk '{print $1}')
+if [ "$actual" != "$expected" ]; then
+	echo "quick-sharun.sh checksum mismatch: $actual" >&2
+	exit 1
+fi
 chmod +x "$quick"
 
 cat > /usr/bin/skanllm-desktop <<'EOF'
@@ -30,7 +37,7 @@ export APPDIR="$root/AppDir"
 export DESKTOP=/usr/share/applications/skanllm.desktop
 export ICON=/usr/share/icons/hicolor/256x256/apps/skanllm.png
 export OUTPATH="$root/dist"
-export OUTNAME="skanllm-$arch-build.AppImage"
+export OUTNAME="skanllm-$version-$arch-build.AppImage"
 export MAIN_BIN=skanllm-desktop
 export STARTUPWMCLASS=skanllm
 export DEPLOY_PYTHON=1
@@ -81,4 +88,4 @@ for path in (Path(os.environ["APPDIR"]) / "lib").glob("libHSpandoc-*.so"):
 PY
 "$quick" --make-appimage
 "$quick" --test "$OUTPATH/$OUTNAME"
-mv -f "$OUTPATH/$OUTNAME" "$OUTPATH/skanllm-$arch.AppImage"
+mv -f "$OUTPATH/$OUTNAME" "$OUTPATH/skanllm-$version-$arch.AppImage"

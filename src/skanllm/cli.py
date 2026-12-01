@@ -13,7 +13,8 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from .export import EXPORT_FORMATS, ExportDocument, convert_html, export_document, merge_html_files
+from . import __version__
+from .export import EXPORT_FORMATS, DocumentMetadata, ExportDocument, convert_html, export_document, merge_html_files
 from .markdown import combine_markdown, document_to_markdown, index_to_markdown
 from .ocr import SURYA_MODEL, model_alias
 
@@ -203,6 +204,7 @@ def _ocr(args: argparse.Namespace) -> int:
         manager = SuryaInferenceManager()
         try:
             recognizer = RecognitionPredictor(manager)
+            first_export_document = None
             for source, target in pending:
                 print(f"OCR: {source}", flush=True)
                 try:
@@ -213,7 +215,14 @@ def _ocr(args: argparse.Namespace) -> int:
                     content = document_to_markdown(source.name, [result.blocks for result in results])
                     _write(target, content)
                     if args.format != "markdown":
-                        document = ExportDocument(source.name, list(zip(images, [result.blocks for result in results])))
+                        document = ExportDocument(
+                            source.name,
+                            list(zip(images, [result.blocks for result in results])),
+                            cover=images[0] if images else None,
+                            metadata=DocumentMetadata(title=source.stem),
+                        )
+                        if first_export_document is None:
+                            first_export_document = document
                         exported = export_document(
                             document,
                             target.parent,
@@ -246,9 +255,16 @@ def _ocr(args: argparse.Namespace) -> int:
             html_paths = [target.with_suffix(".html") for _, target in completed if target.with_suffix(".html").exists()]
             if completed and len(html_paths) == len(completed):
                 combined_html = output_root / "scany.html"
-                merge_html_files(html_paths, combined_html, input_path.name)
+                merge_html_files(html_paths, combined_html, input_path.name, language=first_export_document.metadata.language if first_export_document and first_export_document.metadata else "pl")
                 if args.format != "html":
-                    exported = convert_html([combined_html], output_root / f"scany.{args.format}", args.format)
+                    exported = convert_html(
+                        [combined_html],
+                        output_root / f"scany.{args.format}",
+                        args.format,
+                        metadata=first_export_document.metadata if first_export_document else None,
+                        cover_image=first_export_document.cover if first_export_document else None,
+                        toc=True,
+                    )
                     print(f"Wyeksportowano: {exported}")
                 else:
                     print(f"Wyeksportowano: {combined_html}")
@@ -371,6 +387,7 @@ def _parser() -> argparse.ArgumentParser:
         prog="skanllm",
         description="OCR PDF-ów i folderów z obrazami przez Ramalama i Surya 2.5.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
     serve = commands.add_parser("serve", help="uruchom serwer Surya w Ramalama")

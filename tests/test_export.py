@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, convert_html, export_document, merge_html_files, render_html, safe_stem
+from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, _split_html_for_pandoc, convert_html, export_document, merge_html_files, render_html, safe_stem
 from skanllm.ocr import LayoutBlock
 
 
@@ -66,6 +66,112 @@ class ExportTests(unittest.TestCase):
         self.assertIn('<meta name="dcterms.publisher" content="Wydawnictwo Dolnośląskie">', html)
         self.assertIn('<h1 class="document-title">Rumo i cuda w ciemnościach</h1>', html)
         self.assertIn("Walter Moers · Wydawnictwo Dolnośląskie · 2008", html)
+
+    def test_epub_uses_first_page_as_cover(self):
+        image = Image.new("RGB", (100, 150), "white")
+        document = ExportDocument("book.pdf", [(image, [block("Text", "<p>Treść</p>")])])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            commands = []
+
+            def run(command, **kwargs):
+                commands.append(command)
+                cover = Path(command[command.index("--epub-cover-image") + 1])
+                self.assertTrue(cover.exists())
+                with Image.open(cover) as opened:
+                    self.assertEqual(opened.size, (100, 150))
+                output = Path(command[command.index("--output") + 1])
+                output.write_bytes(b"epub")
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+                export_document(document, root, "epub")
+
+        self.assertIn("--epub-cover-image", commands[0])
+
+    def test_epub_uses_explicit_cover_for_markdown_style_documents(self):
+        image = Image.new("RGB", (2000, 3000), "white")
+        document = ExportDocument("text.pdf", [(None, [block("Text", "<p>Treść</p>")])], cover=image)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            commands = []
+
+            def run(command, **kwargs):
+                commands.append(command)
+                cover = Path(command[command.index("--epub-cover-image") + 1])
+                with Image.open(cover) as opened:
+                    self.assertEqual(opened.format, "JPEG")
+                    self.assertLessEqual(max(opened.size), 1600)
+                output = Path(command[command.index("--output") + 1])
+                output.write_bytes(b"epub")
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+                export_document(document, root, "epub")
+
+        self.assertIn("--epub-cover-image", commands[0])
+
+    def test_epub_without_page_image_has_no_cover(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.html"
+            source.write_text("<html><body><p>Treść</p></body></html>", encoding="utf-8")
+            commands = []
+
+            def run(command, **kwargs):
+                commands.append(command)
+                output = Path(command[command.index("--output") + 1])
+                output.write_bytes(b"epub")
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+                convert_html([source], root / "result.epub", "epub")
+
+        self.assertNotIn("--epub-cover-image", commands[0])
+
+    def test_chunked_html_keeps_title_and_toc_in_first_chunk(self):
+        html = (
+            "<!doctype html><html><head><title>Książka</title></head><body>"
+            '<h1 class="document-title">Książka</h1>'
+            '<nav class="skanllm-toc">Spis treści</nav>'
+            '<section class="ocr-page reflow">1</section>'
+            '<section class="ocr-page reflow">2</section>'
+            '<section class="ocr-page reflow">3</section>'
+            "</body></html>"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "book.html"
+            source.write_text(html, encoding="utf-8")
+
+            chunks = _split_html_for_pandoc(source, root, 1)
+
+            self.assertEqual(len(chunks), 3)
+            first = chunks[0].read_text(encoding="utf-8")
+            self.assertIn('class="document-title"', first)
+            self.assertIn('class="skanllm-toc"', first)
+            self.assertNotIn('class="document-title"', chunks[1].read_text(encoding="utf-8"))
+
+    def test_export_generates_toc_without_fix_flow(self):
+        image = Image.new("RGB", (100, 150), "white")
+        document = ExportDocument(
+            "book.pdf",
+            [(image, [block("SectionHeader", "<p>Rozdział 1</p>")])],
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            commands = []
+
+            def run(command, **kwargs):
+                commands.append(command)
+                output = Path(command[command.index("--output") + 1])
+                output.write_bytes(b"epub")
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+                export_document(document, root, "epub")
+
+        self.assertIn("--toc", commands[0])
 
     def test_pandoc_receives_document_metadata(self):
         metadata = DocumentMetadata(kind="book", title="Tytuł", author="Autor", year="2026", language="pl")

@@ -15,7 +15,7 @@ OCR dokumentów PDF i folderów z obrazami przez Surya 2.5, lokalny LightOnOCR 3
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -e .
+.venv/bin/python -m pip install -e '.[desktop]'
 .venv/bin/skanllm doctor
 ```
 
@@ -98,7 +98,7 @@ Oprócz Markdownu aplikacja może tworzyć:
 
 - HTML z układem strony, osadzonymi obrazami, tabelami i równaniami,
 - DOCX i ODT jako edytowalne dokumenty,
-- EPUB jako książkę z obrazami.
+- EPUB jako książkę z obrazami i okładką z pierwszej strony dokumentu.
 
 W polu „Metadane” można wybrać typ dokumentu i uzupełnić tytuł, autora, wydawcę, rok, ISBN/DOI oraz język. Przy jednym pliku tytuł jest automatycznie pobierany z nazwy pliku. Format „HTML (edytowalny)” tworzy samodzielny plik do redakcji po zamknięciu aplikacji. Wartości trafiają do YAML w Markdown, znaczników HTML oraz właściwości DOCX, ODT i EPUB. Dla książki wybierz „Książka”, a dla artykułu „Artykuł”.
 
@@ -164,16 +164,16 @@ scripts/build_appimage.sh
 Wynik:
 
 ```text
-dist/skanllm-x86_64.AppImage
+dist/skanllm-0.3.0-x86_64.AppImage
 ```
 
 Uruchomienie:
 
 ```bash
-dist/skanllm-x86_64.AppImage
+dist/skanllm-0.3.0-x86_64.AppImage
 ```
 
-Pipeline uruchamia również `quick-sharun --test` pod Xvfb. Workflow GitHub Actions w `.github/workflows/appimage.yml` buduje AppImage przy pushu do `main`, w pull requestach i na tagach `v*`. Każdy build publikuje artefakt `skanllm-appimage`, a tag tworzy GitHub Release z plikiem AppImage.
+Pipeline uruchamia również `quick-sharun --test` pod Xvfb. Workflow GitHub Actions w `.github/workflows/appimage.yml` buduje AppImage przy pushu do `main`, w pull requestach i na tagach `v*`. Każdy build publikuje artefakt `skanllm-appimage`, a tag tworzy GitHub Release z plikiem AppImage i sumą `sha256`.
 
 Development bez kontenera:
 

@@ -46,15 +46,19 @@ jobs:
       - name: Build and test AppImage
         run: sh scripts/build_appimage_in_container.sh
 
+      - name: Run unit tests
+        run: QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests -q
+
       - name: Verify AppImage
         run: |
-          test -x dist/skanllm-x86_64.AppImage
-          test "$(stat -c %s dist/skanllm-x86_64.AppImage)" -gt 100000000
+          appimage=$(ls dist/skanllm-*-x86_64.AppImage | head -1)
+          test -x "$appimage"
+          test "$(stat -c %s "$appimage")" -gt 100000000
 
       - uses: actions/upload-artifact@v4
         with:
           name: skanllm-appimage
-          path: dist/skanllm-x86_64.AppImage
+          path: dist/skanllm-*-x86_64.AppImage
           if-no-files-found: error
           retention-days: 30
 
@@ -71,7 +75,12 @@ jobs:
           name: skanllm-appimage
           path: dist
 
+      - name: Create checksums
+        run: sha256sum dist/*.AppImage > dist/skanllm.sha256
+
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/skanllm-x86_64.AppImage
+          files: |
+            dist/*.AppImage
+            dist/*.sha256
           generate_release_notes: true

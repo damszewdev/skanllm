@@ -412,6 +412,7 @@ class SettingsDialog(QDialog):
         self.parallel.setValue(defaults.parallel)
         self.dpi.setValue(defaults.dpi)
         self.pandoc.setValue(defaults.pandoc_chunk_pages)
+        self.update_fields()
 
     def values(self) -> Settings:
         engine = self.engine.currentData()
@@ -897,7 +898,7 @@ class MainWindow(QMainWindow):
             return
         total_size = sum(path.stat().st_size for path in self.files)
         if total_size > MAX_UPLOAD_BYTES:
-            QMessageBox.warning(self.t("messages.too_large"), self.t("messages.too_large_detail"))
+            QMessageBox.warning(self, self.t("messages.too_large"), self.t("messages.too_large_detail"))
             return
         if self.last_export_documents and not self.output_paths:
             reply = QMessageBox.question(

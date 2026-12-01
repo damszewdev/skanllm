@@ -317,7 +317,7 @@ function renderBatchResults(results, errors) {
       download.className = "btn btn--secondary";
       download.href = result.download_url;
       download.download = result.filename;
-      download.textContent = "Pobierz";
+      download.textContent = t("browser.download_short");
       actions.append(download);
     }
     item.append(content, actions);
@@ -566,7 +566,7 @@ async function readOcrStream(response, onEvent) {
 
 async function runOcr() {
   if (state.busy || !state.files.length) return;
-  if (state.markdown && !confirm(t("browser.replace_result"))) return;
+  if ((state.markdown || state.results.length) && !confirm(t("browser.replace_result"))) return;
   state.busy = true;
   state.downloadUrl = "";
   clearError();
@@ -737,8 +737,8 @@ async function copyMarkdown() {
   if (!state.markdown) return;
   try {
     await navigator.clipboard.writeText(state.markdown);
-    copyButton.textContent = "Skopiowano";
-    setTimeout(() => { copyButton.textContent = "Kopiuj"; }, 1600);
+    copyButton.textContent = t("common.copied");
+    setTimeout(() => { copyButton.textContent = t("common.copy"); }, 1600);
   } catch {
     showError(t("browser.copy_error"));
   }
@@ -789,7 +789,7 @@ for (const event of ["dragleave", "drop"]) {
 dropzone.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
 
 window.addEventListener("beforeunload", (event) => {
-  if (!state.busy) return;
+  if (!state.busy && !state.markdown && !state.results.length) return;
   event.preventDefault();
   event.returnValue = "";
 });

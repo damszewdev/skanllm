@@ -215,5 +215,7 @@
   "messages.replace_result_detail": "Ponowne OCR zastąpi bieżący wynik w pamięci. Kontynuować?",
   "messages.unsaved_result": "Niezapisany wynik",
   "messages.unsaved_result_detail": "Bieżący wynik nie został zapisany. Zamknąć aplikację i go odrzucić?",
-  "settings.restore_defaults": "Przywróć domyślne"
+  "settings.restore_defaults": "Przywróć domyślne",
+  "common.copied": "Skopiowano",
+  "browser.download_short": "Pobierz"
 }

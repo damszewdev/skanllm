@@ -200,6 +200,50 @@ class FlowTests(unittest.TestCase):
         self.assertIn("numer 5", document.pages[0][1][0].html)
         self.assertEqual([item.reading_order for item in document.pages[0][1]], list(range(6)))
 
+    def test_duplicate_markdown_heading_keeps_structure_and_one_toc_entry(self):
+        document = ExportDocument("dup.pdf", [], markdown_pages=["# Wstęp\n\nA\n\n# Wstęp\n\nB"])
+
+        fix_document_flow(document)
+
+        self.assertEqual([entry.text for entry in document.toc_entries], ["Wstęp"])
+        self.assertEqual(document.markdown_pages[0].count("# Wstęp"), 2)
+
+    def test_cross_page_merge_does_not_absorb_page_number(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (
+                image,
+                [
+                    block("Text", "<p>Poprzednie zdanie.</p>", 0, (100, 600, 900, 640)),
+                    block("Text", "<p>12</p>", 1, (460, 700, 540, 740)),
+                ],
+            ),
+            (
+                image,
+                [block("Text", "<p>ciąg dalszy zdania.</p>", 0, (100, 100, 900, 140))],
+            ),
+        ]
+        document = ExportDocument("strony.pdf", pages)
+
+        report = fix_document_flow(document)
+
+        self.assertEqual(report.blocks_merged, 0)
+        self.assertEqual(document.pages[1][1][0].html, "<p>ciąg dalszy zdania.</p>")
+
+    def test_text_plus_labels_participate_in_image_break_merge(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("Text+", "<p>Akapit przed obrazem.</p>", 0, (100, 100, 900, 160)),
+            block("Picture+", "", 1, (100, 180, 900, 400), description="Ilustracja"),
+            block("Text+", "<p>Krótki tekst po obrazie.</p>", 2, (100, 420, 900, 460)),
+        ]
+        document = ExportDocument("obraz.pdf", [(image, blocks)])
+
+        fix_document_flow(document)
+
+        self.assertIn("Krótki tekst po obrazie", document.pages[0][1][0].html)
+        self.assertEqual(document.pages[0][1][2].html, "")
+
     def test_removes_scanned_toc_and_generates_new_headings(self):
         image = Image.new("RGB", (1000, 1400), "white")
         blocks = [
@@ -658,6 +702,15 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(payload["top_k"], 50)
         self.assertEqual(payload["repetition_penalty"], 1.1)
         self.assertNotIn("top_p", payload)
+
+    def test_editor_request_budget_stops_further_calls(self):
+        validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Test", max_requests=0)
+        block = SimpleNamespace(label="Text", html="<p>Tekst</p>", reading_order=0, bbox=[0, 0, 10, 10], polygon=[])
+
+        result = validator.order_page(1, [block], (100, 100))
+
+        self.assertIsNone(result)
+        self.assertIn("limit", validator.last_error)
 
     def test_image_break_actions_are_parsed(self):
         response = io.BytesIO(

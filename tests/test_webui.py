@@ -407,6 +407,8 @@ class WebUiTests(unittest.TestCase):
             self.assertEqual((output / "flow.md").read_text(encoding="utf-8"), payload["markdown"])
             self.assertEqual(len(retained), 1)
             self.assertTrue(retained[0].toc_entries)
+            self.assertIsNotNone(retained[0].cover)
+            self.assertEqual(retained[0].metadata.title, "book")
 
     def test_download_endpoint_serves_generated_file(self):
         token = "a" * 32

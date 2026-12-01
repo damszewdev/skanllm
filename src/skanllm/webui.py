@@ -217,6 +217,7 @@ def _ocr_uploads(
                     progress({"type": "file-start", "index": index, "name": name})
                 try:
                     render_dpi = 400 if engine == "lighton" else dpi
+                    cover = None
 
                     def report(processed, total, elapsed, speed, eta):
                         if progress:
@@ -252,6 +253,8 @@ def _ocr_uploads(
                             )
                             if not images:
                                 continue
+                            if cover is None:
+                                cover = images[0]
                             if engine == "lighton":
                                 result = recognize_lighton(images, model, ocr_url, None, grounding)
                             else:
@@ -267,9 +270,9 @@ def _ocr_uploads(
                             del images
                         markdown = text_pages_to_markdown(name, pages)
                         if engine == "lighton" and grounding:
-                            export_doc = ExportDocument(name, grounded_pages, layout=False)
+                            export_doc = ExportDocument(name, grounded_pages, layout=False, cover=cover)
                         else:
-                            export_doc = ExportDocument(name, [], markdown_pages=pages)
+                            export_doc = ExportDocument(name, [], markdown_pages=pages, cover=cover)
                     else:
                         images, _ = load_from_file(str(path), dpi=render_dpi)
                         if not images:
@@ -289,7 +292,7 @@ def _ocr_uploads(
                                     for page in blocks
                                 ]
                             markdown = document_to_markdown(name, blocks)
-                            export_doc = ExportDocument(name, list(zip(images, blocks)))
+                            export_doc = ExportDocument(name, list(zip(images, blocks)), cover=images[0] if images else None)
                         elif engine == "lighton":
                             result = recognize_lighton(images, model, ocr_url, report, grounding)
                             markdown = text_pages_to_markdown(name, result.markdown_pages)
@@ -298,13 +301,16 @@ def _ocr_uploads(
                                     name,
                                     [(None, blocks) for blocks in result.blocks or []],
                                     layout=False,
+                                    cover=images[0] if images else None,
                                 )
                             else:
-                                export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
+                                export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None)
                         else:
                             result = recognize_chrome_lens(images, report)
                             markdown = text_pages_to_markdown(name, result.markdown_pages)
-                            export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages)
+                            export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None)
+                    if export_doc.metadata is None:
+                        export_doc.metadata = DocumentMetadata(title=Path(name).stem, language=system_language())
                     documents.append(
                         {
                             "index": index,

@@ -57,6 +57,7 @@ class ExportDocument:
     layout: bool = True
     toc_entries: list["TocEntry"] | None = None
     metadata: DocumentMetadata | None = None
+    cover: Image.Image | None = None
 
 
 @dataclass(frozen=True)
@@ -104,7 +105,7 @@ def _sanitize_html(value: str) -> str:
     for tag in soup.find_all("math"):
         latex = tag.get_text(" ", strip=True)
         tag.replace_with(NavigableString(f"\\({latex}\\)"))
-    allowed = {"colspan", "rowspan", "align", "valign", "dir", "lang", "id"}
+    allowed = {"colspan", "rowspan", "align", "valign", "dir", "lang", "id", "href"}
     for tag in soup.find_all(True):
         for attribute in list(tag.attrs):
             name = attribute.lower()
@@ -112,6 +113,10 @@ def _sanitize_html(value: str) -> str:
                 del tag.attrs[attribute]
             elif name == "id" and not re.fullmatch(r"[A-Za-z][\w:-]*", str(tag[attribute])):
                 del tag.attrs[attribute]
+            elif name == "href":
+                value = str(tag[attribute]).strip()
+                if value and not re.match(r"^(?:https?:|mailto:|#|/|\.{0,2}/)", value, re.IGNORECASE):
+                    del tag.attrs[attribute]
     return str(soup)
 
 
@@ -433,13 +438,17 @@ def _pandoc() -> tuple[str, Path | None]:
 
 def _pandoc_markdown_html(source: str) -> str:
     executable, working_dir = _pandoc()
-    result = subprocess.run(
-        [executable, "--from=markdown+pipe_tables+tex_math_dollars+raw_html", "--to=html5"],
-        input=source,
-        capture_output=True,
-        text=True,
-        cwd=working_dir,
-    )
+    try:
+        result = subprocess.run(
+            [executable, "--from=markdown+pipe_tables+tex_math_dollars+raw_html", "--to=html5"],
+            input=source,
+            capture_output=True,
+            text=True,
+            cwd=working_dir,
+            timeout=120,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise ExportError("Pandoc przekroczył limit czasu dla Markdownu.") from error
     if result.returncode != 0:
         details = (result.stderr or result.stdout).strip()
         raise ExportError(f"Pandoc nie przekonwertował Markdownu: {details}")
@@ -449,18 +458,21 @@ def _pandoc_markdown_html(source: str) -> str:
 def _split_html_for_pandoc(path: Path, directory: Path, chunk_pages: int) -> list[Path]:
     if chunk_pages < 1 or path.stat().st_size == 0:
         return [path]
-    with path.open("rb") as handle:
-        content = mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ)
+    with path.open("rb") as handle, mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as content:
         pages = list(re.finditer(rb'<section class="ocr-page\b.*?</section>', content, flags=re.DOTALL))
         if len(pages) <= chunk_pages:
             return [path]
         head = re.search(rb"<head>.*?</head>", content, flags=re.DOTALL)
         head = head.group(0) if head else b"<head></head>"
+        preamble = content[: pages[0].start()]
         chunks = []
         for offset in range(0, len(pages), chunk_pages):
             body = b"".join(content[match.start() : match.end()] for match in pages[offset : offset + chunk_pages])
             target = directory / f"chunk-{offset // chunk_pages + 1:04d}.html"
-            target.write_bytes(b"<!doctype html><html>" + head + b"<body>" + body + b"</body></html>")
+            if offset == 0 and preamble.rstrip():
+                target.write_bytes(preamble + body + b"</body></html>")
+            else:
+                target.write_bytes(b"<!doctype html><html>" + head + b"<body>" + body + b"</body></html>")
             chunks.append(target)
         return chunks
 
@@ -505,14 +517,29 @@ def convert_html(
     chunk_pages: int = 50,
     toc: bool = False,
     metadata: DocumentMetadata | None = None,
+    cover_image: Image.Image | None = None,
 ) -> Path:
     if output_format not in PANDOC_FORMATS:
         raise ValueError(f"Nieobsługiwany format Pandoca: {output_format}")
+    if not html_paths:
+        raise ExportError("Brak plików wejściowych do eksportu.")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     executable, working_dir = _pandoc()
     with tempfile.TemporaryDirectory(prefix=".skanllm-pandoc-", dir=output_path.parent) as directory:
         root = Path(directory)
         temporary = root / output_path.name
+        cover_path = None
+        if output_format == "epub" and cover_image is not None:
+            prepared = cover_image
+            if prepared.mode in {"RGBA", "LA"}:
+                background = Image.new("RGB", prepared.size, "white")
+                background.paste(prepared, mask=prepared.getchannel("A"))
+                prepared = background
+            else:
+                prepared = prepared.convert("RGB")
+            prepared.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+            cover_path = root / "cover.jpg"
+            prepared.save(cover_path, format="JPEG", quality=85, optimize=True)
         raw_inputs = [
             chunk
             for path in html_paths
@@ -539,10 +566,14 @@ def convert_html(
             "--output",
             str(temporary),
             *_pandoc_metadata_args(metadata),
-            *(["--toc", "--toc-depth=3"] if toc and output_format != "odt" else []),
+            *(["--epub-cover-image", str(cover_path)] if cover_path is not None else []),
+            *(["--toc", "--toc-depth=6"] if toc and output_format != "odt" else []),
             *[str(path) for path in inputs],
         ]
-        result = subprocess.run(command, capture_output=True, text=True, cwd=working_dir)
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, cwd=working_dir, timeout=600)
+        except subprocess.TimeoutExpired as error:
+            raise ExportError(f"Pandoc przekroczył limit czasu dla {output_format.upper()}.") from error
         if result.returncode != 0:
             details = (result.stderr or result.stdout).strip()
             raise ExportError(f"Pandoc nie utworzył pliku {output_format.upper()}: {details}")
@@ -566,6 +597,9 @@ def export_document(
     output_stem = stem if stem is not None else safe_stem(document.name)
     if not output_stem or Path(output_stem).name != output_stem:
         raise ValueError("Nieprawidłowa nazwa pliku wyjściowego.")
+    from .flow import document_toc
+
+    toc = bool(document_toc(document))
     html_path = output_dir / f"{output_stem}.html"
     _write_html(
         html_path,
@@ -580,13 +614,17 @@ def export_document(
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
+    cover_image = document.cover
+    if cover_image is None and document.pages:
+        cover_image = document.pages[0][0]
     return convert_html(
         [html_path],
         output_path,
         output_format,
         chunk_pages=chunk_pages,
-        toc=bool(document.toc_entries),
+        toc=toc,
         metadata=document.metadata,
+        cover_image=cover_image,
     )
 
 
@@ -604,6 +642,9 @@ def export_documents(
         raise ValueError(f"Nieobsługiwany format: {output_format}")
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = safe_stem(name)
+    from .flow import document_toc
+
+    toc_entries = [document_toc(document) for document in documents]
     html_path = output_dir / f"{stem}.html"
     _write_html(
         html_path,
@@ -618,17 +659,31 @@ def export_documents(
     if output_format == "html":
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"
+    cover_image = next(
+        (document.cover for document in documents if document.cover is not None),
+        None,
+    )
+    if cover_image is None:
+        cover_image = next(
+            (
+                document.pages[0][0]
+                for document in documents
+                if document.pages and document.pages[0][0] is not None
+            ),
+            None,
+        )
     return convert_html(
         [html_path],
         output_path,
         output_format,
         chunk_pages=chunk_pages,
-        toc=any(document.toc_entries for document in documents),
+        toc=any(toc_entries),
         metadata=_metadata_from_documents(documents),
+        cover_image=cover_image,
     )
 
 
-def merge_html_files(html_paths: list[Path], output_path: Path, title: str) -> Path:
+def merge_html_files(html_paths: list[Path], output_path: Path, title: str, language: str = "pl") -> Path:
     bodies = []
     for path in html_paths:
         soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
@@ -637,7 +692,7 @@ def merge_html_files(html_paths: list[Path], output_path: Path, title: str) -> P
     content = "\n".join(
         [
             "<!doctype html>",
-            '<html lang="pl"><head><meta charset="utf-8">',
+            f'<html lang="{escape(language or "pl")}"><head><meta charset="utf-8">',
             f"<title>{escape(title)}</title><style>{HTML_CSS}</style></head><body>",
             f'<h1 class="document-title">{escape(title)}</h1>',
             *bodies,
