@@ -451,21 +451,71 @@ class FlowTests(unittest.TestCase):
 
     def test_removes_scanned_toc_and_generates_new_headings(self):
         image = Image.new("RGB", (1000, 1400), "white")
-        blocks = [
-            block("TableOfContents", "<table><tr><td>Spis treści</td></tr></table>", 0),
-            block("Text", "<p>Rozdział 1 ........ 5</p>", 1),
-            block("SectionHeader", "<p>Rozdział 1</p>", 2),
-            block("Text", "<p>Treść rozdziału.</p>", 3),
+        pages = [
+            (
+                image,
+                [
+                    block("TableOfContents", "<table><tr><td>Spis treści</td></tr></table>", 0),
+                    block("Text", "<p>Rozdział 1 ........ 5</p>", 1),
+                ],
+            ),
+            (
+                image,
+                [
+                    block("SectionHeader", "<p>Rozdział 1</p>", 0),
+                    block("Text", "<p>Treść rozdziału.</p>", 1),
+                ],
+            ),
         ]
-        document = ExportDocument("test.pdf", [(image, blocks)])
+        document = ExportDocument("test.pdf", pages)
 
         report = fix_document_flow(document)
 
         self.assertTrue(report.scanned_toc_removed)
-        self.assertEqual([item.label for item in document.pages[0][1]], ["TOCPlaceholder", "SectionHeader", "Text"])
+        self.assertEqual([item.label for item in document.pages[0][1]], ["TOCPlaceholder"])
+        self.assertEqual([item.label for item in document.pages[1][1]], ["SectionHeader", "Text"])
         self.assertEqual(len(document.toc_entries), 1)
         self.assertEqual(document.toc_entries[0].text, "Rozdział 1")
-        self.assertIn('id="flow-0"', document.pages[0][1][1].html)
+        self.assertIn('id="flow-0"', document.pages[1][1][0].html)
+
+    def test_pdf_toc_links_chapter_to_heading_near_outline_page(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (image, [block("SectionHeader", "<h2>III. Wolperting</h2>", 0)]),
+            (image, [block("Text", "<p>Zwykły akapit.</p>", 0)]),
+            (image, [block("Text", "<p>Zwykły akapit.</p>", 0)]),
+            (image, [block("SectionHeader", "<h3>III Wolperting</h3>", 0)]),
+        ]
+        document = ExportDocument("outline.pdf", pages)
+        document.pdf_toc = [TocEntry(2, "III. Wolperting", "", 4)]
+
+        fix_document_flow(document)
+
+        self.assertEqual([entry.page for entry in document.toc_entries], [4])
+        self.assertTrue(any('id="flow-1"' in item.html for item in document.pages[3][1]))
+        self.assertIn('id="flow-0"', document.pages[0][1][0].html)
+
+    def test_scanned_toc_leftovers_do_not_become_toc_entries(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (image, [block("Text", "<p>Strona tytułowa.</p>", 0)]),
+            (
+                image,
+                [
+                    block("TableOfContents", "<p>Spis treści</p>", 0),
+                    block("SectionHeader", "<h2>Księga pierwsza Nadświat</h2>", 1),
+                    block("Text", "<p>Srebrna Nić Nieistniejący Maciupi</p>", 2),
+                ],
+            ),
+            (image, [block("SectionHeader", "<h1>Księga pierwsza Nadświat</h1>", 0)]),
+            (image, [block("SectionHeader", "<h2>I. Srebrna Nić</h2>", 0)]),
+        ]
+        document = ExportDocument("toc.pdf", pages)
+
+        fix_document_flow(document)
+
+        self.assertEqual([entry.text for entry in document.toc_entries], ["Księga pierwsza - Nadświat", "I. Srebrna Nić"])
+        self.assertEqual([entry.page for entry in document.toc_entries], [3, 4])
 
     def test_scanned_toc_pages_keep_original_page_numbers(self):
         image = Image.new("RGB", (1000, 1400), "white")

@@ -5,8 +5,14 @@ from types import SimpleNamespace
 
 from PIL import Image
 
-from skanllm.doclang import DocLangValidationError, doclang_to_html, export_to_doclang, validate_doclang
-from skanllm.export import ExportDocument
+from skanllm.doclang import (
+    DocLangValidationError,
+    doclang_to_export,
+    doclang_to_html,
+    export_to_doclang,
+    validate_doclang,
+)
+from skanllm.export import DocumentMetadata, ExportDocument
 
 
 def block(label: str, html: str, order: int, bbox: list[float], **extra):
@@ -70,6 +76,83 @@ class DocLangTests(unittest.TestCase):
         self.assertIn("data:image/png;base64,", xml)
         self.assertGreaterEqual(xml.count("<picture>"), 1)
         self.assertIn('class="page-break"', doclang_to_html(xml)) if "<page_break" in xml else None
+
+    def test_grounded_picture_is_exported_even_when_skipped(self):
+        picture = block("Picture", "", 0, [10, 10, 300, 300], crop=Image.new("RGB", (40, 40), "blue"))
+        picture.skipped = True
+        document = ExportDocument("sample.pdf", [(self.image, [picture])])
+
+        xml = export_to_doclang(document, include_page_images=False)
+        validate_doclang(xml)
+
+        self.assertEqual(xml.count("<picture>"), 1)
+        self.assertIn("data:image/png;base64,", xml)
+
+    def test_paragraphs_are_not_glued_together(self):
+        document = ExportDocument(
+            "sample.pdf",
+            [(self.image, [block("Text", "<p>Pierwszy akapit.</p><p>Drugi akapit.</p>", 0, [10, 10, 300, 90])])],
+        )
+
+        xml = export_to_doclang(document, include_page_images=False)
+        validate_doclang(xml)
+        html = doclang_to_html(xml)
+
+        self.assertNotIn("Pierwszy akapit.Drugi akapit.", html)
+        self.assertIn("<p>Pierwszy akapit.</p>", html)
+        self.assertIn("<p>Drugi akapit.</p>", html)
+
+    def test_nested_list_keeps_parent_item(self):
+        html = "<ul><li>Rodzic<ul><li>Dziecko</li></ul></li><li>Rodzeństwo</li></ul>"
+        document = ExportDocument("sample.pdf", [(self.image, [block("ListGroup", html, 0, [10, 10, 300, 90])])])
+
+        xml = export_to_doclang(document, include_page_images=False)
+        validate_doclang(xml)
+        rendered = doclang_to_html(xml)
+
+        self.assertIn("Rodzic", rendered)
+        self.assertIn("Dziecko", rendered)
+        self.assertIn("Rodzeństwo", rendered)
+        self.assertEqual(rendered.count("<ul>"), 2)
+
+    def test_metadata_survives_round_trip(self):
+        metadata = DocumentMetadata(kind="book", title="Rumo", author="Walter Moers", year="2008", language="pl")
+        document = ExportDocument("sample.pdf", [(self.image, [])], metadata=metadata)
+
+        xml = export_to_doclang(document, include_page_images=False)
+        validate_doclang(xml)
+        restored = doclang_to_export(xml, "sample.pdf")
+
+        self.assertEqual(restored.metadata.title, "Rumo")
+        self.assertEqual(restored.metadata.author, "Walter Moers")
+        self.assertEqual(restored.metadata.year, "2008")
+        self.assertEqual(restored.metadata.language, "pl")
+
+    def test_markdown_pages_keep_structure(self):
+        document = ExportDocument(
+            "sample.pdf",
+            [],
+            markdown_pages=["## Rozdział\n\nTekst z **pogrubieniem**.\n\n- punkt pierwszy\n- punkt drugi"],
+        )
+
+        xml = export_to_doclang(document)
+        validate_doclang(xml)
+        rendered = doclang_to_html(xml)
+
+        self.assertIn("<h2>Rozdział</h2>", rendered)
+        self.assertIn("<strong>pogrubieniem</strong>", rendered)
+        self.assertIn("<ul><li>punkt pierwszy</li><li>punkt drugi</li></ul>", rendered)
+        self.assertNotIn("**", rendered)
+
+    def test_validation_accepts_text_nodes_above_parser_buffer_limit(self):
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<doclang xmlns="https://www.doclang.ai/ns/v0" version="0.8">'
+            '<head><default_resolution width="100" height="100"/></head>'
+            "<text>" + "a" * 12_000_000 + "</text></doclang>"
+        )
+
+        validate_doclang(xml)
 
     def test_invalid_xml_raises_validation_error(self):
         with self.assertRaises(DocLangValidationError):

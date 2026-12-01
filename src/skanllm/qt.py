@@ -1194,8 +1194,15 @@ class MainWindow(QMainWindow):
             self.progress_bar.setRange(0, total)
             self.progress_bar.setValue(event.get("processed_pages", 0))
             self.progress_label.setText(f"{event.get('name', '')}: {event.get('processed_pages', 0)}/{total}")
+            speed = f"{event.get('pages_per_second', 0):.1f}"
+            if self.t.language == "pl":
+                speed = speed.replace(".", ",")
             self.metrics_label.setText(
-                f"{event.get('pages_per_second', 0):.2f} str./s · ETA {format_eta(event.get('eta_seconds', 0))}"
+                self.t(
+                    "browser.page_metrics",
+                    speed=f"{speed} {self.t('browser.speed_unit')}",
+                    eta=format_eta(event.get("eta_seconds", 0)),
+                )
             )
         elif kind in {"flow-stage", "output-stage"}:
             stage_key = event.get("stage_key")

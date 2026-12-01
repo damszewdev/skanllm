@@ -460,11 +460,14 @@ def validate_xml(xml: str) -> None:
 
     if isinstance(xml, bytes):
         xml = xml.decode("utf-8")
+    from .doclang import _huge_text_parser
+
     handle, path = tempfile.mkstemp(suffix=".dclg")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
             stream.write(xml)
-        validate(path)
+        with _huge_text_parser():
+            validate(path)
     except ValidationError:
         raise
     finally:

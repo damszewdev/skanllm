@@ -27,6 +27,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify tag matches project version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
+          test "v$version" = "$GITHUB_REF_NAME" || {
+            echo "Tag $GITHUB_REF_NAME does not match pyproject.toml version $version" >&2
+            exit 1
+          }
+
       - name: Install Arch build dependencies
         run: |
           pacman -Syu --noconfirm --needed \
@@ -70,6 +79,12 @@ jobs:
 
       - name: Create checksums
         run: sha256sum dist/*.AppImage > dist/skanllm.sha256
+
+      - name: Verify AppImage metadata
+        run: |
+          appimage=$(ls dist/*.AppImage | head -1)
+          version=$(echo "$appimage" | sed -n 's/.*skanllm-\([0-9.]*\)-x86_64.AppImage/\1/p')
+          test -n "$version" || { echo "Cannot read version from $appimage" >&2; exit 1; }
 
       - uses: softprops/action-gh-release@v2
         with:

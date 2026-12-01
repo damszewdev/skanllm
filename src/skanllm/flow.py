@@ -711,26 +711,31 @@ def _insert_default_toc_placeholder(document: ExportDocument, entries: list[TocE
     document.pages[index][1].insert(0, _toc_placeholder())
 
 
+def _looks_like_toc_page(blocks: list) -> bool:
+    """A scanned TOC page is a TOC title plus short lines only, never body paragraphs."""
+
+    if any(str(getattr(block, "label", "")).lower() == "tableofcontents" for block in blocks):
+        return True
+    texts = [_block_text(block).strip() for block in blocks]
+    if not any(_normalized(text) in _TOC_TITLES for text in texts):
+        return False
+    return not any(len(text.split()) > 60 for text in texts)
+
+
 def _strip_scanned_toc_blocks(pages: list[tuple[object, list]]) -> bool:
     removed = False
     inserted = False
     kept: list[tuple[object, list]] = []
     for image, blocks in pages:
-        toc_page = any(
-            str(getattr(block, "label", "")).lower() == "tableofcontents"
-            or _normalized(_block_text(block)) in _TOC_TITLES
-            for block in blocks
-        )
-        if not toc_page:
+        if not _looks_like_toc_page(blocks):
             kept.append((image, blocks))
             continue
         removed = True
+        # A scanned TOC is fully replaced; only its pictures survive as page placeholders.
         remaining = [
             block
             for block in blocks
-            if str(getattr(block, "label", "")).lower() not in {"tableofcontents", "pageheader", "pagefooter"}
-            and _normalized(_block_text(block)) not in _TOC_TITLES
-            and not _TOC_ENTRY.match(_block_text(block).strip())
+            if str(getattr(block, "label", "")).lower() in {"picture", "figure", "diagram"}
         ]
         if not inserted:
             remaining.insert(0, _toc_placeholder())
@@ -1296,9 +1301,25 @@ def _heading_is_number(text: str) -> bool:
     return bool(match is not None and _roman_value(match.group(1)) is not None)
 
 
-def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str = "") -> list[TocEntry]:
-    entries: list[TocEntry] = []
+def _dedupe_headings(entries: list[TocEntry]) -> list[TocEntry]:
+    unique: list[TocEntry] = []
     seen: set[str] = set()
+    for entry in entries:
+        key = _normalized(entry.text)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(entry)
+    return unique
+
+
+def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str = "") -> list[TocEntry]:
+    return _dedupe_headings(_collect_block_headings(pages, anchor_prefix))
+
+
+def _collect_block_headings(pages: list[tuple[object, list]], anchor_prefix: str = "") -> list[TocEntry]:
+    """Return every heading in reading order, keeping duplicates (needed for PDF-outline matching)."""
+    entries: list[TocEntry] = []
     serial = 0
     for page_index, (_, blocks) in enumerate(pages):
         for block in blocks:
@@ -1340,14 +1361,6 @@ def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
                         replacement.append(child.extract())
                     heading.replace_with(replacement)
                     continue
-                key = _normalized(heading_text)
-                if key in seen:
-                    replacement = soup.new_tag("p")
-                    for child in list(heading.contents):
-                        replacement.append(child.extract())
-                    heading.replace_with(replacement)
-                    continue
-                seen.add(key)
                 level = _heading_level(label, heading_text, int(heading.name[1]))
                 if entries and level > entries[-1].level + 1:
                     level = entries[-1].level + 1
@@ -1431,13 +1444,15 @@ def _insert_heading(document: ExportDocument, level: int, text: str, anchor: str
 
 def _heading_match_score(candidate: str, key: tuple[str, ...] | None, target: str) -> int:
     candidate_key = _toc_entry_key(candidate)
-    if key is not None and candidate_key == key:
-        return 90
     candidate_title = _comparable(_strip_entry_prefix(candidate, candidate_key))
+    exact = bool(target) and candidate_title == target
+    if key is not None and candidate_key == key:
+        # Same numbering is not enough: "III. Wolperting" must not match "III. Miedziana Dziewica".
+        return 100 if exact else 80
     if not target or not candidate_title:
         return 0
-    if candidate_title == target:
-        return 100
+    if exact:
+        return 90
     if min(len(candidate_title), len(target)) >= 12 and (candidate_title in target or target in candidate_title):
         return 85
     tokens = set(target.split())
@@ -1458,7 +1473,7 @@ def _apply_pdf_toc(
         if document.markdown_pages is not None:
             headings = _process_markdown_headings(document.markdown_pages, anchor_prefix)
         else:
-            headings = _process_block_headings(document.pages, anchor_prefix)
+            headings = _collect_block_headings(document.pages, anchor_prefix)
     used: set[str] = set()
     result: list[TocEntry] = []
     for position, entry in enumerate(entries):
@@ -2162,9 +2177,10 @@ def fix_document_flow(
         if blocks
     ]
     document.layout = False
-    entries = _process_block_headings(document.pages, anchor_prefix)
+    headings = _collect_block_headings(document.pages, anchor_prefix)
+    entries = _dedupe_headings(headings)
     if document.pdf_toc is not None:
-        document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, entries)
+        document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, headings)
         _insert_default_toc_placeholder(document, document.toc_entries)
         _apply_toc_headings(document, document.toc_entries, force=True)
         report.headings = len(document.toc_entries)

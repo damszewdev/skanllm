@@ -52,6 +52,7 @@ export ADD_HOOKS=fix-namespaces.hook
 export STRACE_BINARY=skanllm-desktop
 export STRACE_TIME=5
 export APPIMAGE_EXTRACT_AND_RUN=1
+export VERSION="$version"
 
 mkdir -p "$OUTPATH"
 site_packages=$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
@@ -83,6 +84,8 @@ from pathlib import Path
 for path in (Path(os.environ["APPDIR"]) / "lib").glob("libHSpandoc-*.so"):
     data = path.read_bytes()
     patched = re.sub(rb"/tmp/[A-Za-z0-9_=-]{5}/haskell-pandoc", b"./share/haskell-pandoc/./", data)
+    if patched == data and b"/tmp/" in data and b"haskell-pandoc" in data:
+        raise SystemExit(f"pandoc data path was not patched in {path}")
     if patched != data:
         path.write_bytes(patched)
 PY

@@ -2,16 +2,11 @@
 
 from __future__ import annotations
 
-import math
-
 
 def format_eta(seconds: float | int | None) -> str:
-    """Format remaining seconds with floor-rounded units.
+    """Format remaining seconds with floor-rounded units."""
 
-    50 s, 15 min 30 s, 1h 15 min.
-    """
-
-    total = max(0, math.floor(float(seconds or 0)))
+    total = max(0, int(seconds or 0))
     if total < 60:
         return f"{total} s"
     minutes, secs = divmod(total, 60)

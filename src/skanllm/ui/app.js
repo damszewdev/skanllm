@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const supported = /\.(pdf|png|jpe?g|gif|webp|tiff?|bmp)$/i;
 const maxBytes = 200 * 1024 * 1024;
-const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
+const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub", doclang: "dclg" };
 const suryaModel = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0";
 const lightonModel = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M";
 const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: true, grounding: true, flowFix: true, flowQwen: true, flowModel: "lfm3-1.7b", language: "system" };
@@ -371,18 +371,19 @@ function renderBatchResults(results, errors) {
 }
 
 function formatSpeed(speed) {
-  return `${speed.toFixed(1).replace(".", ",")} str./s`;
+  const value = new Intl.NumberFormat(translations.code, { maximumFractionDigits: 1 }).format(speed);
+  return `${value} ${t("browser.speed_unit")}`;
 }
 
 function formatEta(seconds) {
   const total = Math.max(0, Math.floor(seconds || 0));
-  if (total < 60) return `ETA ${total} s`;
+  if (total < 60) return `${total} s`;
   const minutes = Math.floor(total / 60);
   const secs = total % 60;
-  if (minutes < 60) return `ETA ${minutes} min${secs ? ` ${secs} s` : ""}`;
+  if (minutes < 60) return `${minutes} min${secs ? ` ${secs} s` : ""}`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return `ETA ${hours}h${rest ? ` ${rest} min` : ""}`;
+  return `${hours}h${rest ? ` ${rest} min` : ""}`;
 }
 
 function resetProgress(total) {
@@ -396,7 +397,7 @@ function resetProgress(total) {
   queueProgress.value = 0;
   currentProgressCount.textContent = t("browser.waiting");
   currentFileLabel.textContent = t("browser.preparing");
-  queueProgressCount.textContent = `0 z ${total}`;
+  queueProgressCount.textContent = t("browser.queue_count", { current: 0, total });
   queueProgress.setAttribute("aria-valuetext", queueProgressCount.textContent);
 }
 
@@ -417,7 +418,7 @@ function updateCurrentFile(event) {
   } else if (event.type === "page-progress") {
     currentProgress.max = event.total_pages;
     currentProgress.value = event.processed_pages;
-    currentProgressCount.textContent = `${event.processed_pages} z ${event.total_pages}`;
+    currentProgressCount.textContent = t("browser.queue_count", { current: event.processed_pages, total: event.total_pages });
     currentFileLabel.textContent = t("browser.ocr_running", { name: event.name });
     currentFileMetrics.textContent = t("browser.page_metrics", { speed: formatSpeed(event.pages_per_second), eta: formatEta(event.eta_seconds) });
     currentFileMetrics.hidden = false;
@@ -439,7 +440,7 @@ function finishCurrentFile(event, failed = false) {
   currentFileLabel.textContent = failed ? `${event.name}: ${event.error}` : event.name;
   currentProgress.setAttribute("aria-valuetext", currentFileLabel.textContent);
   queueProgress.value = Math.max(Number(queueProgress.value) || 0, event.index + 1);
-  queueProgressCount.textContent = `${queueProgress.value} z ${queueProgress.max}`;
+  queueProgressCount.textContent = t("browser.queue_count", { current: queueProgress.value, total: queueProgress.max });
   queueProgress.setAttribute("aria-valuetext", queueProgressCount.textContent);
 }
 

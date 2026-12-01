@@ -14,6 +14,8 @@ import os
 import re
 import tempfile
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
+from dataclasses import fields, replace
 from pathlib import Path
 from typing import Iterable
 
@@ -143,34 +145,37 @@ def _heading_level(block) -> int:
 
 
 def _append_text(parent: ET.Element, block, page_size, document_size) -> None:
-    _add_location(parent, block, page_size, document_size)
-    html = str(getattr(block, "html", "") or "")
-    soup = BeautifulSoup(html, "html.parser")
+    soup = BeautifulSoup(str(getattr(block, "html", "") or ""), "html.parser")
     paragraphs = soup.find_all("p") or ([soup] if soup.get_text(strip=True) else [])
     for paragraph in paragraphs:
-        for item in paragraph.contents if hasattr(paragraph, "contents") else [NavigableString(str(paragraph))]:
-            _append_inline(parent, item)
+        element = ET.SubElement(parent, _q("text"))
+        _add_location(element, block, page_size, document_size)
+        for item in paragraph.contents:
+            _append_inline(element, item)
 
 
-def _list_items(soup: BeautifulSoup) -> list[str]:
-    items: list[str] = []
-    for item in soup.find_all("li"):
-        if item.find("li") is not None:
-            continue
-        text = _clean_text(item.get_text(" ", strip=True))
+def _fill_list(list_tag: ET.Element, node: BeautifulSoup | Tag, block, page_size, document_size) -> None:
+    for item in node.find_all("li", recursive=False):
+        own = BeautifulSoup(str(item), "html.parser")
+        for nested in own.find_all(["ul", "ol"]):
+            nested.decompose()
+        text = _clean_text(own.get_text(" ", strip=True))
+        ET.SubElement(list_tag, _q("ldiv"))
         if text:
-            items.append(text)
-    return items
+            ET.SubElement(list_tag, _q("text")).text = text
+        for nested in item.find_all(["ul", "ol"], recursive=False):
+            child = ET.SubElement(list_tag, _q("list"), {"class": "ordered" if nested.name == "ol" else "unordered"})
+            _add_location(child, block, page_size, document_size)
+            _fill_list(child, nested, block, page_size, document_size)
 
 
 def _append_list(parent: ET.Element, block, page_size, document_size) -> None:
     soup = BeautifulSoup(str(getattr(block, "html", "") or ""), "html.parser")
-    ordered = soup.find("ol") is not None
+    node = soup.find(["ol", "ul"]) or soup
+    ordered = getattr(node, "name", "") == "ol"
     list_tag = ET.SubElement(parent, _q("list"), {"class": "ordered" if ordered else "unordered"})
     _add_location(list_tag, block, page_size, document_size)
-    for text in _list_items(soup):
-        ET.SubElement(list_tag, _q("ldiv"))
-        ET.SubElement(list_tag, _q("text")).text = text
+    _fill_list(list_tag, node, block, page_size, document_size)
 
 
 def _append_table(parent: ET.Element, block, page_size, document_size) -> None:
@@ -225,6 +230,70 @@ def _append_page_image(parent: ET.Element, image: Image.Image, document_size: tu
     ET.SubElement(picture, _q("src"), {"uri": _image_data(image)})
 
 
+class _HtmlBlock:
+    """Minimal block stand-in so markdown HTML reuses the layout exporters."""
+
+    bbox = None
+
+    def __init__(self, html: str) -> None:
+        self.html = html
+
+
+def _append_markdown(parent: ET.Element, page: str) -> None:
+    from markdown_it import MarkdownIt
+
+    soup = BeautifulSoup(MarkdownIt("commonmark").enable("table").render(page), "html.parser")
+    for node in soup.find_all(recursive=False):
+        name = node.name or ""
+        if re.fullmatch(r"h[1-6]", name):
+            element = ET.SubElement(parent, _q("heading"), {"level": name[1]})
+            for item in node.contents:
+                _append_inline(element, item)
+        elif name in {"ul", "ol"}:
+            _append_list(parent, _HtmlBlock(str(node)), (0, 0), (0, 0))
+        elif name == "table":
+            _append_table(parent, _HtmlBlock(str(node)), (0, 0), (0, 0))
+        elif name in {"p", "blockquote", "pre"}:
+            for paragraph in node.find_all("p") or [node]:
+                element = ET.SubElement(parent, _q("text"))
+                for item in paragraph.contents:
+                    _append_inline(element, item)
+
+
+_METADATA_FIELDS = {
+    "type": "kind",
+    "title": "title",
+    "author": "author",
+    "publisher": "publisher",
+    "date": "year",
+    "identifier": "identifier",
+    "lang": "language",
+}
+
+
+def _metadata_values(document) -> dict[str, str]:
+    metadata = getattr(document, "metadata", None)
+    if metadata is None or not hasattr(metadata, "fields"):
+        return {}
+    return {key: str(value) for key, value in metadata.fields().items() if value}
+
+
+def _metadata_from_head(head) -> dict[str, str]:
+    from .export import DocumentMetadata
+
+    values: dict[str, str] = {}
+    if head is None:
+        return values
+    known = {field.name for field in fields(DocumentMetadata)}
+    for meta in head.findall(_q("meta")):
+        for child in meta:
+            name = _METADATA_FIELDS.get(str(child.get("name") or ""), "")
+            text = _clean_text(child.text or "")
+            if name in known and text:
+                values[name] = text
+    return values
+
+
 def export_to_doclang(document, *, include_images: bool = True, include_page_images: bool = True) -> str:
     """Render an ``ExportDocument`` as a self-contained DocLang XML string."""
 
@@ -233,22 +302,18 @@ def export_to_doclang(document, *, include_images: bool = True, include_page_ima
     root = ET.Element(_q("doclang"), {"version": DOCLANG_VERSION})
     head = ET.SubElement(root, _q("head"))
     ET.SubElement(head, _q("default_resolution"), {"width": f"{document_size[0]:.0f}", "height": f"{document_size[1]:.0f}"})
+    values = _metadata_values(document)
+    if values:
+        meta = ET.SubElement(head, _q("meta"))
+        for key, value in values.items():
+            ET.SubElement(meta, _q("entry"), {"name": key}).text = value
 
     pages = getattr(document, "pages", [])
     if not pages and getattr(document, "markdown_pages", None):
         for page_index, page in enumerate(document.markdown_pages, start=1):
             if page_index > 1:
                 ET.SubElement(root, _q("page_break"))
-            for line in page.splitlines():
-                stripped = line.strip()
-                if not stripped:
-                    continue
-                heading = re.match(r"^(#{1,6})\s+(.+?)(?:\s+\{#[^}]+\})?$", stripped)
-                if heading:
-                    element = ET.SubElement(root, _q("heading"), {"level": str(len(heading.group(1)))})
-                    element.text = _clean_text(heading.group(2))
-                else:
-                    ET.SubElement(root, _q("text")).text = _clean_text(stripped)
+            _append_markdown(root, page)
         return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
 
     for page_index, (image, blocks) in enumerate(pages, start=1):
@@ -258,10 +323,13 @@ def export_to_doclang(document, *, include_images: bool = True, include_page_ima
         if include_images and include_page_images and image is not None:
             _append_page_image(root, image, document_size)
         for block in sorted(blocks, key=lambda item: getattr(item, "reading_order", 0)):
-            if getattr(block, "skipped", False):
-                continue
             label = str(getattr(block, "label", "") or "")
             key = label.lower().rstrip("+")
+            has_image = key in {"picture", "figure", "diagram"} and (
+                getattr(block, "image_src", "") or getattr(block, "crop", None) is not None
+            )
+            if getattr(block, "skipped", False) and not has_image:
+                continue
             if key in {"pageheader", "page_header"}:
                 element = ET.SubElement(root, _q("page_header"))
                 _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
@@ -299,10 +367,39 @@ def export_to_doclang(document, *, include_images: bool = True, include_page_ima
                 _add_location(element, block, page_size, document_size)
                 _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
                 continue
-            element = ET.SubElement(root, _q("text"))
-            _append_text(element, block, page_size, document_size)
-
+            _append_text(root, block, page_size, document_size)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
+
+
+@contextmanager
+def _huge_text_parser() -> Iterable[None]:
+    """Lift libxml2's 10 MB text-node limit while validating our own output.
+
+    Page scans are embedded as a single ``data:`` URI, which easily exceeds the
+    default buffer limit; ``doclang`` builds its parser without ``huge_tree``.
+    Entity and DTD protection stays enabled, so this only raises the size cap.
+    """
+
+    from lxml import etree
+
+    from doclang import utils as doclang_utils
+
+    original = doclang_utils._safe_xml_parser
+
+    def parser() -> etree.XMLParser:
+        return etree.XMLParser(
+            resolve_entities=False,
+            no_network=True,
+            load_dtd=False,
+            dtd_validation=False,
+            huge_tree=True,
+        )
+
+    doclang_utils._safe_xml_parser = parser
+    try:
+        yield
+    finally:
+        doclang_utils._safe_xml_parser = original
 
 
 def validate_doclang(xml: str) -> None:
@@ -315,7 +412,8 @@ def validate_doclang(xml: str) -> None:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
             stream.write(xml)
         try:
-            validate(path)
+            with _huge_text_parser():
+                validate(path)
         except ValidationError as error:
             raise DocLangValidationError(str(error)) from error
     finally:
@@ -357,32 +455,51 @@ def _etext_escaped(element) -> str:
     return "".join(parts)
 
 
+_LIST_HEADER_ELEMENTS = {
+    "location",
+    "label",
+    "thread",
+    "xref",
+    "href",
+    "layer",
+    "caption",
+    "description",
+    "summary",
+    "custom",
+}
+
+
 def _render_list(element) -> str:
     from html import escape as html_escape
 
-    items: list[str] = []
-    current: list[str] = []
+    tag = "ol" if element.get("class") == "ordered" else "ul"
+    items: list[tuple[str, list[str]]] = []
+    text: list[str] = []
+    nested: list[str] = []
 
     def flush() -> None:
-        text = "".join(current).strip()
-        if text:
-            items.append(text)
-        current.clear()
+        value = "".join(text).strip()
+        if value or nested:
+            items.append((value, list(nested)))
+        text.clear()
+        nested.clear()
 
     for child in list(element):
-        if _local(child.tag) == "ldiv":
+        name = _local(child.tag)
+        if name == "ldiv":
             flush()
-            current = []
-            if child.tail and child.tail.strip():
-                current.append(child.tail)
             continue
-        if current is not None:
-            current.append(_etext_escaped(child))
-            if child.tail and child.tail.strip():
-                current.append(child.tail)
+        if name == "list":
+            nested.append(_render_list(child))
+            continue
+        if name in _LIST_HEADER_ELEMENTS:
+            continue
+        text.append(_etext(child))
+        if child.tail:
+            text.append(html_escape(child.tail))
     flush()
-    tag = "ol" if element.get("class") == "ordered" else "ul"
-    return f"<{tag}>" + "".join(f"<li>{html_escape(item)}</li>" for item in items) + f"</{tag}>"
+    body = "".join(f"<li>{value}{''.join(children)}</li>" for value, children in items)
+    return f"<{tag}>{body}</{tag}>"
 
 
 def doclang_to_html(xml: str, *, include_page_furniture: bool = False) -> str:
@@ -496,24 +613,36 @@ def _location_bbox(element) -> list[float]:
 
 
 def _list_html(element) -> str:
-    items: list[str] = []
-    current: list[str] | None = None
-    for child in list(element):
-        if _local(child.tag) == "ldiv":
-            if current is not None:
-                items.append("".join(current).strip())
-            current = []
-            if child.tail and child.tail.strip():
-                current.append(child.tail)
-            continue
-        if current is not None:
-            current.append(_inline_html(child))
-            if child.tail and child.tail.strip():
-                current.append(child.tail)
-    if current is not None:
-        items.append("".join(current).strip())
+    from html import escape as html_escape
+
     tag = "ol" if element.get("class") == "ordered" else "ul"
-    return f"<{tag}>" + "".join(f"<li>{item}</li>" for item in items) + f"</{tag}>"
+    items: list[tuple[str, list[str]]] = []
+    text: list[str] = []
+    nested: list[str] = []
+
+    def flush() -> None:
+        value = "".join(text).strip()
+        if value or nested:
+            items.append((value, list(nested)))
+        text.clear()
+        nested.clear()
+
+    for child in list(element):
+        name = _local(child.tag)
+        if name == "ldiv":
+            flush()
+            continue
+        if name == "list":
+            nested.append(_list_html(child))
+            continue
+        if name in _LIST_HEADER_ELEMENTS:
+            continue
+        text.append(_inline_html(child))
+        if child.tail:
+            text.append(html_escape(child.tail))
+    flush()
+    body = "".join(f"<li>{value}{''.join(children)}</li>" for value, children in items)
+    return f"<{tag}>{body}</{tag}>"
 
 
 def _table_html(element) -> str:
@@ -624,4 +753,8 @@ def doclang_to_export(xml: str, name: str):
     flush_page()
     if not pages:
         pages = [(None, [])]
-    return ExportDocument(name=name, pages=pages, layout=False, metadata=DocumentMetadata(title=Path(name).stem), cover=None)
+    metadata = DocumentMetadata(title=Path(name).stem)
+    values = _metadata_from_head(head)
+    if values:
+        metadata = replace(metadata, **values)
+    return ExportDocument(name=name, pages=pages, layout=False, metadata=metadata, cover=None)

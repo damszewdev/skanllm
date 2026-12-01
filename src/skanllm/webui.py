@@ -867,18 +867,25 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
         server_version = "skanllm"
 
         def _local_request(self) -> bool:
-            host = self.headers.get("Host", "").split(":", 1)[0]
-            if host not in {"127.0.0.1", "localhost"}:
+            port = self.server.server_address[1]
+            host = self.headers.get("Host", "")
+            hostname, _, host_port = host.partition(":")
+            if hostname not in {"127.0.0.1", "localhost"}:
+                return False
+            if host_port and host_port.isdigit() and int(host_port) != port:
                 return False
             origin = self.headers.get("Origin")
             if origin:
                 try:
-                    origin_host = urlsplit(origin).hostname
+                    parsed = urlsplit(origin)
                 except ValueError:
                     return False
-                if origin_host not in {"127.0.0.1", "localhost"}:
+                if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}:
                     return False
-            return self.headers.get("Sec-Fetch-Site") != "cross-site"
+                if parsed.port and parsed.port != port:
+                    return False
+            # Requests without Origin (top-level GET) may only come from this page.
+            return self.headers.get("Sec-Fetch-Site") in {None, "same-origin", "none"}
 
         def _headers(self, status: int, content_type: str, length: int, disposition: str | None = None) -> None:
             self.send_response(status)
@@ -1191,6 +1198,9 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                 if not model:
                     model = LIGHTON_MODEL if engine == "lighton" else SURYA_MODEL
                 request_url = fields.get("ocr_url", "").strip() or ocr_url
+                parsed_url = urlsplit(request_url)
+                if parsed_url.scheme not in {"http", "https"} or not parsed_url.hostname:
+                    raise HTTPError(400, "Nieprawidłowy adres serwera OCR.")
                 try:
                     request_parallel = int(fields.get("parallel", str(parallel)))
                     request_dpi = int(fields.get("dpi", str(dpi)))

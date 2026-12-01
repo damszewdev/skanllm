@@ -11,6 +11,7 @@ import sys
 import time
 from pathlib import Path
 from urllib.error import URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from . import __version__
@@ -74,6 +75,9 @@ def _get_json(url: str) -> dict:
 
 def _server_info(url: str) -> tuple[bool, list[str]]:
     base = _normalize_url(url)
+    parsed = urlsplit(base)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        return False, []
     health_url = base.removesuffix("/v1")
     try:
         _get_json(f"{health_url}/health")

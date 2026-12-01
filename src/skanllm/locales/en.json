@@ -228,5 +228,6 @@
   "dialogs.html_filter": "DocLang/HTML | *.dclg *.html *.htm",
   "browser.format_doclang": "DocLang XML",
   "browser.export_title": "Export",
-  "browser.export_note": "Format, file name and output mode."
+  "browser.export_note": "Format, file name and output mode.",
+  "browser.speed_unit": "pages/s"
 }
