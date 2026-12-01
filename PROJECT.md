@@ -31,6 +31,11 @@
 - The desktop save-location picker returns a host path to the Python backend.
 - AppImage uses PkgForge `quick-sharun` on Arch Linux. A POSIX launcher runs system Python with `DEPLOY_PYTHON=1`; the `desktop` extra supplies PySide6 Essentials, and wheel-provided Qt libraries and plugins are deployed with `DEPLOY_QT=1` and WebEngine disabled. Pandoc and CaesiumCLT are bundled. Ramalama, Podman and model weights remain host dependencies. The supported pipeline target is x86_64.
 
+## Repository governance
+
+- `main` is protected by the repository ruleset `Protect main`: force pushes and branch deletion are blocked, and pull requests must pass the `build` status check before merging. The classic branch protection entry mirrors the same rules so GitHub shows the branch as protected.
+- The AppImage workflow runs on every pull request, so the required `build` check always exists; it installs the Arch build dependencies, builds and verifies the AppImage, and runs the unit tests.
+
 ## Commands
 
 ```bash
