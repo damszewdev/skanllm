@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 )
 
 from .export import DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
+from .formatting import format_eta
 from .flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_markdown, editor_model
 from .i18n import Translator, available_languages
 from .markdown import combine_markdown
@@ -1194,7 +1195,7 @@ class MainWindow(QMainWindow):
             self.progress_bar.setValue(event.get("processed_pages", 0))
             self.progress_label.setText(f"{event.get('name', '')}: {event.get('processed_pages', 0)}/{total}")
             self.metrics_label.setText(
-                f"{event.get('pages_per_second', 0):.2f} str./s · ETA {event.get('eta_seconds', 0):.0f} s"
+                f"{event.get('pages_per_second', 0):.2f} str./s · ETA {format_eta(event.get('eta_seconds', 0))}"
             )
         elif kind in {"flow-stage", "output-stage"}:
             stage_key = event.get("stage_key")

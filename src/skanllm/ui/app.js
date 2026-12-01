@@ -375,10 +375,14 @@ function formatSpeed(speed) {
 }
 
 function formatEta(seconds) {
-  if (seconds <= 0) return "ETA 0 s";
-  if (seconds < 60) return `ETA ${Math.ceil(seconds)} s`;
-  if (seconds < 3600) return `ETA ${Math.ceil(seconds / 60)} min`;
-  return `ETA ${Math.floor(seconds / 3600)} godz. ${Math.ceil((seconds % 3600) / 60)} min`;
+  const total = Math.max(0, Math.floor(seconds || 0));
+  if (total < 60) return `ETA ${total} s`;
+  const minutes = Math.floor(total / 60);
+  const secs = total % 60;
+  if (minutes < 60) return `ETA ${minutes} min${secs ? ` ${secs} s` : ""}`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return `ETA ${hours}h${rest ? ` ${rest} min` : ""}`;
 }
 
 function resetProgress(total) {
