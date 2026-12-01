@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 )
 
 from .export import DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
-from .flow import document_markdown
+from .flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_markdown, editor_model
 from .i18n import Translator, available_languages
 from .markdown import combine_markdown
 from .ocr import LIGHTON_MODEL, SURYA_MODEL
@@ -79,6 +79,7 @@ class Settings:
     grounding: bool = True
     fix_flow: bool = True
     flow_qwen: bool = True
+    flow_model: str = DEFAULT_EDITOR_MODEL
     webp_images: bool = True
     language: str = "system"
 
@@ -107,7 +108,8 @@ def load_settings() -> Settings:
     settings.pandoc_chunk_pages = max(1, min(1000, int(settings.pandoc_chunk_pages)))
     settings.grounding = as_bool(settings.grounding)
     settings.fix_flow = as_bool(settings.fix_flow)
-    settings.flow_qwen = True
+    settings.flow_qwen = as_bool(settings.flow_qwen)
+    settings.flow_model = settings.flow_model if settings.flow_model in EDITOR_MODELS else DEFAULT_EDITOR_MODEL
     settings.webp_images = True
     return settings
 
@@ -196,7 +198,7 @@ def settings_summary(settings: Settings) -> str:
     if settings.fix_flow:
         flags.append("fix-flow")
     if settings.fix_flow and settings.flow_qwen:
-        flags.append("Qwen3.5-9B")
+        flags.append(editor_model(settings.flow_model).label)
     if settings.webp_images:
         flags.append("WebP")
     return " · ".join([model_label(settings), *flags])
@@ -263,7 +265,8 @@ class OcrWorker(QThread):
                     webp_images=True,
                     grounding=self.settings.grounding,
                     fix_flow=self.settings.fix_flow,
-                    flow_qwen=True,
+                    flow_qwen=self.settings.flow_qwen,
+                    flow_model=self.settings.flow_model,
                     auto_unload=True,
                     metadata=self.metadata,
                     retain_exports=lambda documents: setattr(self, "exports", documents),
@@ -361,6 +364,12 @@ class SettingsDialog(QDialog):
         self.grounding.setChecked(settings.grounding)
         self.fix_flow = QCheckBox(self.t("settings.fix_flow"))
         self.fix_flow.setChecked(settings.fix_flow)
+        self.editor_active = QCheckBox(self.t("settings.editor_active"))
+        self.editor_active.setChecked(settings.flow_qwen)
+        self.editor_model = QComboBox()
+        for key, model in EDITOR_MODELS.items():
+            self.editor_model.addItem(model.label, key)
+        self.editor_model.setCurrentIndex(max(0, self.editor_model.findData(settings.flow_model)))
         form.addRow(self.t("settings.engine"), self.engine)
         form.addRow(self.t("settings.language"), self.language)
         form.addRow(self.t("settings.parallel"), self.parallel)
@@ -368,10 +377,19 @@ class SettingsDialog(QDialog):
         form.addRow(self.t("settings.pandoc_pages"), self.pandoc)
         form.addRow(self.grounding)
         form.addRow(self.fix_flow)
+        form.addRow(self.editor_active)
+        form.addRow(self.t("settings.editor_model"), self.editor_model)
         layout.addLayout(form)
         note = QLabel(self.t("settings.note"))
         note.setWordWrap(True)
         layout.addWidget(note)
+        editor_help = QLabel(self.t("settings.editor_help"))
+        editor_help.setWordWrap(True)
+        layout.addWidget(editor_help)
+        ramalama_link = QLabel(f'<a href="https://ramalama.ai/">{self.t("settings.ramalama_setup")}</a>')
+        ramalama_link.setOpenExternalLinks(True)
+        ramalama_link.setWordWrap(True)
+        layout.addWidget(ramalama_link)
         buttons = QHBoxLayout()
         self.save_button = QPushButton(self.t("common.save"))
         self.close_button = QPushButton(self.t("common.close"))
@@ -380,6 +398,8 @@ class SettingsDialog(QDialog):
         buttons.addWidget(self.save_button)
         layout.addLayout(buttons)
         self.engine.currentIndexChanged.connect(self.update_fields)
+        self.fix_flow.toggled.connect(self.update_fields)
+        self.editor_active.toggled.connect(self.update_fields)
         self.save_button.clicked.connect(self.save)
         self.close_button.clicked.connect(self.reject)
         self.update_fields()
@@ -395,7 +415,8 @@ class SettingsDialog(QDialog):
             pandoc_chunk_pages=self.pandoc.value(),
             grounding=self.grounding.isChecked(),
             fix_flow=self.fix_flow.isChecked(),
-            flow_qwen=True,
+            flow_qwen=self.fix_flow.isChecked() and self.editor_active.isChecked(),
+            flow_model=self.editor_model.currentData(),
             webp_images=True,
             language=self.language.currentData(),
         )
@@ -405,6 +426,8 @@ class SettingsDialog(QDialog):
         self.parallel.setEnabled(not lens)
         self.dpi.setEnabled(not lens)
         self.grounding.setEnabled(not lens)
+        self.editor_active.setEnabled(self.fix_flow.isChecked())
+        self.editor_model.setEnabled(self.fix_flow.isChecked() and self.editor_active.isChecked())
 
     def save(self) -> None:
         self.settings = self.values()
@@ -431,6 +454,7 @@ class MainWindow(QMainWindow):
         self.last_export_documents: list[ExportDocument] = []
         self.last_names: list[str] = []
         self.metadata = DocumentMetadata()
+        self.auto_title: str | None = None
         self.queue_done = 0
         self.build_ui()
         self.apply_settings(self.settings, save=False)
@@ -497,7 +521,13 @@ class MainWindow(QMainWindow):
         self.export_form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         self.export_form.setRowWrapPolicy(QFormLayout.WrapLongRows)
         self.format = QComboBox()
-        for key, label in (("markdown", "Markdown"), ("html", "HTML"), ("docx", "DOCX"), ("odt", "ODT"), ("epub", "EPUB")):
+        for key, label in (
+            ("markdown", "Markdown"),
+            ("html", self.t("main.format_html")),
+            ("docx", "DOCX"),
+            ("odt", "ODT"),
+            ("epub", "EPUB"),
+        ):
             self.format.addItem(label, key)
         self.batch = QCheckBox(self.t("main.batch"))
         self.filename = QLineEdit("scany")
@@ -616,6 +646,9 @@ class MainWindow(QMainWindow):
         self.metadata_button.setText(self.t("main.metadata_edit"))
         self.output_button.setText(self.t("common.change"))
         self.format_label.setText(self.t("main.format"))
+        html_index = self.format.findData("html")
+        if html_index >= 0:
+            self.format.setItemText(html_index, self.t("main.format_html"))
         self.mode_label.setText(self.t("main.mode"))
         self.name_label.setText(self.t("main.name"))
         self.metadata_label.setText(self.t("main.metadata"))
@@ -660,24 +693,52 @@ class MainWindow(QMainWindow):
         for path in self.files:
             name = path.relative_to(self.base_dir).as_posix() if self.base_dir else path.name
             self.file_list.addItem(name)
+        self.update_auto_title()
         self.run_button.setEnabled(bool(self.files) and not (self.ocr_worker and self.ocr_worker.isRunning()))
 
+    def is_working(self) -> bool:
+        return bool(
+            (self.ocr_worker and self.ocr_worker.isRunning())
+            or (self.task_worker and self.task_worker.isRunning())
+        )
+
+    def set_work_controls(self, enabled: bool) -> None:
+        for widget in (
+            self.files_button,
+            self.folder_button,
+            self.remove_button,
+            self.clear_button,
+            self.file_list,
+            self.metadata_type,
+            self.metadata_button,
+            self.settings_button,
+        ):
+            widget.setEnabled(enabled)
+
     def choose_files(self) -> None:
+        if self.is_working():
+            return
         paths = pick_files(self, str(Path.home()), self.t)
         if paths:
             self.set_files([Path(path) for path in paths])
 
     def choose_folder(self) -> None:
+        if self.is_working():
+            return
         paths = pick_directory(self, str(Path.home()), self.t("dialogs.choose_folder"))
         if paths:
             self.set_files([Path(path) for path in paths])
 
     def choose_output(self) -> None:
+        if self.is_working():
+            return
         paths = pick_directory(self, self.output_dir.text(), self.t("dialogs.output_folder"))
         if paths:
             self.output_dir.setText(paths[0])
 
     def remove_selected(self) -> None:
+        if self.is_working():
+            return
         selected = {item.text() for item in self.file_list.selectedItems()}
         remaining = []
         for path in self.files:
@@ -691,12 +752,19 @@ class MainWindow(QMainWindow):
             event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent) -> None:
+        if self.is_working():
+            QMessageBox.warning(self, self.t("messages.server_busy"), self.t("messages.server_busy_detail"))
+            event.ignore()
+            return
         paths = [Path(url.toLocalFile()) for url in event.mimeData().urls() if url.isLocalFile()]
         if paths:
             self.set_files(paths)
             event.acceptProposedAction()
 
     def open_settings(self) -> None:
+        if self.is_working():
+            QMessageBox.warning(self, self.t("messages.server_busy"), self.t("messages.server_busy_detail"))
+            return
         SettingsDialog(self.settings, self.t, self).exec()
 
     def update_metadata_kind(self) -> None:
@@ -712,11 +780,33 @@ class MainWindow(QMainWindow):
         )
         self.refresh_metadata_summary()
 
+    def _with_metadata_title(self, title: str) -> DocumentMetadata:
+        return DocumentMetadata(
+            kind=self.metadata.kind,
+            title=title,
+            author=self.metadata.author,
+            publisher=self.metadata.publisher,
+            year=self.metadata.year,
+            identifier=self.metadata.identifier,
+            language=self.metadata.language,
+        )
+
+    def update_auto_title(self) -> None:
+        auto_title = self.files[0].stem if len(self.files) == 1 else None
+        if auto_title and (not self.metadata.title or self.metadata.title == self.auto_title):
+            self.metadata = self._with_metadata_title(auto_title)
+            self.auto_title = auto_title
+        elif self.auto_title and self.metadata.title == self.auto_title:
+            self.metadata = self._with_metadata_title("")
+            self.auto_title = None
+        self.refresh_metadata_summary()
+
     def edit_metadata(self) -> None:
         default_title = self.files[0].stem if len(self.files) == 1 else ""
         dialog = MetadataDialog(self.metadata, self.t, self, default_title)
         if dialog.exec():
             self.metadata = dialog.metadata()
+            self.auto_title = self.metadata.title if self.metadata.title == self.auto_title else None
             self.metadata_type.setCurrentIndex(max(0, self.metadata_type.findData(self.metadata.kind)))
             self.refresh_metadata_summary()
 
@@ -743,6 +833,17 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, self.t("messages.server_busy"), self.t("messages.server_busy_detail"))
             event.ignore()
             return
+        if self.last_export_documents and not self.output_paths:
+            reply = QMessageBox.question(
+                self,
+                self.t("messages.unsaved_result"),
+                self.t("messages.unsaved_result_detail"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                event.ignore()
+                return
         event.accept()
 
     def run_task(self, function: Callable, button: QPushButton | None = None, on_result: Callable | None = None) -> None:
@@ -789,6 +890,16 @@ class MainWindow(QMainWindow):
         if total_size > MAX_UPLOAD_BYTES:
             QMessageBox.warning(self.t("messages.too_large"), self.t("messages.too_large_detail"))
             return
+        if self.last_export_documents and not self.output_paths:
+            reply = QMessageBox.question(
+                self,
+                self.t("messages.replace_result"),
+                self.t("messages.replace_result_detail"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
         self.output_paths = []
         self.last_markdown = ""
         self.last_export_documents = []
@@ -803,6 +914,7 @@ class MainWindow(QMainWindow):
         self.metrics_label.clear()
         self.run_button.setEnabled(False)
         self.settings_button.setEnabled(False)
+        self.set_work_controls(False)
         self.set_export_controls(False)
         self.reexport_button.setEnabled(False)
         self.ocr_worker = OcrWorker(
@@ -904,7 +1016,10 @@ class MainWindow(QMainWindow):
             )
         elif kind in {"flow-stage", "output-stage"}:
             stage_key = event.get("stage_key")
-            self.progress_label.setText(self.t(stage_key) if stage_key else event.get("stage", self.t("status.finishing")))
+            if stage_key:
+                self.progress_label.setText(self.t(stage_key, model=event.get("model", "")))
+            else:
+                self.progress_label.setText(event.get("stage", self.t("status.finishing")))
         elif kind == "model-stage":
             self.progress_bar.setRange(0, 0)
             stage_key = event.get("stage_key")
@@ -965,6 +1080,7 @@ class MainWindow(QMainWindow):
             self.last_export_documents = self.ocr_worker.exports
         self.run_button.setEnabled(bool(self.files))
         self.settings_button.setEnabled(True)
+        self.set_work_controls(True)
         self.set_export_controls(True)
         self.reexport_button.setEnabled(bool(self.last_export_documents))
 

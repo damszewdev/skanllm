@@ -29,6 +29,45 @@ from .ocr import model_alias, normalize_url
 
 QWEN_MODEL = "hf://unsloth/Qwen3.5-9B-GGUF:Q4_K_M"
 
+
+@dataclass(frozen=True)
+class EditorModel:
+    key: str
+    reference: str
+    label: str
+    ctx_size: int = 8192
+    temperature: float = 0.2
+    top_p: float | None = 0.8
+    top_k: int | None = None
+    repetition_penalty: float | None = None
+
+
+EDITOR_MODELS = {
+    "lfm3-1.7b": EditorModel(
+        "lfm3-1.7b",
+        "hf://LiquidAI/LFM3-1.7B-GGUF:Q4_K_M",
+        "LFM3 1.7B Q4_K_M",
+        ctx_size=8192,
+        temperature=0.1,
+        top_p=None,
+        top_k=50,
+        repetition_penalty=1.1,
+    ),
+    "qwen3.5-9b": EditorModel(
+        "qwen3.5-9b",
+        QWEN_MODEL,
+        "Qwen3.5 9B Q4_K_M",
+        ctx_size=16384,
+        temperature=0.2,
+        top_p=0.8,
+    ),
+}
+DEFAULT_EDITOR_MODEL = "lfm3-1.7b"
+
+
+def editor_model(key: str | None) -> EditorModel:
+    return EDITOR_MODELS.get(key or "", EDITOR_MODELS[DEFAULT_EDITOR_MODEL])
+
 FlowProgress = Callable[[str, int, int], None]
 
 _TOC_TITLES = {
@@ -1062,12 +1101,27 @@ def fix_documents_flow(
     ]
 
 
-class QwenFlowValidator:
-    def __init__(self, url: str, model: str = QWEN_MODEL):
+class FlowEditor:
+    def __init__(self, url: str, model: str = QWEN_MODEL, label: str | None = None, spec: EditorModel | None = None):
         self.endpoint = f"{normalize_url(url)}/chat/completions"
         self.model = model_alias(model)
+        self.label = label or self.model
+        self.spec = spec
         self.last_error: str | None = None
         self.request_count = 0
+
+    def _generation(self, max_tokens: int) -> dict:
+        options = {"max_tokens": max_tokens}
+        if self.spec is None:
+            return options | {"temperature": 0.2, "top_p": 0.8}
+        options["temperature"] = self.spec.temperature
+        if self.spec.top_p is not None:
+            options["top_p"] = self.spec.top_p
+        if self.spec.top_k is not None:
+            options["top_k"] = self.spec.top_k
+        if self.spec.repetition_penalty is not None:
+            options["repetition_penalty"] = self.spec.repetition_penalty
+        return options
 
     def _request(self, payload: dict) -> dict:
         self.request_count += 1
@@ -1082,17 +1136,17 @@ class QwenFlowValidator:
             content = str(data["choices"][0]["message"]["content"] or "").strip()
         except HTTPError as error:
             details = error.read().decode("utf-8", errors="replace").strip()
-            raise RuntimeError(f"Qwen3.5-9B odpowiedział {error.code}: {details}") from error
+            raise RuntimeError(f"{self.label} odpowiedział {error.code}: {details}") from error
         except (URLError, TimeoutError, KeyError, IndexError, TypeError, json.JSONDecodeError) as error:
-            raise RuntimeError(f"Qwen3.5-9B nie zwrócił JSON: {error}") from error
+            raise RuntimeError(f"{self.label} nie zwrócił JSON: {error}") from error
         content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.IGNORECASE).strip()
         start, end = content.find("{"), content.rfind("}")
         if start < 0 or end < start:
-            raise RuntimeError("Qwen3.5-9B nie zwrócił obiektu JSON.")
+            raise RuntimeError(f"{self.label} nie zwrócił obiektu JSON.")
         try:
             return json.loads(content[start : end + 1])
         except json.JSONDecodeError as error:
-            raise RuntimeError(f"Qwen3.5-9B zwrócił nieprawidłowy JSON: {error}") from error
+            raise RuntimeError(f"{self.label} zwrócił nieprawidłowy JSON: {error}") from error
 
     def order_page(self, page: int, blocks: list, size: tuple[int, int]) -> list[int] | None:
         self.last_error = None
@@ -1110,9 +1164,7 @@ class QwenFlowValidator:
                 {
                     "model": self.model,
                     "messages": [{"role": "user", "content": prompt}],
-                    "max_tokens": 1024,
-                    "temperature": 0.2,
-                    "top_p": 0.8,
+                    **self._generation(1024),
                     "chat_template_kwargs": {"enable_thinking": False},
                 }
             )
@@ -1165,9 +1217,7 @@ class QwenFlowValidator:
                     {
                         "model": self.model,
                         "messages": [{"role": "user", "content": prompt}],
-                        "max_tokens": token_budget,
-                        "temperature": 0.2,
-                        "top_p": 0.8,
+                        **self._generation(token_budget),
                         "chat_template_kwargs": {"enable_thinking": False},
                     }
                 )
@@ -1176,7 +1226,7 @@ class QwenFlowValidator:
                 return result
             entries = data.get("groups")
             if not isinstance(entries, list):
-                self.last_error = "Qwen3.5-9B zwrócił nieprawidłowe poziomy listy."
+                self.last_error = f"{self.label} zwrócił nieprawidłowe poziomy listy."
                 return result
             for entry in entries:
                 if not isinstance(entry, dict):
@@ -1187,7 +1237,7 @@ class QwenFlowValidator:
                 group = next(item for item in batch if item["id"] == group_id)
                 levels = self._valid_levels(entry.get("levels"), len(group["items"]))
                 if levels is None:
-                    self.last_error = "Qwen3.5-9B zwrócił nieprawidłowe poziomy listy."
+                    self.last_error = f"{self.label} zwrócił nieprawidłowe poziomy listy."
                     continue
                 result[group_id] = levels
         return result
@@ -1213,9 +1263,7 @@ class QwenFlowValidator:
                     {
                         "model": self.model,
                         "messages": [{"role": "user", "content": prompt}],
-                        "max_tokens": 512,
-                        "temperature": 0.2,
-                        "top_p": 0.8,
+                        **self._generation(512),
                         "chat_template_kwargs": {"enable_thinking": False},
                     }
                 )

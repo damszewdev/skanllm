@@ -174,6 +174,7 @@ class WebUiTests(unittest.TestCase):
             grounding,
             fix_flow,
             flow_qwen,
+            flow_model,
             auto_unload,
             metadata,
             progress,
@@ -182,6 +183,7 @@ class WebUiTests(unittest.TestCase):
             self.assertEqual(engine, "surya")
             self.assertEqual(pandoc_chunk_pages, 50)
             self.assertTrue(webp_images)
+            self.assertEqual(flow_model, "lfm3-1.7b")
             self.assertTrue(auto_unload)
             progress({"type": "start", "total": 1, "files": ["test.pdf"]})
             progress({"type": "file-start", "index": 0, "name": "test.pdf"})

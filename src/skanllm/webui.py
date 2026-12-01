@@ -23,7 +23,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 
 from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
-from .flow import QWEN_MODEL, QwenFlowValidator, document_markdown, fix_documents_flow
+from .flow import DEFAULT_EDITOR_MODEL, FlowEditor, document_markdown, editor_model, fix_documents_flow
 from .i18n import available_languages, load_catalog, system_language
 from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
 from .ocr import (
@@ -163,6 +163,7 @@ def _ocr_uploads(
     grounding: bool = True,
     fix_flow: bool = False,
     flow_qwen: bool = False,
+    flow_model: str = DEFAULT_EDITOR_MODEL,
     auto_unload: bool = False,
     metadata: DocumentMetadata | None = None,
     retain_exports: Callable[[list[ExportDocument]], None] | None = None,
@@ -332,24 +333,25 @@ def _ocr_uploads(
         validator = None
         validator_started = False
         ocr_was_running = False
+        editor = editor_model(flow_model)
         if flow_qwen:
             parsed = urlsplit(normalize_url(ocr_url))
             if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}:
-                raise HTTPError(400, "Qwen3.5-9B wymaga lokalnego adresu serwera HTTP.")
+                raise HTTPError(400, "Redaktor AI wymaga lokalnego adresu serwera HTTP.")
             healthy, models = _server_info(ocr_url)
             ocr_was_running = healthy and model_alias(model) in models
             if progress:
-                progress({"type": "flow-stage", "stage": "Zwalniam pamięć i uruchamiam Qwen3.5-9B", "stage_key": "progress.qwen_start"})
+                progress({"type": "flow-stage", "stage": f"Zwalniam pamięć i uruchamiam {editor.label}", "stage_key": "progress.editor_start", "model": editor.label})
         try:
             if flow_qwen:
                 try:
                     _stop_local_server()
-                    _start_local_server(QWEN_MODEL, ocr_url, ctx_size=16384, parallel=1, timeout=900)
+                    _start_local_server(editor.reference, ocr_url, ctx_size=editor.ctx_size, parallel=1, timeout=900)
                     validator_started = True
-                    validator = QwenFlowValidator(ocr_url)
+                    validator = FlowEditor(ocr_url, editor.reference, editor.label, spec=editor)
                 except Exception as error:
                     if progress:
-                        progress({"type": "flow-warning", "message": f"Qwen3.5-9B niedostępny: {error}. Używam tylko skryptów."})
+                        progress({"type": "flow-warning", "message": f"{editor.label} niedostępny: {error}. Używam tylko skryptów."})
             reports = fix_documents_flow(
                 export_data,
                 validator=validator,
@@ -363,7 +365,7 @@ def _ocr_uploads(
             if flow_qwen and ocr_was_running and not auto_unload:
                 _start_local_server(model, ocr_url)
         if validator is not None and validator.last_error and progress:
-            progress({"type": "flow-warning", "message": f"Qwen3.5-9B: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
+            progress({"type": "flow-warning", "message": f"{editor.label}: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
         for document in documents:
             document["markdown"] = document_markdown(document["export"])
         if progress:
@@ -878,6 +880,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                     grounding = fields.get("grounding", "1") != "0"
                     fix_flow = fields.get("fix_flow") == "1"
                     flow_qwen = fields.get("flow_qwen") == "1"
+                    flow_model = fields.get("flow_model", DEFAULT_EDITOR_MODEL)
                 except ValueError as error:
                     raise HTTPError(400, "Nieprawidłowe wartości ustawień.") from error
                 if not 1 <= request_parallel <= 32 or not 72 <= request_dpi <= 600 or not 1 <= pandoc_chunk_pages <= 1000:
@@ -908,6 +911,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                                 grounding=grounding,
                                 fix_flow=fix_flow,
                                 flow_qwen=flow_qwen,
+                                flow_model=flow_model,
                                 auto_unload=True,
                                 metadata=None,
                                 progress=self._stream_event,
@@ -944,6 +948,7 @@ def _make_handler(ocr_url: str, parallel: int, dpi: int):
                             grounding=grounding,
                             fix_flow=fix_flow,
                             flow_qwen=flow_qwen,
+                            flow_model=flow_model,
                             auto_unload=True,
                             metadata=None,
                         )

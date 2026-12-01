@@ -5,7 +5,7 @@ const maxBytes = 200 * 1024 * 1024;
 const formatExtensions = { markdown: "md", html: "html", docx: "docx", odt: "odt", epub: "epub" };
 const suryaModel = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0";
 const lightonModel = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M";
-const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: true, grounding: true, flowFix: true, flowQwen: true, language: "system" };
+const defaultSettings = { engine: "surya", model: suryaModel, url: "http://127.0.0.1:8080/v1", parallel: 4, dpi: 192, pandocChunkPages: 50, webpImages: true, grounding: true, flowFix: true, flowQwen: true, flowModel: "lfm3-1.7b", language: "system" };
 function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem("skanllm-settings") || "null");
@@ -22,7 +22,8 @@ function loadSettings() {
       webpImages: true,
       grounding: saved.grounding !== false,
       flowFix: saved.flowFix !== false,
-      flowQwen: true,
+      flowQwen: saved.flowQwen !== false,
+      flowModel: saved.flowModel === "qwen3.5-9b" ? "qwen3.5-9b" : "lfm3-1.7b",
       language: saved.language || "system",
     };
   } catch {
@@ -121,6 +122,8 @@ const dpiInput = $("ocr-dpi");
 const pandocChunkInput = $("pandoc-chunk-pages");
 const groundingInput = $("grounding");
 const flowFixInput = $("fix-flow");
+const editorActiveInput = $("editor-active");
+const editorModelSelect = $("editor-model");
 const settingsStatus = $("settings-status");
 const formatSelect = $("export-format");
 const filenameInput = $("filename");
@@ -419,13 +422,18 @@ function modelLabel(settings) {
   return reference.split(":")[0].split("/").pop() || reference;
 }
 
+const editorModelNames = {
+  "lfm3-1.7b": "LFM3 1.7B Q4_K_M",
+  "qwen3.5-9b": "Qwen3.5 9B Q4_K_M",
+};
+
 function settingsSummary(settings) {
   const flags = [];
   if (settings.engine === "chrome-lens") flags.push("chmura");
   else if (settings.grounding) flags.push("grounding");
   if (settings.engine === "lighton") flags.push("MTP");
   if (settings.flowFix) flags.push("fix-flow");
-  if (settings.flowFix && settings.flowQwen) flags.push("Qwen3.5-9B");
+  if (settings.flowFix && settings.flowQwen) flags.push(editorModelNames[settings.flowModel] || settings.flowModel);
   if (settings.webpImages) flags.push("WebP");
   return [modelLabel(settings), ...flags].join(" · ");
 }
@@ -435,7 +443,7 @@ function settingsDetails(settings) {
     settings.engine === "chrome-lens" ? "Chrome Lens" : settings.model,
     `grounding: ${settings.grounding ? t("browser.enabled") : t("browser.disabled")}`,
     `fix flow: ${settings.flowFix ? t("browser.enabled") : t("browser.disabled")}`,
-    `Qwen3.5-9B: ${settings.flowFix && settings.flowQwen ? t("browser.enabled") : t("browser.disabled")}`,
+    `${t("browser.editor_model")}: ${settings.flowFix && settings.flowQwen ? (editorModelNames[settings.flowModel] || settings.flowModel) : t("browser.disabled")}`,
     `WebP: ${settings.webpImages ? t("browser.enabled") : t("browser.disabled")}`,
     `DPI: ${settings.dpi}`,
     `${t("browser.parallel")}: ${settings.parallel}`,
@@ -461,6 +469,8 @@ function updateEngineFields() {
   parallelInput.disabled = lens;
   dpiInput.disabled = lens;
   groundingInput.disabled = lens;
+  editorActiveInput.disabled = !flowFixInput.checked;
+  editorModelSelect.disabled = !flowFixInput.checked || !editorActiveInput.checked;
   $("cloud-warning").hidden = !lens;
 }
 
@@ -473,6 +483,8 @@ function fillSettingsForm() {
   pandocChunkInput.value = state.settings.pandocChunkPages;
   groundingInput.checked = state.settings.grounding;
   flowFixInput.checked = state.settings.flowFix;
+  editorActiveInput.checked = state.settings.flowQwen;
+  editorModelSelect.value = state.settings.flowModel || "lfm3-1.7b";
   updateEngineFields();
 }
 
@@ -499,7 +511,8 @@ function readSettingsForm() {
     webpImages: true,
     grounding: groundingInput.checked,
     flowFix: flowFixInput.checked,
-    flowQwen: true,
+    flowQwen: flowFixInput.checked && editorActiveInput.checked,
+    flowModel: editorModelSelect.value,
     language: languageSelect.value,
   };
 }
@@ -553,6 +566,7 @@ async function readOcrStream(response, onEvent) {
 
 async function runOcr() {
   if (state.busy || !state.files.length) return;
+  if (state.markdown && !confirm(t("browser.replace_result"))) return;
   state.busy = true;
   state.downloadUrl = "";
   clearError();
@@ -580,6 +594,7 @@ async function runOcr() {
   form.append("grounding", state.settings.grounding ? "1" : "0");
   form.append("fix_flow", state.settings.flowFix ? "1" : "0");
   form.append("flow_qwen", state.settings.flowQwen ? "1" : "0");
+  form.append("flow_model", state.settings.flowModel || "lfm3-1.7b");
   form.append("webp_images", state.settings.webpImages ? "1" : "0");
 
   try {
@@ -738,6 +753,8 @@ openSettingsButton.addEventListener("click", openSettings);
 $("close-settings").addEventListener("click", () => settingsDialog.close());
 settingsForm.addEventListener("submit", saveSettings);
 engineSelect.addEventListener("change", updateEngineFields);
+flowFixInput.addEventListener("change", updateEngineFields);
+editorActiveInput.addEventListener("change", updateEngineFields);
 formatSelect.addEventListener("change", updateFormat);
 for (const input of modeInputs) {
   input.addEventListener("change", () => setOutputMode(input.value === "batch"));
@@ -765,6 +782,12 @@ for (const event of ["dragleave", "drop"]) {
   });
 }
 dropzone.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
+
+window.addEventListener("beforeunload", (event) => {
+  if (!state.busy) return;
+  event.preventDefault();
+  event.returnValue = "";
+});
 
 async function initialize() {
   await loadI18n();

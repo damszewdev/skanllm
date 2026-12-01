@@ -97,7 +97,7 @@
               <label class="filename-label" for="export-format" data-i18n="browser.format">Format</label>
               <select class="filename" id="export-format">
                 <option value="markdown">Markdown</option>
-                <option value="html" data-i18n="browser.format_html">HTML z obrazami</option>
+                <option value="html" data-i18n="browser.format_html_editable">HTML (edytowalny)</option>
                 <option value="docx" data-i18n="browser.format_docx">Word DOCX</option>
                 <option value="odt" data-i18n="browser.format_odt">OpenDocument ODT</option>
                 <option value="epub">EPUB</option>
@@ -198,7 +198,20 @@
           <p class="filename-help" data-i18n="browser.fix_flow_help">Skrypty usuwają powtarzane nagłówki, stopki i numery stron, łączą złamane zdania, normalizują hierarchię nagłówków oraz zastępują skanowany spis treści wygenerowanym. Wynik jest reflow, jak w książce elektronicznej.</p>
         </div>
         <div class="settings-wide">
-          <p class="filename-help" data-i18n="browser.auto_features">Qwen3.5-9B jest włączony automatycznie i sprawdza tylko niejednoznaczne fragmenty. WebP jest włączone automatycznie dla mniejszych obrazów.</p>
+          <label class="toggle-row" for="editor-active">
+            <input id="editor-active" type="checkbox" checked>
+            <span data-i18n="browser.editor_active">Włącz redaktora AI</span>
+          </label>
+          <label class="filename-label" for="editor-model" data-i18n="browser.editor_model">Model redaktora</label>
+          <select class="filename" id="editor-model">
+            <option value="lfm3-1.7b">LFM3 1.7B Q4_K_M</option>
+            <option value="qwen3.5-9b">Qwen3.5 9B Q4_K_M</option>
+          </select>
+          <p class="filename-help" data-i18n="browser.editor_help">Polecany jest LFM3 1.7B. Qwen3.5 9B jest wolniejszy i zużywa więcej pamięci.</p>
+        </div>
+        <div class="settings-wide">
+          <p class="filename-help" data-i18n="browser.auto_features">Redaktor AI może sprawdzać niejednoznaczną kolejność, kontynuacje i poziomy list.</p>
+          <p class="filename-help"><a href="https://ramalama.ai/" target="_blank" rel="noopener" data-i18n="settings.ramalama_setup">Instalacja Ramalama</a></p>
         </div>
       </div>
 

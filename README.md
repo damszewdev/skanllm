@@ -100,7 +100,7 @@ Oprócz Markdownu aplikacja może tworzyć:
 - DOCX i ODT jako edytowalne dokumenty,
 - EPUB jako książkę z obrazami.
 
-W polu „Metadane” można wybrać typ dokumentu i uzupełnić tytuł, autora, wydawcę, rok, ISBN/DOI oraz język. Wartości trafiają do YAML w Markdown, znaczników HTML oraz właściwości DOCX, ODT i EPUB. Dla książki wybierz „Książka”, a dla artykułu „Artykuł”.
+W polu „Metadane” można wybrać typ dokumentu i uzupełnić tytuł, autora, wydawcę, rok, ISBN/DOI oraz język. Przy jednym pliku tytuł jest automatycznie pobierany z nazwy pliku. Format „HTML (edytowalny)” tworzy samodzielny plik do redakcji po zamknięciu aplikacji. Wartości trafiają do YAML w Markdown, znaczników HTML oraz właściwości DOCX, ODT i EPUB. Dla książki wybierz „Książka”, a dla artykułu „Artykuł”.
 
 Przykłady:
 
@@ -127,9 +127,9 @@ W osobnym terminalu uruchom lokalny interfejs:
 
 Następnie otwórz `http://127.0.0.1:8766`. Możesz przeciągnąć pliki, wybrać je z dysku lub wskazać cały folder. Wybór folderu jest dostępny w przeglądarkach opartych na Chromium. Domyślnie wyniki trafiają do jednego dokumentu. Tryb „Batch: osobne pliki” zachowuje nazwy plików źródłowych, pokazuje osobny postęp bieżącego pliku i całej kolejki, a w przeglądarce pozwala pobrać wyniki jako ZIP. Nazwa dokumentu nie wymaga rozszerzenia, aplikacja dobiera je do wybranego formatu.
 
-Podczas OCR bieżący plik pokazuje liczbę przetworzonych stron, średnią prędkość w stronach na sekundę i ETA. Postęp całej kolejki jest osobny. W ustawieniach wybiera się jeden silnik wraz z jego modelem, DPI, równoległość, rozmiar partii Pandoca, grounding i Fix flow. Przed OCR aplikacja sama ładuje model przez Ramalama, a po zakończeniu zwalnia go z pamięci. Qwen3.5-9B i WebP są zawsze włączone. Górny pasek pokazuje aktywny silnik oraz opcje (`grounding`, `MTP`, `fix-flow`, `Qwen3.5-9B`, `WebP`). Interfejs respektuje systemowy tryb jasny lub ciemny.
+Podczas OCR bieżący plik pokazuje liczbę przetworzonych stron, średnią prędkość w stronach na sekundę i ETA. Postęp całej kolejki jest osobny. W ustawieniach wybiera się jeden silnik wraz z jego modelem, DPI, równoległość, rozmiar partii Pandoca, grounding, Fix flow oraz aktywnego redaktora AI. Przed OCR aplikacja sama ładuje model przez Ramalama, a po zakończeniu zwalnia go z pamięci. Domyślnym redaktorem jest LFM3 1.7B Q4_K_M; można też wybrać Qwen3.5 9B Q4_K_M albo wyłączyć redaktora. WebP jest konwertowane automatycznie. Górny pasek pokazuje aktywny silnik, redaktora i opcje (`grounding`, `MTP`, `fix-flow`). Interfejs respektuje systemowy tryb jasny lub ciemny.
 
-Fix flow działa po zakończeniu wszystkich OCR. Skrypty wykrywają powtarzane nagłówki, stopki i numery stron, łączą złamane zdania bez dzielenia po skrótach takich jak „ang.”, odtwarzają zagnieżdżone listy z jawnych znaczników i wcięć oraz scalają tabele kontynuowane przez strony, także po etykiecie „cd. tabeli”. Porządkują oczywiste kolumny, normalizują poziomy nagłówków i budują spis treści. Skanowany spis treści jest usuwany. HTML i Markdown dostają spis z odnośnikami, DOCX/EPUB używają pola Pandoc `--toc`, a ODT dostaje statyczną, zagnieżdżoną listę z odnośnikami, która renderuje się od razu bez ręcznej aktualizacji indeksu. Qwen3.5-9B jest włączony automatycznie i sprawdza tylko niejednoznaczne przypadki, w tym płaskie listy, w których OCR zgubił poziomy. Aplikacja zatrzymuje model OCR, ładuje `hf://unsloth/Qwen3.5-9B-GGUF:Q4_K_M`, a po walidacji zwalnia modele. Wymaga to pobranego modelu Q4_K_M i około 6,6 GB wolnej pamięci.
+Fix flow działa po zakończeniu wszystkich OCR. Skrypty wykrywają powtarzane nagłówki, stopki i numery stron, łączą złamane zdania bez dzielenia po skrótach takich jak „ang.”, odtwarzają zagnieżdżone listy z jawnych znaczników i wcięć oraz scalają tabele kontynuowane przez strony, także po etykiecie „cd. tabeli”. Porządkują oczywiste kolumny, normalizują poziomy nagłówków i budują spis treści. Skanowany spis treści jest usuwany. HTML i Markdown dostają spis z odnośnikami, DOCX/EPUB używają pola Pandoc `--toc`, a ODT dostaje statyczną, zagnieżdżoną listę z odnośnikami, która renderuje się od razu bez ręcznej aktualizacji indeksu. Redaktor AI sprawdza tylko niejednoznaczne przypadki, w tym płaskie listy, w których OCR zgubił poziomy. Domyślnie używa LFM3 1.7B Q4_K_M, który obsługuje polski i zajmuje około 1 GB. Opcjonalny Qwen3.5 9B Q4_K_M zużywa około 6,6 GB i może być lepszy w trudnych tekstach. Aplikacja zatrzymuje model OCR, ładuje wybranego redaktora, a po walidacji zwalnia modele. Model Ternary Bonsai 2 9B nie jest jeszcze domyślnie obsługiwany, bo Ramalama wybiera jego wariant PQ2_0 wymagający osobistego fork llama.cpp.
 
 Chrome Lens jest opcjonalnym trybem chmurowym. Obrazy są wysyłane do Google, dlatego interfejs pokazuje wyraźne ostrzeżenie przed jego użyciem.
 
@@ -149,7 +149,7 @@ Aplikacja desktopowa PySide6 ma własny natywny interfejs Qt Widgets i korzysta 
 
 Wymagania runtime:
 
-- Ramalama i Podman lub Docker.
+- [Ramalama](https://ramalama.ai/) i Podman lub Docker.
 - Ramalama uruchamia lokalny model automatycznie przed OCR i zwalnia go po zakończeniu. Domyślny adres to `http://127.0.0.1:8080/v1`.
 - System x86_64.
 

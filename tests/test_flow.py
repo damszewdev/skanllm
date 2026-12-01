@@ -8,7 +8,7 @@ from bs4 import BeautifulSoup
 from PIL import Image
 
 from skanllm.export import DocumentMetadata, ExportDocument, render_html
-from skanllm.flow import QwenFlowValidator, document_markdown, fix_document_flow, fix_documents_flow
+from skanllm.flow import FlowEditor, QWEN_MODEL, document_markdown, editor_model, fix_document_flow, fix_documents_flow
 
 
 class ReadOnlyBboxBlock(SimpleNamespace):
@@ -194,7 +194,7 @@ class FlowTests(unittest.TestCase):
         response = io.BytesIO(
             json.dumps({"choices": [{"message": {"content": '{"order":[1,0]}<turn|>'}}]}).encode("utf-8")
         )
-        validator = QwenFlowValidator("http://127.0.0.1:8082/v1")
+        validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
         blocks = [
             block("Text", "<p>Lewa</p>", 0, (100, 100, 450, 300)),
             block("Text", "<p>Prawa</p>", 1, (550, 100, 900, 300)),
@@ -210,7 +210,7 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": False})
     def test_qwen_validator_keeps_clear_continuations_unless_rejected(self):
         response = io.BytesIO(json.dumps({"choices": [{"message": {"content": '{"reject":[]}'}}]}).encode("utf-8"))
-        validator = QwenFlowValidator("http://127.0.0.1:8082/v1")
+        validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
         blocks = [
             block("Text", "<p>Początek</p>", 0),
             block("Text", "<p>kontynuacja</p>", 1),
@@ -519,13 +519,33 @@ class FlowTests(unittest.TestCase):
         self.assertIn("- pierwszy punkt\nkontynuacja punktu, która nie może zostać doklejona", page)
         self.assertNotIn("| B | b | zwykły", page)
 
+    def test_lfm3_editor_uses_its_own_sampling_settings(self):
+        response = io.BytesIO(
+            json.dumps(
+                {"choices": [{"message": {"content": '{"groups":[{"id":0,"levels":[1,2,2]}]}'}}]}
+            ).encode("utf-8")
+        )
+        spec = editor_model("lfm3-1.7b")
+        validator = FlowEditor("http://127.0.0.1:8082/v1", spec.reference, spec.label, spec=spec)
+
+        with patch("skanllm.flow.urlopen", return_value=response) as request:
+            levels = validator.list_levels([{"id": 0, "items": ["a", "b", "c"]}])
+
+        self.assertEqual(levels, {0: [1, 2, 2]})
+        payload = json.loads(request.call_args.args[0].data)
+        self.assertEqual(payload["model"], "LiquidAI/LFM3-1.7B-GGUF")
+        self.assertEqual(payload["temperature"], 0.1)
+        self.assertEqual(payload["top_k"], 50)
+        self.assertEqual(payload["repetition_penalty"], 1.1)
+        self.assertNotIn("top_p", payload)
+
     def test_qwen_list_levels_payload_and_validation(self):
         response = io.BytesIO(
             json.dumps(
                 {"choices": [{"message": {"content": '{"groups":[{"id":0,"levels":[1,2,2]}]}'}}]}
             ).encode("utf-8")
         )
-        validator = QwenFlowValidator("http://127.0.0.1:8082/v1")
+        validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
 
         with patch("skanllm.flow.urlopen", return_value=response) as request:
             levels = validator.list_levels([{"id": 0, "items": ["a", "b", "c"]}])
@@ -544,7 +564,7 @@ class FlowTests(unittest.TestCase):
                 {"choices": [{"message": {"content": '{"groups":[{"id":0,"levels":[1,3,2]}]}'}}]}
             ).encode("utf-8")
         )
-        validator = QwenFlowValidator("http://127.0.0.1:8082/v1")
+        validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
 
         with patch("skanllm.flow.urlopen", return_value=response):
             levels = validator.list_levels([{"id": 0, "items": ["a", "b", "c"]}])

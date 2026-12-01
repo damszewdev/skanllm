@@ -56,7 +56,7 @@ class QtTests(unittest.TestCase):
             self.assertIn("grounding", summary)
             self.assertIn("MTP", summary)
             self.assertIn("fix-flow", summary)
-            self.assertIn("Qwen3.5-9B", summary)
+            self.assertIn("LFM3 1.7B Q4_K_M", summary)
             self.assertIn("WebP", summary)
 
     def test_native_picker_uses_zenity_and_preserves_paths(self):
@@ -137,6 +137,7 @@ values = settings.values()
 assert values.engine == "lighton"
 assert "LightOnOCR" in values.model
 assert values.flow_qwen is True
+assert values.flow_model == "lfm3-1.7b"
 assert values.webp_images is True
 assert values.language == "system"
 window.close()
@@ -160,6 +161,59 @@ assert dialog.language.currentData() == "en"
 window.apply_settings(Settings(language="pl"), save=False)
 assert window.run_button.text() == "Uruchom OCR"
 assert window.inputs_group.title() == "Dokumenty wejściowe"
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_single_file_auto_fills_metadata_title(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from PySide6.QtWidgets import QApplication
+from skanllm.qt import MainWindow
+app = QApplication([])
+window = MainWindow()
+with TemporaryDirectory() as directory:
+    root = Path(directory)
+    first = root / "Rumo i cuda w ciemnosciach.pdf"
+    second = root / "Dodatek.pdf"
+    first.write_bytes(b"pdf")
+    second.write_bytes(b"pdf")
+    window.set_files([first])
+    assert window.metadata.title == "Rumo i cuda w ciemnosciach"
+    window.set_files([first, second])
+    assert window.metadata.title == ""
+    window.set_files([second])
+    assert window.metadata.title == "Dodatek"
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_close_warns_when_result_is_not_saved(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication, QMessageBox
+from skanllm.export import ExportDocument
+from skanllm.qt import MainWindow
+app = QApplication([])
+window = MainWindow()
+window.last_export_documents = [ExportDocument("scan.pdf", [], markdown_pages=["text"])]
+window.output_paths = []
+class Event:
+    def __init__(self): self.rejected = False
+    def ignore(self): self.rejected = True
+    def accept(self): pass
+event = Event()
+with patch("skanllm.qt.QMessageBox.question", return_value=QMessageBox.StandardButton.No):
+    window.closeEvent(event)
+assert event.rejected
+window.last_export_documents = []
 window.close()
 app.processEvents()
 """
@@ -205,6 +259,7 @@ with TemporaryDirectory() as directory:
     window.batch.setChecked(True)
     window.format.setCurrentIndex(window.format.findData("markdown"))
     assert window.export_again() == [root / "scan.md"]
+    window.output_paths = [root / "scan.md"]
 window.close()
 app.processEvents()
 """
