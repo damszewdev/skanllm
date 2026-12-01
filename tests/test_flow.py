@@ -108,8 +108,8 @@ class FlowTests(unittest.TestCase):
 
         self.assertEqual(report.repeated_removed, 8)
         self.assertFalse(document.layout)
-        self.assertEqual([item.label for item in document.pages[0][1]], ["SectionHeader", "Text"])
-        self.assertIn("To jest zdanie które trwa.", document.pages[0][1][1].html)
+        self.assertEqual([item.label for item in document.pages[0][1]], ["TOCPlaceholder", "SectionHeader", "Text"])
+        self.assertIn("To jest zdanie które trwa.", document.pages[0][1][2].html)
         self.assertEqual([entry.text for entry in document.toc_entries], ["Rozdział 1"])
 
     def test_dialogue_in_list_is_rendered_as_paragraphs(self):
@@ -462,10 +462,28 @@ class FlowTests(unittest.TestCase):
         report = fix_document_flow(document)
 
         self.assertTrue(report.scanned_toc_removed)
-        self.assertEqual([item.label for item in document.pages[0][1]], ["SectionHeader", "Text"])
+        self.assertEqual([item.label for item in document.pages[0][1]], ["TOCPlaceholder", "SectionHeader", "Text"])
         self.assertEqual(len(document.toc_entries), 1)
         self.assertEqual(document.toc_entries[0].text, "Rozdział 1")
-        self.assertIn('id="flow-0"', document.pages[0][1][0].html)
+        self.assertIn('id="flow-0"', document.pages[0][1][1].html)
+
+    def test_toc_is_inserted_before_first_part_when_document_has_none(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (image, [block("Text", "<p>Strona tytułowa.</p>", 0)]),
+            (image, [block("SectionHeader", "<p>Księga pierwsza Wstęp</p>", 0)]),
+            (image, [block("SectionHeader", "<p>I. Rozdział</p>", 0)]),
+        ]
+        document = ExportDocument("test.pdf", pages)
+
+        fix_document_flow(document)
+        html = render_html("test", [document])
+        soup = BeautifulSoup(html, "html.parser")
+        nav = soup.find("nav", class_="skanllm-toc")
+
+        self.assertEqual([entry.text for entry in document.toc_entries], ["Księga pierwsza - Wstęp", "I. Rozdział"])
+        self.assertIsNotNone(nav)
+        self.assertEqual(nav.find_parent("section").get("data-page"), "2")
 
     def test_spatial_order_fixes_two_column_sequence_without_model(self):
         image = Image.new("RGB", (1000, 800), "white")

@@ -130,12 +130,26 @@ def import_html_document(name: str, content: bytes | str) -> ExportDocument:
     cover = None
     for section in sections or [soup.body or soup]:
         articles = section.find_all("article", class_=lambda value: value and "ocr-block" in value)
-        if not articles:
+        has_toc = section.find("nav", class_="skanllm-toc") is not None
+        if not articles and not has_toc:
             continue
         blocks = []
         page_width = 0.0
         page_height = 0.0
-        for order, article in enumerate(articles):
+        if has_toc:
+            blocks.append(SimpleNamespace(
+                label="TOCPlaceholder",
+                html="",
+                reading_order=0,
+                bbox=[0.0, 0.0, 0.0, 0.0],
+                polygon=[],
+                skipped=False,
+                error=False,
+                page_width=0,
+                page_height=0,
+                imported=True,
+            ))
+        for order, article in enumerate(articles, start=1 if has_toc else 0):
             label = str(article.get("data-label", "Text") or "Text")
             bbox_value = str(article.get("data-bbox", "") or "")
             try:
@@ -505,7 +519,12 @@ def render_html(
             )
             if details:
                 parts.append(f'<p class="document-meta">{escape(details)}</p>')
-        if document.toc_entries:
+        has_toc_placeholder = any(
+            str(getattr(block, "label", "")) == "TOCPlaceholder"
+            for _, blocks in getattr(document, "pages", [])
+            for block in blocks
+        )
+        if document.toc_entries and not has_toc_placeholder:
             parts.append(_toc_html(document.toc_entries, include_pages=toc_pages))
         if document.markdown_pages is not None:
             parts.append(_markdown_pages_html(document.markdown_pages))
@@ -518,6 +537,10 @@ def render_html(
                 style = f' style="aspect-ratio:{image.width}/{image.height}"'
             parts.append(f'<section class="{page_class}" data-page="{page_number}"{style}>')
             for block_number, block in enumerate(sorted(blocks, key=lambda item: item.reading_order), start=1):
+                if str(getattr(block, "label", "")) == "TOCPlaceholder":
+                    if document.toc_entries:
+                        parts.append(_toc_html(document.toc_entries, include_pages=toc_pages))
+                    continue
                 content = _render_block(
                     block,
                     image,
@@ -744,7 +767,12 @@ def export_document(
         return _write_doclang(document, output_dir, output_stem)
 
     entries = document_toc(document)
-    toc = bool(entries)
+    has_toc_block = any(
+        str(getattr(block, "label", "")) == "TOCPlaceholder"
+        for _, blocks in getattr(document, "pages", [])
+        for block in blocks
+    )
+    toc = bool(entries) and (output_format == "epub" or not has_toc_block)
     toc_depth = max((entry.level for entry in entries), default=6)
     html_path = output_dir / f"{output_stem}.html"
     _write_html(
@@ -806,6 +834,12 @@ def export_documents(
         return _write_doclang(combined, output_dir, stem)
 
     toc_entries = [document_toc(document) for document in documents]
+    has_toc_block = any(
+        str(getattr(block, "label", "")) == "TOCPlaceholder"
+        for document in documents
+        for _, blocks in getattr(document, "pages", [])
+        for block in blocks
+    )
     toc_depth = max((entry.level for entries in toc_entries for entry in entries), default=6)
     html_path = output_dir / f"{stem}.html"
     _write_html(
@@ -846,7 +880,7 @@ def export_documents(
         output_path,
         output_format,
         chunk_pages=chunk_pages,
-        toc=any(toc_entries),
+        toc=any(toc_entries) and (output_format == "epub" or not has_toc_block),
         toc_depth=toc_depth,
         metadata=_metadata_from_documents(documents),
         cover_image=cover_image,

@@ -126,6 +126,12 @@ h1 {
   gap: 24px;
   align-items: stretch;
 }
+.workspace__column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
 .panel {
   min-width: 0;
   padding: 28px;

@@ -39,6 +39,7 @@
       </div>
 
       <div class="wrap workspace app-frame">
+        <div class="workspace__column">
         <section class="panel picker" aria-labelledby="picker-title">
           <div class="panel__head">
             <h2 id="picker-title" data-i18n="browser.inputs_title">Dokumenty wejściowe</h2>
@@ -73,18 +74,11 @@
           </div>
         </section>
 
-        <section class="panel result" aria-labelledby="result-title">
-          <div class="panel__head result__head">
-            <div>
-              <h2 id="result-title" data-i18n="browser.output_title">Dokument wyjściowy</h2>
-              <p class="panel__note" id="result-status" role="status" data-i18n="browser.single_note">Jeden scalony dokument.</p>
-            </div>
-            <div class="result__actions">
-              <button class="btn btn--secondary" id="copy-markdown" type="button" disabled data-i18n="common.copy">Kopiuj</button>
-              <button class="btn btn--secondary" id="download-markdown" type="button" disabled>Pobierz .md</button>
-            </div>
+        <section class="panel export" aria-labelledby="export-title">
+          <div class="panel__head">
+            <h2 id="export-title" data-i18n="browser.export_title">Eksport</h2>
+            <p class="panel__note" data-i18n="browser.export_note">Format, nazwa pliku i tryb wyjścia.</p>
           </div>
-
           <fieldset class="output-mode">
             <legend class="filename-label" data-i18n="browser.mode_title">Tryb wyjścia</legend>
             <div class="output-mode__options">
@@ -109,6 +103,21 @@
                 <option value="epub">EPUB</option>
                 <option value="doclang" data-i18n="browser.format_doclang">DocLang XML</option>
               </select>
+            </div>
+          </div>
+
+        </section>
+        </div>
+
+        <section class="panel result" aria-labelledby="result-title">
+          <div class="panel__head result__head">
+            <div>
+              <h2 id="result-title" data-i18n="browser.output_title">Dokument wyjściowy</h2>
+              <p class="panel__note" id="result-status" role="status" data-i18n="browser.single_note">Jeden scalony dokument.</p>
+            </div>
+            <div class="result__actions">
+              <button class="btn btn--secondary" id="copy-markdown" type="button" disabled data-i18n="common.copy">Kopiuj</button>
+              <button class="btn btn--secondary" id="download-markdown" type="button" disabled>Pobierz .md</button>
             </div>
           </div>
 

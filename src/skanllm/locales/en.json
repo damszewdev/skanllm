@@ -226,5 +226,7 @@
   "browser.import_html_help": "Choose DocLang XML or HTML from a previous OCR run to pass it through the editor and export it again.",
   "browser.importing_html": "Processing OCR HTML",
   "dialogs.html_filter": "DocLang/HTML | *.dclg *.html *.htm",
-  "browser.format_doclang": "DocLang XML"
+  "browser.format_doclang": "DocLang XML",
+  "browser.export_title": "Export",
+  "browser.export_note": "Format, file name and output mode."
 }

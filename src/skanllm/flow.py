@@ -673,27 +673,58 @@ def _heading_level(label: str, text: str, existing: int | None = None) -> int:
     return 2 if lowered in {"sectionheader", "heading", "section"} else existing or 2
 
 
+def _toc_placeholder() -> object:
+    return SimpleNamespace(
+        label="TOCPlaceholder",
+        html="",
+        reading_order=0,
+        bbox=[0.0, 0.0, 0.0, 0.0],
+        polygon=[],
+        skipped=False,
+        error=False,
+        page_width=0,
+        page_height=0,
+    )
+
+
+def _insert_default_toc_placeholder(document: ExportDocument, entries: list[TocEntry]) -> None:
+    if not entries or document.pages is None:
+        return
+    if any(str(getattr(block, "label", "")) == "TOCPlaceholder" for _, blocks in document.pages for block in blocks):
+        return
+    page = entries[0].page or 1
+    index = max(0, min(len(document.pages) - 1, page - 1))
+    document.pages[index][1].insert(0, _toc_placeholder())
+
+
 def _strip_scanned_toc_blocks(pages: list[tuple[object, list]]) -> bool:
     removed = False
-    for _, blocks in pages:
-        start = next(
-            (
-                index
-                for index, block in enumerate(blocks)
-                if str(getattr(block, "label", "")).lower() == "tableofcontents"
-                or _normalized(_block_text(block)) in _TOC_TITLES
-            ),
-            None,
+    inserted = False
+    kept: list[tuple[object, list]] = []
+    for image, blocks in pages:
+        toc_page = any(
+            str(getattr(block, "label", "")).lower() == "tableofcontents"
+            or _normalized(_block_text(block)) in _TOC_TITLES
+            for block in blocks
         )
-        if start is None:
+        if not toc_page:
+            kept.append((image, blocks))
             continue
-        end = start + 1
-        while end < len(blocks) and _TOC_ENTRY.match(_block_text(blocks[end]).strip()):
-            end += 1
-        del blocks[start:end]
         removed = True
+        remaining = [
+            block
+            for block in blocks
+            if str(getattr(block, "label", "")).lower() not in {"tableofcontents", "pageheader", "pagefooter"}
+            and _normalized(_block_text(block)) not in _TOC_TITLES
+            and not _TOC_ENTRY.match(_block_text(block).strip())
+        ]
+        if not inserted:
+            remaining.insert(0, _toc_placeholder())
+            inserted = True
+        if remaining:
+            kept.append((image, remaining))
+    pages[:] = kept
     return removed
-
 
 def _strip_scanned_toc_markdown(pages: list[str]) -> bool:
     removed = False
@@ -2119,12 +2150,14 @@ def fix_document_flow(
     entries = _process_block_headings(document.pages, anchor_prefix)
     if document.pdf_toc is not None:
         document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, entries)
+        _insert_default_toc_placeholder(document, document.toc_entries)
         _apply_toc_headings(document, document.toc_entries, force=True)
         report.headings = len(document.toc_entries)
         return report
     profile = early_profile if early_profile is not None and early_profile.structured else _infer_toc_profile(document.pages, entries)
     document.toc_profile = profile
     document.toc_entries = _ensure_toc_anchors(document, _unify_toc(entries, profile), anchor_prefix)
+    _insert_default_toc_placeholder(document, document.toc_entries)
     _apply_toc_headings(document, document.toc_entries, force=profile.structured)
     report.headings = len(document.toc_entries)
     return report
