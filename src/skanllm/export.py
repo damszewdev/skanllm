@@ -21,7 +21,7 @@ from .markdown import normalize_list_html, normalize_list_markers
 
 IMAGE_LABELS = {"picture", "figure", "diagram", "image", "header_image", "footer_image"}
 PANDOC_FORMATS = {"docx", "odt", "epub"}
-EXPORT_FORMATS = {"markdown", "html", *PANDOC_FORMATS}
+EXPORT_FORMATS = {"markdown", "html", "doclang", *PANDOC_FORMATS}
 
 
 class ExportError(RuntimeError):
@@ -192,7 +192,22 @@ def import_html_document(name: str, content: bytes | str) -> ExportDocument:
             page_height=1700,
             imported=True,
         )])]
-    return ExportDocument(name=name, pages=pages, layout=False, metadata=metadata, cover=cover)
+    pdf_toc = None
+    script = soup.find("script", id="skanllm-pdf-toc")
+    if script is not None and script.string:
+        try:
+            from .toc import PdfTocEntry, assign_anchors
+
+            data = json.loads(script.string)
+            entries = [
+                PdfTocEntry(level=int(item.get("level", 1)), title=str(item.get("title", "")).strip(), page=item.get("page"))
+                for item in data
+                if isinstance(item, dict) and str(item.get("title", "")).strip()
+            ]
+            pdf_toc = assign_anchors(entries) or None
+        except (ValueError, TypeError, json.JSONDecodeError):
+            pdf_toc = None
+    return ExportDocument(name=name, pages=pages, layout=False, metadata=metadata, cover=cover, pdf_toc=pdf_toc)
 
 
 def _pandoc_metadata_args(metadata: DocumentMetadata | None) -> list[str]:
@@ -468,8 +483,17 @@ def render_html(
         "<!doctype html>",
         f'<html lang="{escape(language, quote=True)}"><head><meta charset="utf-8">',
         *meta_tags,
-        f"<title>{escape(document_title)}</title><style>{HTML_CSS}</style></head><body>",
+        f"<title>{escape(document_title)}</title><style>{HTML_CSS}</style>",
     ]
+    pdf_toc = next((getattr(item, "pdf_toc", None) for item in documents if getattr(item, "pdf_toc", None)), None)
+    if pdf_toc:
+        payload = [{"level": entry.level, "title": entry.text, "page": entry.page} for entry in pdf_toc]
+        parts.append(
+            '<script type="application/json" id="skanllm-pdf-toc">'
+            + json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+            + "</script>"
+        )
+    parts.append("</head><body>")
     for document_index, document in enumerate(documents):
         heading = values.get("title", "") if document_index == 0 and values.get("title") else document.name
         parts.append(f'<h1 class="document-title">{escape(heading)}</h1>')
@@ -687,6 +711,17 @@ def convert_html(
     return output_path
 
 
+def _write_doclang(document: ExportDocument, output_dir: Path, stem: str) -> Path:
+    from .doclang import export_to_doclang, validate_doclang
+    from .doclang_rules import normalize_doclang
+
+    target = output_dir / f"{stem}.dclg"
+    xml = normalize_doclang(export_to_doclang(document))
+    validate_doclang(xml)
+    target.write_text(xml, encoding="utf-8")
+    return target
+
+
 def export_document(
     document: ExportDocument,
     output_dir: Path,
@@ -705,6 +740,9 @@ def export_document(
         raise ValueError("Nieprawidłowa nazwa pliku wyjściowego.")
     from .flow import document_toc
 
+    if output_format == "doclang":
+        return _write_doclang(document, output_dir, output_stem)
+
     entries = document_toc(document)
     toc = bool(entries)
     toc_depth = max((entry.level for entry in entries), default=6)
@@ -720,12 +758,13 @@ def export_document(
         ),
     )
     if output_format == "html":
+        _write_doclang(document, output_dir, output_stem)
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
     cover_image = document.cover
     if cover_image is None and document.pages:
         cover_image = document.pages[0][0]
-    return convert_html(
+    result = convert_html(
         [html_path],
         output_path,
         output_format,
@@ -735,6 +774,8 @@ def export_document(
         metadata=document.metadata,
         cover_image=cover_image,
     )
+    _write_doclang(document, output_dir, output_stem)
+    return result
 
 
 def export_documents(
@@ -753,6 +794,17 @@ def export_documents(
     stem = safe_stem(name)
     from .flow import document_toc
 
+    if output_format == "doclang":
+        pages = [page for document in documents for page in document.pages]
+        markdown_pages = [page for document in documents for page in (document.markdown_pages or [])]
+        combined = ExportDocument(
+            name,
+            pages,
+            markdown_pages=markdown_pages or None,
+            metadata=_metadata_from_documents(documents),
+        )
+        return _write_doclang(combined, output_dir, stem)
+
     toc_entries = [document_toc(document) for document in documents]
     toc_depth = max((entry.level for entries in toc_entries for entry in entries), default=6)
     html_path = output_dir / f"{stem}.html"
@@ -767,6 +819,13 @@ def export_documents(
         ),
     )
     if output_format == "html":
+        pages = [page for document in documents for page in document.pages]
+        markdown_pages = [page for document in documents for page in (document.markdown_pages or [])]
+        _write_doclang(
+            ExportDocument(name, pages, markdown_pages=markdown_pages or None, metadata=_metadata_from_documents(documents)),
+            output_dir,
+            stem,
+        )
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"
     cover_image = next(
@@ -782,7 +841,7 @@ def export_documents(
             ),
             None,
         )
-    return convert_html(
+    result = convert_html(
         [html_path],
         output_path,
         output_format,
@@ -792,6 +851,14 @@ def export_documents(
         metadata=_metadata_from_documents(documents),
         cover_image=cover_image,
     )
+    pages = [page for document in documents for page in document.pages]
+    markdown_pages = [page for document in documents for page in (document.markdown_pages or [])]
+    _write_doclang(
+        ExportDocument(name, pages, markdown_pages=markdown_pages or None, metadata=_metadata_from_documents(documents)),
+        output_dir,
+        stem,
+    )
+    return result
 
 
 def merge_html_files(html_paths: list[Path], output_path: Path, title: str, language: str = "pl") -> Path:

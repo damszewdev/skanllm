@@ -14,7 +14,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from . import __version__
-from .export import EXPORT_FORMATS, DocumentMetadata, ExportDocument, convert_html, export_document, merge_html_files
+from .export import EXPORT_FORMATS, PANDOC_FORMATS, DocumentMetadata, ExportDocument, convert_html, export_document, merge_html_files, safe_stem
 from .markdown import combine_markdown, document_to_markdown, index_to_markdown
 from .ocr import SURYA_MODEL, model_alias
 
@@ -214,15 +214,16 @@ def _ocr(args: argparse.Namespace) -> int:
                     results = recognizer(images, full_page=True)
                     content = document_to_markdown(source.name, [result.blocks for result in results])
                     _write(target, content)
+                    document = ExportDocument(
+                        source.name,
+                        list(zip(images, [result.blocks for result in results])),
+                        cover=images[0] if images else None,
+                        metadata=DocumentMetadata(title=source.stem),
+                        pdf_toc=_pdf_toc(source),
+                    )
+                    if first_export_document is None:
+                        first_export_document = document
                     if args.format != "markdown":
-                        document = ExportDocument(
-                            source.name,
-                            list(zip(images, [result.blocks for result in results])),
-                            cover=images[0] if images else None,
-                            metadata=DocumentMetadata(title=source.stem),
-                        )
-                        if first_export_document is None:
-                            first_export_document = document
                         exported = export_document(
                             document,
                             target.parent,
@@ -230,6 +231,9 @@ def _ocr(args: argparse.Namespace) -> int:
                             webp_images=args.webp_images,
                         )
                         print(f"  wyeksportowano: {exported}", flush=True)
+                    else:
+                        doclang = export_document(document, target.parent, "doclang")
+                        print(f"  DocLang: {doclang}", flush=True)
                     completed_targets.add(target)
                     written += 1
                     print(f"  zapisano: {target}", flush=True)
@@ -382,6 +386,54 @@ def _doctor(_args: argparse.Namespace) -> int:
     return 0 if ramalama and runtime and healthy and MODEL_ID in models else 1
 
 
+def _pdf_toc(path: Path):
+    if path.suffix.lower() != ".pdf":
+        return None
+    try:
+        with path.open("rb") as handle:
+            if handle.read(5) != b"%PDF-":
+                return None
+    except OSError:
+        return None
+    try:
+        from .toc import assign_anchors, extract_pdf_toc
+
+        entries = assign_anchors(extract_pdf_toc(path))
+        return entries or None
+    except Exception:
+        return None
+
+
+def _doclang(args) -> int:
+    from .doclang import doclang_to_html, validate_doclang
+    from .doclang_rules import derive_toc, normalize_doclang
+
+    source = args.input
+    xml = normalize_doclang(source.read_text(encoding="utf-8"))
+    validate_doclang(xml)
+    entries = derive_toc(xml)
+    toc_depth = max((entry["level"] for entry in entries), default=6)
+    output = args.output
+    output.mkdir(parents=True, exist_ok=True)
+    stem = safe_stem(source.stem)
+    html_path = output / f"{stem}.html"
+    html_path.write_text(doclang_to_html(xml), encoding="utf-8")
+    print(f"Zapisano: {html_path}")
+    if args.format == "html":
+        return 0
+    target = output / f"{stem}.{args.format}"
+    convert_html(
+        [html_path],
+        target,
+        args.format,
+        chunk_pages=args.chunk_pages,
+        toc=bool(entries),
+        toc_depth=toc_depth,
+    )
+    print(f"Zapisano: {target}")
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="skanllm",
@@ -413,6 +465,13 @@ def _parser() -> argparse.ArgumentParser:
     ocr.add_argument("--format", choices=sorted(EXPORT_FORMATS), default="markdown", help="format dokumentu wyjściowego")
     ocr.add_argument("--webp-images", action=argparse.BooleanOptionalAction, default=False, help="konwertuj wycięte obrazy do WebP przez CaesiumCLT")
     ocr.set_defaults(func=_ocr)
+
+    doclang = commands.add_parser("doclang", help="wyeksportuj DocLang XML do HTML/EPUB/DOCX/ODT")
+    doclang.add_argument("input", type=Path, help="plik .dclg")
+    doclang.add_argument("-o", "--output", type=Path, default=Path("output"))
+    doclang.add_argument("--format", choices=["html", *sorted(PANDOC_FORMATS)], default="html")
+    doclang.add_argument("--chunk-pages", type=_positive_int, default=50)
+    doclang.set_defaults(func=_doclang)
 
     web = commands.add_parser("web", help="uruchom lokalny interfejs HTML z pickerem plików")
     web.add_argument("--port", type=_port_number, default=8766)

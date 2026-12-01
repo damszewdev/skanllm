@@ -462,6 +462,47 @@ class ExportTests(unittest.TestCase):
             inputs = [value for value in commands[0] if value.endswith(".html")]
             self.assertEqual(len(inputs), 3)
 
+    def test_pdf_toc_is_embedded_and_restored_from_html(self):
+        image = Image.new("RGB", (100, 100), "white")
+        document = ExportDocument(
+            "book.pdf",
+            [(image, [block("Text", "<p>Treść</p>")])],
+            pdf_toc=[
+                TocEntry(1, "Część I. Wstęp", "pdf-0", 3),
+                TocEntry(2, "1. Rozdział", "pdf-1", 4),
+            ],
+        )
+
+        html = render_html("book", [document])
+        self.assertIn('id="skanllm-pdf-toc"', html)
+        imported = import_html_document("book.html", html)
+
+        self.assertEqual(
+            [(entry.level, entry.text, entry.page) for entry in imported.pdf_toc or []],
+            [(1, "Część I. Wstęp", 3), (2, "1. Rozdział", 4)],
+        )
+
+    def test_export_writes_valid_doclang_sidecar(self):
+        from skanllm.doclang import validate_doclang
+
+        image = Image.new("RGB", (100, 100), "white")
+        document = ExportDocument("book.pdf", [(image, [block("Text", "<p>Treść</p>")])])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = export_document(document, root, "html")
+            sidecar = root / "book.dclg"
+            self.assertTrue(target.exists())
+            self.assertTrue(sidecar.exists())
+            validate_doclang(sidecar.read_text(encoding="utf-8"))
+
+    def test_export_document_supports_doclang_format(self):
+        image = Image.new("RGB", (100, 100), "white")
+        document = ExportDocument("book.pdf", [(image, [block("Text", "<p>Treść</p>")])])
+        with tempfile.TemporaryDirectory() as directory:
+            target = export_document(document, Path(directory), "doclang")
+            self.assertEqual(target.suffix, ".dclg")
+            self.assertIn("<doclang", target.read_text(encoding="utf-8"))
+
     def test_safe_stem_removes_path_separators(self):
         self.assertEqual(safe_stem("folder/raport 1.pdf"), "raport_1")
 

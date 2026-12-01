@@ -1,0 +1,463 @@
+"""DocLang export for skanLLM.
+
+DocLang is an XML vocabulary for structured documents.  skanLLM writes it as an
+additional artifact next to the human-facing HTML/EPUB/DOCX/ODT output; the XML
+is self-contained (images are embedded as ``data:`` URIs) and validated before
+it is accepted.
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import os
+import re
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Iterable
+
+from bs4 import BeautifulSoup, NavigableString, Tag
+from PIL import Image
+
+DOCLANG_NS = "https://www.doclang.ai/ns/v0"
+DOCLANG_VERSION = "0.8"
+_FALLBACK_SIZE = (1200, 1700)
+
+
+class DocLangValidationError(RuntimeError):
+    """Raised when generated DocLang XML does not pass XSD/Schematron validation."""
+
+
+def _q(name: str) -> str:
+    return f"{{{DOCLANG_NS}}}{name}"
+
+
+def _local(tag: object) -> str:
+    if not isinstance(tag, str):
+        return ""
+    return tag.rsplit("}", 1)[-1]
+
+
+def _image_data(image: Image.Image | bytes) -> str:
+    if isinstance(image, (bytes, bytearray)):
+        return "data:image/png;base64," + base64.b64encode(bytes(image)).decode("ascii")
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def _block_bbox(block) -> tuple[float, float, float, float]:
+    bbox = getattr(block, "bbox", None)
+    if bbox is None:
+        polygon = getattr(block, "polygon", None) or []
+        if polygon:
+            xs = [float(point[0]) for point in polygon]
+            ys = [float(point[1]) for point in polygon]
+            return min(xs), min(ys), max(xs), max(ys)
+        return 0.0, 0.0, 0.0, 0.0
+    values = list(bbox)[:4]
+    if len(values) != 4:
+        return 0.0, 0.0, 0.0, 0.0
+    return tuple(float(value) for value in values)  # type: ignore[return-value]
+
+
+def _document_size(document) -> tuple[float, float]:
+    widths: list[float] = []
+    heights: list[float] = []
+    for image, blocks in getattr(document, "pages", []):
+        if image is not None:
+            widths.append(float(image.width))
+            heights.append(float(image.height))
+        for block in blocks:
+            width = float(getattr(block, "page_width", 0) or 0)
+            height = float(getattr(block, "page_height", 0) or 0)
+            if width > 0 and height > 0:
+                widths.append(width)
+                heights.append(height)
+    return (max(widths) if widths else _FALLBACK_SIZE[0], max(heights) if heights else _FALLBACK_SIZE[1])
+
+
+def _add_location(parent: ET.Element, block, page_size: tuple[float, float], document_size: tuple[float, float]) -> None:
+    x0, y0, x1, y1 = _block_bbox(block)
+    if not any((x0, y0, x1, y1)):
+        return
+    page_width, page_height = page_size
+    target_width, target_height = document_size
+    scale_x = target_width / page_width if page_width > 0 else 1.0
+    scale_y = target_height / page_height if page_height > 0 else 1.0
+    for index, value in enumerate((x0 * scale_x, y0 * scale_y, x1 * scale_x, y1 * scale_y), start=1):
+        limit = target_width if index % 2 else target_height
+        clamped = max(0, min(int(round(value)), max(0, int(limit) - 1)))
+        ET.SubElement(parent, _q("location"), {"value": str(clamped)})
+
+
+def _append_inline(parent: ET.Element, node) -> None:
+    if isinstance(node, NavigableString):
+        text = str(node)
+        if text:
+            if len(parent):
+                last = parent[-1]
+                last.tail = (last.tail or "") + text
+            else:
+                parent.text = (parent.text or "") + text
+        return
+    if not isinstance(node, Tag):
+        return
+    name = node.name.lower()
+    if name in {"i", "em"}:
+        child = ET.SubElement(parent, _q("italic"))
+    elif name in {"b", "strong"}:
+        child = ET.SubElement(parent, _q("bold"))
+    elif name in {"code", "tt"}:
+        child = ET.SubElement(parent, _q("code"))
+    elif name == "br":
+        if len(parent):
+            parent[-1].tail = (parent[-1].tail or "") + " "
+        else:
+            parent.text = (parent.text or "") + " "
+        return
+    else:
+        for item in node.contents:
+            _append_inline(parent, item)
+        return
+    for item in node.contents:
+        _append_inline(child, item)
+
+
+def _clean_text(value: str) -> str:
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _html_text(value: str) -> str:
+    return _clean_text(BeautifulSoup(value or "", "html.parser").get_text(" ", strip=True))
+
+
+def _heading_level(block) -> int:
+    html = str(getattr(block, "html", "") or "")
+    soup = BeautifulSoup(html, "html.parser")
+    for level in range(1, 7):
+        if soup.find(f"h{level}") is not None:
+            return level
+    return 0
+
+
+def _append_text(parent: ET.Element, block, page_size, document_size) -> None:
+    _add_location(parent, block, page_size, document_size)
+    html = str(getattr(block, "html", "") or "")
+    soup = BeautifulSoup(html, "html.parser")
+    paragraphs = soup.find_all("p") or ([soup] if soup.get_text(strip=True) else [])
+    for paragraph in paragraphs:
+        for item in paragraph.contents if hasattr(paragraph, "contents") else [NavigableString(str(paragraph))]:
+            _append_inline(parent, item)
+
+
+def _list_items(soup: BeautifulSoup) -> list[str]:
+    items: list[str] = []
+    for item in soup.find_all("li"):
+        if item.find("li") is not None:
+            continue
+        text = _clean_text(item.get_text(" ", strip=True))
+        if text:
+            items.append(text)
+    return items
+
+
+def _append_list(parent: ET.Element, block, page_size, document_size) -> None:
+    soup = BeautifulSoup(str(getattr(block, "html", "") or ""), "html.parser")
+    ordered = soup.find("ol") is not None
+    list_tag = ET.SubElement(parent, _q("list"), {"class": "ordered" if ordered else "unordered"})
+    _add_location(list_tag, block, page_size, document_size)
+    for text in _list_items(soup):
+        ET.SubElement(list_tag, _q("ldiv"))
+        ET.SubElement(list_tag, _q("text")).text = text
+
+
+def _append_table(parent: ET.Element, block, page_size, document_size) -> None:
+    soup = BeautifulSoup(str(getattr(block, "html", "") or ""), "html.parser")
+    table = soup.find("table")
+    if table is None:
+        element = ET.SubElement(parent, _q("text"))
+        _add_location(element, block, page_size, document_size)
+        element.text = _html_text(str(getattr(block, "html", "") or ""))
+        return
+    table_tag = ET.SubElement(parent, _q("table"))
+    _add_location(table_tag, block, page_size, document_size)
+    rows = [row.find_all(["th", "td"], recursive=False) for row in table.find_all("tr")]
+    width = max((len(row) for row in rows), default=0)
+    for row_index, cells in enumerate(rows):
+        for cell_index in range(width):
+            cell = cells[cell_index] if cell_index < len(cells) else None
+            cell_tag = ET.SubElement(table_tag, _q("ched") if row_index == 0 else _q("fcel"))
+            cell_tag.tail = _clean_text(cell.get_text(" ", strip=True)) if cell is not None else ""
+        ET.SubElement(table_tag, _q("nl"))
+
+
+def _append_picture(parent: ET.Element, block, page_size, document_size) -> bool:
+    source = str(getattr(block, "image_src", "") or "")
+    if not re.match(r"^data:image/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$", source):
+        crop = getattr(block, "crop", None)
+        if crop is None:
+            return False
+        source = _image_data(crop)
+    picture = ET.SubElement(parent, _q("picture"))
+    _add_location(picture, block, page_size, document_size)
+    ET.SubElement(picture, _q("src"), {"uri": source})
+    return True
+
+
+def _append_formula(parent: ET.Element, block, page_size, document_size) -> None:
+    formula = ET.SubElement(parent, _q("formula"))
+    _add_location(formula, block, page_size, document_size)
+    text = _html_text(str(getattr(block, "html", "") or "")).strip("$")
+    if len(formula):
+        formula[-1].tail = text
+    else:
+        formula.text = text
+
+
+def _append_page_image(parent: ET.Element, image: Image.Image, document_size: tuple[float, float]) -> None:
+    if image is None:
+        return
+    picture = ET.SubElement(parent, _q("picture"))
+    for value in (0, 0, max(0, int(document_size[0]) - 1), max(0, int(document_size[1]) - 1)):
+        ET.SubElement(picture, _q("location"), {"value": str(value)})
+    ET.SubElement(picture, _q("src"), {"uri": _image_data(image)})
+
+
+def export_to_doclang(document, *, include_images: bool = True, include_page_images: bool = True) -> str:
+    """Render an ``ExportDocument`` as a self-contained DocLang XML string."""
+
+    ET.register_namespace("", DOCLANG_NS)
+    document_size = _document_size(document)
+    root = ET.Element(_q("doclang"), {"version": DOCLANG_VERSION})
+    head = ET.SubElement(root, _q("head"))
+    ET.SubElement(head, _q("default_resolution"), {"width": f"{document_size[0]:.0f}", "height": f"{document_size[1]:.0f}"})
+
+    pages = getattr(document, "pages", [])
+    if not pages and getattr(document, "markdown_pages", None):
+        for page_index, page in enumerate(document.markdown_pages, start=1):
+            if page_index > 1:
+                ET.SubElement(root, _q("page_break"))
+            for line in page.splitlines():
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                heading = re.match(r"^(#{1,6})\s+(.+?)(?:\s+\{#[^}]+\})?$", stripped)
+                if heading:
+                    element = ET.SubElement(root, _q("heading"), {"level": str(len(heading.group(1)))})
+                    element.text = _clean_text(heading.group(2))
+                else:
+                    ET.SubElement(root, _q("text")).text = _clean_text(stripped)
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
+
+    for page_index, (image, blocks) in enumerate(pages, start=1):
+        if page_index > 1:
+            ET.SubElement(root, _q("page_break"))
+        page_size = (float(image.width), float(image.height)) if image is not None else document_size
+        if include_images and include_page_images and image is not None:
+            _append_page_image(root, image, document_size)
+        for block in sorted(blocks, key=lambda item: getattr(item, "reading_order", 0)):
+            if getattr(block, "skipped", False):
+                continue
+            label = str(getattr(block, "label", "") or "")
+            key = label.lower().rstrip("+")
+            if key in {"pageheader", "page_header"}:
+                element = ET.SubElement(root, _q("page_header"))
+                _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+                continue
+            if key in {"pagefooter", "page_footer"}:
+                element = ET.SubElement(root, _q("page_footer"))
+                _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+                continue
+            if key in {"sectionheader", "title", "heading", "section"}:
+                level = _heading_level(block)
+                if level:
+                    element = ET.SubElement(root, _q("heading"), {"level": str(level)})
+                    _add_location(element, block, page_size, document_size)
+                    _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+                else:
+                    element = ET.SubElement(root, _q("text"))
+                    _add_location(element, block, page_size, document_size)
+                    _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+                continue
+            if key in {"picture", "figure", "diagram"}:
+                if include_images:
+                    _append_picture(root, block, page_size, document_size)
+                continue
+            if key in {"listgroup", "list"}:
+                _append_list(root, block, page_size, document_size)
+                continue
+            if key == "table":
+                _append_table(root, block, page_size, document_size)
+                continue
+            if key in {"equation", "formula"}:
+                _append_formula(root, block, page_size, document_size)
+                continue
+            if key in {"caption", "footnote", "bibliography", "reference", "index"}:
+                element = ET.SubElement(root, _q("text"))
+                _add_location(element, block, page_size, document_size)
+                _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+                continue
+            element = ET.SubElement(root, _q("text"))
+            _append_text(element, block, page_size, document_size)
+
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
+
+
+def validate_doclang(xml: str) -> None:
+    """Validate DocLang XML with the full XSD and Schematron rules."""
+
+    from doclang import ValidationError, validate
+
+    handle, path = tempfile.mkstemp(suffix=".dclg")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            stream.write(xml)
+        try:
+            validate(path)
+        except ValidationError as error:
+            raise DocLangValidationError(str(error)) from error
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+
+def _etext(element) -> str:
+    parts = [element.text or ""]
+    for child in list(element):
+        parts.append(_render_inline_et(child))
+        parts.append(child.tail or "")
+    return "".join(parts)
+
+
+def _render_inline_et(node) -> str:
+    from html import escape as html_escape
+
+    name = _local(node.tag)
+    content = _etext(node)
+    if name == "italic":
+        return f"<em>{content}</em>"
+    if name == "bold":
+        return f"<strong>{content}</strong>"
+    if name == "code":
+        return f"<code>{content}</code>"
+    return html_escape(content)
+
+
+def _etext_escaped(element) -> str:
+    from html import escape as html_escape
+
+    parts = [html_escape(element.text or "")]
+    for child in list(element):
+        parts.append(_render_inline_et(child))
+        parts.append(html_escape(child.tail or ""))
+    return "".join(parts)
+
+
+def _render_list(element) -> str:
+    from html import escape as html_escape
+
+    items: list[str] = []
+    current: list[str] = []
+
+    def flush() -> None:
+        text = "".join(current).strip()
+        if text:
+            items.append(text)
+        current.clear()
+
+    for child in list(element):
+        if _local(child.tag) == "ldiv":
+            flush()
+            current = []
+            if child.tail and child.tail.strip():
+                current.append(child.tail)
+            continue
+        if current is not None:
+            current.append(_etext_escaped(child))
+            if child.tail and child.tail.strip():
+                current.append(child.tail)
+    flush()
+    tag = "ol" if element.get("class") == "ordered" else "ul"
+    return f"<{tag}>" + "".join(f"<li>{html_escape(item)}</li>" for item in items) + f"</{tag}>"
+
+
+def doclang_to_html(xml: str, *, include_page_furniture: bool = False) -> str:
+    """Render DocLang XML as semantic, reflowable HTML for re-export."""
+
+    from html import escape as html_escape
+
+    root = ET.fromstring(xml)
+    parts: list[str] = []
+
+    def render(element) -> None:
+        name = _local(element.tag)
+        if name == "page_break":
+            parts.append('<hr class="page-break">')
+            return
+        if name == "heading":
+            level = max(1, min(6, int(element.get("level", "1"))))
+            parts.append(f"<h{level}>{_etext_escaped(element)}</h{level}>")
+            return
+        if name == "text":
+            parts.append(f"<p>{_etext_escaped(element)}</p>")
+            return
+        if name == "list":
+            parts.append(_render_list(element))
+            return
+        if name in {"page_header", "page_footer"}:
+            if include_page_furniture:
+                parts.append(f'<p class="{name}">{_etext_escaped(element)}</p>')
+            return
+        if name == "table":
+            rows: list[list[str]] = []
+            row: list[str] = []
+            cell: list[str] = []
+
+            def flush_cell() -> None:
+                if cell:
+                    row.append("".join(cell).strip())
+                    cell.clear()
+
+            def flush_row() -> None:
+                flush_cell()
+                if row:
+                    rows.append(list(row))
+                    row.clear()
+
+            for child in list(element):
+                cname = _local(child.tag)
+                if cname in {"ched", "fcel"}:
+                    flush_cell()
+                    if child.tail:
+                        cell.append(child.tail)
+                elif cname == "nl":
+                    flush_row()
+                elif cname == "text":
+                    cell.append(_etext_escaped(child))
+                    if child.tail:
+                        cell.append(child.tail)
+            flush_row()
+            body = "".join(
+                "<tr>" + "".join(f"<td>{html_escape(value)}</td>" for value in row) + "</tr>"
+                for row in rows
+            )
+            parts.append(f"<table>{body}</table>")
+            return
+        if name == "picture":
+            source = element.find(_q("src"))
+            if source is not None:
+                parts.append(f'<img src="{html_escape(source.get("uri", ""))}" alt="">')
+            return
+        if name == "formula":
+            parts.append(f"<p><code>{_etext_escaped(element)}</code></p>")
+            return
+        for child in list(element):
+            render(child)
+
+    render(root)
+    return "\n".join(part for part in parts if part)
+

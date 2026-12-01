@@ -43,7 +43,7 @@ from .ocr import LIGHTON_MODEL, SURYA_MODEL
 from .webui import MAX_UPLOAD_BYTES, _import_html, _ocr_uploads, managed_local_server
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
-FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub"}
+FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub", "doclang": "dclg"}
 MODEL_LABELS = {
     SURYA_MODEL: "Surya 2.5 Q8_0",
     LIGHTON_MODEL: "LightOnOCR 3 Q4_K_M",
@@ -617,6 +617,7 @@ class MainWindow(QMainWindow):
             ("docx", "DOCX"),
             ("odt", "ODT"),
             ("epub", "EPUB"),
+            ("doclang", "DocLang (XML)"),
         ):
             self.format.addItem(label, key)
         self.batch = QCheckBox(self.t("main.batch"))
@@ -1115,6 +1116,7 @@ class MainWindow(QMainWindow):
                 target = output / f"{stem}.md"
                 content = combine_markdown(document_markdown(document) for document in self.last_export_documents)
                 target.write_text(content, encoding="utf-8")
+                export_documents(self.last_export_documents, output, "doclang", stem, **options)
                 return [target]
             return [
                 export_documents(
@@ -1139,6 +1141,7 @@ class MainWindow(QMainWindow):
             if output_format == "markdown":
                 target = output / f"{stem}.md"
                 target.write_text(document_markdown(document), encoding="utf-8")
+                export_document(document, output, "doclang", stem=stem, **options)
             else:
                 target = export_document(document, output, output_format, stem=stem, **options)
             paths.append(target)

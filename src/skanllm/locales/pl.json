@@ -225,5 +225,6 @@
   "browser.import_html": "Wczytaj HTML z OCR",
   "browser.import_html_help": "Wybierz HTML z poprzedniego OCR, aby przepuścić go przez redaktora i wyeksportować ponownie.",
   "browser.importing_html": "Przetwarzam HTML z OCR",
-  "dialogs.html_filter": "HTML | *.html *.htm"
+  "dialogs.html_filter": "HTML | *.html *.htm",
+  "browser.format_doclang": "DocLang XML"
 }

@@ -270,9 +270,9 @@ def _ocr_uploads(
                             del images
                         markdown = text_pages_to_markdown(name, pages)
                         if engine == "lighton" and grounding:
-                            export_doc = ExportDocument(name, grounded_pages, layout=False, cover=cover)
+                            export_doc = ExportDocument(name, grounded_pages, layout=False, cover=cover, pdf_toc=_pdf_toc(path))
                         else:
-                            export_doc = ExportDocument(name, [], markdown_pages=pages, cover=cover)
+                            export_doc = ExportDocument(name, [], markdown_pages=pages, cover=cover, pdf_toc=_pdf_toc(path))
                     else:
                         images, _ = load_from_file(str(path), dpi=render_dpi)
                         if not images:
@@ -292,7 +292,7 @@ def _ocr_uploads(
                                     for page in blocks
                                 ]
                             markdown = document_to_markdown(name, blocks)
-                            export_doc = ExportDocument(name, list(zip(images, blocks)), cover=images[0] if images else None)
+                            export_doc = ExportDocument(name, list(zip(images, blocks)), cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
                         elif engine == "lighton":
                             result = recognize_lighton(images, model, ocr_url, report, grounding)
                             markdown = text_pages_to_markdown(name, result.markdown_pages)
@@ -302,13 +302,14 @@ def _ocr_uploads(
                                     [(None, blocks) for blocks in result.blocks or []],
                                     layout=False,
                                     cover=images[0] if images else None,
+                                    pdf_toc=_pdf_toc(path),
                                 )
                             else:
-                                export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None)
+                                export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
                         else:
                             result = recognize_chrome_lens(images, report)
                             markdown = text_pages_to_markdown(name, result.markdown_pages)
-                            export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None)
+                            export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
                     if export_doc.metadata is None:
                         export_doc.metadata = DocumentMetadata(title=Path(name).stem, language=system_language())
                     documents.append(
@@ -416,6 +417,7 @@ def _ocr_uploads(
                         target = DOWNLOAD_ROOT / token / f"{stem}.md"
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text(content, encoding="utf-8")
+                    export_document(export_doc, target.parent, "doclang", stem=stem, include_images=grounding)
                 elif output_dir is not None:
                     target = export_document(
                         export_doc,
@@ -476,6 +478,7 @@ def _ocr_uploads(
                 target = output_dir / f"{stem}.md"
                 target.write_text(markdown, encoding="utf-8")
                 payload["saved_path"] = str(target)
+                export_documents(export_data, output_dir, "doclang", stem, include_images=grounding)
         elif output_dir is not None:
             target = export_documents(
                 export_data,
@@ -592,6 +595,7 @@ def _import_html(
             target = output_dir / f"{stem}.md"
             target.write_text(markdown, encoding="utf-8")
             payload["saved_path"] = str(target)
+            export_document(document, output_dir, "doclang", stem=stem, include_images=include_images)
         return payload
     if output_dir is not None:
         target = export_document(
@@ -619,6 +623,24 @@ def _import_html(
         payload["download_url"] = f"/api/download/{token}/{target.name}"
         payload["filename"] = target.name
     return payload
+
+
+def _pdf_toc(path: Path):
+    if path.suffix.lower() != ".pdf":
+        return None
+    try:
+        with path.open("rb") as handle:
+            if handle.read(5) != b"%PDF-":
+                return None
+    except OSError:
+        return None
+    try:
+        from .toc import assign_anchors, extract_pdf_toc
+
+        entries = assign_anchors(extract_pdf_toc(path))
+        return entries or None
+    except Exception:
+        return None
 
 
 def _pdf_page_count(path: Path) -> int:

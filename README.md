@@ -1,6 +1,6 @@
 # skanllm
 
-OCR dokumentów PDF i folderów z obrazami przez Surya 2.5, lokalny LightOnOCR 3 lub Chrome Lens. Wynik można zapisać jako Markdown, HTML, DOCX, ODT lub EPUB.
+OCR dokumentów PDF i folderów z obrazami przez Surya 2.5, lokalny LightOnOCR 3 lub Chrome Lens. Wynik można zapisać jako Markdown, HTML, DOCX, ODT lub EPUB, a obok zawsze powstaje dodatkowy DocLang XML.
 
 ## Wymagania
 
@@ -98,9 +98,18 @@ Oprócz Markdownu aplikacja może tworzyć:
 
 - HTML z układem strony, osadzonymi obrazami, tabelami i równaniami,
 - DOCX i ODT jako edytowalne dokumenty,
-- EPUB jako książkę z obrazami i okładką z pierwszej strony dokumentu.
+- EPUB jako książkę z obrazami i okładką z pierwszej strony dokumentu,
+- DocLang XML (`.dclg`) jako kanoniczny, walidowany artefakt do późniejszego re-eksportu.
 
 Możesz też wczytać HTML z poprzedniego OCR przyciskiem „Wczytaj HTML z OCR”, przepuścić go przez Fix flow i redaktora AI, a następnie wyeksportować ponownie do Markdown, HTML, DOCX, ODT lub EPUB. Ten tryb nie wykonuje OCR od nowa. Dialogi zapisane w starym HTML jako listy punktowane są przywracane do akapitów z myślnikiem, a prawdziwe listy pozostają listami. Spis treści jest ujednolicany do części i rozdziałów, z fałszywymi nagłówkami odsuniętymi z nawigacji. Plik wybierasz natywnym oknem systemowym (XDG/Zenity).
+
+Przy każdym eksporcie powstaje dodatkowy plik `.dclg` DocLang: samodzielny XML z obrazami w `data:` URI, walidowany XSD i Schematron. To kanoniczne źródło do późniejszego re-eksportu:
+
+```bash
+.venv/bin/skanllm doclang output/ksiazka.dclg --format epub
+```
+
+Reguły redaktora dla DocLang: TOC tylko z `<heading>`, strony z `<page_break/>`, page header/footer poza TOC, scalanie numeru z tytułem, deduplikacja i poziomy bez przeskoków. Autorzy rozdziałów mogą być pominięci w TOC — to nie jest błąd.
 
 W polu „Metadane” można wybrać typ dokumentu i uzupełnić tytuł, autora, wydawcę, rok, ISBN/DOI oraz język. Przy jednym pliku tytuł jest automatycznie pobierany z nazwy pliku. Format „HTML (edytowalny)” tworzy samodzielny plik do redakcji po zamknięciu aplikacji. Wartości trafiają do YAML w Markdown, znaczników HTML oraz właściwości DOCX, ODT i EPUB. Dla książki wybierz „Książka”, a dla artykułu „Artykuł”.
 
@@ -131,7 +140,7 @@ Następnie otwórz `http://127.0.0.1:8766`. Możesz przeciągnąć pliki, wybra�
 
 Podczas OCR bieżący plik pokazuje liczbę przetworzonych stron, średnią prędkość w stronach na sekundę i ETA. Postęp całej kolejki jest osobny. W ustawieniach wybiera się jeden silnik wraz z jego modelem, DPI, równoległość, rozmiar partii Pandoca, grounding, Fix flow oraz aktywnego redaktora AI. Wspólny przycisk „Przywróć domyślne” resetuje równoległość, DPI i rozmiar partii Pandoca. Przed OCR aplikacja sama ładuje model przez Ramalama, a po zakończeniu zwalnia go z pamięci. Domyślnym redaktorem jest LFM3 1.7B Q4_K_M; można też wybrać Qwen3.5 9B Q4_K_M albo wyłączyć redaktora. WebP jest konwertowane automatycznie. Górny pasek pokazuje aktywny silnik, redaktora i opcje (`grounding`, `MTP`, `fix-flow`). Interfejs respektuje systemowy tryb jasny lub ciemny.
 
-Fix flow działa po zakończeniu wszystkich OCR. Skrypty wykrywają powtarzane nagłówki, stopki i numery stron, łączą złamane zdania bez dzielenia po skrótach takich jak „ang.”, odtwarzają zagnieżdżone listy z jawnych znaczników i wcięć oraz scalają tabele kontynuowane przez strony, także po etykiecie „cd. tabeli”. Dialogi zaczynające się od pauzy nie są już zamieniane na listy punktowane, a krótki tekst po obrazie trafia do akapitu przed obrazem. Porządkują oczywiste kolumny, normalizują poziomy nagłówków i budują spis treści bez dialogów, pytań i powtarzanych wpisów. Skanowany spis treści jest usuwany. HTML i Markdown dostają spis z odnośnikami, DOCX/EPUB używają pola Pandoc `--toc`, a ODT dostaje statyczną, zagnieżdżoną listę z odnośnikami, która renderuje się od razu bez ręcznej aktualizacji indeksu. Redaktor AI sprawdza niejednoznaczne przypadki: płaskie listy, podział tekstu obrazem, nagłówki oraz kolejność bloków na stronach bez wyraźnych dwóch kolumn. Domyślnie używa LFM3 1.7B Q4_K_M, który obsługuje polski i zajmuje około 1 GB. Opcjonalny Qwen3.5 9B Q4_K_M zużywa około 6,6 GB i może być lepszy w trudnych tekstach. Aplikacja zatrzymuje model OCR, ładuje wybranego redaktora, a po walidacji zwalnia modele. Model Ternary Bonsai 2 9B nie jest jeszcze domyślnie obsługiwany, bo Ramalama wybiera jego wariant PQ2_0 wymagający osobistego fork llama.cpp.
+Fix flow działa po zakończeniu wszystkich OCR. Skrypty wykrywają powtarzane nagłówki, stopki i numery stron, łączą złamane zdania bez dzielenia po skrótach takich jak „ang.”, odtwarzają zagnieżdżone listy z jawnych znaczników i wcięć oraz scalają tabele kontynuowane przez strony, także po etykiecie „cd. tabeli”. Dialogi zaczynające się od pauzy nie są już zamieniane na listy punktowane, a krótki tekst po obrazie jest łączony tylko wtedy, gdy zaczyna się małą literą albo zdanie przed obrazem jest niedokończone. Porządkują oczywiste kolumny, normalizują poziomy nagłówków i budują spis treści bez dialogów, pytań i powtarzanych wpisów. Skanowany spis treści jest usuwany. HTML i Markdown dostają spis z odnośnikami, DOCX/EPUB używają pola Pandoc `--toc`, a ODT dostaje statyczną, zagnieżdżoną listę z odnośnikami, która renderuje się od razu bez ręcznej aktualizacji indeksu. Redaktor AI sprawdza niejednoznaczne przypadki: płaskie listy, podział tekstu obrazem, nagłówki oraz kolejność bloków na stronach bez wyraźnych dwóch kolumn. Domyślnie używa LFM3 1.7B Q4_K_M, który obsługuje polski i zajmuje około 1 GB. Opcjonalny Qwen3.5 9B Q4_K_M zużywa około 6,6 GB i może być lepszy w trudnych tekstach. Aplikacja zatrzymuje model OCR, ładuje wybranego redaktora, a po walidacji zwalnia modele. Model Ternary Bonsai 2 9B nie jest jeszcze domyślnie obsługiwany, bo Ramalama wybiera jego wariant PQ2_0 wymagający osobistego fork llama.cpp.
 
 Chrome Lens jest opcjonalnym trybem chmurowym. Obrazy są wysyłane do Google, dlatego interfejs pokazuje wyraźne ostrzeżenie przed jego użyciem.
 

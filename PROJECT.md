@@ -36,6 +36,14 @@
 - `main` is protected by the repository ruleset `Protect main`: force pushes and branch deletion are blocked, and pull requests must pass the `build` status check before merging. The classic branch protection entry mirrors the same rules so GitHub shows the branch as protected.
 - The AppImage workflow runs on every pull request, so the required `build` check always exists; it installs the Arch build dependencies, builds and verifies the AppImage, and runs the unit tests.
 
+## DocLang artifact and editor rules
+
+- Every export writes an additional self-contained `.dclg` DocLang XML file next to the requested format. It is the canonical source for future re-export; HTML/EPUB/DOCX/ODT remain renders.
+- Images are embedded in the XML as `data:` URIs, so scan crops never disappear between OCR, editing and re-export. The document is validated with the full DocLang XSD + Schematron rules before an export is accepted.
+- The editor treats DocLang headings as the only table-of-contents candidates. Page headers/footers are furniture, never TOC entries. Pages are counted from `<page_break/>`. Heading levels stay contiguous, duplicate/running headings collapse, and a bare number heading is merged with the short title that follows it.
+- TOC conventions are inferred per document, never hard-coded: part style (`Część I.` / `Księga pierwsza`), chapter numbering (Arabic or Roman), subsection depth, and titles from running headers. `pdf_toc` from an embedded PDF outline is an optional authoritative override; the OCR-derived profile remains the fallback.
+- Dialogue `<list>` blocks become `<text>` paragraphs prefixed with `– `; genuine noun lists stay lists. Normalisation never drops images or tables and must keep the document valid.
+
 ## Commands
 
 ```bash
@@ -47,6 +55,8 @@ scripts/start_ramalama.sh
 .venv/bin/skanllm ocr INPUT -o output
 .venv/bin/skanllm ocr INPUT --format html
 .venv/bin/skanllm ocr INPUT --format docx
+.venv/bin/skanllm ocr INPUT --format doclang
+.venv/bin/skanllm doclang output/ksiazka.dclg --format epub
 .venv/bin/skanllm web
 .venv/bin/python -m pip install -e '.[desktop]'
 .venv/bin/python -m skanllm desktop

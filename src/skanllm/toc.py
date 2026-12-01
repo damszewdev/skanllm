@@ -7,6 +7,7 @@ i nie uruchamia OCR ani nie czyta tekstu stron.
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -52,7 +53,15 @@ def _walk(items: list[Any], reader: PdfReader, level: int, out: list[PdfTocEntry
 def extract_pdf_toc(path: str | Path) -> list[PdfTocEntry]:
     """Zwraca wpisy zakładek PDF w kolejności z dokumentu (strony 1-based)."""
 
-    reader = PdfReader(str(path))
+    source = Path(path)
+    try:
+        with source.open("rb") as handle:
+            if handle.read(5) != b"%PDF-":
+                return []
+    except OSError:
+        return []
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
+    reader = PdfReader(str(source))
     outline = reader.outline
     if outline is None:
         return []

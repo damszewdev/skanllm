@@ -1437,7 +1437,8 @@ def _apply_pdf_toc(
         else:
             anchor = f"{anchor_prefix}pdf-{position}"
             _insert_heading(document, entry.level, text, anchor, entry.page)
-        result.append(TocEntry(entry.level, text, anchor, entry.page))
+        page = best.page if best is not None and best.page is not None else entry.page
+        result.append(TocEntry(entry.level, text, anchor, page))
     return result
 
 
