@@ -1,5 +1,7 @@
 import base64
 import io
+import re
+import shutil
 import tempfile
 import unittest
 import zipfile
@@ -9,7 +11,8 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, _split_html_for_pandoc, convert_html, export_document, import_html_document, merge_html_files, render_html, safe_stem
+from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, _prepare_pandoc_html, _split_html_for_pandoc, convert_html, export_document, import_html_document, merge_html_files, render_html, safe_stem
+from skanllm.flow import fix_document_flow
 from skanllm.ocr import LayoutBlock
 
 
@@ -130,6 +133,28 @@ class ExportTests(unittest.TestCase):
 
         self.assertNotIn("--epub-cover-image", commands[0])
 
+    @unittest.skipIf(shutil.which("pandoc") is None, "pandoc is not installed")
+    def test_epub_toc_nests_chapters_under_parts(self):
+        image = Image.new("RGB", (400, 600), "white")
+        blocks = [
+            block("SectionHeader", "<p>Księga pierwsza Nadświat</p>", 0, polygon=[[100, 100], [900, 100], [900, 160], [100, 160]]),
+            block("SectionHeader", "<p>I Srebrna Nić</p>", 1, polygon=[[100, 200], [900, 200], [900, 260], [100, 260]]),
+            block("SectionHeader", "<p>II Hel</p>", 2, polygon=[[100, 300], [900, 300], [900, 360], [100, 360]]),
+        ]
+        document = ExportDocument("toc.pdf", [(image, blocks)])
+        fix_document_flow(document)
+
+        with tempfile.TemporaryDirectory() as directory:
+            target = export_document(document, Path(directory), "epub", stem="toc", webp_images=False)
+            with zipfile.ZipFile(target) as archive:
+                nav = archive.read("EPUB/nav.xhtml").decode("utf-8")
+
+        part = re.search(r'<a [^>]*>Księga pierwsza - Nadświat</a><ol class="toc">', nav)
+        chapter = re.search(r'<a [^>]*>I\. Srebrna Nić</a>', nav)
+        self.assertIsNotNone(part)
+        self.assertIsNotNone(chapter)
+        self.assertGreater(chapter.start(), part.end())
+
     def test_chunked_html_keeps_title_and_toc_in_first_chunk(self):
         html = (
             "<!doctype html><html><head><title>Książka</title></head><body>"
@@ -152,6 +177,22 @@ class ExportTests(unittest.TestCase):
             self.assertIn('class="document-title"', first)
             self.assertIn('class="skanllm-toc"', first)
             self.assertNotIn('class="document-title"', chunks[1].read_text(encoding="utf-8"))
+
+    def test_prepare_pandoc_html_unwraps_page_sections(self):
+        content = (
+            b"<html><body>"
+            b'<section class="ocr-page reflow"><article class="ocr-block"><h1 id="p">Part</h1></article></section>'
+            b'<section class="ocr-page reflow"><article class="ocr-block"><h2 id="c">Chapter</h2></article></section>'
+            b"</body></html>"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            prepared, image_index = _prepare_pandoc_html(content, Path(directory), 1)
+
+        self.assertIn(b'<h1 id="p">Part</h1>', prepared)
+        self.assertIn(b'<h2 id="c">Chapter</h2>', prepared)
+        self.assertNotIn(b"<section", prepared)
+        self.assertNotIn(b"</section>", prepared)
+        self.assertEqual(image_index, 1)
 
     def test_export_generates_toc_without_fix_flow(self):
         image = Image.new("RGB", (100, 150), "white")

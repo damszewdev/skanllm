@@ -608,6 +608,7 @@ def _prepare_pandoc_html(content: bytes, root: Path, image_index: int, *, keep_t
     content = _IMAGE_DATA_URI.sub(replace_image, content)
     if not keep_toc:
         content = _TOC_NAV.sub(b"", content)
+    content = re.sub(rb'<section class="ocr-page[^"]*"[^>]*>|</section>', b"", content, flags=re.IGNORECASE)
     content = normalize_list_markers(content.decode("utf-8")).encode("utf-8")
     return _LAYOUT_ATTRIBUTES.sub(b"", content), image_index
 
