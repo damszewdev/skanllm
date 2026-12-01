@@ -175,13 +175,13 @@ scripts/build_appimage.sh
 Wynik:
 
 ```text
-dist/skanllm-0.3.1-x86_64.AppImage
+dist/skanllm-0.3.5-x86_64.AppImage
 ```
 
 Uruchomienie:
 
 ```bash
-dist/skanllm-0.3.1-x86_64.AppImage
+dist/skanllm-0.3.5-x86_64.AppImage
 ```
 
 Pipeline uruchamia również `quick-sharun --test` pod Xvfb. Workflow GitHub Actions w `.github/workflows/appimage.yml` buduje AppImage przy pushu do `main`, w pull requestach i na tagach `v*`. Każdy build publikuje artefakt `skanllm-appimage`, a tag tworzy GitHub Release z plikiem AppImage i sumą `sha256`.
