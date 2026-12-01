@@ -7,6 +7,7 @@ from skanllm.markdown import (
     combine_markdown,
     document_to_markdown,
     index_to_markdown,
+    list_hierarchy_is_ambiguous,
     normalize_bullet_markers,
     normalize_list_html,
 )
@@ -23,6 +24,10 @@ def block(label, html, order=0, skipped=False, error=False):
 
 
 class MarkdownTests(unittest.TestCase):
+    def test_list_hierarchy_ambiguity_requires_flat_bullets(self):
+        self.assertFalse(list_hierarchy_is_ambiguous(["- a", "    - b", "- c"]))
+        self.assertTrue(list_hierarchy_is_ambiguous(["- a", "- b"]))
+
     def test_preserves_heading_and_table(self):
         result = blocks_to_markdown(
             [

@@ -100,7 +100,7 @@ Oprócz Markdownu aplikacja może tworzyć:
 - DOCX i ODT jako edytowalne dokumenty,
 - EPUB jako książkę z obrazami i okładką z pierwszej strony dokumentu.
 
-Możesz też wczytać HTML z poprzedniego OCR przyciskiem „Wczytaj HTML z OCR”, przepuścić go przez Fix flow i redaktora AI, a następnie wyeksportować ponownie do Markdown, HTML, DOCX, ODT lub EPUB. Ten tryb nie wykonuje OCR od nowa. Dialogi zapisane w starym HTML jako listy punktowane są przywracane do akapitów, a prawdziwe listy pozostają listami. Plik wybierasz natywnym oknem systemowym (XDG/Zenity).
+Możesz też wczytać HTML z poprzedniego OCR przyciskiem „Wczytaj HTML z OCR”, przepuścić go przez Fix flow i redaktora AI, a następnie wyeksportować ponownie do Markdown, HTML, DOCX, ODT lub EPUB. Ten tryb nie wykonuje OCR od nowa. Dialogi zapisane w starym HTML jako listy punktowane są przywracane do akapitów z myślnikiem, a prawdziwe listy pozostają listami. Spis treści jest ujednolicany do części i rozdziałów, z fałszywymi nagłówkami odsuniętymi z nawigacji. Plik wybierasz natywnym oknem systemowym (XDG/Zenity).
 
 W polu „Metadane” można wybrać typ dokumentu i uzupełnić tytuł, autora, wydawcę, rok, ISBN/DOI oraz język. Przy jednym pliku tytuł jest automatycznie pobierany z nazwy pliku. Format „HTML (edytowalny)” tworzy samodzielny plik do redakcji po zamknięciu aplikacji. Wartości trafiają do YAML w Markdown, znaczników HTML oraz właściwości DOCX, ODT i EPUB. Dla książki wybierz „Książka”, a dla artykułu „Artykuł”.
 

@@ -258,6 +258,44 @@ def _item_is_dialogue(text: str) -> bool:
     return stripped.endswith((".", "!", "?", "…")) and len(stripped) > 40
 
 
+def _item_is_speech(text: str) -> bool:
+    stripped = text.strip()
+    if is_dialogue_line(stripped):
+        return True
+    if _HEADING_DIALOGUE.search(stripped):
+        return True
+    if re.search(r"\s[–—]\s", stripped):
+        return True
+    if re.search(r"[„\"«»]", stripped):
+        return True
+    if stripped.endswith(("!", "?")) and len(stripped.split()) <= 12:
+        return True
+    return stripped.count("–") + stripped.count("—") >= 2
+
+
+def _block_is_dialogue(texts: list[str]) -> bool:
+    if not texts:
+        return False
+    if any(_item_is_speech(text) for text in texts):
+        return True
+    if len(texts) == 1:
+        text = texts[0].strip()
+        return len(text) <= 80 and text[:1].isupper() and text.endswith((".", "!", "?", "…"))
+    return False
+
+
+def _dialogue_html(inner: str) -> str:
+    soup = BeautifulSoup(inner, "html.parser")
+    node = next((item for item in soup.find_all(string=True) if str(item).strip()), None)
+    if node is None:
+        return inner
+    text = str(node).lstrip()
+    marker = re.match(r"^(?:[•●▪◦‣⁃]|[–—]|-(?=\s))\s*", text)
+    text = text[marker.end():] if marker else text
+    node.replace_with(f"– {text}")
+    return str(soup)
+
+
 def _list_texts(soup) -> list[str]:
     items = [item for node in soup.find_all(["ul", "ol"]) for item in node.find_all("li") if not item.find("li")]
     return [_plain_text(item.get_text(" ", strip=True)) for item in items]
@@ -305,6 +343,7 @@ def _unlist_dialogue_block(block) -> bool:
             return False
     elif not _dialogue_list(soup, label):
         return False
+    dialogue = _block_is_dialogue(texts)
     for node in soup.find_all(["ul", "ol"]):
         paragraphs = []
         for item in node.find_all("li"):
@@ -312,7 +351,7 @@ def _unlist_dialogue_block(block) -> bool:
                 continue
             inner = "".join(str(child) for child in item.contents).strip()
             if inner:
-                paragraphs.append(f"<p>{inner}</p>")
+                paragraphs.append(f"<p>{_dialogue_html(inner) if dialogue else inner}</p>")
         fragment = BeautifulSoup("".join(paragraphs), "html.parser")
         parent = node.parent
         if parent is not None and parent.name == "p" and not parent.get_text(" ", strip=True).strip():
@@ -391,13 +430,14 @@ def _merge_text_fragment(block, text: str) -> None:
 
 
 def _image_action(before: str, after: str) -> str:
-    short_after = len(after) <= 240 or len(after.split()) <= 30
     open_before = not _SENTENCE_END.search(before)
-    if short_after:
-        return "merge"
-    if open_before and after[:1].islower():
-        return "split"
-    return "keep"
+    if _heading_is_plausible(after) and len(after.split()) <= 8 and not after.rstrip().endswith((".", "!", "?", "…")):
+        return "keep"
+    if after[:1].islower():
+        if len(after) <= 240 or len(after.split()) <= 30:
+            return "merge"
+        return "split" if open_before else "keep"
+    return "merge" if open_before else "keep"
 
 
 def _resolve_image_breaks(pages: list[tuple[object, list]], validator, report: FlowReport, progress: FlowProgress | None) -> None:
@@ -675,6 +715,107 @@ def _strip_scanned_toc_markdown(pages: list[str]) -> bool:
     return removed
 
 
+_PART_ORDINALS = {
+    "pierwsza",
+    "druga",
+    "trzecia",
+    "czwarta",
+    "piąta",
+    "szósta",
+    "siódma",
+    "ósma",
+    "dziewiąta",
+    "dziesiąta",
+    "jedenasta",
+    "dwunasta",
+    "trzynasta",
+    "czternasta",
+    "piętnasta",
+    "szesnasta",
+    "siedemnasta",
+    "osiemnasta",
+    "dziewiętnasta",
+    "dwudziesta",
+}
+_PART_LINE = re.compile(r"(?i)^\s*ksi[ęe]ga\s+([a-ząćęłńóśźż]+)\b\s*(.*)$")
+_CHAPTER_LINE = re.compile(r"^\s*([IVXLCDMivxlcdm]+)\.?\s+(\S.*)$")
+_ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+
+
+def _roman_value(value: str) -> int | None:
+    digits = value.upper()
+    if not digits or any(letter not in _ROMAN_VALUES for letter in digits):
+        return None
+    total = 0
+    previous = 0
+    for letter in reversed(digits):
+        number = _ROMAN_VALUES[letter]
+        if number < previous:
+            total -= number
+        else:
+            total += number
+            previous = number
+    return total if 0 < total < 4000 else None
+
+
+def _unify_toc(entries: list[TocEntry]) -> list[TocEntry]:
+    if not any(_PART_LINE.match(entry.text.strip()) for entry in entries):
+        return entries
+    unified: list[TocEntry] = []
+    pending: TocEntry | None = None
+    expected = 1
+    started = False
+    seen_parts: set[str] = set()
+
+    def flush_pending(title: str | None = None) -> None:
+        nonlocal pending
+        if pending is None:
+            return
+        text = pending.text.strip()
+        if title:
+            text = f"{text} - {title.strip()}"
+        part = TocEntry(1, text, pending.anchor, pending.page)
+        key = _normalized(text)
+        if key not in seen_parts:
+            seen_parts.add(key)
+            unified.append(part)
+        pending = None
+
+    for entry in entries:
+        text = entry.text.strip()
+        part = _PART_LINE.match(text)
+        if part:
+            ordinal = part.group(1).casefold()
+            if ordinal not in _PART_ORDINALS:
+                continue
+            flush_pending()
+            title = re.sub(r"^[\s\-–—:.,]+", "", part.group(2)).strip()
+            normalized = f"Księga {ordinal}"
+            pending = TocEntry(1, normalized, entry.anchor, entry.page)
+            started = True
+            expected = 1
+            if title:
+                flush_pending(title)
+            continue
+        chapter = _CHAPTER_LINE.match(text)
+        if chapter:
+            value = _roman_value(chapter.group(1))
+            if value is None or not started:
+                continue
+            if pending is not None:
+                flush_pending()
+            if value < expected:
+                continue
+            expected = value + 1
+            title = chapter.group(2).strip()
+            unified.append(TocEntry(2, f"{chapter.group(1).upper()}. {title}", entry.anchor, entry.page))
+            continue
+        if pending is not None and len(text.split()) <= 6:
+            flush_pending(text)
+    flush_pending()
+    return unified
+
+
 def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str = "") -> list[TocEntry]:
     entries: list[TocEntry] = []
     seen: set[str] = set()
@@ -716,6 +857,10 @@ def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
                     continue
                 key = _normalized(heading_text)
                 if key in seen:
+                    replacement = soup.new_tag("p")
+                    for child in list(heading.contents):
+                        replacement.append(child.extract())
+                    heading.replace_with(replacement)
                     continue
                 seen.add(key)
                 level = _heading_level(label, heading_text, int(heading.name[1]))
@@ -728,6 +873,49 @@ def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
                 entries.append(TocEntry(level, heading_text, anchor, page_index + 1))
             block.html = str(soup)
     return entries
+
+
+def _apply_toc_headings(document: ExportDocument, entries: list[TocEntry]) -> None:
+    if not any(_PART_LINE.match(entry.text.strip()) for entry in entries):
+        return
+    by_anchor = {entry.anchor: entry for entry in entries}
+    if document.markdown_pages is not None:
+        for page_index, page in enumerate(document.markdown_pages):
+            lines = []
+            for line in page.splitlines():
+                match = re.match(r"^(#{1,6})\s+(.+?)\s*\{#([^}]+)\}\s*$", line)
+                if not match:
+                    lines.append(line)
+                    continue
+                anchor = match.group(3)
+                entry = by_anchor.get(anchor)
+                if entry is not None:
+                    lines.append(f"{'#' * entry.level} {entry.text} {{#{anchor}}}")
+                elif len(match.group(1)) <= 2:
+                    lines.append(f"### {match.group(2)} {{#{anchor}}}")
+                else:
+                    lines.append(line)
+            document.markdown_pages[page_index] = "\n".join(lines)
+        return
+    for _, blocks in document.pages:
+        for block in blocks:
+            html = str(getattr(block, "html", "") or "").strip()
+            if not html:
+                continue
+            soup = BeautifulSoup(html, "html.parser")
+            changed = False
+            for heading in soup.find_all(_HEADING_TAG):
+                anchor = str(heading.get("id", "") or "")
+                entry = by_anchor.get(anchor)
+                if entry is not None:
+                    heading.name = f"h{entry.level}"
+                    heading.string = entry.text
+                    changed = True
+                elif heading.name in {"h1", "h2"}:
+                    heading.name = "h3"
+                    changed = True
+            if changed:
+                block.html = str(soup)
 
 
 def _process_markdown_headings(pages: list[str], anchor_prefix: str = "") -> list[TocEntry]:
@@ -755,6 +943,7 @@ def _process_markdown_headings(pages: list[str], anchor_prefix: str = "") -> lis
                 continue
             key = _normalized(text)
             if key in seen:
+                lines[line_index] = text
                 continue
             seen.add(key)
             level = _heading_level("", text, len(match.group(1)))
@@ -873,7 +1062,7 @@ def _merge_blocks(pages: list[tuple[object, list]], validator, report: FlowRepor
                 and not _is_structural_block(left)
                 and not _is_structural_block(right)
                 and (
-                    left_text.endswith("-")
+                    (left_text.endswith("-") and right_text[:1].islower())
                     or (not _TERMINAL.search(left_text) and right_text[:1].islower())
                 )
             ):
@@ -1319,12 +1508,13 @@ def document_markdown(document: ExportDocument) -> str:
 
 
 def document_toc(document: ExportDocument) -> list[TocEntry]:
-    if document.toc_entries is not None:
-        return document.toc_entries
-    if document.markdown_pages is not None:
-        document.toc_entries = _process_markdown_headings(document.markdown_pages)
-    else:
-        document.toc_entries = _process_block_headings(document.pages)
+    if document.toc_entries is None:
+        if document.markdown_pages is not None:
+            document.toc_entries = _process_markdown_headings(document.markdown_pages)
+        else:
+            document.toc_entries = _process_block_headings(document.pages)
+    document.toc_entries = _unify_toc(document.toc_entries)
+    _apply_toc_headings(document, document.toc_entries)
     return document.toc_entries
 
 
@@ -1334,6 +1524,7 @@ def fix_document_flow(
     validator=None,
     progress: FlowProgress | None = None,
     anchor_prefix: str = "",
+    validate_order: bool = True,
 ) -> FlowReport:
     report = FlowReport()
     if document.markdown_pages is not None:
@@ -1343,13 +1534,15 @@ def fix_document_flow(
         _resolve_markdown_lists(document.markdown_pages, validator, report)
         document.markdown_pages = [_normalize_markdown(page) for page in document.markdown_pages]
         report.blocks_merged += _merge_markdown_pages(document.markdown_pages)
-        document.toc_entries = _process_markdown_headings(document.markdown_pages, anchor_prefix)
+        document.toc_entries = _unify_toc(_process_markdown_headings(document.markdown_pages, anchor_prefix))
+        _apply_toc_headings(document, document.toc_entries)
         report.headings = len(document.toc_entries)
         return report
     report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
     report.repeated_removed += _remove_repeated_blocks(document.pages)
     report.dialogue_unlisted = _unlist_dialogue_blocks(document.pages)
-    _reorder_pages(document.pages, validator, report, progress)
+    if validate_order:
+        _reorder_pages(document.pages, validator, report, progress)
     report.blocks_merged += _merge_continued_table_blocks(document.pages)
     _resolve_block_lists(document.pages, validator, report)
     for _, blocks in document.pages:
@@ -1365,7 +1558,8 @@ def fix_document_flow(
         if blocks
     ]
     document.layout = False
-    document.toc_entries = _process_block_headings(document.pages, anchor_prefix)
+    document.toc_entries = _unify_toc(_process_block_headings(document.pages, anchor_prefix))
+    _apply_toc_headings(document, document.toc_entries)
     report.headings = len(document.toc_entries)
     return report
 
@@ -1375,6 +1569,7 @@ def fix_documents_flow(
     *,
     validator=None,
     progress: FlowProgress | None = None,
+    validate_order: bool = True,
 ) -> list[FlowReport]:
     return [
         fix_document_flow(
@@ -1382,6 +1577,7 @@ def fix_documents_flow(
             validator=validator,
             progress=progress,
             anchor_prefix=f"doc{index}-" if index else "",
+            validate_order=validate_order,
         )
         for index, document in enumerate(documents)
     ]
@@ -1403,6 +1599,7 @@ class FlowEditor:
         self.max_requests = max_requests
         self.last_error: str | None = None
         self.request_count = 0
+        self.total_requests = 0
 
     def _generation(self, max_tokens: int) -> dict:
         options = {"max_tokens": max_tokens}
@@ -1418,9 +1615,10 @@ class FlowEditor:
         return options
 
     def _request(self, payload: dict) -> dict:
-        if self.max_requests is not None and self.request_count >= self.max_requests:
+        if self.max_requests is not None and self.total_requests >= self.max_requests:
             raise RuntimeError(f"{self.label}: przekroczono limit {self.max_requests} zapytań redaktora.")
         self.request_count += 1
+        self.total_requests += 1
         request = Request(
             self.endpoint,
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -1496,6 +1694,7 @@ class FlowEditor:
         result: dict[int, str] = {}
         for offset in range(0, len(candidates), 8):
             batch = candidates[offset : offset + 8]
+            batch_ids = {item["id"] for item in batch}
             items = [
                 {
                     "id": item["id"],
@@ -1534,7 +1733,7 @@ class FlowEditor:
                 value = action.get("action")
                 if isinstance(candidate_id, str) and candidate_id.isdigit():
                     candidate_id = int(candidate_id)
-                if isinstance(candidate_id, int) and not isinstance(candidate_id, bool) and value in {"merge", "split", "keep"}:
+                if isinstance(candidate_id, int) and not isinstance(candidate_id, bool) and candidate_id in batch_ids and value in {"merge", "split", "keep"}:
                     result[candidate_id] = value
         return result
 

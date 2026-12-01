@@ -551,6 +551,7 @@ def _import_html(
             reports = fix_documents_flow(
                 [document],
                 validator=validator,
+                validate_order=False,
                 progress=lambda stage, current, total: progress(
                     {"type": "flow-progress", "stage": stage, "current": current, "total": total}
                 ) if progress else None,

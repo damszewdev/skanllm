@@ -163,7 +163,7 @@ def list_hierarchy_is_ambiguous(lines: list[str]) -> bool:
     matches = [_LIST_LINE.match(line) if is_list_line(line) else None for line in lines]
     if len(matches) < 2 or any(match is None for match in matches):
         return False
-    if any(match.group("indent").strip() for match in matches):
+    if any(match.group("indent") for match in matches):
         return False
     markers = [match.group("marker") for match in matches]
     if any(_marker_kind(marker)[0] != "bullet" for marker in markers):

@@ -1,4 +1,5 @@
 import base64
+import io
 import tempfile
 import unittest
 import zipfile
@@ -193,6 +194,24 @@ class ExportTests(unittest.TestCase):
         self.assertEqual([item.label for item in imported.pages[0][1]], ["Picture", "SectionHeader", "Text"])
         self.assertIsNotNone(imported.cover)
         self.assertIn("Treść rozdziału.", render_html("book", [imported]))
+
+    def test_imported_webp_image_keeps_original_data_uri(self):
+        buffer = io.BytesIO()
+        Image.new("RGB", (2, 2), "red").save(buffer, format="WEBP")
+        source_uri = "data:image/webp;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+        html = (
+            '<!doctype html><html><head><title>Import</title></head><body>'
+            '<section class="ocr-page reflow">'
+            '<article class="ocr-block" data-label="Picture" data-bbox="0 0 10 10">'
+            f'<img src="{source_uri}" alt="Obraz">'
+            "</article></section></body></html>"
+        )
+
+        imported = import_html_document("import.html", html)
+        rendered = render_html("import", [imported], webp_images=False)
+
+        self.assertIn(source_uri, rendered)
+        self.assertNotIn("data:image/png", rendered)
 
     def test_pandoc_receives_document_metadata(self):
         metadata = DocumentMetadata(kind="book", title="Tytuł", author="Autor", year="2026", language="pl")

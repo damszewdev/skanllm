@@ -193,6 +193,72 @@ class FlowTests(unittest.TestCase):
         self.assertIsNone(BeautifulSoup(html, "html.parser").find("ul"))
         self.assertIn("powiedział Rumo", html)
 
+    def test_imported_dialogue_paragraphs_get_a_leading_dash(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        dialogue = (
+            "<ul><li>Cześć – przemówiła istota.</li>"
+            "<li>Trzy istoty. Wszystkie nieumyte.</li></ul>"
+        )
+        document = ExportDocument(
+            "import.pdf",
+            [(image, [block("Text", dialogue, 0, imported=True)])],
+        )
+
+        report = fix_document_flow(document)
+        soup = BeautifulSoup(render_html("import", [document]), "html.parser")
+        paragraphs = [item.get_text(" ", strip=True) for item in soup.find_all("p") if item.get_text(strip=True)]
+
+        self.assertGreaterEqual(report.dialogue_unlisted, 1)
+        self.assertEqual(
+            paragraphs,
+            ["– Cześć – przemówiła istota.", "– Trzy istoty. Wszystkie nieumyte."],
+        )
+
+    def test_imported_narrative_item_is_unlisted_without_a_leading_dash(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        narrative = (
+            "Trzy istoty stały w milczeniu na skraju lasu i patrzyły w stronę odległego miasta, "
+            "które lśniło w porannym słońcu, jakby ktoś rozsypał na dachach tysiące drobnych "
+            "szkiełek, a każdy z tych blasków przypominał o czymś, co wydarzyło się dawno temu "
+            "i nigdy nie zostało należycie zapisane aż do samego końca tej historii, "
+            "chociaż nikt z obecnych nie potrafiłby już wskazać, kto właściwie był jej bohaterem, "
+            "ani dlaczego właśnie tego dnia postanowiono wyruszyć w drogę, z której nie ma powrotu."
+        )
+        self.assertGreater(len(narrative), 400)
+        document = ExportDocument(
+            "import.pdf",
+            [(image, [block("Text", f"<ul><li>{narrative}</li></ul>", 0, imported=True)])],
+        )
+
+        report = fix_document_flow(document)
+        soup = BeautifulSoup(render_html("import", [document]), "html.parser")
+        paragraphs = [item.get_text(" ", strip=True) for item in soup.find_all("p") if item.get_text(strip=True)]
+
+        self.assertGreaterEqual(report.dialogue_unlisted, 1)
+        self.assertEqual(len(paragraphs), 1)
+        self.assertEqual(paragraphs[0], narrative)
+        self.assertFalse(paragraphs[0].startswith("– "))
+
+    def test_existing_dash_is_not_doubled(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        dialogue = "<ul><li>– Co jest?</li><li>– Nie wiem – powiedział Rumo.</li></ul>"
+        document = ExportDocument(
+            "import.pdf",
+            [(image, [block("Text", dialogue, 0, imported=True)])],
+        )
+
+        report = fix_document_flow(document)
+        html = render_html("import", [document])
+        soup = BeautifulSoup(html, "html.parser")
+        paragraphs = [item.get_text(" ", strip=True) for item in soup.find_all("p") if item.get_text(strip=True)]
+
+        self.assertGreaterEqual(report.dialogue_unlisted, 1)
+        self.assertNotIn("– –", html)
+        self.assertEqual(
+            paragraphs,
+            ["– Co jest?", "– Nie wiem – powiedział Rumo."],
+        )
+
     def test_dialogue_and_exclamation_are_not_toc_headings(self):
         image = Image.new("RGB", (1000, 1400), "white")
         blocks = [
@@ -211,7 +277,7 @@ class FlowTests(unittest.TestCase):
         blocks = [
             block("Text", "<p>To jest długi akapit akapit przed obrazem.</p>", 0, (100, 100, 900, 160)),
             block("Picture", "", 1, (100, 180, 900, 400), description="Ilustracja"),
-            block("Text", "<p>I krótki tekst po obrazie.</p>", 2, (100, 420, 900, 460)),
+            block("Text", "<p>i krótki tekst po obrazie.</p>", 2, (100, 420, 900, 460)),
         ]
         document = ExportDocument("obraz.pdf", [(image, blocks)])
 
@@ -273,13 +339,70 @@ class FlowTests(unittest.TestCase):
         self.assertIn("numer 5", document.pages[0][1][0].html)
         self.assertEqual([item.reading_order for item in document.pages[0][1]], list(range(6)))
 
+    def test_imported_html_order_validation_can_be_disabled(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        blocks = [
+            block("Text", f"<p>Unikalny blok numer {number}.</p>", number, (100, 100 + (5 - number) * 60, 900, 150 + (5 - number) * 60))
+            for number in range(6)
+        ]
+        document = ExportDocument("import.pdf", [(image, blocks)])
+        validator = FakeOrderValidator(list(reversed(range(6))))
+
+        fix_document_flow(document, validator=validator, validate_order=False)
+
+        self.assertEqual(validator.order_calls, [])
+
     def test_duplicate_markdown_heading_keeps_structure_and_one_toc_entry(self):
         document = ExportDocument("dup.pdf", [], markdown_pages=["# Wstęp\n\nA\n\n# Wstęp\n\nB"])
 
         fix_document_flow(document)
 
         self.assertEqual([entry.text for entry in document.toc_entries], ["Wstęp"])
-        self.assertEqual(document.markdown_pages[0].count("# Wstęp"), 2)
+        self.assertEqual(document.markdown_pages[0].count("# Wstęp"), 1)
+        self.assertEqual(document.markdown_pages[0].count("Wstęp"), 2)
+
+    def test_toc_cleanroom_unifies_parts_and_demotes_false_headings(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        titles = [
+            "Księga pierwsza Nadświat",
+            "I Srebrna Nić",
+            "Pożywienie cyklopów",
+            "II Nieistniejący Maciupi",
+            "III Wolperting",
+            "Księga druga Podświat",
+            "I Storr Żniwiarz",
+            "II Hel",
+            "Słowo od tłumacza",
+        ]
+        blocks = [
+            block("SectionHeader", f"<p>{text}</p>", index, (100, 50 + index * 60, 900, 100 + index * 60))
+            for index, text in enumerate(titles)
+        ]
+        document = ExportDocument("toc.pdf", [(image, blocks)])
+
+        report = fix_document_flow(document)
+        soup = BeautifulSoup(render_html("toc", [document]), "html.parser")
+
+        self.assertEqual(
+            [(entry.level, entry.text) for entry in document.toc_entries],
+            [
+                (1, "Księga pierwsza - Nadświat"),
+                (2, "I. Srebrna Nić"),
+                (2, "II. Nieistniejący Maciupi"),
+                (2, "III. Wolperting"),
+                (1, "Księga druga - Podświat"),
+                (2, "I. Storr Żniwiarz"),
+                (2, "II. Hel"),
+            ],
+        )
+        self.assertEqual(report.headings, 7)
+        toc_texts = [entry.text for entry in document.toc_entries]
+        self.assertNotIn("Pożywienie cyklopów", toc_texts)
+        self.assertNotIn("Słowo od tłumacza", toc_texts)
+        for false_text in ("Pożywienie cyklopów", "Słowo od tłumacza"):
+            self.assertFalse(
+                [tag for tag in soup.find_all(["h1", "h2"]) if false_text in tag.get_text(" ", strip=True)]
+            )
 
     def test_cross_page_merge_does_not_absorb_page_number(self):
         image = Image.new("RGB", (1000, 1400), "white")
@@ -308,13 +431,13 @@ class FlowTests(unittest.TestCase):
         blocks = [
             block("Text+", "<p>Akapit przed obrazem.</p>", 0, (100, 100, 900, 160)),
             block("Picture+", "", 1, (100, 180, 900, 400), description="Ilustracja"),
-            block("Text+", "<p>Krótki tekst po obrazie.</p>", 2, (100, 420, 900, 460)),
+            block("Text+", "<p>krótki tekst po obrazie.</p>", 2, (100, 420, 900, 460)),
         ]
         document = ExportDocument("obraz.pdf", [(image, blocks)])
 
         fix_document_flow(document)
 
-        self.assertIn("Krótki tekst po obrazie", document.pages[0][1][0].html)
+        self.assertIn("krótki tekst po obrazie", document.pages[0][1][0].html)
         self.assertEqual(document.pages[0][1][2].html, "")
 
     def test_removes_scanned_toc_and_generates_new_headings(self):
@@ -804,6 +927,39 @@ class FlowTests(unittest.TestCase):
 
         self.assertEqual(result, {0: "merge"})
         self.assertEqual(validator.request_count, 1)
+
+    def test_image_break_ids_outside_the_batch_are_ignored(self):
+        response = io.BytesIO(
+            json.dumps(
+                {"choices": [{"message": {"content": '{"actions":[{"id":99,"action":"merge"},{"id":-1,"action":"split"}]}'}}]}
+            ).encode("utf-8")
+        )
+        validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
+
+        with patch("skanllm.flow.urlopen", return_value=response):
+            result = validator.image_breaks([{"id": 0, "before": "akapit", "after": "dokończenie"}])
+
+        self.assertEqual(result, {})
+        self.assertIsNone(validator.last_error)
+
+    def test_editor_total_request_budget_is_not_reset_between_calls(self):
+        response = io.BytesIO(
+            json.dumps(
+                {"choices": [{"message": {"content": '{"actions":[{"id":0,"action":"merge"}]}'}}]}
+            ).encode("utf-8")
+        )
+        validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M", max_requests=1)
+        candidates = [{"id": 0, "before": "akapit", "after": "dokończenie"}]
+
+        with patch("skanllm.flow.urlopen", return_value=response) as request:
+            first = validator.image_breaks(candidates)
+            second = validator.image_breaks(candidates)
+
+        self.assertEqual(first, {0: "merge"})
+        self.assertEqual(second, {})
+        self.assertIn("limit", validator.last_error)
+        self.assertEqual(validator.total_requests, 1)
+        self.assertEqual(request.call_count, 1)
 
     def test_qwen_list_levels_payload_and_validation(self):
         response = io.BytesIO(

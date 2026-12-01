@@ -157,11 +157,15 @@ def import_html_document(name: str, content: bytes | str) -> ExportDocument:
             )
             if label.lower().rstrip("+") in IMAGE_LABELS:
                 image_tag = article.find("img")
-                crop = _image_from_data_uri(str(image_tag.get("src", ""))) if image_tag else None
-                if crop is not None:
-                    block.crop = crop
-                    if cover is None:
-                        cover = crop
+                if image_tag is not None:
+                    source = str(image_tag.get("src", "") or "")
+                    if re.match(r"^data:image/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$", source):
+                        block.image_src = source
+                    crop = _image_from_data_uri(source)
+                    if crop is not None:
+                        block.crop = crop
+                        if cover is None:
+                            cover = crop
                 width = re.search(r"width:\s*([\d.]+)%", str(article.get("style", "")))
                 if width:
                     block.width_percent = float(width.group(1))
@@ -338,7 +342,10 @@ def _render_block(
         style_attr = f' style="width:{width:.2f}%;max-width:100%;height:auto"' if reflow and width is not None else ""
         description = str(getattr(block, "description", "") or "").strip()
         alt = escape(description or f"Obraz {page_number}.{block_number}")
-        source = f'<img src="{_image_data(crop)}" alt="{alt}"{width_attr}{style_attr}>'
+        source_uri = str(getattr(block, "image_src", "") or "")
+        if not re.match(r"^data:image/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$", source_uri):
+            source_uri = _image_data(crop)
+        source = f'<img src="{source_uri}" alt="{alt}"{width_attr}{style_attr}>'
         if description:
             return f"<figure>{source}<figcaption>{escape(description)}</figcaption></figure>"
         return source
@@ -612,6 +619,7 @@ def convert_html(
     *,
     chunk_pages: int = 50,
     toc: bool = False,
+    toc_depth: int = 6,
     metadata: DocumentMetadata | None = None,
     cover_image: Image.Image | None = None,
 ) -> Path:
@@ -663,7 +671,7 @@ def convert_html(
             str(temporary),
             *_pandoc_metadata_args(metadata),
             *(["--epub-cover-image", str(cover_path)] if cover_path is not None else []),
-            *(["--toc", "--toc-depth=6"] if toc and output_format != "odt" else []),
+            *(["--toc", f"--toc-depth={toc_depth}"] if toc and output_format != "odt" else []),
             *[str(path) for path in inputs],
         ]
         try:
@@ -695,7 +703,9 @@ def export_document(
         raise ValueError("Nieprawidłowa nazwa pliku wyjściowego.")
     from .flow import document_toc
 
-    toc = bool(document_toc(document))
+    entries = document_toc(document)
+    toc = bool(entries)
+    toc_depth = max((entry.level for entry in entries), default=6)
     html_path = output_dir / f"{output_stem}.html"
     _write_html(
         html_path,
@@ -719,6 +729,7 @@ def export_document(
         output_format,
         chunk_pages=chunk_pages,
         toc=toc,
+        toc_depth=toc_depth,
         metadata=document.metadata,
         cover_image=cover_image,
     )
@@ -741,6 +752,7 @@ def export_documents(
     from .flow import document_toc
 
     toc_entries = [document_toc(document) for document in documents]
+    toc_depth = max((entry.level for entries in toc_entries for entry in entries), default=6)
     html_path = output_dir / f"{stem}.html"
     _write_html(
         html_path,
@@ -774,6 +786,7 @@ def export_documents(
         output_format,
         chunk_pages=chunk_pages,
         toc=any(toc_entries),
+        toc_depth=toc_depth,
         metadata=_metadata_from_documents(documents),
         cover_image=cover_image,
     )
