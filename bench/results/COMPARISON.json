@@ -100,6 +100,39 @@
         "redactor": 36,
         "script": 22
       }
+    },
+    {
+      "label": "after-fix3",
+      "path": "bench/results/after-fix3/report.json",
+      "generated_at": "2026-12-02T11:57:50",
+      "model": "datalab-to/surya-ocr-2.5-gguf",
+      "totals": {
+        "cer": 0.1188,
+        "cer_median": 0.0482,
+        "wer": 0.1603,
+        "wer_median": 0.0847,
+        "tests": 39,
+        "tests_passed": 31,
+        "tests_rate": 0.7948717948717948,
+        "errors": 119
+      },
+      "categories": {
+        "missing_content": 34,
+        "extra_text": 26,
+        "character_errors": 24,
+        "column_order": 10,
+        "joined_paragraphs": 8,
+        "wrong_heading_levels": 6,
+        "lost_lists_tables": 4,
+        "spacing_in_numbers_hyphens": 3,
+        "duplicated_blocks": 2,
+        "split_sentences": 2
+      },
+      "decisions": {
+        "model": 61,
+        "redactor": 36,
+        "script": 22
+      }
     }
   ],
   "datasets": [
@@ -124,6 +157,14 @@
         },
         {
           "label": "after-fix2",
+          "cer": null,
+          "wer": null,
+          "tests": "12/19",
+          "tests_passed": 12,
+          "errors": 8
+        },
+        {
+          "label": "after-fix3",
           "cer": null,
           "wer": null,
           "tests": "12/19",
@@ -158,6 +199,14 @@
           "tests": "19/20",
           "tests_passed": 19,
           "errors": 1
+        },
+        {
+          "label": "after-fix3",
+          "cer": null,
+          "wer": null,
+          "tests": "19/20",
+          "tests_passed": 19,
+          "errors": 1
         }
       ]
     },
@@ -187,6 +236,14 @@
           "tests": "—",
           "tests_passed": null,
           "errors": 110
+        },
+        {
+          "label": "after-fix3",
+          "cer": 0.1188,
+          "wer": 0.1603,
+          "tests": "—",
+          "tests_passed": null,
+          "errors": 110
         }
       ]
     }
@@ -195,62 +252,74 @@
     "extra_text": {
       "baseline": 41,
       "after-fix1": 26,
-      "after-fix2": 26
+      "after-fix2": 26,
+      "after-fix3": 26
     },
     "running_header_in_body": {
       "baseline": 1,
       "after-fix1": 0,
-      "after-fix2": 0
+      "after-fix2": 0,
+      "after-fix3": 0
     },
     "wrong_heading_levels": {
       "baseline": 6,
       "after-fix1": 6,
-      "after-fix2": 6
+      "after-fix2": 6,
+      "after-fix3": 6
     },
     "column_order": {
       "baseline": 10,
       "after-fix1": 10,
-      "after-fix2": 10
+      "after-fix2": 10,
+      "after-fix3": 10
     },
     "joined_paragraphs": {
       "baseline": 4,
       "after-fix1": 8,
-      "after-fix2": 8
+      "after-fix2": 8,
+      "after-fix3": 8
     },
     "missing_content": {
       "baseline": 30,
       "after-fix1": 34,
-      "after-fix2": 34
+      "after-fix2": 34,
+      "after-fix3": 34
     },
     "special_token_artefacts": {
       "baseline": 5,
       "after-fix1": 0,
-      "after-fix2": 0
+      "after-fix2": 0,
+      "after-fix3": 0
     },
     "character_errors": {
       "baseline": 23,
       "after-fix1": 24,
-      "after-fix2": 24
+      "after-fix2": 24,
+      "after-fix3": 24
     },
     "lost_lists_tables": {
       "baseline": 4,
       "after-fix1": 4,
-      "after-fix2": 4
+      "after-fix2": 4,
+      "after-fix3": 4
     },
     "spacing_in_numbers_hyphens": {
       "baseline": 3,
       "after-fix1": 3,
-      "after-fix2": 3
+      "after-fix2": 3,
+      "after-fix3": 3
     },
     "duplicated_blocks": {
       "baseline": 2,
       "after-fix1": 2,
-      "after-fix2": 2
+      "after-fix2": 2,
+      "after-fix3": 2
     },
     "split_sentences": {
       "baseline": 3,
       "after-fix1": 2,
-      "after-fix2": 2
+      "after-fix2": 2,
+      "after-fix3": 2
     }
   },
   "category_order": [

@@ -1,0 +1,119 @@
+{
+  "passed": 14,
+  "total": 15,
+  "probes": [
+    {
+      "probe": "strip_special_tokens",
+      "input": "<|Section-Header|>",
+      "expected": "",
+      "actual": "",
+      "passed": true
+    },
+    {
+      "probe": "strip_special_tokens",
+      "input": "&lt;|71|&gt;",
+      "expected": "",
+      "actual": "",
+      "passed": true
+    },
+    {
+      "probe": "strip_special_tokens",
+      "input": "tekst <|71|> dalej",
+      "expected": "tekst dalej",
+      "actual": "tekst dalej",
+      "passed": true
+    },
+    {
+      "probe": "strip_special_tokens",
+      "input": "<|image|>opis<|/image|>",
+      "expected": "opis",
+      "actual": "opis",
+      "passed": true
+    },
+    {
+      "probe": "strip_special_tokens",
+      "input": "zwykły tekst bez tokenów",
+      "expected": "zwykły tekst bez tokenów",
+      "actual": "zwykły tekst bez tokenów",
+      "passed": true
+    },
+    {
+      "probe": "repeated_blocks_digit_collapse",
+      "input": "2 strony, nagłówek różni się tylko datą (8 vs 9 stycznia)",
+      "expected": 2,
+      "actual": 2,
+      "passed": true,
+      "body_kept": false
+    },
+    {
+      "probe": "repeated_blocks_no_false_positive",
+      "input": "2 strony, nagłówki różnią się słowami",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "probe": "repeated_markdown_digit_collapse",
+      "input": "2 strony markdown (LightOnOCR), nagłówek różni się tylko datą",
+      "expected": 2,
+      "actual": 2,
+      "passed": true,
+      "note": "porównanie z cyframi zamienionymi na # — luka domknięta"
+    },
+    {
+      "probe": "redactor_heading_prompt",
+      "input": "build_heading_prompt([1. Intentional Torts, 2. Negligence])",
+      "expected": "wszystkie 3 zdania obecne",
+      "actual": "mówi o numerowanej linii=True, mówi o liście=True, mówi o kilku liniach pod rząd=True",
+      "passed": true
+    },
+    {
+      "probe": "plain_list_lines_heading_html",
+      "input": "<h5>1. Intentional Torts</h5> (kształt Suryi)",
+      "expected": "None — resolver list tego nie widzi",
+      "actual": null,
+      "passed": true
+    },
+    {
+      "probe": "plain_list_lines_paragraph_html",
+      "input": "<p>1. Intentional Torts</p>",
+      "expected": "['1. Intentional Torts']",
+      "actual": [
+        "1. Intentional Torts"
+      ],
+      "passed": true
+    },
+    {
+      "probe": "numbered_plain_blocks_become_ol",
+      "input": "3 bloki Text/<p> numerowane",
+      "expected": "0 nagłówków, <ol> w HTML",
+      "actual": "nagłówki=0, ol=True",
+      "passed": true,
+      "markdown": "# page.png |  | 1. Intentional Torts |  | 2. Negligence |  | 3. Damages"
+    },
+    {
+      "probe": "numbered_run_three_sectionheaders",
+      "input": "3 kolejne SectionHeader/<h5> numerowane, ta sama kolumna",
+      "expected": "0 nagłówków w FlowReport, HTML z <ol>",
+      "actual": "nagłówki=0, ol=True",
+      "passed": true
+    },
+    {
+      "probe": "numbered_run_markdown_render",
+      "input": "ten sam przebieg, render Markdown",
+      "expected": "≥1 linia nagłówkowa — label SectionHeader zostaje, _block_markdown dodaje ##",
+      "actual": "1 linii: ['## 1. Intentional Torts']",
+      "passed": true,
+      "expectation": "known_limit",
+      "markdown": "# page.png |  | ## 1. Intentional Torts |  | 2. Negligence |  | 3. Damages",
+      "note": "label bloku zostaje SectionHeader, a _block_markdown prefiksuje ## każdy SectionHeader bez <h*>; po scaleniu lista dostaje jeden ## na początku"
+    },
+    {
+      "probe": "single_numbered_sectionheader_stays",
+      "input": "1 blok SectionHeader/<h5> numerowany",
+      "expected": "1 nagłówek (pojedynczy tytuł rozdziału zostaje)",
+      "actual": "nagłówki=1, ol=False",
+      "passed": true
+    }
+  ]
+}

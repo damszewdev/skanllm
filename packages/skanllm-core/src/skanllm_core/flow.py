@@ -530,9 +530,9 @@ def _demote_numbered_runs(pages: list[tuple[object, list]]) -> int:
 
     demoted = 0
 
-    def flush(run: list) -> None:
+    def flush(run: list, *, force: bool = False) -> None:
         nonlocal demoted
-        if len(run) < 2:
+        if len(run) < 2 and not force:
             return
         for block in run:
             soup = BeautifulSoup(str(getattr(block, "html", "") or ""), "html.parser")
@@ -543,24 +543,37 @@ def _demote_numbered_runs(pages: list[tuple[object, list]]) -> int:
                 changed = True
             if changed:
                 block.html = str(soup)
+                block.label = "ListGroup"
                 demoted += 1
         run.clear()
 
     for _, blocks in pages:
         run: list = []
-        for block in blocks:
+        for index, block in enumerate(blocks):
             label = str(getattr(block, "label", "")).lower()
             text = re.sub(r"\s+", " ", _block_text(block)).strip()
             numbered = bool(_ARABIC_HEADING.match(text) or _ROMAN_HEADING.match(text))
             short = 1 < len(text.split()) <= 12 and not text.endswith((".", "!", "?", "…"))
-            if not (numbered and short and label in {"title", "sectionheader", "heading", "section"}):
+            headingish = numbered and short and label in {"title", "sectionheader", "heading", "section"}
+            # A numbered line that introduces a lettered list is a list caption, not a title.
+            intro = headingish and _next_starts_list(blocks, index)
+            if not headingish:
                 flush(run)
                 continue
             if run and not _same_column(run[-1], block):
                 flush(run)
             run.append(block)
+            if intro and len(run) == 1:
+                flush(run, force=True)
         flush(run)
     return demoted
+
+
+def _next_starts_list(blocks: list, index: int) -> bool:
+    if index + 1 >= len(blocks):
+        return False
+    text = re.sub(r"\s+", " ", _block_text(blocks[index + 1])).strip()
+    return bool(re.match(r"^[A-Za-zżźćńóęąśl][.)]\s+\S", text))
 
 
 def _same_column(left, right) -> bool:

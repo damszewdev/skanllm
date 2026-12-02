@@ -1,6 +1,6 @@
 # Porównanie przebiegów (replay, bez OCR)
 
-**baseline**: `bench/results/report.json` | **after-fix1**: `bench/results/after-fix/report.json` | **after-fix2**: `bench/results/after-fix2/report.json`
+**baseline**: `bench/results/report.json` | **after-fix1**: `bench/results/after-fix/report.json` | **after-fix2**: `bench/results/after-fix2/report.json` | **after-fix3**: `bench/results/after-fix3/report.json`
 
 ## Zbiorczo
 
@@ -9,41 +9,42 @@
 | baseline | 0,1344 | — | 0,0633 | 0,1761 | — | 0,1051 | 30/39 | +0 | 132 | +0 |
 | after-fix1 | 0,1188 | -0,0156 | 0,0482 | 0,1603 | -0,0158 | 0,0847 | 31/39 | +1 | 119 | -13 |
 | after-fix2 | 0,1188 | -0,0156 | 0,0482 | 0,1603 | -0,0158 | 0,0847 | 31/39 | +1 | 119 | -13 |
+| after-fix3 | 0,1188 | -0,0156 | 0,0482 | 0,1603 | -0,0158 | 0,0847 | 31/39 | +1 | 119 | -13 |
 
 ## Per dataset
 
-| dataset | CER baseline | WER baseline | testy baseline | błędy baseline | CER after-fix1 | WER after-fix1 | testy after-fix1 | błędy after-fix1 | CER after-fix2 | WER after-fix2 | testy after-fix2 | błędy after-fix2 | Δ CER after-fix2 | Δ testy after-fix2 | Δ błędy after-fix2 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| olmocr_bench | — | — | 11/19 | 13 | — | — | 12/19 | 8 | — | — | 12/19 | 8 | — | +1 | -5 |
-| omni_parse_bench | — | — | 19/20 | 2 | — | — | 19/20 | 1 | — | — | 19/20 | 1 | — | +0 | -1 |
-| omnidocbench | 0,1344 | 0,1761 | — | 117 | 0,1188 | 0,1603 | — | 110 | 0,1188 | 0,1603 | — | 110 | -0,0156 | — | -7 |
+| dataset | CER baseline | WER baseline | testy baseline | błędy baseline | CER after-fix1 | WER after-fix1 | testy after-fix1 | błędy after-fix1 | CER after-fix2 | WER after-fix2 | testy after-fix2 | błędy after-fix2 | CER after-fix3 | WER after-fix3 | testy after-fix3 | błędy after-fix3 | Δ CER after-fix3 | Δ testy after-fix3 | Δ błędy after-fix3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| olmocr_bench | — | — | 11/19 | 13 | — | — | 12/19 | 8 | — | — | 12/19 | 8 | — | — | 12/19 | 8 | — | +1 | -5 |
+| omni_parse_bench | — | — | 19/20 | 2 | — | — | 19/20 | 1 | — | — | 19/20 | 1 | — | — | 19/20 | 1 | — | +0 | -1 |
+| omnidocbench | 0,1344 | 0,1761 | — | 117 | 0,1188 | 0,1603 | — | 110 | 0,1188 | 0,1603 | — | 110 | 0,1188 | 0,1603 | — | 110 | -0,0156 | — | -7 |
 
 ## Kategorie błędów
 
-| kategoria | baseline | after-fix1 | after-fix2 | Δ after-fix2 |
-| --- | ---: | ---: | ---: | ---: |
-| `extra_text` | 41 | 26 | 26 | -15 |
-| `running_header_in_body` | 1 | 0 | 0 | -1 |
-| `wrong_heading_levels` | 6 | 6 | 6 | +0 |
-| `column_order` | 10 | 10 | 10 | +0 |
-| `joined_paragraphs` | 4 | 8 | 8 | +4 |
-| `missing_content` | 30 | 34 | 34 | +4 |
-| `special_token_artefacts` | 5 | 0 | 0 | -5 |
-| `character_errors` | 23 | 24 | 24 | +1 |
-| `lost_lists_tables` | 4 | 4 | 4 | +0 |
-| `spacing_in_numbers_hyphens` | 3 | 3 | 3 | +0 |
-| `duplicated_blocks` | 2 | 2 | 2 | +0 |
-| `split_sentences` | 3 | 2 | 2 | -1 |
+| kategoria | baseline | after-fix1 | after-fix2 | after-fix3 | Δ after-fix3 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `extra_text` | 41 | 26 | 26 | 26 | -15 |
+| `running_header_in_body` | 1 | 0 | 0 | 0 | -1 |
+| `wrong_heading_levels` | 6 | 6 | 6 | 6 | +0 |
+| `column_order` | 10 | 10 | 10 | 10 | +0 |
+| `joined_paragraphs` | 4 | 8 | 8 | 8 | +4 |
+| `missing_content` | 30 | 34 | 34 | 34 | +4 |
+| `special_token_artefacts` | 5 | 0 | 0 | 0 | -5 |
+| `character_errors` | 23 | 24 | 24 | 24 | +1 |
+| `lost_lists_tables` | 4 | 4 | 4 | 4 | +0 |
+| `spacing_in_numbers_hyphens` | 3 | 3 | 3 | 3 | +0 |
+| `duplicated_blocks` | 2 | 2 | 2 | 2 | +0 |
+| `split_sentences` | 3 | 2 | 2 | 2 | -1 |
 
 ## Decyzje
 
-| decyzja | baseline | after-fix1 | after-fix2 |
-| --- | ---: | ---: | ---: |
-| `model` | 56 | 61 | 61 |
-| `redactor` | 45 | 36 | 36 |
-| `script` | 31 | 22 | 22 |
+| decyzja | baseline | after-fix1 | after-fix2 | after-fix3 |
+| --- | ---: | ---: | ---: | ---: |
+| `model` | 56 | 61 | 61 | 61 |
+| `redactor` | 45 | 36 | 36 | 36 |
+| `script` | 31 | 22 | 22 | 22 |
 
-## Strony zmienione: baseline → after-fix2
+## Strony zmienione: baseline → after-fix3
 
 | strona | CER przed | CER po | Δ CER | błędy przed | błędy po | Δ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

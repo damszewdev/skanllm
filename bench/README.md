@@ -160,8 +160,7 @@ w tym top 5 błędów z przykładem GT/OCR.
 
 `compare.py` przyjmuje listę `label=ścieżka` do `report.json` (pierwszy to baseline)
 i liczy delty względem baseline (ujemne = lepiej dla CER/WER/błędów). Domyślnie
-porównuje `results/report.json`, `results/after-fix/report.json` i
-`results/after-fix2/report.json`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
+porównuje `results/report.json` oraz `after-fix`, `after-fix2`, `after-fix3`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
 bbox, pozycja `y` względem krawędzi, pokrycie z figurą GT — czyli czy reguła nie
 zadziałała, czy linia wcale nie jest żywą paginą.
 
@@ -248,8 +247,26 @@ Replay2 jest **identyczny** z replay1 i to jest poprawny wynik, nie brak pomiaru
   przez `normalize_list_html`, które dotyka tylko `p`/`div` — `<h5>` zostaje.
   Dodatkowo `_plain_list_lines` robi z `<h5>` `markdownify` → `"##### 1. …"`, co nie
   jest linią listy, więc `_resolve_block_lists` w ogóle nie widzi bloku. Zwykłe
-  `<p>` staje się `<ol>` (sonda `numbered_plain_blocks_become_ol`), nagłówkowy
-  wariant zostaje nagłówkiem (`numbered_heading_blocks_limitation`).
+  `<p>` staje się `<ol>` (sonda `numbered_plain_blocks_become_ol`); wariant
+  nagłówkowy wymagał reguły z rundy 3 (niżej).
+
+### Runda 3 (commit 0f85639): seria numerowanych nagłówków → lista
+
+`_demote_numbered_runs` **działa na blokach**: w `tables-038ecb4c` zdjęło tag
+nagłówka z `1. Intentional Torts` (bbox `[165,1186,376,1219]`) i `2. Negligence`
+(`[165,1525,323,1562]`) — w `replay.blocks.json` są teraz `<ol><li>`, a
+`FlowReport.headings` spadło 3 → 2. Trzeci `1. Intentional Torts`
+(`[165,1881,376,1916]`) został nagłówkiem, bo po nim stoi lista `a. Assault`, więc
+seria ma długość 1 (reguła celowo wymaga ≥2).
+
+**Metryki się nie zmieniły** (CER 0,1188, 119 błędów, `wrong_heading_levels` 6), bo
+render Markdown re-promuje zdemotowane bloki: `markdown.py::_block_markdown` prefiksuje
+`##` każdy blok z `label == "SectionHeader"` bez tagu `<h*>`, a `_demote_numbered_runs`
+zmienia tylko tagi, nie label. Sonda `numbered_run_markdown_render` pokazuje mechanizm:
+`FlowReport.headings = 0`, ale Markdown nadal ma `## 1. Intentional Torts`. Po naprawie
+renderera (label na `ListGroup`/`Text` albo guard na `ol/ul` w `_block_markdown`)
+oczekiwane `wrong_heading_levels` to 4, nie 3 — trzeci, izolowany `1. Intentional Torts`
+zostaje nagłówkiem, bo nie tworzy serii.
 
 ## Pliki
 

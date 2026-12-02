@@ -1,0 +1,45 @@
+{
+  "width": 1653,
+  "height": 2339,
+  "blocks": [
+    {
+      "label": "Table",
+      "bbox": [
+        257.868,
+        201.154,
+        1381.908,
+        1089.9740000000002
+      ],
+      "reading_order": 1,
+      "html": "<table><tr><th rowspan=\"2\"><u>Name of Beneficial Owner</u></th><th>Number of</th><th>Percentage of Shares</th></tr><tr><th>Shares Beneficially</th><th>Beneficially Owned</th></tr><tr><th></th><th>Owned</th><th>Before this Offering</th><th>After this Offering</th></tr><tr><td colspan=\"4\"><b>Greater than 5% Shareholders:</b></td></tr><tr><td>Entities affiliated with David D. Halbert<sup>(1)</sup></td><td>124,906,296</td><td>52.1%</td><td>41.7%</td></tr><tr><td>Entities affiliated with Sixth Street<sup>(2)</sup></td><td>29,010,596</td><td>12.2%</td><td>9.8%</td></tr><tr><td>J.H. Whitney VI L.P.<sup>(3)</sup></td><td>20,256,615</td><td>8.5%</td><td>6.8%</td></tr><tr><td colspan=\"4\"><b>Named Executive Officers and Directors:</b></td></tr><tr><td>David D. Halbert<sup>(1)</sup></td><td>124,906,296</td><td>52.1%</td><td>41.7%</td></tr><tr><td>David Spetzler<sup>(4)</sup></td><td>2,987,732</td><td>1.2%</td><td>1.0%</td></tr><tr><td>Brian J. Brille<sup>(5)</sup></td><td>3,762,500</td><td>1.6%</td><td>1.3%</td></tr><tr><td>George H. Poste<sup>(6)</sup></td><td>701,219</td><td>*</td><td>*</td></tr><tr><td>Jonathan Knowles<sup>(7)</sup></td><td>291,750</td><td>*</td><td>*</td></tr><tr><td>Nathan Burns</td><td>—</td><td>—</td><td>—</td></tr><tr><td>David Fredrickson<sup>(8)</sup></td><td>2,500</td><td>*</td><td>*</td></tr><tr><td>Peter M. Castleman<sup>(9)</sup></td><td>10,373,406</td><td>4.4%</td><td>3.5%</td></tr><tr><td>Joseph E. Gilliam<sup>(10)</sup></td><td>77,500</td><td>*</td><td>*</td></tr><tr><td>Jon S. Halbert<sup>(11)</sup></td><td>1,350,000</td><td>*</td><td>*</td></tr><tr><td>Laura I. Johansen<sup>(12)</sup></td><td>314,576</td><td>*</td><td>*</td></tr><tr><td>Lloyd B. Minor</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Vijay Mohan</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Danny Phillips<sup>(13)</sup></td><td>102,500</td><td>*</td><td>*</td></tr><tr><td>Jeffrey Vacirca<sup>(14)</sup></td><td>15,000</td><td>*</td><td>*</td></tr><tr><td>All executive officers and directors as a group<br/>(17 individuals)<sup>(15)</sup></td><td>145,312,767</td><td>59.0%</td><td>47.5%</td></tr></table>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        261.174,
+        1136.754,
+        811.6229999999999,
+        1171.839
+      ],
+      "reading_order": 2,
+      "html": "<p>* Represents beneficial ownership of less than 1%.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        257.868,
+        1174.178,
+        1383.561,
+        1917.9799999999998
+      ],
+      "reading_order": 3,
+      "html": "<p>(1) Consists of (i) 1,881,294 shares of common stock held by David D. Halbert, of which 1,662,500 shares of common stock are pledged as collateral to secure certain personal indebtedness of Mr. Halbert, (ii) 2,000,000 shares of common stock underlying options to purchase common stock held by Mr. Halbert that are currently exercisable or would be exercisable within 60 days of May 31, 2025, (iii) 101,261,532 shares of common stock held by Caris Halbert, L.P., (iv) 8,528,805 shares of common stock held by ADAPT I Ltd., (v) 8,414,427 shares of common stock held by Carisome I, L.P., (vi) 645,149 shares of common stock held by Caris Investment II Ltd., and (vii) 2,175,089 shares of common stock held by Caris Investment III Ltd. (collectively with Caris Halbert, L.P., ADAPT I Ltd., Carisome I, L.P., and Caris Investment III Ltd., the “DDH Entities”). Caris Investment Management, LLC is the general partner of each of Caris Halbert, L.P., Caris Investment II Ltd., and Caris Investment III Ltd. Two family trusts are separately the general partner of ADAPT I Ltd. and the managing general partner of Carisome I, L.P., respectively. David D. Halbert, our Founder, Chairman, and Chief Executive Officer, is the managing member of Caris Investment Management, LLC and the trustee of each of the two family trusts, and in such capacities, has voting and investment power with respect to the shares held by each of the DDH Entities.</p><p>(2) Consists of (i) 6,248,023 shares of common stock held by Barnett Equity Holdings, LLC (“Barnett Equity Holdings”), (ii) 12,480,392 shares of common stock held by Barnett Equity Holdings II, LLC (“Barnett Equity Holdings II”), (iii) 4,648,237 shares of common stock held by TOP III Barnett Investments, LLC (“TOP III Barnett”), (iv) 4,183,413 shares of common stock held by TAO Barnett Investments, LLC (“TAO Barnett” and, together with Barnett Equity Holdings, Barnett Equity Holdings II, and TOP III Barnett, the “Barnett Holders”), and (v) 1,450,531 shares of common stock held by Sixth Street Specialty Lending, Inc. (“SLX”). TSSP Sub-Fund Holdco, LLC, a Delaware limited liability company (“Sub-Fund HoldCo”), is the sole member of each of TAO SPV GP, LLC, a Delaware limited liability company (“TAO SPV”), and Empire SPV GP, LLC, a Delaware limited liability company (“Empire SPV”). TAO SPV is the managing member of each of (i) Barnett Equity Holdings; (ii) Barnett Equity Holdings II; and (iii) TAO Barnett. Empire SPV is the managing member of TOP III Barnett. TSSP Holdco Management, LLC, a Delaware limited liability company (“Holdco Management”), manages Sixth Street Specialty Lending Advisers Holdings, LLC, a Delaware limited liability company (“Adviser</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

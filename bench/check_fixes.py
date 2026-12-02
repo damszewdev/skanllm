@@ -112,7 +112,7 @@ def probe_repeated_blocks() -> list[dict]:
     ]
 
 
-def numbered_blocks(kind: str) -> list:
+def numbered_blocks(kind: str, count: int = 3) -> list:
     """Bloki numerowane w kształcie Suryi: SectionHeader/<h5> albo zwykły Text/<p>."""
 
     def block(text: str, order: int):
@@ -131,11 +131,8 @@ def numbered_blocks(kind: str) -> list:
             width_percent=None,
         )
 
-    return [
-        block("1. Intentional Torts", 0),
-        block("2. Negligence", 1),
-        block("3. Damages", 2),
-    ]
+    titles = ["Intentional Torts", "Negligence", "Damages"]
+    return [block(f"{order + 1}. {titles[order % len(titles)]}", order) for order in range(count)]
 
 
 def run_fix_flow(blocks: list):
@@ -150,6 +147,12 @@ def run_fix_flow(blocks: list):
     return report, html, markdown
 
 
+def markdown_heading_lines(markdown: str) -> list[str]:
+    from _common import markdown_headings
+
+    return [f"{'#' * level} {text}" for level, text in markdown_headings(markdown) if text != "page.png"]
+
+
 def probe_numbered_lists() -> list[dict]:
     from skanllm_core.flow import _plain_list_lines
 
@@ -158,6 +161,8 @@ def probe_numbered_lists() -> list[dict]:
 
     plain_report, plain_html, plain_md = run_fix_flow(numbered_blocks("plain"))
     heading_report, heading_html, heading_md = run_fix_flow(numbered_blocks("heading"))
+    single_report, single_html, single_md = run_fix_flow(numbered_blocks("heading", 1))
+    heading_md_lines = markdown_heading_lines(heading_md)
 
     return [
         {
@@ -183,13 +188,28 @@ def probe_numbered_lists() -> list[dict]:
             "markdown": plain_md.strip().replace("\n", " | ")[:160],
         },
         {
-            "probe": "numbered_heading_blocks_limitation",
-            "input": "3 bloki SectionHeader/<h5> numerowane (realny Surya)",
-            "expected": "3 nagłówki — bez walidatora LLM nic ich nie zdejmie",
+            "probe": "numbered_run_three_sectionheaders",
+            "input": "3 kolejne SectionHeader/<h5> numerowane, ta sama kolumna",
+            "expected": "0 nagłówków w FlowReport, HTML z <ol>",
             "actual": f"nagłówki={heading_report.headings}, ol={'<ol' in heading_html}",
-            "passed": heading_report.headings == 3,
+            "passed": heading_report.headings == 0 and "<ol" in heading_html,
+        },
+        {
+            "probe": "numbered_run_markdown_render",
+            "input": "ten sam przebieg, render Markdown",
+            "expected": "≥1 linia nagłówkowa — label SectionHeader zostaje, _block_markdown dodaje ##",
+            "actual": f"{len(heading_md_lines)} linii: {heading_md_lines}",
+            "passed": len(heading_md_lines) >= 1,
             "expectation": "known_limit",
             "markdown": heading_md.strip().replace("\n", " | ")[:160],
+            "note": "label bloku zostaje SectionHeader, a _block_markdown prefiksuje ## każdy SectionHeader bez <h*>; po scaleniu lista dostaje jeden ## na początku",
+        },
+        {
+            "probe": "single_numbered_sectionheader_stays",
+            "input": "1 blok SectionHeader/<h5> numerowany",
+            "expected": "1 nagłówek (pojedynczy tytuł rozdziału zostaje)",
+            "actual": f"nagłówki={single_report.headings}, ol={'<ol' in single_html}",
+            "passed": single_report.headings == 1,
         },
     ]
 

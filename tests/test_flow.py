@@ -677,6 +677,34 @@ class FlowTests(unittest.TestCase):
         self.assertNotIn("1. Intentional Torts", [entry.text for entry in document.toc_entries])
         self.assertIn("Intentional Torts", html)
 
+    def test_demoted_numbered_run_is_not_rendered_as_heading(self):
+        image = Image.new("RGB", (1000, 2200), "white")
+        document = ExportDocument("list.pdf", [(image, [
+            block("SectionHeader", "<h5>1. Intentional Torts</h5>", 0, (165, 1186, 376, 1219)),
+            block("SectionHeader", "<h5>2. Negligence</h5>", 1, (165, 1525, 323, 1562)),
+            block("Text", "<p>Treść rozdziału.</p>", 2, (100, 400, 900, 460)),
+        ])])
+
+        fix_document_flow(document)
+        markdown = document_markdown(document)
+
+        self.assertNotIn("## 1. Intentional Torts", markdown)
+        self.assertNotIn("## 2. Negligence", markdown)
+        self.assertIn("Intentional Torts", markdown)
+        self.assertEqual(document.toc_entries, [])
+
+    def test_numbered_line_before_lettered_list_is_demoted(self):
+        image = Image.new("RGB", (1000, 2200), "white")
+        document = ExportDocument("intro.pdf", [(image, [
+            block("SectionHeader", "<h2>1. Intentional Torts</h2>", 0, (165, 1186, 376, 1219)),
+            block("Text", "<p>a. Assault and battery</p>", 1, (165, 1250, 500, 1280)),
+        ])])
+
+        fix_document_flow(document)
+
+        self.assertEqual(document.toc_entries, [])
+        self.assertNotIn("## 1. Intentional Torts", document_markdown(document))
+
     def test_isolated_numbered_heading_stays_a_heading(self):
         image = Image.new("RGB", (1000, 2200), "white")
         document = ExportDocument("chapter.pdf", [(image, [

@@ -385,7 +385,7 @@ def _block_markdown(block) -> str:
 
     prepared = _prepare_html(html)
     if block.label == "SectionHeader" and not BeautifulSoup(prepared, "html.parser").find(
-        ["h1", "h2", "h3", "h4", "h5", "h6"]
+        ["h1", "h2", "h3", "h4", "h5", "h6", "ol", "ul", "table"]
     ):
         text = markdownify(prepared, heading_style="ATX").strip()
         return f"## {text}" if text else ""
