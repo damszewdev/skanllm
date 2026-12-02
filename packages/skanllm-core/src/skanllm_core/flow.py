@@ -534,6 +534,7 @@ def _demote_numbered_runs(pages: list[tuple[object, list]]) -> int:
     def flush(run: list, *, force: bool = False) -> None:
         nonlocal demoted
         if len(run) < 2 and not force:
+            run.clear()
             return
         for block in run:
             soup = BeautifulSoup(str(getattr(block, "html", "") or ""), "html.parser")
@@ -553,7 +554,9 @@ def _demote_numbered_runs(pages: list[tuple[object, list]]) -> int:
         for index, block in enumerate(blocks):
             label = str(getattr(block, "label", "")).lower()
             text = re.sub(r"\s+", " ", _block_text(block)).strip()
-            numbered = bool(_ARABIC_HEADING.match(text) or _ROMAN_HEADING.match(text))
+            numbered = bool(
+                _ARABIC_HEADING.match(text) or re.match(r"^[IVXLCDM]{1,7}\.\s+\S", text)
+            )
             short = 1 < len(text.split()) <= 12 and not text.endswith((".", "!", "?", "…"))
             headingish = numbered and short and label in {"title", "sectionheader", "heading", "section"}
             # A numbered line that introduces a lettered list is a list caption, not a title.
@@ -574,7 +577,7 @@ def _next_starts_list(blocks: list, index: int) -> bool:
     if index + 1 >= len(blocks):
         return False
     text = re.sub(r"\s+", " ", _block_text(blocks[index + 1])).strip()
-    return bool(re.match(r"^[A-Za-zżźćńóęąśl][.)]\s+\S", text))
+    return bool(re.match(r"^[a-zżźćńóęąśl][.)]\s+\S", text))
 
 
 def _same_column(left, right) -> bool:

@@ -155,12 +155,13 @@ w tym top 5 błędów z przykładem GT/OCR.
 .venv/bin/python bench/compare.py     # COMPARISON.md: baseline / after-fix1 / after-fix2
 .venv/bin/python bench/compare.py --runs baseline=… fix1=… fix2=… --out …
 .venv/bin/python bench/audit.py       # after-fix/EXTRA_TEXT_AUDIT.md: co zniknęło i dlaczego
+.venv/bin/python bench/audit_headings.py  # HEADING_AUDIT.md: które nagłówki zniknęły i czy słusznie
 .venv/bin/python bench/check_fixes.py # sondy funkcji (tokeny, żywa pagina, prompt, listy)
 ```
 
 `compare.py` przyjmuje listę `label=ścieżka` do `report.json` (pierwszy to baseline)
 i liczy delty względem baseline (ujemne = lepiej dla CER/WER/błędów). Domyślnie
-porównuje `results/report.json` oraz `after-fix`, `after-fix2`, `after-fix3`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
+porównuje `results/report.json` oraz `after-fix`, `after-fix2`, `after-fix3`, `after-fix4`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
 bbox, pozycja `y` względem krawędzi, pokrycie z figurą GT — czyli czy reguła nie
 zadziałała, czy linia wcale nie jest żywą paginą.
 
@@ -268,6 +269,41 @@ renderera (label na `ListGroup`/`Text` albo guard na `ol/ul` w `_block_markdown`
 oczekiwane `wrong_heading_levels` to 4, nie 3 — trzeci, izolowany `1. Intentional Torts`
 zostaje nagłówkiem, bo nie tworzy serii.
 
+### Runda 4 (commit 43cc043): render list i introduktory
+
+Cel osiągnięty: `wrong_heading_levels` **6 → 3**, błędy **119 → 116**, CER/WER bez
+zmian (0,1188 / 0,1603), testy 31/39 bez zmian. W `tables-038ecb4c` zniknęły
+wszystkie trzy `## 1. Intentional Torts` / `## 2. Negligence`; w `replay.md` są
+teraz liniami listy (`1. Intentional Torts`, `a. Assault`, …), a `FlowReport.headings`
+spadło 3 → 1 (został tylko prawdziwy `Issue Spotting Method 1: The Checklist`).
+
+**Regresja: 4 prawdziwe nagłówki zdemotowane** (`HEADING_AUDIT.md`):
+
+| dokument | tekst | label / bbox | dlaczego |
+| --- | --- | --- | --- |
+| `olmocr_bench/headers_footers-008584de` | `DC Date Accessioned` | `SectionHeader`, `[117,1661,531,1705]`, `<h3>` | `_ROMAN_HEADING` (`^[IVXLCDM]{1,7}\.?\s+`) łapie słowo **DC**; para z „DC Date Available" |
+| `olmocr_bench/headers_footers-008584de` | `DC Date Available` | `SectionHeader`, `[117,1824,463,1871]`, `<h3>` | jak wyżej |
+| `omni_parse_bench/research-00008-p1-a73dd2` | `D. The Whole Training Process` | `SectionHeader`, `[98,1163,376,1190]`, `<h4>` | litera `D` jako liczba rzymska; para z `IV. EXPERIMENTS` mimo bloków pomiędzy |
+| `omni_parse_bench/research-00008-p1-a73dd2` | `IV. EXPERIMENTS` | `SectionHeader`, `[815,734,994,759]`, `<h4>` | jak wyżej + `_next_starts_list` (następny blok zaczyna się literą z kropką) |
+
+Dwie przyczyny (sondy `known_gap_between_numbered_headings` i
+`roman_regex_ignores_words`):
+
+1. `flush()` w `_demote_numbered_runs` przy `len(run) < 2` **wraca bez `run.clear()`**,
+   więc „seria" nigdy się nie kończy: dowolne dwa numerowane nagłówki gdziekolwiek
+   na stronie (nawet z akapitami pomiędzy) tworzą parę. Reguła miała wymagać ≥2
+   **kolejnych** bloków.
+2. `_ROMAN_HEADING` nie ma granicy słowa — `DC Date Accessioned` dopasowuje jako
+   liczbę rzymską `DC`, `D` jako `D.`.
+
+Trzeci, mniejszy efekt: `_next_starts_list` demotuje prawdziwy `IV. EXPERIMENTS`,
+bo następny blok zaczyna się od litery z kropką.
+
+Poprawki na rundę 5 (bez OCR): `run.clear()` w gałęzi `len(run) < 2`, granica słowa
+w `_ROMAN_HEADING` (np. `^(?=[IVXLCDM]+\.)[IVXLCDM]+\.\s` — wymagać kropki), oraz
+zaostrzyć introduktor (np. tylko gdy nagłówek nie jest wersalikami / ma ≤6 słów).
+Oczekiwane: `wrong_heading_levels` = 3 bez regresji.
+
 ## Pliki
 
 | plik | rola |
@@ -279,6 +315,7 @@ zostaje nagłówkiem, bo nie tworzy serii.
 | `_pipeline_fix.py` | pełny pipeline z fix flow i OCR (tylko weryfikacja end-to-end) |
 | `compare.py` | delty przed/po → `COMPARISON.md` |
 | `audit.py` | dlaczego `extra_text` przetrwało (etykieta, bbox, krawędź, figura GT) |
+| `audit_headings.py` | które nagłówki zniknęły między przebiegami i czy słusznie (GT + bbox) |
 | `check_fixes.py` | sondy funkcji poprawek (`_strip_special_tokens`, żywa pagina, prompt) |
 | `diff.py` | metryki, diff linii, testy jednostkowe, raporty |
 | `classify.py` | kategoria + decyzja dla każdego błędu |

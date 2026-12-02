@@ -135,6 +135,30 @@ def numbered_blocks(kind: str, count: int = 3) -> list:
     return [block(f"{order + 1}. {titles[order % len(titles)]}", order) for order in range(count)]
 
 
+def block_sequence(specs: list[tuple[str, str]]) -> list:
+    """Lista bloków: (text, kind), kind in {"heading","text","equation"}."""
+
+    blocks = []
+    for order, (text, kind) in enumerate(specs):
+        tag = "h5" if kind == "heading" else "p"
+        blocks.append(
+            SimpleNamespace(
+                label="SectionHeader" if kind == "heading" else "Text",
+                bbox=[100, 100 + order * 90, 700, 130 + order * 90],
+                polygon=[[100, 100 + order * 90], [700, 100 + order * 90], [700, 130 + order * 90], [100, 130 + order * 90]],
+                html=f"<{tag}>{text}</{tag}>",
+                reading_order=order,
+                page_width=1000,
+                page_height=1400,
+                skipped=False,
+                error=False,
+                description="",
+                width_percent=None,
+            )
+        )
+    return blocks
+
+
 def run_fix_flow(blocks: list):
     from skanllm_core.export import DocumentMetadata, ExportDocument
     from skanllm_core.flow import fix_document_flow
@@ -195,14 +219,12 @@ def probe_numbered_lists() -> list[dict]:
             "passed": heading_report.headings == 0 and "<ol" in heading_html,
         },
         {
-            "probe": "numbered_run_markdown_render",
-            "input": "ten sam przebieg, render Markdown",
-            "expected": "≥1 linia nagłówkowa — label SectionHeader zostaje, _block_markdown dodaje ##",
+            "probe": "numbered_run_markdown_output",
+            "input": "3 kolejne SectionHeader/<h5> numerowane, render Markdown",
+            "expected": "0 linii nagłówkowych w Markdownie",
             "actual": f"{len(heading_md_lines)} linii: {heading_md_lines}",
-            "passed": len(heading_md_lines) >= 1,
-            "expectation": "known_limit",
+            "passed": len(heading_md_lines) == 0,
             "markdown": heading_md.strip().replace("\n", " | ")[:160],
-            "note": "label bloku zostaje SectionHeader, a _block_markdown prefiksuje ## każdy SectionHeader bez <h*>; po scaleniu lista dostaje jeden ## na początku",
         },
         {
             "probe": "single_numbered_sectionheader_stays",
@@ -210,6 +232,65 @@ def probe_numbered_lists() -> list[dict]:
             "expected": "1 nagłówek (pojedynczy tytuł rozdziału zostaje)",
             "actual": f"nagłówki={single_report.headings}, ol={'<ol' in single_html}",
             "passed": single_report.headings == 1,
+        },
+    ]
+
+
+def probe_numbered_intro() -> list[dict]:
+    intro_blocks = block_sequence(
+        [("1. Intentional Torts", "heading"), ("a. Assault", "text"), ("b. Battery", "text")]
+    )
+    intro_report, intro_html, intro_md = run_fix_flow(intro_blocks)
+    gap_blocks = block_sequence(
+        [
+            ("1. Chapter One", "heading"),
+            ("Body paragraph with enough words that it is clearly not a heading.", "text"),
+            ("2. Chapter Two", "heading"),
+        ]
+    )
+    gap_report, gap_html, gap_md = run_fix_flow(gap_blocks)
+    return [
+        {
+            "probe": "numbered_intro_before_lettered_list",
+            "input": "1. Intentional Torts + a. Assault + b. Battery",
+            "expected": "0 nagłówków — introduktor listy jest demotowany pojedynczo",
+            "actual": f"nagłówki={intro_report.headings}, md_headings={markdown_heading_lines(intro_md)}",
+            "passed": intro_report.headings == 0 and not markdown_heading_lines(intro_md),
+            "markdown": intro_md.strip().replace("\n", " | ")[:160],
+        },
+        {
+            "probe": "known_gap_between_numbered_headings",
+            "input": "1. Chapter One, akapit, 2. Chapter Two (nie są kolejne)",
+            "expected": "2 nagłówki — reguła wymaga ≥2 KOLEJNYCH bloków",
+            "actual": f"nagłówki={gap_report.headings}, html2={gap_html[-90:]!r}",
+            "passed": gap_report.headings == 2,
+            "expectation": "regression",
+            "note": "flush() wraca przy len(run)<2 bez run.clear(), więc dowolne dwa numerowane nagłówki na stronie tworzą parę",
+        },
+    ]
+
+
+def probe_roman_regex() -> list[dict]:
+    from skanllm_core.flow import _ROMAN_HEADING
+
+    word = _ROMAN_HEADING.match("DC Date Accessioned")
+    numeral = _ROMAN_HEADING.match("IV. EXPERIMENTS")
+    return [
+        {
+            "probe": "roman_regex_ignores_words",
+            "input": '„DC Date Accessioned"',
+            "expected": "brak dopasowania (DC to słowo, nie liczba rzymska)",
+            "actual": word.group(0) if word else None,
+            "passed": word is None,
+            "expectation": "regression",
+            "note": "wzorzec to daszek + [IVXLCDM]{1,7} z opcjonalną kropką; łapie każde słowo z liter I,V,X,L,C,D,M, np. DC",
+        },
+        {
+            "probe": "roman_regex_matches_real_numeral",
+            "input": '„IV. EXPERIMENTS"',
+            "expected": "dopasowanie IV. EXPERIMENTS",
+            "actual": numeral.group(0) if numeral else None,
+            "passed": numeral is not None and numeral.group(1) == "IV",
         },
     ]
 
@@ -267,20 +348,24 @@ def main() -> int:
         probe_repeated_markdown,
         probe_redactor_prompt,
         probe_numbered_lists,
+        probe_numbered_intro,
+        probe_roman_regex,
     ):
         try:
             probes.extend(probe())
         except Exception as error:  # noqa: BLE001 - pokaż, która sonda padła
             probes.append({"probe": probe.__name__, "passed": False, "actual": f"{type(error).__name__}: {error}"})
 
-    fixes = [probe for probe in probes if probe.get("expectation") != "known_limit"]
+    fixes = [probe for probe in probes if probe.get("expectation", "fix") == "fix"]
     limits = [probe for probe in probes if probe.get("expectation") == "known_limit"]
+    regressions = [probe for probe in probes if probe.get("expectation") == "regression"]
     passed = sum(1 for probe in fixes if probe["passed"])
     lines = [
         "# Sondy poprawek pipeline'u",
         "",
         f"Poprawki: **{passed}/{len(fixes)}** sond zaliczonych. "
-        f"Ograniczenia: **{sum(1 for probe in limits if probe['passed'])}/{len(limits)}** potwierdzone.",
+        f"Ograniczenia: **{sum(1 for probe in limits if probe['passed'])}/{len(limits)}** potwierdzone. "
+        f"Regresje: **{sum(1 for probe in regressions if probe['passed'])}/{len(regressions)}** czystych.",
         "",
         "| sonda | oczekiwano | wynik | status |",
         "| --- | --- | --- | --- |",
@@ -296,10 +381,7 @@ def main() -> int:
         lines.append(f"| `{probe['probe']}` | {expected} | {actual} | {status} |")
     lines += ["", "## Szczegóły", ""]
     for probe in probes:
-        if probe["passed"] and probe["probe"] not in {
-            "repeated_markdown_digit_collapse",
-            "numbered_heading_blocks_limitation",
-        }:
+        if probe["passed"] and probe.get("expectation", "fix") == "fix":
             continue
         lines.append(f"### `{probe['probe']}`")
         lines.append(f"- wejście: {probe.get('input', '')}")

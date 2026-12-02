@@ -705,6 +705,33 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(document.toc_entries, [])
         self.assertNotIn("## 1. Intentional Torts", document_markdown(document))
 
+    def test_numbered_headings_with_a_paragraph_between_stay_headings(self):
+        image = Image.new("RGB", (1000, 2200), "white")
+        document = ExportDocument("chapters.pdf", [(image, [
+            block("SectionHeader", "<h4>1. Chapter One</h4>", 0, (165, 300, 700, 340)),
+            block("Text", "<p>Akapit wprowadzający.</p>", 1, (100, 400, 900, 460)),
+            block("SectionHeader", "<h4>2. Chapter Two</h4>", 2, (165, 600, 700, 640)),
+        ])])
+
+        fix_document_flow(document)
+
+        self.assertEqual(
+            [entry.text for entry in document.toc_entries],
+            ["1. Chapter One", "2. Chapter Two"],
+        )
+
+    def test_word_starting_with_roman_letters_is_not_numbered(self):
+        image = Image.new("RGB", (1000, 2200), "white")
+        document = ExportDocument("dc.pdf", [(image, [
+            block("SectionHeader", "<h3>DC Date Accessioned</h3>", 0, (117, 1661, 531, 1705)),
+            block("SectionHeader", "<h3>DC Date Available</h3>", 1, (117, 1824, 463, 1871)),
+            block("Text", "<p>Treść.</p>", 2, (100, 400, 900, 460)),
+        ])])
+
+        fix_document_flow(document)
+
+        self.assertEqual(len(document.toc_entries), 2)
+
     def test_isolated_numbered_heading_stays_a_heading(self):
         image = Image.new("RGB", (1000, 2200), "white")
         document = ExportDocument("chapter.pdf", [(image, [

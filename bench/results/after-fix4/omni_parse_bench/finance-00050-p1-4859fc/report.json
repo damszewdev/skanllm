@@ -1,0 +1,55 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "finance-00050-p1-4859fc",
+  "page": "pages/docparsing_images-images_ce7a1476_images_finance_financial_report_00050-p1.png",
+  "attributes": {
+    "category": null,
+    "source": null
+  },
+  "engine": "?",
+  "elapsed_s": null,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 0,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 1,
+    "error_score": 2
+  },
+  "tests": {
+    "total": 6,
+    "passed": 5,
+    "failed": 1,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omni_parse_bench/finance-00050-p1-4859fc#test01",
+      "dataset": "omni_parse_bench",
+      "doc": "finance-00050-p1-4859fc",
+      "kind": "test_layout_kind_fail",
+      "severity": 2,
+      "detail": "layout_kind: blok 'Text' zamiast 'table'",
+      "gt": "table: Joseph E. Gilliam“ ®”",
+      "ocr": "",
+      "test": {
+        "id": "docparsing_images-images_ce7a1476_images_finance_financial_report_00050-p1_line4_kind",
+        "type": "layout_kind",
+        "passed": false,
+        "skipped": false,
+        "reason": "blok 'Text' zamiast 'table'",
+        "text": "table: Joseph E. Gilliam“ ®”",
+        "missing": false,
+        "tags": [
+          "Latn",
+          "eng",
+          "table"
+        ]
+      }
+    }
+  ]
+}

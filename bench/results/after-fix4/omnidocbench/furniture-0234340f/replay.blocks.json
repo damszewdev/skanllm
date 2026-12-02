@@ -1,0 +1,162 @@
+{
+  "width": 1100,
+  "height": 1700,
+  "blocks": [
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        144.5,
+        463.09999999999997,
+        183.6
+      ],
+      "reading_order": 2,
+      "html": "<h2 id=\"flow-0\"><b>The Weight of Cavalry</b></h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        181.9,
+        926.1999999999999,
+        280.5
+      ],
+      "reading_order": 3,
+      "html": "<p>Downward-stroke hacking, slashing and crushing weapons gain a +1D advantage to their weapon skill due to their extra momentum and follow-through capability while mounted.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        302.59999999999997,
+        413.6,
+        340.0
+      ],
+      "reading_order": 4,
+      "html": "<h2 id=\"flow-1\"><b>The Curved Blade</b></h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        341.70000000000005,
+        926.1999999999999,
+        440.3
+      ],
+      "reading_order": 5,
+      "html": "<p>Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        462.40000000000003,
+        267.3,
+        503.2
+      ],
+      "reading_order": 6,
+      "html": "<h2 id=\"flow-2\"><b>Spears</b></h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        503.2,
+        926.1999999999999,
+        668.1
+      ],
+      "reading_order": 7,
+      "html": "<p>Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are “dropped” after the Strike. They should rightly be lodged in your opponent’s chest as you ride past!</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        686.8000000000001,
+        535.6999999999999,
+        729.3
+      ],
+      "reading_order": 8,
+      "html": "<h2 id=\"flow-3\"><b>It’s Good to be King!</b></h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        729.3,
+        926.1999999999999,
+        860.2
+      ],
+      "reading_order": 9,
+      "html": "<p>Attacks from horseback are directed at the head, shoulders, chest and arms of opponents on the ground. The legs <i>cannot</i> be chosen by the location against a mounted adversary. Choose arms, torso or head.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        882.3000000000001,
+        653.4,
+        921.4000000000001
+      ],
+      "reading_order": 10,
+      "html": "<h2 id=\"flow-4\"><b>Beating the Horse and Horseman</b></h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        921.4000000000001,
+        926.1999999999999,
+        985.9999999999999
+      ],
+      "reading_order": 11,
+      "html": "<p>A beast and rider count with melee weapons.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        451.0,
+        921.4000000000001,
+        926.1999999999999,
+        1353.2
+      ],
+      "reading_order": 12,
+      "html": "<p>As one target for purposes of hit location the rider may declare himself or his steed as the area to be hit—and he may specify which location. It costs the attacker one success to move from rider to mount. Moving a blow to the head of a mounted rider costs two successes. Moving a blow along the length of the mount costs two successes (from head to haunches, for example).</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Picture",
+      "bbox": [
+        27.5,
+        999.5999999999999,
+        639.0999999999999,
+        1599.6999999999998
+      ],
+      "reading_order": 13,
+      "html": "",
+      "skipped": true,
+      "error": false
+    }
+  ]
+}
