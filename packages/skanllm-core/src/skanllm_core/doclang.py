@@ -402,6 +402,40 @@ def _huge_text_parser() -> Iterable[None]:
         doclang_utils._safe_xml_parser = original
 
 
+class _NodeSchematron:
+    """Saxon Schematron validator that feeds the document as a node, not a file.
+
+    ``doclang`` writes the document to a ``NamedTemporaryFile(delete=True)`` and
+    hands that path to Saxon. Windows refuses to reopen a file that another handle
+    still holds, so every validation there failed with an I/O error. Parsing the
+    same bytes into an ``XdmNode`` avoids the shared file entirely.
+    """
+
+    def validate(self, xml_path, *, schema_path, allow_empty_namespace: bool = False):
+        from doclang.backends import _svrl, saxonche as backend
+        from doclang.utils import _ensure_namespace, _parse_doclang_document
+        from lxml import etree
+        from saxonche import PySaxonProcessor
+
+        with open(xml_path, "rb") as stream:
+            document = _parse_doclang_document(stream)
+        if allow_empty_namespace:
+            document = _ensure_namespace(document)
+        root = document.getroot() if hasattr(document, "getroot") else document
+        xml = etree.tostring(root, encoding="unicode")
+
+        with PySaxonProcessor(license=False) as processor:
+            node = processor.parse_xml(xml_text=xml)
+            stylesheet = backend._transpile_schematron_to_xslt(schema_path)
+            executable = processor.new_xslt30_processor().compile_stylesheet(
+                stylesheet_text=stylesheet
+            )
+            result = executable.transform_to_string(xdm_node=node)
+        if not result:
+            return []
+        return _svrl._svrl_failed_asserts_to_violations(etree.fromstring(result.encode("utf-8")))
+
+
 def validate_doclang(xml: str) -> None:
     """Validate DocLang XML with the full XSD and Schematron rules."""
 
@@ -413,7 +447,7 @@ def validate_doclang(xml: str) -> None:
             stream.write(xml)
         try:
             with _huge_text_parser():
-                validate(path)
+                validate(path, schematron=_NodeSchematron())
         except ValidationError as error:
             raise DocLangValidationError(str(error)) from error
     finally:

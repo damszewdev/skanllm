@@ -83,6 +83,9 @@ jobs:
           python -m pip install -e "${targets[@]}"
           python -m pip install "pyinstaller==$PYINSTALLER_VERSION"
 
+      - name: Install pandoc for tests
+        run: choco install pandoc -y --no-progress
+
       - name: Run unit tests
         shell: bash
         env:

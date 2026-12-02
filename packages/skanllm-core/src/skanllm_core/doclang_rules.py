@@ -460,14 +460,14 @@ def validate_xml(xml: str) -> None:
 
     if isinstance(xml, bytes):
         xml = xml.decode("utf-8")
-    from .doclang import _huge_text_parser
+    from .doclang import _NodeSchematron, _huge_text_parser
 
     handle, path = tempfile.mkstemp(suffix=".dclg")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
             stream.write(xml)
         with _huge_text_parser():
-            validate(path)
+            validate(path, schematron=_NodeSchematron())
     except ValidationError:
         raise
     finally:

@@ -94,6 +94,9 @@ jobs:
           python -m pip install -e "${targets[@]}"
           python -m pip install "pyinstaller==$PYINSTALLER_VERSION"
 
+      - name: Install pandoc for tests
+        run: brew install pandoc
+
       - name: Run unit tests
         shell: bash
         env:
