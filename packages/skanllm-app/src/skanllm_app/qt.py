@@ -151,15 +151,36 @@ def collect_files(paths: list[Path]) -> tuple[list[Path], Path | None]:
     return sorted(dict.fromkeys(files), key=natural_key), base
 
 
-def _native_picker(arguments: list[str], fallback: Callable[[], list[str]]) -> list[str]:
-    executable = shutil.which("zenity")
-    if executable:
-        result = subprocess.run([executable, *arguments], capture_output=True, text=True)
+def _native_picker(
+    arguments: list[str],
+    fallback: Callable[[], list[str]],
+    kdialog_arguments: list[str] | None = None,
+) -> list[str]:
+    """Prefer the desktop's own picker: zenity on GTK, kdialog on KDE, Qt as last resort."""
+
+    for name, argv in (("zenity", arguments), ("kdialog", kdialog_arguments)):
+        if not argv:
+            continue
+        executable = shutil.which(name)
+        if not executable:
+            continue
+        result = subprocess.run([executable, *argv], capture_output=True, text=True)
         if result.returncode == 0:
             return [line for line in result.stdout.splitlines() if line]
         if result.returncode == 1:
             return []
     return fallback()
+
+
+def _kdialog_filter(filters: list[str]) -> str:
+    """kdialog wants "glob|label"; zenity labels are already "label | glob"."""
+
+    parts = []
+    for label in filters:
+        name, _, globs = label.partition("|")
+        parts.append(f"{globs.strip()}|{name.strip()}")
+    return "\n".join(part for part in parts if part)
+
 
 
 def pick_files(parent: QWidget | None, start: str, translator: Translator | None = None) -> list[str]:
@@ -182,6 +203,14 @@ def pick_files(parent: QWidget | None, start: str, translator: Translator | None
             start,
             t("dialogs.documents_filter"),
         )[0],
+        [
+            "--getopenfilename",
+            start,
+            _kdialog_filter(
+                [t("dialogs.pdf_filter"), t("dialogs.images_filter"), t("dialogs.all_files_filter")]
+            ),
+            "--multiple",
+        ],
     )
 
 
@@ -202,6 +231,54 @@ def pick_html(parent: QWidget | None, start: str, translator: Translator | None 
                 t("dialogs.html_filter"),
             )[:1]
         ),
+        ["--getopenfilename", start, _kdialog_filter([t("dialogs.html_filter")])],
+    )
+
+
+def pick_ready_files(parent: QWidget | None, start: str, translator: Translator | None = None) -> list[str]:
+    """Pick several ready OCR artifacts (DocLang/HTML) at once."""
+
+    t = translator or Translator()
+    return _native_picker(
+        [
+            "--file-selection",
+            f"--title={t('dialogs.choose_ready')}",
+            "--multiple",
+            "--separator",
+            "\n",
+            f"--filename={start}/",
+            f"--file-filter={t('dialogs.html_filter')}",
+        ],
+        lambda: QFileDialog.getOpenFileNames(
+            parent,
+            t("dialogs.choose_ready"),
+            start,
+            t("dialogs.html_filter"),
+        )[0],
+        ["--getopenfilename", start, _kdialog_filter([t("dialogs.html_filter")]), "--multiple"],
+    )
+
+
+def pick_cover(parent: QWidget | None, start: str, translator: Translator | None = None) -> list[str]:
+    """Pick a cover image with the native picker."""
+
+    t = translator or Translator()
+    return _native_picker(
+        [
+            "--file-selection",
+            f"--title={t('dialogs.choose_cover')}",
+            f"--filename={start}/",
+            f"--file-filter={t('dialogs.image_filter')}",
+        ],
+        lambda: list(
+            QFileDialog.getOpenFileName(
+                parent,
+                t("dialogs.choose_cover"),
+                start,
+                t("dialogs.image_filter"),
+            )[:1]
+        ),
+        ["--getopenfilename", start, _kdialog_filter([t("dialogs.image_filter")])],
     )
 
 
@@ -213,6 +290,7 @@ def pick_directory(parent: QWidget | None, start: str, title: str) -> list[str]:
     return _native_picker(
         ["--file-selection", "--directory", f"--title={title}", f"--filename={start}/"],
         fallback,
+        ["--getexistingdirectory", start],
     )
 
 
@@ -490,14 +568,9 @@ class MetadataDialog(QDialog):
         self.cover_link.setEnabled(self.cover_url.isChecked())
 
     def pick_cover(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(
-            self,
-            self.t("metadata.cover_file"),
-            self.cover_path.text().strip(),
-            self.t("dialogs.image_filter"),
-        )
-        if path:
-            self.cover_path.setText(path)
+        picked = pick_cover(self, self.cover_path.text().strip(), self.t)
+        if picked:
+            self.cover_path.setText(picked[0])
 
     def metadata(self) -> DocumentMetadata:
         cover = ""
@@ -1255,12 +1328,7 @@ class MainWindow(QMainWindow):
     def choose_ready_files(self) -> None:
         if self.is_working():
             return
-        paths, _ = QFileDialog.getOpenFileNames(
-            self,
-            self.t("main.ready_add"),
-            str(Path.home()),
-            self.t("dialogs.html_filter"),
-        )
+        paths = pick_ready_files(self, str(Path.home()), self.t)
         if paths:
             self.set_ready_files([Path(path) for path in paths])
 

@@ -86,6 +86,48 @@ class QtTests(unittest.TestCase):
         self.assertIn("--file-selection", command)
         self.assertIn("--file-filter=DocLang/HTML | *.dclg *.html *.htm", command)
 
+    def test_ready_and_cover_pickers_use_native_dialogs(self):
+        from skanllm_app.qt import pick_cover, pick_ready_files
+
+        result = SimpleNamespace(returncode=0, stdout="/tmp/a.html\n/tmp/b.dclg\n", stderr="")
+        with (
+            patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/zenity"),
+            patch("skanllm_app.qt.subprocess.run", return_value=result) as run,
+        ):
+            paths = pick_ready_files(None, "/home/test")
+
+        self.assertEqual(paths, ["/tmp/a.html", "/tmp/b.dclg"])
+        command = run.call_args.args[0]
+        self.assertIn("--multiple", command)
+        self.assertIn("--file-filter=DocLang/HTML | *.dclg *.html *.htm", command)
+
+        cover = SimpleNamespace(returncode=0, stdout="/tmp/cover.jpg\n", stderr="")
+        with (
+            patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/zenity"),
+            patch("skanllm_app.qt.subprocess.run", return_value=cover) as run,
+        ):
+            picked = pick_cover(None, "/home/test")
+
+        self.assertEqual(picked, ["/tmp/cover.jpg"])
+        self.assertIn("--file-filter=Obrazy (*.png *.jpg *.jpeg *.webp *.gif *.bmp)", run.call_args.args[0])
+
+    def test_kdialog_is_used_when_zenity_is_missing(self):
+        from skanllm_app.qt import pick_directory
+
+        def which(name):
+            return "/usr/bin/kdialog" if name == "kdialog" else None
+
+        result = SimpleNamespace(returncode=0, stdout="/tmp/out\n", stderr="")
+        with (
+            patch("skanllm_app.qt.shutil.which", side_effect=which),
+            patch("skanllm_app.qt.subprocess.run", return_value=result) as run,
+        ):
+            paths = pick_directory(None, "/home/test", "Wybierz folder")
+
+        self.assertEqual(paths, ["/tmp/out"])
+        self.assertEqual(run.call_args.args[0][0], "/usr/bin/kdialog")
+        self.assertIn("--getexistingdirectory", run.call_args.args[0])
+
     def test_native_directory_cancel_does_not_open_qt_fallback(self):
         result = SimpleNamespace(returncode=1, stdout="", stderr="")
         with (

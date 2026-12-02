@@ -241,5 +241,7 @@
   "main.ready_add": "Dodaj HTML/DocLang…",
   "main.inputs_help": "Zakładka 1 uruchamia OCR. Zakładka 2 scala gotowe pliki HTML/DocLang w jeden dokument; przy jednym pliku nazwa, typ i metadane wypełniają się same.",
   "settings.export_ocr": "Eksportuj też HTML i DocLang",
-  "settings.export_ocr_help": "Wyłącz, aby zapisywać tylko wybrany format końcowy (EPUB, DOCX, ODT, Markdown)."
+  "settings.export_ocr_help": "Wyłącz, aby zapisywać tylko wybrany format końcowy (EPUB, DOCX, ODT, Markdown).",
+  "dialogs.choose_ready": "Wybierz gotowe pliki OCR",
+  "dialogs.choose_cover": "Wybierz obraz okładki"
 }

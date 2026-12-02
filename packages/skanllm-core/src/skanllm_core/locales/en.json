@@ -241,5 +241,7 @@
   "main.ready_add": "Add HTML/DocLang…",
   "main.inputs_help": "Tab 1 runs OCR. Tab 2 merges ready HTML/DocLang files into one document; a single file fills the name, type and metadata automatically.",
   "settings.export_ocr": "Also export HTML and DocLang",
-  "settings.export_ocr_help": "Turn off to write only the chosen final format (EPUB, DOCX, ODT, Markdown)."
+  "settings.export_ocr_help": "Turn off to write only the chosen final format (EPUB, DOCX, ODT, Markdown).",
+  "dialogs.choose_ready": "Choose ready OCR files",
+  "dialogs.choose_cover": "Choose a cover image"
 }
