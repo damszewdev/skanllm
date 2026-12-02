@@ -18,7 +18,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
   PYTHON_VERSION: "3.12"
   PYINSTALLER_VERSION: "6.22.3"
   PYTHONUTF8: "1"
@@ -123,25 +122,6 @@ jobs:
           python -m PyInstaller --noconfirm --clean \
             --distpath dist --workpath build \
             packaging/windows/skanllm.spec
-
-      - name: Sign the executables
-        if: env.WINDOWS_CERTIFICATE != ''
-        env:
-          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-        shell: pwsh
-        run: |
-          $pfx = Join-Path $env:RUNNER_TEMP "cert.pfx"
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
-          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
-            Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
-          if (-not $signtool) { throw "signtool.exe not found in the Windows SDK" }
-          foreach ($exe in @("dist\skanLLM\skanllm.exe", "dist\skanLLM\skanLLM.exe")) {
-            & $signtool.FullName sign /fd SHA256 /f $pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD `
-              /tr http://timestamp.digicert.com /td SHA256 $exe
-            if ($LASTEXITCODE -ne 0) { throw "signtool failed for $exe" }
-          }
-          Remove-Item $pfx
-          Get-AuthenticodeSignature "dist\skanLLM\skanLLM.exe" | Format-List
 
       - name: Verify bundle
         shell: bash

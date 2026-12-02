@@ -91,22 +91,22 @@ Zmienne przydatne przy debugowaniu:
 
 ## Zakres i ograniczenia
 
-- **Podpis i notaryzacja są opcjonalne.** Workflow importuje certyfikat
-  Developer ID z sekretów i podpisuje `.app`, a potem wysyła go do notaryzacji.
-  Bez sekretów build zostaje niepodpisany (PyInstaller robi tylko podpis ad-hoc)
-  i Gatekeeper pokaże ostrzeżenie. Wymagane sekrety repozytorium:
+- **Brak notaryzacji i podpisu Developer ID.** PyInstaller domyślnie podpisuje
+  ad-hoc, więc aplikacja uruchomi się lokalnie, ale po pobraniu z GitHuba
+  Gatekeeper pokaże ostrzeżenie („cannot be opened because the developer
+  cannot be verified”). Obejścia: prawy klik → Open, albo
+  `xattr -dr com.apple.quarantine /Applications/skanllm.app`.
+  Pełna ścieżka wymaga Apple Developer Program (99 USD/rok):
 
-  | sekret | zawartość |
-  | --- | --- |
-  | `MACOS_CERTIFICATE` | certyfikat `.p12` (Developer ID Application) w base64 |
-  | `MACOS_CERTIFICATE_PASSWORD` | hasło do `.p12` |
-  | `MACOS_SIGNING_IDENTITY` | np. `Developer ID Application: Firma (TEAMID)` |
-  | `APPLE_ID` | Apple ID konta deweloperskiego |
-  | `APPLE_APP_PASSWORD` | hasło aplikacji (app-specific password) |
-  | `APPLE_TEAM_ID` | Team ID z Apple Developer |
+  ```bash
+  codesign --force --deep --options runtime --timestamp \
+    --sign "Developer ID Application: …" dist/skanllm.app
+  ditto -c -k --keepParent dist/skanllm.app skanllm-notarize.zip
+  xcrun notarytool submit skanllm-notarize.zip --apple-id … --team-id … --password … --wait
+  xcrun stapler staple dist/skanllm.app
+  ```
 
-  Kolejność w workflow: `codesign` → weryfikacja → `notarytool submit --wait`
-  → `stapler staple` → zip. Bez podpisu notaryzacja jest pomijana.
+  Tego **nie ma** w workflow — brak sekretów/certyfikatów.
 - **Model OCR nie jest bundlowany.** `surya-ocr` to klient OpenAI-compatible;
   serwer Surya 2.5 GGUF trzeba uruchomić osobno (`ramalama serve` + podman
   machine) i wskazać URL: `skanllm ocr plik.pdf --url http://127.0.0.1:8080/v1`.
