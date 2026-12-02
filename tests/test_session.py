@@ -80,7 +80,7 @@ class SessionTests(unittest.TestCase):
             session.start()
             session.add_input(0, "source.pdf", source)
 
-            self.assertEqual(session.inputs(), [("source.pdf", b"%PDF-path")])
+            self.assertEqual(session.inputs(), [("source.pdf", source.resolve())])
 
     def test_finish_archives_the_log_and_failure_log_is_persistent(self):
         with tempfile.TemporaryDirectory() as directory:

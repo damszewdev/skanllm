@@ -1547,6 +1547,16 @@ class MainWindow(QMainWindow):
             )
             if reply != QMessageBox.StandardButton.Yes:
                 return
+        if not resume and not self.batch.isChecked() and len(self.files) > 200:
+            reply = QMessageBox.question(
+                self,
+                self.t("messages.large_batch"),
+                self.t("messages.large_batch_detail", files=len(self.files)),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+            if reply == QMessageBox.StandardButton.Yes:
+                self.batch.setChecked(True)
         self.output_paths = []
         self.last_markdown = ""
         self.last_export_documents = []

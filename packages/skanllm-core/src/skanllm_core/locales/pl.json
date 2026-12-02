@@ -283,5 +283,7 @@
   "main.recover_discard": "Odrzuć",
   "main.queue_eta": "ETA kolejki: {time}",
   "messages.close_working": "Zamknąć podczas przetwarzania?",
-  "messages.close_working_detail": "Trwa OCR lub eksport. Po zamknięciu zapisany postęp OCR pozostanie i przy następnym starcie będzie można go wznowić. Bieżący plik może wymagać ponownego rozpoznania, a niezapisany eksport zostanie utracony."
+  "messages.close_working_detail": "Trwa OCR lub eksport. Po zamknięciu zapisany postęp OCR pozostanie i przy następnym starcie będzie można go wznowić. Bieżący plik może wymagać ponownego rozpoznania, a niezapisany eksport zostanie utracony.",
+  "messages.large_batch": "Duży zestaw plików",
+  "messages.large_batch_detail": "Wybrano {files} plików. Tryb batch zapisze osobny wynik dla każdego pliku i nie będzie scalał wszystkiego w jeden dokument. Włączyć batch?"
 }

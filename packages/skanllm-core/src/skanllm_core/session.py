@@ -121,6 +121,19 @@ class OcrSession:
         """Persist the source bytes so OCR can resume after the app is gone."""
 
         self.root.mkdir(parents=True, exist_ok=True)
+        entry = next((item for item in self.files if item.get("index") == index), None)
+        if entry is None:
+            entry = {"index": index, "name": name, "pages": 0, "complete": False}
+            self.files.append(entry)
+            self.files.sort(key=lambda item: int(item.get("index", 0)))
+        if isinstance(data, (str, Path)):
+            source = Path(data).expanduser().resolve()
+            if not source.is_file() or not source.stat().st_size:
+                raise OSError(f"Plik jest pusty: {source}")
+            # Keep the path: copying thousands of PDFs would double the disk use.
+            entry.update({"name": name, "input_path": str(source)})
+            self._write()
+            return str(source)
         inputs = self.root / "input"
         inputs.mkdir(exist_ok=True)
         suffix = Path(name).suffix or ""
@@ -129,23 +142,20 @@ class OcrSession:
         filename = f"input/{index:04d}-{safe}{suffix}"
         target = self.root / filename
         temporary = target.with_name(target.name + _TEMP)
-        if isinstance(data, (str, Path)):
-            shutil.copyfile(data, temporary)
-        else:
-            temporary.write_bytes(data)
+        temporary.write_bytes(data)
         temporary.replace(target)
-        entry = next((item for item in self.files if item.get("index") == index), None)
-        if entry is None:
-            entry = {"index": index, "name": name, "pages": 0, "complete": False}
-            self.files.append(entry)
-            self.files.sort(key=lambda item: int(item.get("index", 0)))
         entry.update({"name": name, "input": filename})
         self._write()
         return filename
 
-    def inputs(self) -> list[tuple[str, bytes]]:
+    def inputs(self) -> list[tuple[str, bytes | Path]]:
         result = []
         for item in self.files:
+            if item.get("input_path"):
+                path = Path(str(item["input_path"]))
+                if path.is_file():
+                    result.append((str(item.get("name", path.name)), path))
+                continue
             path = self.root / str(item.get("input", ""))
             if path.is_file():
                 result.append((str(item.get("name", path.name)), path.read_bytes()))
