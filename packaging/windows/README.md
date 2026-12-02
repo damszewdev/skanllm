@@ -93,9 +93,16 @@ Zmienne przydatne przy debugowaniu:
 
 ## Zakres i ograniczenia
 
-- **Brak podpisu cyfrowego.** SmartScreen pokaże „Windows protected your PC”.
-  Podpis wymaga certyfikatu Authenticode (np. OV/EV) i `signtool` — nie jest
-  częścią tego planu.
+- **Podpis Authenticode jest opcjonalny.** Workflow podpisuje `skanllm.exe`
+  i `skanLLM.exe` przez `signtool`, jeśli w repozytorium są sekrety:
+
+  | sekret | zawartość |
+  | --- | --- |
+  | `WINDOWS_CERTIFICATE` | certyfikat `.pfx` (OV/EV Authenticode) w base64 |
+  | `WINDOWS_CERTIFICATE_PASSWORD` | hasło do `.pfx` |
+
+  Bez nich build jest niepodpisany i SmartScreen pokaże „Windows protected
+  your PC”. Podpis nadaje się po zbudowaniu onedir, przed weryfikacją bundla.
 - **Model OCR nie jest bundlowany.** `surya-ocr` to tylko klient OpenAI-compatible;
   serwer (Surya 2.5 GGUF przez Ramalama) trzeba uruchomić osobno, np. w WSL2,
   na Linuksie/macu w sieci LAN, albo wskazać URL:

@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
   PYTHON_VERSION: "3.12"
   PYINSTALLER_VERSION: "6.22.3"
   PYTHONUTF8: "1"
@@ -133,6 +134,47 @@ jobs:
           python -m PyInstaller --noconfirm --clean \
             --distpath dist --workpath build \
             packaging/macos/skanllm.spec
+
+      - name: Import Apple signing certificate
+        if: env.MACOS_CERTIFICATE != ''
+        env:
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p actions build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p actions build.keychain
+          security import "$RUNNER_TEMP/cert.p12" -k build.keychain \
+            -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k actions build.keychain
+          rm -f "$RUNNER_TEMP/cert.p12"
+
+      - name: Sign the app
+        if: env.MACOS_CERTIFICATE != ''
+        env:
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+        run: |
+          set -euo pipefail
+          codesign --force --deep --options runtime --timestamp \
+            --sign "$MACOS_SIGNING_IDENTITY" dist/skanllm.app
+          codesign --verify --deep --strict --verbose=2 dist/skanllm.app
+
+      - name: Notarize the app
+        if: env.MACOS_CERTIFICATE != ''
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          ditto -c -k --sequesterRsrc --keepParent dist/skanllm.app "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple dist/skanllm.app
+          xcrun stapler validate dist/skanllm.app
 
       - name: Verify bundle
         shell: bash
