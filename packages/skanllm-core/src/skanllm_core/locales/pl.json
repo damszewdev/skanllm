@@ -279,5 +279,8 @@
   "fixes.llm_metadata": "AI: metadane",
   "fixes.llm_metadata_help": "Model czyta stronę tytułową i uzupełnia puste pola metadanych; skrypt wypełnia to, czego model nie znajdzie.",
   "main.recover_title": "Przerwana sesja OCR",
-  "main.recover_question": "Znaleziono surowy OCR z przerwanej sesji ({files} plików, {pages} stron). Przywrócić go bez ponownego OCR?"
+  "main.recover_question": "Znaleziono przerwaną sesję OCR ({files} plików, {pages} stron).\nLog: {log}\n\nWznów OCR od ostatniego checkpointu, wczytaj zapisane strony jako gotowy OCR, albo odrzuć sesję.",
+  "main.recover_resume": "Wznów OCR",
+  "main.recover_restore": "Wczytaj gotowy OCR",
+  "main.recover_discard": "Odrzuć"
 }

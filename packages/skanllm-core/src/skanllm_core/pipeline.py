@@ -32,6 +32,7 @@ from .ocr import (
     recognize_lighton,
     recognize_surya,
 )
+from .session import raw_html
 
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 OCR_LOCK = threading.Lock()
@@ -130,6 +131,7 @@ def _ocr_uploads(
     progress: Callable[[dict], None] | None = None,
     keep_ocr_formats: bool = True,
     fixes: dict | None = None,
+    resume: bool = False,
 ) -> dict:
     from .server import _configure_surya, _natural_key, _server_info
 
@@ -170,11 +172,24 @@ def _ocr_uploads(
     if output_dir is not None:
         from .session import OcrSession
 
-        session = OcrSession(output_dir, source=filename, engine=engine, dpi=dpi)
-        session.start()
+        if resume:
+            session = OcrSession.find(output_dir)
+        if session is None:
+            session = OcrSession(output_dir, source=filename, engine=engine, dpi=dpi)
+            session.start()
+        else:
+            session.log("resume", "wznawiam przerwaną sesję OCR", files=len(session.files))
+            restored = session.inputs()
+            if restored:
+                uploads = restored
+        if not resume:
+            ordered = sorted(uploads, key=lambda item: _natural_key(item[0]))
+            for input_index, (input_name, input_data) in enumerate(ordered):
+                session.add_input(input_index, input_name, input_data)
+        session.log("start", "start OCR", engine=engine, dpi=dpi, files=len(uploads))
 
     def finish_session():
-        if session is not None:
+        if session is not None and not errors:
             session.finish()
 
     try:
@@ -186,8 +201,26 @@ def _ocr_uploads(
                 progress({"type": "start", "total": len(paths), "files": names, "engine": engine})
             for index, path in enumerate(paths):
                 name = names[index]
+                if session is not None:
+                    saved = session.entry(index)
+                    if saved and saved.get("complete"):
+                        pages = session.load_blocks(index)
+                        markdown_pages = session.load_markdown(index)
+                        saved_cover = session.load_cover(index)
+                        if markdown_pages:
+                            export_doc = ExportDocument(name, [], markdown_pages=markdown_pages, cover=saved_cover, pdf_toc=_pdf_toc(path))
+                        else:
+                            export_doc = ExportDocument(name, [(None, page) for page in pages], layout=False, cover=saved_cover, pdf_toc=_pdf_toc(path))
+                        export_doc.metadata = metadata or DocumentMetadata(title=Path(name).stem, language=system_language())
+                        documents.append({"index": index, "name": name, "markdown": document_markdown(export_doc), "export": export_doc})
+                        session.log("file-skip", "plik już rozpoznany", file=name, index=index)
+                        if progress:
+                            progress({"type": "file-done", "index": index, "name": name, "stage": "ocr"})
+                        continue
                 if progress:
                     progress({"type": "file-start", "index": index, "name": name})
+                if session is not None:
+                    session.log("file-start", "start pliku", file=name, index=index)
                 try:
                     render_dpi = 400 if engine == "lighton" else dpi
                     cover = None
@@ -253,13 +286,19 @@ def _ocr_uploads(
                         if progress:
                             progress({"type": "file-pages", "index": index, "name": name, "pages": len(images)})
                         if engine == "surya":
-                            def checkpoint(count, pages_so_far):
-                                if session is not None:
-                                    partial = ExportDocument(name, list(zip(images, pages_so_far)), pdf_toc=_pdf_toc(path))
-                                    session.save(index, name, raw_html(partial), pages=count, complete=False)
+                            done_pages = session.pages_done(index) if session is not None else 0
+                            already = session.load_blocks(index)[:done_pages] if session is not None and done_pages else []
+                            if done_pages and progress:
+                                progress({"type": "file-pages", "index": index, "name": name, "pages": len(images)})
 
-                            result = recognize_surya(images, recognizer, max(1, parallel), report, on_pages=checkpoint)
-                            blocks = result.blocks
+                            def checkpoint(count, new_pages):
+                                if session is not None:
+                                    merged = already + new_pages
+                                    partial = ExportDocument(name, [(None, page) for page in merged], layout=False, pdf_toc=_pdf_toc(path))
+                                    session.save_blocks(index, name, merged, complete=False, html=raw_html(partial))
+
+                            result = recognize_surya(images[done_pages:], recognizer, max(1, parallel), report, on_pages=checkpoint)
+                            blocks = already + result.blocks
                             if not grounding:
                                 blocks = [
                                     [
@@ -271,6 +310,8 @@ def _ocr_uploads(
                                 ]
                             markdown = document_to_markdown(name, blocks)
                             export_doc = ExportDocument(name, list(zip(images, blocks)), cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
+                            if session is not None:
+                                session.save_blocks(index, name, blocks, complete=False, html=raw_html(export_doc))
                         elif engine == "lighton":
                             result = recognize_lighton(images, model, ocr_url, report, grounding)
                             markdown = text_pages_to_markdown(name, result.markdown_pages)
@@ -291,8 +332,16 @@ def _ocr_uploads(
                     if export_doc.metadata is None:
                         export_doc.metadata = DocumentMetadata(title=Path(name).stem, language=system_language())
                     if session is not None:
-                        page_count = len(export_doc.pages) or len(export_doc.markdown_pages or [])
-                        session.save(index, name, raw_html(export_doc), pages=page_count, complete=True)
+                        if export_doc.pages:
+                            session.save_blocks(index, name, [blocks for _, blocks in export_doc.pages], complete=True, html=raw_html(export_doc))
+                        else:
+                            session.save_markdown(index, name, export_doc.markdown_pages or [], complete=True)
+                            session.save(index, name, raw_html(export_doc), pages=len(export_doc.markdown_pages or []), complete=True)
+                        if export_doc.cover is not None:
+                            session.save_cover(index, export_doc.cover)
+                        elif export_doc.pages and export_doc.pages[0][0] is not None:
+                            session.save_cover(index, export_doc.pages[0][0])
+                        session.log("file-done", "plik rozpoznany", file=name, index=index, pages=len(export_doc.pages) or len(export_doc.markdown_pages or []))
                     documents.append(
                         {
                             "index": index,
@@ -305,6 +354,8 @@ def _ocr_uploads(
                         progress({"type": "file-done", "index": index, "name": name, "stage": "ocr"})
                 except Exception as error:
                     errors.append(f"{name}: {error}")
+                    if session is not None:
+                        session.log_error(f"plik nie został rozpoznany: {name}", error, file=name, index=index)
                     if progress:
                         progress({"type": "file-error", "index": index, "name": name, "error": str(error)})
     finally:
@@ -318,6 +369,8 @@ def _ocr_uploads(
     for document in documents:
         document["markdown"] = document_markdown(document["export"])
     if fix_flow and export_data:
+        if session is not None:
+            session.log("fix-start", "poprawki po OCR", documents=len(export_data))
         validator = None
         validator_started = False
         ocr_was_running = False
@@ -353,6 +406,8 @@ def _ocr_uploads(
                 _stop_local_server()
             if flow_qwen and ocr_was_running and not auto_unload:
                 _start_local_server(model, ocr_url)
+        if session is not None:
+            session.log("fix-done", "poprawki po OCR zakończone", documents=len(export_data))
         if validator is not None and validator.last_error and progress:
             progress({"type": "flow-warning", "message": f"{editor.label}: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
         for document in documents:
@@ -459,6 +514,8 @@ def _ocr_uploads(
         return payload
 
     stem = safe_stem(filename)
+    if session is not None:
+        session.log("export-start", "eksport", format=output_format)
     try:
         if output_format == "markdown":
             if output_dir is not None:
@@ -493,7 +550,11 @@ def _ocr_uploads(
             payload["download_id"] = token
             payload["download_url"] = f"/api/download/{token}/{target.name}"
     except Exception as error:
+        if session is not None:
+            session.log_error("eksport nie powiódł się", error, format=output_format)
         raise PipelineError(str(error)) from error
+    if session is not None:
+        session.log("export-done", "eksport zakończony", format=output_format)
     finish_session()
     return payload
 

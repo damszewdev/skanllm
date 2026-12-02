@@ -9,15 +9,75 @@ can offer to restore the raw pages without running OCR again.
 
 from __future__ import annotations
 
+import base64
 import json
 import shutil
 import time
+import traceback
 from pathlib import Path
 
 SESSION_DIR = ".skanllm-session"
+LOG_DIR = ".skanllm-logs"
 MANIFEST = "session.json"
 
 _TEMP = ".tmp"
+_EVENTS = "events.jsonl"
+
+
+def log_failure(output_dir, message: str, error: BaseException | None = None) -> Path | None:
+    """Append an application failure to a persistent log next to the results."""
+
+    try:
+        root = Path(output_dir) / LOG_DIR
+        root.mkdir(parents=True, exist_ok=True)
+        target = root / "skanllm-errors.log"
+        with target.open("a", encoding="utf-8") as stream:
+            stream.write(f"[{time.strftime('%Y-%m-%dT%H:%M:%S')}] {message}\n")
+            if error is not None:
+                stream.write("".join(traceback.format_exception(error)))
+            stream.write("\n")
+            stream.flush()
+        return target
+    except OSError:
+        return None
+
+
+def block_to_dict(block) -> dict:
+    crop = getattr(block, "crop", None)
+    return {
+        "label": str(getattr(block, "label", "") or ""),
+        "bbox": list(getattr(block, "bbox", []) or []),
+        "polygon": [list(point) for point in getattr(block, "polygon", []) or []],
+        "html": str(getattr(block, "html", "") or ""),
+        "reading_order": int(getattr(block, "reading_order", 0) or 0),
+        "skipped": bool(getattr(block, "skipped", False)),
+        "error": bool(getattr(block, "error", False)),
+        "description": str(getattr(block, "description", "") or ""),
+        "width_percent": getattr(block, "width_percent", None),
+        "page_width": getattr(block, "page_width", None),
+        "page_height": getattr(block, "page_height", None),
+        "crop": base64.b64encode(crop).decode("ascii") if isinstance(crop, (bytes, bytearray)) else None,
+    }
+
+
+def block_from_dict(data: dict):
+    from .ocr import LayoutBlock
+
+    crop = data.get("crop")
+    return LayoutBlock(
+        label=str(data.get("label", "")),
+        bbox=list(data.get("bbox", [])),
+        polygon=[list(point) for point in data.get("polygon", [])],
+        html=str(data.get("html", "")),
+        reading_order=int(data.get("reading_order", 0) or 0),
+        skipped=bool(data.get("skipped", False)),
+        error=bool(data.get("error", False)),
+        crop=base64.b64decode(crop) if crop else None,
+        description=str(data.get("description", "")),
+        width_percent=data.get("width_percent"),
+        page_width=data.get("page_width"),
+        page_height=data.get("page_height"),
+    )
 
 
 def raw_html(document, *, name: str | None = None) -> str:
@@ -48,7 +108,7 @@ class OcrSession:
             return None
         session = cls(root.parent, source=str(data.get("source", "")), engine=str(data.get("engine", "")), dpi=int(data.get("dpi", 0) or 0))
         session.files = [item for item in data.get("files", []) if isinstance(item, dict)]
-        if not session.html_paths():
+        if not any(int(item.get("pages", 0) or 0) for item in session.files):
             return None
         return session
 
@@ -57,6 +117,153 @@ class OcrSession:
         self.root.mkdir(parents=True, exist_ok=True)
         self._write()
 
+    def add_input(self, index: int, name: str, data: bytes) -> str:
+        """Persist the source bytes so OCR can resume after the app is gone."""
+
+        self.root.mkdir(parents=True, exist_ok=True)
+        inputs = self.root / "input"
+        inputs.mkdir(exist_ok=True)
+        suffix = Path(name).suffix or ""
+        stem = Path(name).stem or "input"
+        safe = "".join(char if char.isalnum() or char in "-_. " else "_" for char in stem).strip() or "input"
+        filename = f"input/{index:04d}-{safe}{suffix}"
+        target = self.root / filename
+        temporary = target.with_name(target.name + _TEMP)
+        temporary.write_bytes(data)
+        temporary.replace(target)
+        entry = next((item for item in self.files if item.get("index") == index), None)
+        if entry is None:
+            entry = {"index": index, "name": name, "pages": 0, "complete": False}
+            self.files.append(entry)
+            self.files.sort(key=lambda item: int(item.get("index", 0)))
+        entry.update({"name": name, "input": filename})
+        self._write()
+        return filename
+
+    def inputs(self) -> list[tuple[str, bytes]]:
+        result = []
+        for item in self.files:
+            path = self.root / str(item.get("input", ""))
+            if path.is_file():
+                result.append((str(item.get("name", path.name)), path.read_bytes()))
+        return result
+
+    def entry(self, index: int) -> dict | None:
+        return next((item for item in self.files if item.get("index") == index), None)
+
+    def pages_done(self, index: int) -> int:
+        entry = self.entry(index)
+        return int(entry.get("pages", 0)) if entry else 0
+
+    def save_blocks(self, index: int, name: str, pages: list, *, complete: bool, html: str = "") -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        filename = f"blocks-{index:04d}.json"
+        target = self.root / filename
+        temporary = target.with_name(target.name + _TEMP)
+        payload = {
+            "name": name,
+            "complete": bool(complete),
+            "pages": [[block_to_dict(block) for block in blocks] for blocks in pages],
+        }
+        temporary.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        temporary.replace(target)
+        entry = self.entry(index)
+        if entry is None:
+            entry = {"index": index, "name": name}
+            self.files.append(entry)
+            self.files.sort(key=lambda item: int(item.get("index", 0)))
+        entry.update({"name": name, "blocks": filename, "pages": len(pages), "complete": bool(complete)})
+        if html:
+            self.save(index, name, html, pages=len(pages), complete=complete)
+        else:
+            self._write()
+
+    def load_blocks(self, index: int) -> list[list]:
+        entry = self.entry(index)
+        if not entry or not entry.get("blocks"):
+            return []
+        try:
+            data = json.loads((self.root / str(entry["blocks"])).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        return [[block_from_dict(block) for block in page] for page in data.get("pages", [])]
+
+    def save_markdown(self, index: int, name: str, pages: list[str], *, complete: bool) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        filename = f"markdown-{index:04d}.json"
+        target = self.root / filename
+        temporary = target.with_name(target.name + _TEMP)
+        temporary.write_text(json.dumps({"name": name, "pages": pages}, ensure_ascii=False), encoding="utf-8")
+        temporary.replace(target)
+        entry = self.entry(index)
+        if entry is None:
+            entry = {"index": index, "name": name}
+            self.files.append(entry)
+            self.files.sort(key=lambda item: int(item.get("index", 0)))
+        entry.update({"name": name, "markdown": filename, "pages": len(pages), "complete": bool(complete)})
+        self._write()
+
+    def load_markdown(self, index: int) -> list[str]:
+        entry = self.entry(index)
+        if not entry or not entry.get("markdown"):
+            return []
+        try:
+            data = json.loads((self.root / str(entry["markdown"])).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        return [str(page) for page in data.get("pages", [])]
+
+    def log(self, event: str, message: str = "", **fields) -> None:
+        """Append one JSON line to the session log, flushed immediately."""
+
+        self.root.mkdir(parents=True, exist_ok=True)
+        payload = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": event}
+        if message:
+            payload["message"] = message
+        payload.update({key: value for key, value in fields.items() if value is not None})
+        try:
+            with (self.root / _EVENTS).open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(payload, ensure_ascii=False) + "\n")
+                stream.flush()
+        except OSError:
+            pass
+
+    def log_error(self, message: str, error: BaseException | None = None, **fields) -> None:
+        self.log(
+            "error",
+            message,
+            traceback="".join(traceback.format_exception(error)) if error is not None else None,
+            **fields,
+        )
+
+    def log_path(self) -> Path:
+        return self.root / _EVENTS
+
+    def save_cover(self, index: int, image) -> None:
+        if image is None:
+            return
+        self.root.mkdir(parents=True, exist_ok=True)
+        prepared = image.convert("RGB")
+        prepared.thumbnail((1200, 1200))
+        target = self.root / f"cover-{index:04d}.jpg"
+        prepared.save(target, format="JPEG", quality=82, optimize=True)
+        entry = self.entry(index)
+        if entry is not None:
+            entry["cover"] = target.name
+            self._write()
+
+    def load_cover(self, index: int):
+        entry = self.entry(index)
+        if not entry or not entry.get("cover"):
+            return None
+        from PIL import Image
+
+        try:
+            with Image.open(self.root / str(entry["cover"])) as image:
+                return image.convert("RGB")
+        except OSError:
+            return None
+
     def save(self, index: int, name: str, html: str, *, pages: int, complete: bool) -> Path:
         self.root.mkdir(parents=True, exist_ok=True)
         filename = f"ocr-{index:04d}.html"
@@ -64,15 +271,12 @@ class OcrSession:
         temporary = target.with_name(target.name + _TEMP)
         temporary.write_text(html, encoding="utf-8")
         temporary.replace(target)
-        entry = {
-            "index": index,
-            "name": name,
-            "html": filename,
-            "pages": int(pages),
-            "complete": bool(complete),
-        }
-        self.files = [item for item in self.files if item.get("index") != index] + [entry]
-        self.files.sort(key=lambda item: int(item.get("index", 0)))
+        entry = self.entry(index)
+        if entry is None:
+            entry = {"index": index, "name": name}
+            self.files.append(entry)
+            self.files.sort(key=lambda item: int(item.get("index", 0)))
+        entry.update({"name": name, "html": filename, "pages": int(pages), "complete": bool(complete)})
         self._write()
         return target
 
@@ -90,6 +294,17 @@ class OcrSession:
         return {"files": len(self.files), "complete": complete, "pages": pages}
 
     def finish(self) -> None:
+        """Archive the event log, then remove the checkpoint directory."""
+
+        log = self.log_path()
+        if log.is_file():
+            try:
+                archive = self.output_dir / LOG_DIR
+                archive.mkdir(exist_ok=True)
+                target = archive / f"skanllm-{time.strftime('%Y%m%d-%H%M%S')}.log"
+                shutil.copy2(log, target)
+            except OSError:
+                pass
         shutil.rmtree(self.root, ignore_errors=True)
         self.files = []
 

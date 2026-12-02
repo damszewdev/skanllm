@@ -4,7 +4,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from skanllm_core.export import ExportDocument, import_html_document
-from skanllm_core.session import OcrSession, raw_html
+from skanllm_core.ocr import LayoutBlock
+from skanllm_core.session import OcrSession, log_failure, raw_html
 
 
 def block(label: str, html: str, order: int = 0):
@@ -43,6 +44,54 @@ class SessionTests(unittest.TestCase):
             self.assertIsNotNone(found)
             self.assertEqual(found.summary(), {"files": 2, "complete": 1, "pages": 4})
             self.assertEqual([path.name for path in found.html_paths()], ["ocr-0000.html", "ocr-0001.html"])
+
+    def test_inputs_blocks_and_log_survive_for_resume(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="skan.pdf", engine="surya", dpi=192)
+            session.start()
+            session.add_input(0, "skan.pdf", b"%PDF-fake")
+            block = LayoutBlock(
+                label="Text",
+                bbox=[1, 2, 3, 4],
+                polygon=[[1, 2]],
+                html="<p>Surowy</p>",
+                reading_order=0,
+                crop=b"png-bytes",
+            )
+            session.save_blocks(0, "skan.pdf", [[block]], complete=False)
+            session.log("ocr-chunk", "strona gotowa", pages=1)
+
+            found = OcrSession.find(root)
+
+            self.assertEqual(found.inputs(), [("skan.pdf", b"%PDF-fake")])
+            self.assertEqual(found.pages_done(0), 1)
+            loaded = found.load_blocks(0)
+            self.assertEqual(loaded[0][0].html, "<p>Surowy</p>")
+            self.assertEqual(loaded[0][0].crop, b"png-bytes")
+            self.assertIn("ocr-chunk", found.log_path().read_text(encoding="utf-8"))
+
+    def test_finish_archives_the_log_and_failure_log_is_persistent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="skan.pdf")
+            session.start()
+            session.save(0, "skan.pdf", "<html>page</html>", pages=1, complete=True)
+            session.log("ocr-done", "gotowe")
+            session.finish()
+
+            archived = list((root / ".skanllm-logs").glob("skanllm-*.log"))
+            self.assertTrue(archived)
+            self.assertIn("ocr-done", archived[0].read_text(encoding="utf-8"))
+
+            try:
+                raise RuntimeError("boom")
+            except RuntimeError as error:
+                target = log_failure(root, "test failure", error)
+            self.assertIsNotNone(target)
+            text = target.read_text(encoding="utf-8")
+            self.assertIn("test failure", text)
+            self.assertIn("RuntimeError: boom", text)
 
     def test_finished_session_is_not_offered(self):
         with tempfile.TemporaryDirectory() as directory:

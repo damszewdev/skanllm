@@ -32,6 +32,10 @@ skanllm ocr document.pdf --format epub    # straight to EPUB
 
 Supported inputs: PDF, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF and BMP. Files are ordered naturally (`page2.png` before `page10.png`). A folder produces one document per file, an `index.md`, and a merged document named after the folder (`scans.md` for a folder called `scans`); PDFs get `## Page N` headings. Existing results are skipped — use `--overwrite` to replace them.
 
+## Crash recovery
+
+While OCR runs, the output folder keeps raw, uncorrected HTML and blocks under `.skanllm-session/`, plus a JSONL event log. After a crash the next start offers to resume OCR from the last saved page, load the saved pages as ready OCR, or discard the session. A successful run archives the log to `.skanllm-logs/` and removes the checkpoints; worker failures are appended to `.skanllm-logs/skanllm-errors.log`.
+
 ## Formats, DocLang and re-export
 
 ```bash

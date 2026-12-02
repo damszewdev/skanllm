@@ -137,8 +137,12 @@ def _ocr(args: argparse.Namespace) -> int:
     output_root.mkdir(parents=True, exist_ok=True)
     from skanllm_core.session import OcrSession, raw_html
 
-    session = OcrSession(output_root, source=str(input_path.name), engine="surya", dpi=args.dpi)
-    session.start()
+    session = OcrSession.find(output_root) if getattr(args, "resume", False) else None
+    if session is None:
+        session = OcrSession(output_root, source=str(input_path.name), engine="surya", dpi=args.dpi)
+        session.start()
+    else:
+        session.log("resume", "wznawiam przerwaną sesję OCR")
     failures = 0
     written = 0
     skipped = len(files) - len(pending)
@@ -186,12 +190,22 @@ def _ocr(args: argparse.Namespace) -> int:
                     else:
                         doclang = export_document(document, target.parent, "doclang")
                         print(f"  DocLang: {doclang}", flush=True)
-                    session.save(len(completed_targets), source.name, raw_html(document), pages=len(document.pages) or len(document.markdown_pages or []), complete=True)
+                    if document.pages:
+                        session.save_blocks(
+                            files.index(source),
+                            source.name,
+                            [blocks for _, blocks in document.pages],
+                            complete=True,
+                            html=raw_html(document),
+                        )
+                    else:
+                        session.save_markdown(files.index(source), source.name, document.markdown_pages or [], complete=True)
                     completed_targets.add(target)
                     written += 1
                     print(f"  zapisano: {target}", flush=True)
                 except Exception as error:
                     failures += 1
+                    session.log_error(f"plik nie został rozpoznany: {source.name}", error, file=source.name)
                     print(f"  błąd: {error}", file=sys.stderr, flush=True)
         finally:
             manager.stop()
@@ -430,6 +444,7 @@ def _parser() -> argparse.ArgumentParser:
     ocr.add_argument("--parallel", type=_positive_int, default=4, help="liczba równoległych zapytań")
     ocr.add_argument("--recursive", action=argparse.BooleanOptionalAction, default=True)
     ocr.add_argument("--overwrite", action="store_true", help="nadpisz istniejące pliki")
+    ocr.add_argument("--resume", action="store_true", help="wznów przerwaną sesję OCR z katalogu wyników")
     ocr.add_argument("--format", choices=sorted(EXPORT_FORMATS), default="markdown", help="format dokumentu wyjściowego")
     ocr.add_argument("--webp-images", action=argparse.BooleanOptionalAction, default=False, help="konwertuj wycięte obrazy do WebP przez CaesiumCLT")
     ocr.set_defaults(func=_ocr)

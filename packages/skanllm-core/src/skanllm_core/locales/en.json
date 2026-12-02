@@ -279,5 +279,8 @@
   "fixes.llm_metadata": "AI: metadata",
   "fixes.llm_metadata_help": "The model reads the title page and fills empty metadata; the script fills whatever the model leaves empty.",
   "main.recover_title": "Interrupted OCR session",
-  "main.recover_question": "Raw OCR from an interrupted session was found ({files} files, {pages} pages). Restore it without running OCR again?"
+  "main.recover_question": "An interrupted OCR session was found ({files} files, {pages} pages).\nLog: {log}\n\nResume OCR from the last checkpoint, load the saved pages as ready OCR, or discard the session.",
+  "main.recover_resume": "Resume OCR",
+  "main.recover_restore": "Load ready OCR",
+  "main.recover_discard": "Discard"
 }

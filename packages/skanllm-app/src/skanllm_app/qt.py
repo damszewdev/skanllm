@@ -416,9 +416,10 @@ class OcrWorker(QThread):
     result = Signal(dict)
     failed = Signal(str)
 
-    def __init__(self, paths: list[Path], base: Path | None, output_dir: Path, settings: Settings, output_format: str, filename: str, batch: bool, metadata: DocumentMetadata):
+    def __init__(self, paths: list[Path], base: Path | None, output_dir: Path, settings: Settings, output_format: str, filename: str, batch: bool, metadata: DocumentMetadata, resume: bool = False):
         super().__init__()
         self.paths = paths
+        self.resume = resume
         self.base = base
         self.output_dir = output_dir
         self.settings = settings
@@ -464,8 +465,12 @@ class OcrWorker(QThread):
                     progress=self.progress.emit,
                     keep_ocr_formats=self.settings.export_ocr_formats,
                     fixes=self.settings.fixes.as_dict(),
+                    resume=self.resume,
                 )
         except Exception as error:
+            from skanllm_core.session import log_failure
+
+            log_failure(self.output_dir, "OCR nie powiódł się", error)
             self.failed.emit(str(error))
         else:
             self.result.emit(payload)
@@ -522,6 +527,9 @@ class HtmlWorker(QThread):
                     fixes=self.settings.fixes.as_dict(),
                 )
         except Exception as error:
+            from skanllm_core.session import log_failure
+
+            log_failure(self.output_dir, "Import nie powiódł się", error)
             self.failed.emit(str(error))
         else:
             self.result.emit(payload)
@@ -560,6 +568,9 @@ class ReadyWorker(QThread):
                 keep_ocr_formats=self.settings.export_ocr_formats,
             )
         except Exception as error:
+            from skanllm_core.session import log_failure
+
+            log_failure(self.output_dir, "Import gotowego OCR nie powiódł się", error)
             self.failed.emit(str(error))
         else:
             self.result.emit(payload)
@@ -1176,26 +1187,44 @@ class MainWindow(QMainWindow):
             "main.recover_question",
             files=summary["files"],
             pages=summary["pages"],
+            log=session.log_path(),
         )
-        answer = QMessageBox.question(
-            self,
-            self.t("main.recover_title"),
-            question,
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.Yes,
-        )
-        if answer != QMessageBox.Yes:
-            return
-        paths = session.html_paths()
-        if not paths:
-            return
-        self.input_tabs.setCurrentIndex(1)
-        self.set_ready_files(paths)
-        if session.source:
-            stem = safe_stem(Path(session.source).stem)
-            if not self.filename.text().strip():
-                self.filename.setText(stem)
-        session.stop()
+        choice = self._ask_recovery(question)
+        if choice == "resume":
+            self.input_tabs.setCurrentIndex(0)
+            if session.source:
+                self.filename.setText(safe_stem(Path(session.source).stem))
+            self.run_ocr(resume=True)
+        elif choice == "restore":
+            paths = session.html_paths()
+            if not paths:
+                return
+            self.input_tabs.setCurrentIndex(1)
+            self.set_ready_files(paths)
+            if session.source:
+                stem = safe_stem(Path(session.source).stem)
+                if not self.filename.text().strip():
+                    self.filename.setText(stem)
+            session.stop()
+        elif choice == "discard":
+            session.stop()
+
+    def _ask_recovery(self, question: str) -> str:
+        box = QMessageBox(self)
+        box.setWindowTitle(self.t("main.recover_title"))
+        box.setText(question)
+        resume_button = box.addButton(self.t("main.recover_resume"), QMessageBox.AcceptRole)
+        restore_button = box.addButton(self.t("main.recover_restore"), QMessageBox.ActionRole)
+        discard_button = box.addButton(self.t("main.recover_discard"), QMessageBox.DestructiveRole)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is resume_button:
+            return "resume"
+        if clicked is restore_button:
+            return "restore"
+        if clicked is discard_button:
+            return "discard"
+        return ""
 
     def retranslate_ui(self) -> None:
         self.t = Translator(self.settings.language)
@@ -1461,9 +1490,9 @@ class MainWindow(QMainWindow):
         self.progress_label.setText(self.t("messages.error"))
         QMessageBox.critical(self, self.t("messages.error"), message)
 
-    def run_ocr(self) -> None:
+    def run_ocr(self, resume: bool = False) -> None:
         if (
-            not (self.files or self.ready_files)
+            (not resume and not (self.files or self.ready_files))
             or (self.ocr_worker and self.ocr_worker.isRunning())
             or (self.task_worker and self.task_worker.isRunning())
         ):
@@ -1473,7 +1502,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, self.t("messages.no_output_folder"), self.t("messages.no_output_folder_detail"))
             return
         total_size = sum(path.stat().st_size for path in self.files)
-        if total_size > MAX_UPLOAD_BYTES:
+        if not resume and total_size > MAX_UPLOAD_BYTES:
             QMessageBox.warning(self, self.t("messages.too_large"), self.t("messages.too_large_detail"))
             return
         if self.last_export_documents and not self.output_paths:
@@ -1524,6 +1553,7 @@ class MainWindow(QMainWindow):
                 filename,
                 self.batch.isChecked(),
                 self.metadata,
+                resume=resume,
             )
         self.ocr_worker.progress.connect(self.on_progress)
         self.ocr_worker.result.connect(self.on_ocr_result)
