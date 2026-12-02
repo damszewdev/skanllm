@@ -154,14 +154,15 @@ jobs:
           set -uo pipefail
           bundle=dist/skanLLM
           bin_dir=$(dirname "$(find "$bundle" -type f -name caesiumclt.exe | head -n 1 || true)")
-          # Podstawiamy caesiumclt jako „ramalama”, żeby sprawdzić, czy rthook
+          # Podstawiamy prosty shim jako „ramalama”, żeby sprawdzić, czy rthook
           # faktycznie dokłada katalog bundla do PATH (shutil.which go znajdzie).
-          cp "$bin_dir/caesiumclt.exe" "$bin_dir/ramalama.exe"
+          # Kopia caesiumclt.exe potrafi otworzyć okno i zawiesić krok na Windows.
+          printf '@echo off\r\nif /I "%%1"=="ls" echo hf://datalab-to/surya-ocr-2.5-gguf:Q8_0\r\nif /I "%%1"=="ls" exit /b 0\r\nexit /b 0\r\n' > "$bin_dir/ramalama.bat"
           set +e
           output=$(python packaging/run_with_timeout.py 180 -- "$bundle/skanllm.exe" doctor 2>&1)
           status=$?
           set -e
-          rm -f "$bin_dir/ramalama.exe"
+          rm -f "$bin_dir/ramalama.bat"
           echo "$output"
           echo "$output" | grep -q "Ramalama:"
           echo "$output" | grep -qi "Ramalama: .*ramalama" || {
