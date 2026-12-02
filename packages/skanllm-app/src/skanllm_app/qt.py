@@ -896,7 +896,7 @@ class SettingsDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"skanllm {__version__}")
+        self.setWindowTitle(f"skanLLM {__version__}")
         self.setWindowIcon(QIcon.fromTheme("skanllm"))
         self.resize(1440, 900)
         self.setMinimumSize(980, 680)
@@ -1022,7 +1022,7 @@ class MainWindow(QMainWindow):
         ):
             self.format.addItem(label, key)
         self.batch = QCheckBox(self.t("main.batch"))
-        self.filename = QLineEdit("scany")
+        self.filename = QLineEdit()
         self.filename.textEdited.connect(lambda _value: setattr(self, "auto_filename", None))
         self.metadata_type = QComboBox()
         for key, label_key in METADATA_TYPES:
@@ -1208,11 +1208,15 @@ class MainWindow(QMainWindow):
             self.file_list.addItem(name)
         self.update_auto_title()
         first_input = next((path for path in paths if path.is_file() and path.suffix.lower() in SUPPORTED_SUFFIXES), None)
+        folder = next((path for path in paths if path.is_dir()), None)
         auto_source = first_input or (self.files[0] if self.files else None)
-        auto_filename = safe_stem(auto_source.stem) if auto_source is not None else ""
+        if folder is not None:
+            auto_filename = safe_stem(folder.name)
+        else:
+            auto_filename = safe_stem(auto_source.stem) if auto_source is not None else ""
         current = self.filename.text().strip()
-        if current in {"", "scany"} or current == self.auto_filename:
-            self.filename.setText(auto_filename or "scany")
+        if not current or current == self.auto_filename:
+            self.filename.setText(auto_filename)
             self.auto_filename = auto_filename or None
         self.run_button.setEnabled(bool(self.files) and not (self.ocr_worker and self.ocr_worker.isRunning()))
 
@@ -1444,7 +1448,7 @@ class MainWindow(QMainWindow):
         self.set_work_controls(False)
         self.set_export_controls(False)
         self.reexport_button.setEnabled(False)
-        filename = self.filename.text().strip() or "scany"
+        filename = self.filename.text().strip() or self.t("main.untitled")
         if self.ready_files:
             self.ocr_worker = ReadyWorker(
                 list(self.ready_files),
@@ -1532,7 +1536,7 @@ class MainWindow(QMainWindow):
         self.metadata_type.setCurrentIndex(max(0, self.metadata_type.findData(metadata.kind)))
         filename = safe_stem(metadata.title or path.stem)
         current = self.filename.text().strip()
-        if current in {"", "scany"} or current == self.auto_filename:
+        if not current or current == self.auto_filename:
             self.filename.setText(filename)
             self.auto_filename = filename
         self.refresh_metadata_summary()
@@ -1562,7 +1566,7 @@ class MainWindow(QMainWindow):
             "include_images": self.settings.grounding,
         }
         if not self.batch.isChecked():
-            stem = safe_stem(self.filename.text().strip() or "scany")
+            stem = safe_stem(self.filename.text().strip() or self.t("main.untitled"))
             if output_format == "markdown":
                 target = output / f"{stem}.md"
                 content = combine_markdown(document_markdown(document) for document in self.last_export_documents)

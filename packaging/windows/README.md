@@ -1,10 +1,10 @@
 # Build Windows (onedir + zip)
 
-Artefakt: `skanllm-<wersja>-windows-x86_64.zip` zawierający folder `SkanLLM/`:
+Artefakt: `skanllm-<wersja>-windows-x86_64.zip` zawierający folder `skanLLM/`:
 
 ```
-SkanLLM/
-├── SkanLLM.exe        # GUI (podsystem Windows, bez okna konsoli)
+skanLLM/
+├── skanLLM.exe        # GUI (podsystem Windows, bez okna konsoli)
 ├── skanllm.exe        # CLI (konsola; te same libki, obsługuje desktop/ocr/serve/doctor)
 └── _internal/         # Python, Qt (PySide6), surya-ocr, pandoc.exe, caesiumclt.exe
     └── licenses/      # licencje pandoca (GPL) i caesiumclt (MIT)
@@ -25,7 +25,7 @@ Nie ma tu modelu OCR ani runtime'u Ramalama — patrz „Zakres i ograniczenia�
 5. weryfikuje rozmiary, uruchamia `pandoc --version`, `caesiumclt --version`,
    `skanllm --version`, `skanllm doctor` i sprawdza, że runtime hook dokłada
    katalog bundla do `PATH`,
-6. robi smoke test GUI (`SkanLLM.exe desktop`, 20 s na `QT_QPA_PLATFORM=offscreen`),
+6. robi smoke test GUI (`skanLLM.exe desktop`, 20 s na `QT_QPA_PLATFORM=offscreen`),
 7. pakuje zip i liczy SHA256.
 
 ## Build lokalny (Windows 10/11 x64, PowerShell)
@@ -53,15 +53,15 @@ python packaging\windows\make_ico.py desktop\icons\icon-512.png packaging\window
 python -m PyInstaller --noconfirm --clean --distpath dist --workpath build packaging\windows\skanllm.spec
 
 # szybka weryfikacja
-dist\SkanLLM\skanllm.exe --version
-dist\SkanLLM\skanllm.exe doctor
-dist\SkanLLM\SkanLLM.exe desktop
+dist\skanLLM\skanllm.exe --version
+dist\skanLLM\skanllm.exe doctor
+dist\skanLLM\skanLLM.exe desktop
 ```
 
 Zip lokalnie (CI robi to przez `shutil.make_archive`):
 
 ```powershell
-Compress-Archive -Path dist\SkanLLM -DestinationPath "dist\skanllm-$((python packaging\windows\version.py))-windows-x86_64.zip"
+Compress-Archive -Path dist\skanLLM -DestinationPath "dist\skanllm-$((python packaging\windows\version.py))-windows-x86_64.zip"
 Get-FileHash "dist\skanllm-*-windows-x86_64.zip" -Algorithm SHA256
 ```
 

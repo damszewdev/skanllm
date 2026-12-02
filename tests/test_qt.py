@@ -151,7 +151,7 @@ window = MainWindow()
 window.show()
 app.processEvents()
 from skanllm_core import __version__ as core_version
-assert window.windowTitle() == f"skanllm {core_version}"
+assert window.windowTitle() == f"skanLLM {core_version}"
 assert window.minimumWidth() >= 760
 assert window.minimumHeight() >= 680
 assert app.styleSheet() == ""

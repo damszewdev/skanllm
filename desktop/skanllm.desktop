@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=skanllm
+Name=skanLLM
 Comment=Local document OCR with Surya and Ramalama
 Comment[pl]=Lokalny OCR dokumentów przez Surya i Ramalama
 Exec=skanllm-desktop

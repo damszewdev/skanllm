@@ -272,5 +272,6 @@
   "fixes.llm_merge": "AI: scalanie fragmentów",
   "fixes.llm_merge_help": "Model decyduje, które fragmenty tworzą jedno zdanie.",
   "fixes.llm_headings": "AI: nagłówki i poziomy",
-  "fixes.llm_headings_help": "Model wskazuje nagłówki i nadaje im poziom."
+  "fixes.llm_headings_help": "Model wskazuje nagłówki i nadaje im poziom.",
+  "main.untitled": "dokument"
 }

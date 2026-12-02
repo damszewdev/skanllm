@@ -1,14 +1,16 @@
-# skanllm
+# skanLLM
 
 [![Build AppImage](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml/badge.svg)](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml)
 
-Lokalny OCR skanów i PDF-ów: Surya 2.5, LightOnOCR 3 albo Chrome Lens. Domyślnie wszystko działa na Twojej maszynie, bez chmury i kluczy API. Wynik zapiszesz jako Markdown, HTML, DOCX, ODT lub EPUB, a obok zawsze powstaje walidowany DocLang XML. Licencja MIT, status: 0.4.x, aktywnie rozwijany.
+Local OCR for scans and PDFs with Surya 2.5, LightOnOCR 3 or Chrome Lens. Everything runs on your machine by default, with no cloud and no API keys. Save the result as Markdown, HTML, DOCX, ODT or EPUB; a validated DocLang XML is always written next to it. MIT licensed, status: 0.4.x, actively maintained.
 
-**Dlaczego to, a nie OCR w chmurze:** dokumenty nie opuszczają maszyny, działa też na CPU (GPU tylko przyspiesza), a po rozpoznaniu skrypty i redaktor AI poprawiają kolejność czytania, żywą paginę, listy i spis treści. Na 15-stronicowym zestawie benchmarkowym CER spada z 0,134 do 0,030 bez ponownego OCR — szczegóły w [`bench/results/COMPARISON.md`](bench/results/COMPARISON.md).
+[Wersja polska](README.pl.md)
 
-## Szybki start
+**Why this instead of cloud OCR:** documents never leave the machine, it runs on CPU as well (GPU only makes it faster), and after recognition scripts plus an AI redactor fix reading order, running heads, lists and the table of contents. On the 15-page benchmark corpus CER drops from 0.134 to 0.030 without re-running OCR — see [`bench/results/COMPARISON.md`](bench/results/COMPARISON.md).
 
-Wymagania: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ oraz Podman lub Docker. GPU (AMD, NVIDIA, Intel) jest opcjonalne.
+## Quick start
+
+Requirements: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+, and Podman or Docker. A GPU (AMD, NVIDIA, Intel) is optional.
 
 ```bash
 python3 -m venv .venv
@@ -18,59 +20,59 @@ python3 -m venv .venv
 .venv/bin/skanllm desktop
 ```
 
-Dalej używamy skrótu `skanllm`. W świeżym venv aktywuj go (`source .venv/bin/activate`) albo pisz `.venv/bin/skanllm`. `serve` pobiera model Suryi przez Ramalamę i uruchamia lokalny serwer pod `http://127.0.0.1:8080/v1`; `desktop` otwiera natywny interfejs Qt. Serwer zatrzymasz przez `skanllm stop`, a `doctor` sprawdzi zależności, model i połączenie.
+Below we use the `skanllm` shortcut. In a fresh venv activate it (`source .venv/bin/activate`) or keep typing `.venv/bin/skanllm`. `serve` pulls the Surya model through Ramalama and starts a local server at `http://127.0.0.1:8080/v1`; `desktop` opens the native Qt interface. Stop the server with `skanllm stop`; `doctor` checks dependencies, the model and the connection.
 
-## OCR z terminala
-
-```bash
-skanllm ocr dokument.pdf                  # pojedynczy plik
-skanllm ocr ./skany -o wynik              # folder, przeszukiwany rekurencyjnie
-skanllm ocr dokument.pdf --format epub    # od razu EPUB
-```
-
-Obsługiwane wejścia: PDF, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF i BMP. Kolejność plików jest naturalna (`strona2.png` przed `strona10.png`). Dla folderu powstają osobne dokumenty, `index.md` oraz scalony `scany.md`; PDF dostaje nagłówki `## Strona N`. Istniejące wyniki są pomijane — nadpiszesz je przez `--overwrite`.
-
-## Formaty, DocLang i ponowny eksport
+## OCR from the terminal
 
 ```bash
-skanllm ocr dokument.pdf --format html   # html, docx, odt, epub
-skanllm doclang output/ksiazka.dclg --format epub
+skanllm ocr document.pdf                  # a single file
+skanllm ocr ./scans -o result             # a folder, searched recursively
+skanllm ocr document.pdf --format epub    # straight to EPUB
 ```
 
-Przy każdym eksporcie powstaje `.dclg`: samodzielny XML z obrazami w `data:` URI, sprawdzany XSD i Schematronem. To kanoniczne źródło do późniejszego eksportu bez OCR.
+Supported inputs: PDF, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF and BMP. Files are ordered naturally (`page2.png` before `page10.png`). A folder produces one document per file, an `index.md`, and a merged document named after the folder (`scans.md` for a folder called `scans`); PDFs get `## Page N` headings. Existing results are skipped — use `--overwrite` to replace them.
 
-W aplikacji desktopowej wybierasz dokumenty w dwóch zakładkach: „Import do OCR” oraz „Gotowy OCR (HTML/DocLang)”, gdzie kilka plików można scalić w jeden dokument. Format wyjściowy, metadane (autor, wydawca, ISBN/DOI, język, okładka) i poprawki po OCR ustawiasz w oknie głównym i w Ustawieniach; każdą poprawkę skryptu lub redaktora AI można wyłączyć osobno. DOCX, ODT i EPUB wymagają `pandoc` w `PATH` — AppImage ma go w środku.
+## Formats, DocLang and re-export
 
-## Silniki
+```bash
+skanllm ocr document.pdf --format html   # html, docx, odt, epub
+skanllm doclang output/book.dclg --format epub
+```
 
-- **Surya 2.5 Q8_0** — domyślny, zachowuje układ strony i wycina ilustracje (grounding).
-- **LightOnOCR 3 Q4_K_M** — szybszy wariant tekstowy: `skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'`.
-- **Chrome Lens** — opcjonalny tryb chmurowy; obrazy trafiają do Google, więc aplikacja ostrzega przed włączeniem. Nie obsługuje groundingu.
+Every export also writes a `.dclg` file: standalone XML with images embedded as `data:` URIs, checked against XSD and Schematron. It is the canonical source for a later export without OCR.
 
-Ramalama jest potrzebna dla Suryi i LightOnOCR (uruchamia model lokalnie); Chrome Lens działa bez niej, ale wysyła obrazy do Google. Tryb tekstowy działa w reflow, bez współrzędnych bloków. Domyślny DPI renderingu PDF to 192 (`--dpi`). Model OCR nie jest częścią pakietu — Ramalama pobiera go osobno.
+In the desktop app you pick documents in two tabs: “OCR import” and “Ready OCR (HTML/DocLang)”, where several files can be merged into one document. Output format, metadata (author, publisher, ISBN/DOI, language, cover) and post-OCR fixes are set in the main window and in Settings; every script or AI-redactor correction can be switched off separately. DOCX, ODT and EPUB need `pandoc` on `PATH` — the AppImage bundles it.
 
-## Struktura projektu
+## Engines
+
+- **Surya 2.5 Q8_0** — the default; keeps page layout and crops illustrations (grounding).
+- **LightOnOCR 3 Q4_K_M** — a faster text-only variant: `skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'`.
+- **Chrome Lens** — an optional cloud mode; images go to Google, so the app warns before enabling it. No grounding support.
+
+Ramalama is needed for Surya and LightOnOCR (it runs the model locally); Chrome Lens works without it. Text-only engines use reflow, without block coordinates. The default PDF render resolution is 192 DPI (`--dpi`). The OCR model is not bundled — Ramalama downloads it separately.
+
+## Project layout
 
 ```text
 packages/
-  skanllm-core/      OCR, przepływ dokumentu, DocLang, eksport (skanllm_core)
-  skanllm-app/       interfejs Qt i CLI (skanllm_app)
-  skanllm-redactor/  reguły redaktora AI po OCR (skanllm_redactor)
+  skanllm-core/      OCR, document flow, DocLang, export (skanllm_core)
+  skanllm-app/       Qt interface and CLI (skanllm_app)
+  skanllm-redactor/  AI redactor rules for post-OCR fixes (skanllm_redactor)
   skanllm-scripts/   validate, export, toc, stats (skanllm_scripts)
-tests/               testy jednostkowe
-bench/               replay benchmarku OCR: dane, baseline, diff
+tests/               unit tests
+bench/               OCR replay benchmark: corpus, baseline, diff
 ```
 
-Testy: `.venv/bin/python -m unittest discover -s tests -q`. Narzędzia naprawy: `skanllm-scripts validate plik.dclg`, `skanllm-scripts toc plik.html`.
+Tests: `.venv/bin/python -m unittest discover -s tests -q`. Repair tools: `skanllm-scripts validate file.dclg`, `skanllm-scripts toc file.html`.
 
-## Pakiety
+## Packages
 
-- **AppImage**: `scripts/build_appimage.sh`, workflow `.github/workflows/appimage.yml`; plik `dist/skanllm-<wersja>-x86_64.AppImage`. Zawiera Qt, pandoc i caesiumclt.
-- **Windows**: [`packaging/windows/README.md`](packaging/windows/README.md) — portable `.zip` z `SkanLLM.exe`.
-- **macOS**: [`packaging/macos/README.md`](packaging/macos/README.md) — `.app` dla arm64.
+- **AppImage**: `scripts/build_appimage.sh`, workflow `.github/workflows/appimage.yml`; file `dist/skanllm-<version>-x86_64.AppImage`. Bundles Qt, pandoc and caesiumclt.
+- **Windows**: [`packaging/windows/README.md`](packaging/windows/README.md) — portable `.zip` with `skanLLM.exe`.
+- **macOS**: [`packaging/macos/README.md`](packaging/macos/README.md) — `.app` for arm64.
 
-Wydania z gotowymi plikami: [Releases](https://github.com/damszewdev/skanllm/releases).
+Built packages: [Releases](https://github.com/damszewdev/skanllm/releases).
 
-## Licencja
+## Licence
 
-Kod jest na licencji MIT ([`LICENSE`](LICENSE)). Wagi [datalab-to/surya-ocr-2.5-gguf](https://huggingface.co/datalab-to/surya-ocr-2.5-gguf) mają zmodyfikowaną licencję OpenRAIL-M, a kod Suryi — Apache 2.0; warunki komercyjne sprawdź na stronie modelu. OCR może się mylić na małych lub rozmytych skanach — wynik zweryfikuj przed publikacją.
+The code is MIT licensed ([`LICENSE`](LICENSE)). The [datalab-to/surya-ocr-2.5-gguf](https://huggingface.co/datalab-to/surya-ocr-2.5-gguf) weights use a modified OpenRAIL-M licence and Surya's code is Apache 2.0; check the model page for commercial terms. OCR can make mistakes on small or blurry scans — review the result before publishing.

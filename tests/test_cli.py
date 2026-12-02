@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from skanllm_app.cli import (
     _allocate_outputs,
+    _combined_target,
     _configure_surya,
     _natural_key,
     _normalize_url,
@@ -39,7 +40,7 @@ class CliTests(unittest.TestCase):
             outputs = _allocate_outputs(sources, root, root / "output")
             self.assertEqual(len(set(outputs)), 3)
             self.assertNotIn(root / "output" / "index.md", outputs)
-            self.assertNotIn(root / "output" / "scany.md", outputs)
+            self.assertNotIn(_combined_target(root, root / "output"), outputs)
             self.assertTrue(all(path.suffix == ".md" for path in outputs))
 
     def test_surya_is_configured_for_ramalama(self):
@@ -51,6 +52,16 @@ class CliTests(unittest.TestCase):
             self.assertEqual(os.environ["SURYA_INFERENCE_PARALLEL"], "3")
             self.assertEqual(os.environ["DISABLE_TQDM"], "true")
 
+    def test_combined_document_is_named_after_the_input_folder(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root / "skany"
+            folder.mkdir()
+            self.assertEqual(
+                _combined_target(folder, root / "output"),
+                root / "output" / "skany.md",
+            )
+
     def test_single_file_cannot_overwrite_aggregates(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -58,7 +69,7 @@ class CliTests(unittest.TestCase):
             source.write_bytes(b"existing")
             target = _allocate_outputs([source], source, root / "output")[0]
             self.assertNotEqual(target.name, "index.md")
-            self.assertNotEqual(target.name, "scany.md")
+            self.assertIsNone(_combined_target(source, root / "output"))
 
     def test_one_file_directory_refreshes_aggregates(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -70,7 +81,7 @@ class CliTests(unittest.TestCase):
             (source_dir / "index.png").write_bytes(b"existing")
             (output_dir / "index-png.md").write_text("# Istniejący wynik\n", encoding="utf-8")
             (output_dir / "index.md").write_text("stary index", encoding="utf-8")
-            (output_dir / "scany.md").write_text("stary dokument", encoding="utf-8")
+            (output_dir / "input.md").write_text("stary dokument", encoding="utf-8")
             args = SimpleNamespace(
                 input=source_dir,
                 output=output_dir,
@@ -84,7 +95,7 @@ class CliTests(unittest.TestCase):
             )
             self.assertEqual(_ocr(args), 0)
             self.assertIn("index-png.md", (output_dir / "index.md").read_text(encoding="utf-8"))
-            self.assertIn("# Istniejący wynik", (output_dir / "scany.md").read_text(encoding="utf-8"))
+            self.assertIn("# Istniejący wynik", (output_dir / "input.md").read_text(encoding="utf-8"))
 
     def test_malformed_models_response_is_unhealthy(self):
         with patch("skanllm_core.server._get_json", side_effect=[{}, []]):

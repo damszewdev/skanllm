@@ -127,8 +127,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bundle=dist/SkanLLM
-          for file in skanllm.exe SkanLLM.exe; do
+          bundle=dist/skanLLM
+          for file in skanllm.exe skanLLM.exe; do
             test -f "$bundle/$file" || { echo "Brak $bundle/$file" >&2; exit 1; }
           done
           # PyInstaller 6 trzyma pliki z `datas` w `_internal/`, nie w rootcie.
@@ -152,7 +152,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          bundle=dist/SkanLLM
+          bundle=dist/skanLLM
           bin_dir=$(dirname "$(find "$bundle" -type f -name caesiumclt.exe | head -n 1 || true)")
           # Podstawiamy caesiumclt jako „ramalama”, żeby sprawdzić, czy rthook
           # faktycznie dokłada katalog bundla do PATH (shutil.which go znajdzie).
@@ -177,7 +177,7 @@ jobs:
         shell: pwsh
         run: |
           $env:QT_QPA_PLATFORM = "offscreen"
-          $process = Start-Process -FilePath "dist\SkanLLM\SkanLLM.exe" `
+          $process = Start-Process -FilePath "dist\skanLLM\skanLLM.exe" `
             -ArgumentList "desktop" -PassThru `
             -RedirectStandardOutput "qt-out.txt" -RedirectStandardError "qt-err.txt"
           Start-Sleep -Seconds 20
@@ -193,7 +193,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="skanllm-$SKANLLM_VERSION-windows-x86_64"
-          python -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', 'dist', 'SkanLLM')" "dist/$archive"
+          python -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', 'dist', 'skanLLM')" "dist/$archive"
           (cd dist && sha256sum "$archive.zip" > skanllm-windows-x86_64.sha256)
           ls -l dist
           zip_size=$(stat -c %s "dist/$archive.zip")

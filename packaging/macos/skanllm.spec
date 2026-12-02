@@ -184,8 +184,8 @@ app = BUNDLE(
     icon=icon_arg,
     bundle_identifier="pl.skanllm.app",
     info_plist={
-        "CFBundleName": "skanllm",
-        "CFBundleDisplayName": "skanllm",
+        "CFBundleName": "skanLLM",
+        "CFBundleDisplayName": "skanLLM",
         "CFBundleShortVersionString": VERSION,
         "CFBundleVersion": VERSION,
         "LSApplicationCategoryType": "public.app-category.productivity",

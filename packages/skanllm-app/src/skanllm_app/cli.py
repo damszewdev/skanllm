@@ -65,8 +65,22 @@ def _collect_inputs(input_path: Path, output_root: Path, recursive: bool) -> lis
     return files
 
 
+def _combined_target(input_path: Path, output_root: Path) -> Path | None:
+    """Name the merged document after its input folder instead of a fixed word."""
+
+    if not input_path.is_dir():
+        return None
+    stem = safe_stem(input_path.name)
+    if stem.casefold() == "index":
+        stem = f"{stem}-dokument"
+    return output_root / f"{stem}.md"
+
+
 def _allocate_outputs(files: list[Path], input_path: Path, output_root: Path) -> list[Path]:
-    used = {output_root / "index.md", output_root / "scany.md"}
+    used = {output_root / "index.md"}
+    combined = _combined_target(input_path, output_root)
+    if combined is not None:
+        used.add(combined)
     outputs = []
     for source in files:
         relative = Path(source.name) if input_path.is_file() else source.relative_to(input_path)
@@ -185,19 +199,19 @@ def _ocr(args: argparse.Namespace) -> int:
         ]
         _write(output_root / "index.md", index_to_markdown(input_path.name, completed, output_root))
         combined = combine_markdown(target.read_text(encoding="utf-8") for _, target in completed)
-        combined_path = output_root / "scany.md"
+        combined_path = _combined_target(input_path, output_root)
         _write(combined_path, combined)
         print(f"Scalono: {combined_path}")
 
         if args.format != "markdown":
             html_paths = [target.with_suffix(".html") for _, target in completed if target.with_suffix(".html").exists()]
             if completed and len(html_paths) == len(completed):
-                combined_html = output_root / "scany.html"
+                combined_html = combined_path.with_suffix(".html")
                 merge_html_files(html_paths, combined_html, input_path.name, language=first_export_document.metadata.language if first_export_document and first_export_document.metadata else "pl")
                 if args.format != "html":
                     exported = convert_html(
                         [combined_html],
-                        output_root / f"scany.{args.format}",
+                        combined_path.with_suffix(f".{args.format}"),
                         args.format,
                         metadata=first_export_document.metadata if first_export_document else None,
                         cover_image=first_export_document.cover if first_export_document else None,

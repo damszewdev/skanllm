@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Spec PyInstallera: Windows onedir (folder `SkanLLM/`).
+"""Spec PyInstallera: Windows onedir (folder `skanLLM/`).
 
 Świadomie nie odwołuje się do jednej nazwy pakietu: wykrywa, czy w repo jest
 stary layout (`src/skanllm`) czy nowy (`packages/*/src/skanllm_app` +
@@ -173,7 +173,7 @@ exe_gui = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="SkanLLM",
+    name="skanLLM",
     console=False,
     icon=icon_arg,
     upx=False,
@@ -186,5 +186,5 @@ coll = COLLECT(
     a.datas,
     strip=False,
     upx=False,
-    name="SkanLLM",
+    name="skanLLM",
 )

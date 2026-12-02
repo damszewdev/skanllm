@@ -272,5 +272,6 @@
   "fixes.llm_merge": "AI: merging fragments",
   "fixes.llm_merge_help": "The model decides which fragments form one sentence.",
   "fixes.llm_headings": "AI: headings and levels",
-  "fixes.llm_headings_help": "The model picks headings and assigns their level."
+  "fixes.llm_headings_help": "The model picks headings and assigns their level.",
+  "main.untitled": "document"
 }

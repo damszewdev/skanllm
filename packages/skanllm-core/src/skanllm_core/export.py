@@ -953,7 +953,7 @@ def export_documents(
     documents: list[ExportDocument],
     output_dir: Path,
     output_format: str,
-    name: str = "scany",
+    name: str = "document",
     *,
     chunk_pages: int = 50,
     webp_images: bool = False,
