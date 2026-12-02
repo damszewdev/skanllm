@@ -413,10 +413,22 @@ def diff_reference(doc: dict, reference: dict, markdown: str, blocks_path: Path 
             add("duplicate_block", f"linia powtórzona {count}× (GT: {gt_counts.get(key, 0)}×)", ocr=sample)
 
     # --- kolejność czytania: inwersje dopasowanych linii GT
-    gt_index: dict[str, int] = {}
+    # Powtórzone linie (np. nagłówek listy dwa razy na stronie) dopasowujemy
+    # w kolejności wystąpień, inaczej druga kopia zawsze wygląda jak inwersja.
+    gt_positions: dict[str, list[int]] = {}
     for index, line in enumerate(gt_lines):
-        gt_index.setdefault(fold_text(line), index)
-    sequence = [gt_index[fold_text(line)] for line in ocr_lines if fold_text(line) in gt_index]
+        gt_positions.setdefault(fold_text(line), []).append(index)
+    used: dict[str, int] = {}
+    sequence: list[int] = []
+    for line in ocr_lines:
+        key = fold_text(line)
+        positions = gt_positions.get(key)
+        if not positions:
+            continue
+        cursor = used.get(key, 0)
+        if cursor < len(positions):
+            sequence.append(positions[cursor])
+            used[key] = cursor + 1
     inversions = 0
     violating = []
     for i in range(len(sequence)):

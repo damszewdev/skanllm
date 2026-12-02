@@ -334,6 +334,76 @@ def probe_numbered_words() -> list[dict]:
     ]
 
 
+def probe_xycut() -> list[dict]:
+    from skanllm_core.flow import _spatial_order
+
+    def block(text: str, x0: int, y0: int, x1: int, y1: int, order: int):
+        return SimpleNamespace(
+            label="Text",
+            bbox=[x0, y0, x1, y1],
+            polygon=[[x0, y0], [x1, y0], [x1, y1], [x0, y1]],
+            html=f"<p>{text}</p>",
+            reading_order=order,
+            page_width=1200,
+            page_height=1600,
+            skipped=False,
+            error=False,
+            description="",
+            width_percent=None,
+        )
+
+    newspaper = [
+        block("A1", 80, 100, 520, 160, 2),
+        block("A2", 80, 180, 520, 240, 3),
+        block("B1", 640, 100, 1120, 160, 1),
+        block("B2", 640, 180, 1120, 240, 4),
+        block("C1", 80, 700, 1120, 760, 0),
+    ]
+    newspaper_order = _spatial_order(newspaper, (1200, 1600))
+    newspaper_texts = [newspaper[index].html[3:-4] for index in (newspaper_order or [])]
+
+    columns = [
+        block("L1", 80, 100, 520, 160, 2),
+        block("L2", 80, 180, 520, 240, 3),
+        block("R1", 640, 100, 1120, 160, 0),
+        block("R2", 640, 180, 1120, 240, 1),
+    ]
+    columns_order = _spatial_order(columns, (1200, 1600))
+    columns_texts = [columns[index].html[3:-4] for index in (columns_order or [])]
+
+    single = [
+        block("S1", 100, 100, 700, 160, 2),
+        block("S2", 100, 180, 700, 240, 0),
+        block("S3", 100, 260, 700, 320, 1),
+    ]
+    single_order = _spatial_order(single, (1200, 1600))
+    single_texts = [single[index].html[3:-4] for index in (single_order or [])]
+
+    return [
+        {
+            "probe": "xycut_newspaper_regions",
+            "input": "A1,A2 (lewa) + B1,B2 (prawa) + C1 (pełna szerokość, dół)",
+            "expected": "A1, A2, B1, B2, C1 (artykuły nie przeplatają się)",
+            "actual": ", ".join(newspaper_texts),
+            "passed": newspaper_texts == ["A1", "A2", "B1", "B2", "C1"],
+        },
+        {
+            "probe": "xycut_two_columns_column_major",
+            "input": "L1,L2 (lewa) + R1,R2 (prawa), Surya podaje R przed L",
+            "expected": "L1, L2, R1, R2",
+            "actual": ", ".join(columns_texts),
+            "passed": columns_texts == ["L1", "L2", "R1", "R2"],
+        },
+        {
+            "probe": "xycut_single_column_returns_none",
+            "input": "S1, S2, S3 w jednej kolumnie (brak przerwy na cięcie)",
+            "expected": "None — brak kandydata, kolejność Suryi zostaje (walidator może ją poprawić)",
+            "actual": "None" if single_order is None else ", ".join(single_texts),
+            "passed": single_order is None,
+        },
+    ]
+
+
 def probe_repeated_markdown() -> list[dict]:
     from skanllm_core.flow import _remove_repeated_markdown
 
@@ -389,6 +459,7 @@ def main() -> int:
         probe_numbered_lists,
         probe_numbered_intro,
         probe_numbered_words,
+        probe_xycut,
     ):
         try:
             probes.extend(probe())

@@ -2,29 +2,14 @@
 
 - strona: `jiaocaineedrop_biz-96816.pdf_48.jpg`
 - silnik: **?**, czas: None s
-- CER: **0.0051**, WER: **0.0326**, kolejność: **0.8571**
+- CER: **0.0051**, WER: **0.0326**, kolejność: **1.0**
 - linie GT/OCR: 20/20
 - nagłówki GT/OCR: 1/1
 - testy: 0/0 zaliczone
-- błędy: 15 (waga 28)
+- błędy: 10 (waga 13)
 
 ## Błędy
 
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `Assault`
-  - OCR: `Intentional Torts`
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `Battery`
-  - OCR: `Intentional Torts`
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `Battery`
-  - OCR: `Assault`
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `False Imprisonment`
-  - OCR: `Intentional Torts`
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `False Imprisonment`
-  - OCR: `Assault`
 - **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
   - GT: `For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I'm indicating that in my checklist. I can go through the story and think, "Alright, is anyone touching someone else? If so, could that be a battery?" Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of "activating facts' `
   - OCR: `For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I’m indicating that in my checklist. I can go through the story and think, “Alright, is anyone touching someone else? If so, could that be a battery?” Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of “activating facts” `

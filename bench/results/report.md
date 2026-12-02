@@ -8,7 +8,7 @@ Model: `datalab-to/surya-ocr-2.5-gguf`  ·  dokumentów: 15  ·  ze złotym teks
 | --- | ---: | ---: | ---: | ---: | ---: |
 | olmocr_bench | 5 | — | — | 11/19 | 13 |
 | omni_parse_bench | 5 | — | — | 19/20 | 2 |
-| omnidocbench | 5 | 0.1344 | 0.1761 | — | 117 |
+| omnidocbench | 5 | 0.1344 | 0.1761 | — | 112 |
 
 | strona | CER | WER | kolejność | testy | błędy |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -26,16 +26,16 @@ Model: `datalab-to/surya-ocr-2.5-gguf`  ·  dokumentów: 15  ·  ze złotym teks
 | omnidocbench/furniture-0234340f | 0.1012 | 0.1051 | 1.0 | 0/0 | 9 |
 | omnidocbench/lists-06bec611 | 0.0633 | 0.1466 | 1.0 | 0/0 | 6 |
 | omnidocbench/tables-0147a2fc | 0.4684 | 0.4932 | 0.8487 | 0/0 | 69 |
-| omnidocbench/tables-038ecb4c | 0.0115 | 0.0364 | 0.8571 | 0/0 | 21 |
+| omnidocbench/tables-038ecb4c | 0.0115 | 0.0364 | 1.0 | 0/0 | 16 |
 
 ## Błędy według rodzaju
 
 - `extra_line`: 41
 - `char_diff`: 26
 - `missing_line`: 24
-- `order_violation`: 10
 - `test_present_fail`: 6
 - `special_token_artefact`: 5
+- `order_violation`: 5
 - `merged_paragraph`: 4
 - `heading_missing`: 3
 - `split_sentence`: 3

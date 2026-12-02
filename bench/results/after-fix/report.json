@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T11:40:23",
+  "generated_at": "2026-12-02T12:31:11",
   "model": "datalab-to/surya-ocr-2.5-gguf",
   "docs": 15,
   "docs_with_reference": 5,
@@ -36,16 +36,16 @@
       "tests": 0,
       "tests_passed": 0,
       "tests_rate": null,
-      "errors": 110
+      "errors": 105
     }
   },
   "errors_by_kind": {
     "missing_line": 28,
     "char_diff": 27,
     "extra_line": 26,
-    "order_violation": 10,
     "merged_paragraph": 8,
     "test_present_fail": 6,
+    "order_violation": 5,
     "heading_missing": 3,
     "heading_false": 3,
     "duplicate_block": 2,
@@ -2896,13 +2896,13 @@
         "ocr_lines": 20,
         "gt_chars": 2962,
         "ocr_chars": 2974,
-        "order_score": 0.8571,
+        "order_score": 1.0,
         "headings_ocr": 4,
         "headings_gt": 1,
         "tables_gt": 1,
         "lists_gt": 0,
-        "errors": 18,
-        "error_score": 34
+        "errors": 13,
+        "error_score": 19
       },
       "tests": {
         "total": 0,
@@ -3011,81 +3011,6 @@
           "id": "omnidocbench/tables-038ecb4c#007",
           "dataset": "omnidocbench",
           "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "Assault",
-          "ocr": "Intentional Torts",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#008",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "Battery",
-          "ocr": "Intentional Torts",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#009",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "Battery",
-          "ocr": "Assault",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#010",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "False Imprisonment",
-          "ocr": "Intentional Torts",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#011",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "False Imprisonment",
-          "ocr": "Assault",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#012",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
           "kind": "heading_false",
           "severity": 2,
           "detail": "nagłówek w OCR (H2) bez odpowiednika w GT i powtórzony",
@@ -3098,7 +3023,7 @@
           }
         },
         {
-          "id": "omnidocbench/tables-038ecb4c#013",
+          "id": "omnidocbench/tables-038ecb4c#008",
           "dataset": "omnidocbench",
           "doc": "tables-038ecb4c",
           "kind": "heading_false",
@@ -3113,7 +3038,7 @@
           }
         },
         {
-          "id": "omnidocbench/tables-038ecb4c#014",
+          "id": "omnidocbench/tables-038ecb4c#009",
           "dataset": "omnidocbench",
           "doc": "tables-038ecb4c",
           "kind": "heading_false",
@@ -3128,7 +3053,7 @@
           }
         },
         {
-          "id": "omnidocbench/tables-038ecb4c#015",
+          "id": "omnidocbench/tables-038ecb4c#010",
           "dataset": "omnidocbench",
           "doc": "tables-038ecb4c",
           "kind": "merged_paragraph",
@@ -3143,7 +3068,7 @@
           }
         },
         {
-          "id": "omnidocbench/tables-038ecb4c#016",
+          "id": "omnidocbench/tables-038ecb4c#011",
           "dataset": "omnidocbench",
           "doc": "tables-038ecb4c",
           "kind": "split_sentence",
@@ -3158,7 +3083,7 @@
           }
         },
         {
-          "id": "omnidocbench/tables-038ecb4c#017",
+          "id": "omnidocbench/tables-038ecb4c#012",
           "dataset": "omnidocbench",
           "doc": "tables-038ecb4c",
           "kind": "table_content_missing",
@@ -3191,7 +3116,6 @@
       "classification": {
         "by_category": {
           "character_errors": 5,
-          "column_order": 5,
           "wrong_heading_levels": 3,
           "spacing_in_numbers_hyphens": 1,
           "joined_paragraphs": 1,
@@ -3200,8 +3124,8 @@
           "duplicated_blocks": 1
         },
         "by_decision": {
-          "script": 9,
           "model": 6,
+          "script": 4,
           "redactor": 3
         },
         "category_decisions": {
@@ -3210,9 +3134,6 @@
           },
           "spacing_in_numbers_hyphens": {
             "script": 1
-          },
-          "column_order": {
-            "script": 5
           },
           "wrong_heading_levels": {
             "redactor": 3
@@ -3235,75 +3156,75 @@
             "id": "omnidocbench/tables-038ecb4c#007",
             "dataset": "omnidocbench",
             "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "Assault",
-            "ocr": "Intentional Torts",
+            "kind": "heading_false",
+            "severity": 2,
+            "detail": "nagłówek w OCR (H2) bez odpowiednika w GT i powtórzony",
+            "gt": "",
+            "ocr": "## 1. Intentional Torts",
             "classification": {
-              "category": "column_order",
-              "decision": "script",
-              "note": ""
+              "category": "wrong_heading_levels",
+              "decision": "redactor",
+              "note": "wymaga decyzji, czy linia jest nagłówkiem, czy akapitem"
             }
           },
           {
             "id": "omnidocbench/tables-038ecb4c#008",
             "dataset": "omnidocbench",
             "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "Battery",
-            "ocr": "Intentional Torts",
+            "kind": "heading_false",
+            "severity": 2,
+            "detail": "nagłówek w OCR (H2) bez odpowiednika w GT",
+            "gt": "",
+            "ocr": "## 2. Negligence",
             "classification": {
-              "category": "column_order",
-              "decision": "script",
-              "note": ""
+              "category": "wrong_heading_levels",
+              "decision": "redactor",
+              "note": "wymaga decyzji, czy linia jest nagłówkiem, czy akapitem"
             }
           },
           {
             "id": "omnidocbench/tables-038ecb4c#009",
             "dataset": "omnidocbench",
             "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "Battery",
-            "ocr": "Assault",
+            "kind": "heading_false",
+            "severity": 2,
+            "detail": "nagłówek w OCR (H2) bez odpowiednika w GT i powtórzony",
+            "gt": "",
+            "ocr": "## 1. Intentional Torts",
             "classification": {
-              "category": "column_order",
-              "decision": "script",
-              "note": ""
+              "category": "wrong_heading_levels",
+              "decision": "redactor",
+              "note": "wymaga decyzji, czy linia jest nagłówkiem, czy akapitem"
             }
           },
           {
             "id": "omnidocbench/tables-038ecb4c#010",
             "dataset": "omnidocbench",
             "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "False Imprisonment",
-            "ocr": "Intentional Torts",
+            "kind": "merged_paragraph",
+            "severity": 2,
+            "detail": "dwa akapity GT sklejone w jedną linię OCR",
+            "gt": "For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I'm indicating that in my checklist. I can go through the story and think, \"Alright, is anyone touching someone else? If so, could that be a battery?\" Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of \"activating facts' ",
+            "ocr": "For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I’m indicating that in my checklist. I can go through the story and think, “Alright, is anyone touching someone else? If so, could that be a battery?” Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of “activating facts” ",
             "classification": {
-              "category": "column_order",
+              "category": "joined_paragraphs",
               "decision": "script",
               "note": ""
             }
           },
           {
-            "id": "omnidocbench/tables-038ecb4c#011",
+            "id": "omnidocbench/tables-038ecb4c#012",
             "dataset": "omnidocbench",
             "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "False Imprisonment",
-            "ocr": "Assault",
+            "kind": "table_content_missing",
+            "severity": 2,
+            "detail": "tabela: 3/12 komórek obecnych",
+            "gt": "Rule Element | Facts For | Facts Against | Resolution\nSelf-propelled | Motor scooters have an engine and can move without “manpower\" | Can also move with only manpower, meaning the rider can use their feet to get it to move | Which is the predominant use?\nNot running on rails | No rails on a motor s",
+            "ocr": "",
             "classification": {
-              "category": "column_order",
-              "decision": "script",
-              "note": ""
+              "category": "lost_lists_tables",
+              "decision": "model",
+              "note": "brakującej treści nie odzyska reguła"
             }
           }
         ]
@@ -3316,9 +3237,9 @@
       "missing_content": 34,
       "extra_text": 26,
       "character_errors": 24,
-      "column_order": 10,
       "joined_paragraphs": 8,
       "wrong_heading_levels": 6,
+      "column_order": 5,
       "lost_lists_tables": 4,
       "spacing_in_numbers_hyphens": 3,
       "duplicated_blocks": 2,
@@ -3327,7 +3248,7 @@
     "by_decision": {
       "model": 61,
       "redactor": 36,
-      "script": 22
+      "script": 17
     },
     "per_dataset": {
       "olmocr_bench": {
@@ -3344,7 +3265,7 @@
         "joined_paragraphs": 8,
         "missing_content": 28,
         "extra_text": 26,
-        "column_order": 10,
+        "column_order": 5,
         "wrong_heading_levels": 6,
         "split_sentences": 2,
         "lost_lists_tables": 2,
@@ -3376,8 +3297,7 @@
         "script": 2
       },
       "column_order": {
-        "redactor": 5,
-        "script": 5
+        "redactor": 5
       },
       "wrong_heading_levels": {
         "redactor": 6
@@ -3444,21 +3364,6 @@
         }
       },
       {
-        "id": "omnidocbench/tables-0147a2fc#058",
-        "dataset": "omnidocbench",
-        "doc": "tables-0147a2fc",
-        "kind": "order_violation",
-        "severity": 3,
-        "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-        "gt": "Wolfson tidings spell trouble ahead",
-        "ocr": "Telegraph boss thought sale would go quicker",
-        "classification": {
-          "category": "column_order",
-          "decision": "redactor",
-          "note": "układ niejednoznaczny: wstawki i podpisy w obrębie kolumn"
-        }
-      },
-      {
         "id": "omnidocbench/columns-083a6ecb#010",
         "dataset": "omnidocbench",
         "doc": "columns-083a6ecb",
@@ -3471,6 +3376,21 @@
           "category": "joined_paragraphs",
           "decision": "script",
           "note": ""
+        }
+      },
+      {
+        "id": "omnidocbench/tables-0147a2fc#063",
+        "dataset": "omnidocbench",
+        "doc": "tables-0147a2fc",
+        "kind": "heading_missing",
+        "severity": 2,
+        "detail": "nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)",
+        "gt": "Emma Taggart",
+        "ocr": "",
+        "classification": {
+          "category": "wrong_heading_levels",
+          "decision": "redactor",
+          "note": "wymaga decyzji, czy linia jest nagłówkiem, czy akapitem"
         }
       }
     ],

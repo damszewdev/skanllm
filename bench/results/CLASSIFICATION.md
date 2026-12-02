@@ -1,6 +1,6 @@
 # Klasyfikacja błędów baseline'u
 
-Model: `datalab-to/surya-ocr-2.5-gguf`  ·  stron: 15  ·  błędów: 132
+Model: `datalab-to/surya-ocr-2.5-gguf`  ·  stron: 15  ·  błędów: 127
 
 Taksonomia i zasady decyzji: `bench/TAXONOMY.md`.
 
@@ -10,7 +10,7 @@ Taksonomia i zasady decyzji: `bench/TAXONOMY.md`.
 | --- | ---: | --- |
 | `model` | 56 | błąd rozpoznania — reguła tego nie odzyska |
 | `redactor` | 45 | potrzebny osąd redaktora / Fix flow |
-| `script` | 31 | reguła deterministyczna w pipeline |
+| `script` | 26 | reguła deterministyczna w pipeline |
 
 ## Kategorie
 
@@ -19,9 +19,9 @@ Taksonomia i zasady decyzji: `bench/TAXONOMY.md`.
 | `extra_text` | 41 | redactor: 33, script: 8 | 69430 |
 | `missing_content` | 30 | model: 30 | fears they may not be well treated This Mission is transmitted to  Ros |
 | `character_errors` | 23 | model: 23 | Recently, the Service's Alabama Ecological Services Field Office learn |
-| `column_order` | 10 | redactor: 5, script: 5 | Telegraph boss thought sale would go quicker |
 | `wrong_heading_levels` | 6 | redactor: 6 | Emma Taggart |
 | `special_token_artefacts` | 5 | script: 5 | <\|Section-Header\|> |
+| `column_order` | 5 | redactor: 5 | Telegraph boss thought sale would go quicker |
 | `lost_lists_tables` | 4 | model: 3, redactor: 1 | 4 |
 | `joined_paragraphs` | 4 | script: 4 | As a result of the Service's 2011 multidistrict litigation settlement  |
 | `spacing_in_numbers_hyphens` | 3 | script: 3 | Highlands Tiger Beetle ( Cicindela highlandensis ) |
@@ -35,7 +35,7 @@ Taksonomia i zasady decyzji: `bench/TAXONOMY.md`.
 | --- | --- |
 | olmocr_bench | missing_content: 6, special_token_artefacts: 4, duplicated_blocks: 1, running_header_in_body: 1, lost_lists_tables: 1 |
 | omni_parse_bench | special_token_artefacts: 1, lost_lists_tables: 1 |
-| omnidocbench | extra_text: 41, missing_content: 24, character_errors: 23, column_order: 10, wrong_heading_levels: 6, joined_paragraphs: 4, spacing_in_numbers_hyphens: 3, split_sentences: 3, lost_lists_tables: 2, duplicated_blocks: 1 |
+| omnidocbench | extra_text: 41, missing_content: 24, character_errors: 23, wrong_heading_levels: 6, column_order: 5, joined_paragraphs: 4, spacing_in_numbers_hyphens: 3, split_sentences: 3, lost_lists_tables: 2, duplicated_blocks: 1 |
 
 ## Top 5 błędów
 
@@ -53,15 +53,13 @@ Rosa, who will make inquiry`
    - różnica znakowa (podobieństwo 0.98)
    - GT: `Recently. the Service's Alabama Ecological Services Field Office learned that a specimen at the Museum of Comparative Zoology in Boston, Massachusetts, identified by T_A. Conrad as A. melanoides is no`
    - OCR: `Recently, the Service's Alabama Ecological Services Field Office learned that a specimen at the Museum of Comparative Zoology in Boston, Massachusetts, identified by T.A. Conrad as A. melanoides is no`
-4. **column_order** → `redactor` (omnidocbench/tables-0147a2fc, waga 3)  
-   - linia z dalszej części strony pojawia się przed wcześniejszą
-   - GT: `Wolfson tidings spell trouble ahead`
-   - OCR: `Telegraph boss thought sale would go quicker`
-   - uwaga: układ niejednoznaczny: wstawki i podpisy w obrębie kolumn
-5. **wrong_heading_levels** → `redactor` (omnidocbench/tables-0147a2fc, waga 2)  
+4. **wrong_heading_levels** → `redactor` (omnidocbench/tables-0147a2fc, waga 2)  
    - nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)
    - GT: `Emma Taggart`
    - uwaga: wymaga decyzji, czy linia jest nagłówkiem, czy akapitem
+5. **special_token_artefacts** → `script` (olmocr_bench/headers_footers-008584de, waga 2)  
+   - w treści został token specjalny modelu
+   - OCR: `<|Section-Header|>`
 
 ## Co dalej
 

@@ -94,6 +94,8 @@ def main() -> int:
         lines.append("Brak zmian w listach nagłówków.")
     for row in rows:
         lines += [f"## {row['doc']}", ""]
+        if not row["removed"] and not row["added"]:
+            lines += ["- tylko kolejność nagłówków się zmieniła (bez ubytków)", ""]
         for text in row["removed"]:
             block = find_block(args.before / row["doc"] / "blocks.json", text)
             label = (block or {}).get("label", "—")

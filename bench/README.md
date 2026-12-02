@@ -162,7 +162,7 @@ w tym top 5 błędów z przykładem GT/OCR.
 `compare.py` przyjmuje listę `label=ścieżka` do `report.json` (pierwszy to baseline)
 i liczy delty względem baseline (ujemne = lepiej dla CER/WER/błędów). Domyślnie
 porównuje `results/report.json` oraz `after-fix`, `after-fix2`, `after-fix3`, `after-fix4`,
-`after-fix5`, `after-fix6`, `after-fix7`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
+`after-fix5`, `after-fix6`, `after-fix7`, `after-fix8`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
 bbox, pozycja `y` względem krawędzi, pokrycie z figurą GT — czyli czy reguła nie
 zadziałała, czy linia wcale nie jest żywą paginą.
 
@@ -385,6 +385,49 @@ bloki szersze niż 1,25 × mediana są „spanning" (tytuł przez kolumny, tabel
 Oczekiwane po wdrożeniu: `order_violation` 10 → 0, CER strony 0,465 → ≤0,06,
 `extra_text` 26 → ≤18, błędy 116 → ≤101.
 
+### Runda 8 (commit fc40629): XY-cut w `_spatial_order`
+
+Wdrożony port prototypu (`_xy_gaps`, `_xy_cuts`, rekurencja, `min_gap = max(6 px,
+1,5% mediany)`, coverage ≥ 0,55, spanning > 1,25 × mediana, glue wg y).
+
+**Wszystkie kryteria zaliczone:**
+
+| kryterium | przed | cel | po |
+| --- | ---: | ---: | ---: |
+| `order_violation` (gazeta) | 10 | 0 | **0** |
+| `order_score` (gazeta) | 0,849 | 1,0 | **1,0** |
+| CER strony gazety | 0,4648 | ≤ 0,10 | **0,0192** |
+| `extra_text` | 26 | ≤ 18 | **9** |
+| błędy łącznie | 116 | ≤ 105 | **79** |
+| `column_order` | 10 | ≤ 2 | **0** |
+| `columns-083a6ecb` order_score | 1,0 | ≥ 0,8095 | **1,0** |
+
+Zbiorczo: CER **0,1188 → 0,0297** (mediana 0,0482 → 0,0192), WER **0,1603 → 0,0707**,
+testy 31/39, błędy **116 → 79**. `missing_content` 34 → 17, `character_errors`
+24 → 29 (redystrybucja: linie, które wcześniej nie dały się dopasować przez złą
+kolejność, są teraz parowane i liczone jako różnice znakowe, nie braki).
+
+`tables-0147a2fc`: `order_score` 1,0, `pages_reordered: 1`. Pierwsze 10
+dopasowanych linii ma rosnące indeksy GT (2, 4, 9, 10, 11, 12, 14, 15, 17, 18) —
+**pierwsza inwersja: brak** (30 dopasowanych linii, 0 inwersji).
+
+`columns-083a6ecb`: Surya już podawała kolejność kolumnową, więc `_spatial_order`
+zwrócił tę samą sekwencję (`pages_reordered: 0`) — brak regresji, `order_score` 1,0.
+
+Sondy: **21/21 poprawek, 3/3 regresje czyste, 0/0 ograniczeń**; nowe
+`xycut_newspaper_regions` (A1,A2,B1,B2,C1 bez przeplatania),
+`xycut_two_columns_column_major`, `xycut_single_column_returns_none`.
+
+Zmiana metryki (bench): kolejność czytania dopasowuje **powtórzone linie po
+kolejności wystąpień** (wcześniej `setdefault` mapował każdą kopię na pierwszy
+indeks GT, więc druga kopia wyglądała jak inwersja). Dlatego historyczne liczby
+błędów spadły o 5 (baseline 132 → 127, fix7 116 → 111); CER/WER się nie zmieniły.
+Bez tej poprawki `column_order` na fix8 wynosiłby 5 — wszystkie 5 to fałszywe
+inwersje powtórzonych `1. Intentional Torts` / `Assault` na `tables-038ecb4c`.
+
+Po tej rundzie zostały błędy `model`: `character_errors` 29 i `missing_content` 17
+(dominują stare skany) oraz artefakt segmentacji `joined_paragraphs` 8.
+
 ## Pliki
 
 | plik | rola |
@@ -398,7 +441,7 @@ Oczekiwane po wdrożeniu: `order_violation` 10 → 0, CER strony 0,465 → ≤0,
 | `audit.py` | dlaczego `extra_text` przetrwało (etykieta, bbox, krawędź, figura GT) |
 | `audit_headings.py` | które nagłówki zniknęły między przebiegami i czy słusznie (GT + bbox) |
 | `COLUMN_ORDER_PLAN.md` | gotowy projekt XY-cut dla `_spatial_order` (progi, pseudokod, bbox, kryteria) |
-| `xycut_prototype.py` | implementacja referencyjna XY-cut + pomiar order_score vs GT (bench-only) |
+| `xycut_prototype.py` | implementacja referencyjna XY-cut + pomiar order_score vs GT (bench-only; port w `flow.py`) |
 | `check_fixes.py` | sondy funkcji poprawek (`_strip_special_tokens`, żywa pagina, prompt) |
 | `diff.py` | metryki, diff linii, testy jednostkowe, raporty |
 | `classify.py` | kategoria + decyzja dla każdego błędu |

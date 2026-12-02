@@ -2,29 +2,14 @@
 
 - strona: `jiaocaineedrop_biz-96816.pdf_48.jpg`
 - silnik: **?**, czas: None s
-- CER: **0.0051**, WER: **0.0326**, kolejność: **0.8571**
+- CER: **0.0051**, WER: **0.0326**, kolejność: **1.0**
 - linie GT/OCR: 20/20
 - nagłówki GT/OCR: 1/4
 - testy: 0/0 zaliczone
-- błędy: 18 (waga 34)
+- błędy: 13 (waga 19)
 
 ## Błędy
 
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `Assault`
-  - OCR: `Intentional Torts`
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `Battery`
-  - OCR: `Intentional Torts`
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `Battery`
-  - OCR: `Assault`
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `False Imprisonment`
-  - OCR: `Intentional Torts`
-- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
-  - GT: `False Imprisonment`
-  - OCR: `Assault`
 - **heading_false** (waga 2): nagłówek w OCR (H2) bez odpowiednika w GT i powtórzony
   - OCR: `## 1. Intentional Torts`
 - **heading_false** (waga 2): nagłówek w OCR (H2) bez odpowiednika w GT

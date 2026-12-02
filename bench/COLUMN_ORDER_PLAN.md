@@ -1,5 +1,10 @@
 # Projekt: XY-cut dla `_spatial_order` (kolejność czytania)
 
+> **Status: wdrożone** w `flow.py` (commit fc40629), zwalidowane replayem w rundzie 8:
+> `order_violation` 10 → 0, `order_score` gazety 0,849 → 1,0, CER strony 0,465 → 0,0192,
+> `extra_text` 26 → 9, błędy 116 → 79, `columns-083a6ecb` bez regresji.
+> Poniższy tekst zostaje jako dokumentacja projektu i progów.
+
 Cel: przestać mieszać artykuły na stronie wielokolumnowej. Dokument jest
 **gotowy do wdrożenia**: pseudokod, dokładne progi wyprowadzone z realnych przerw,
 lista bboxów i oczekiwana kolejność A→B→C→D dla `tables-0147a2fc`.

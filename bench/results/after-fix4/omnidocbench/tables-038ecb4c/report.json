@@ -25,13 +25,13 @@
     "ocr_lines": 20,
     "gt_chars": 2962,
     "ocr_chars": 2974,
-    "order_score": 0.8571,
+    "order_score": 1.0,
     "headings_ocr": 1,
     "headings_gt": 1,
     "tables_gt": 1,
     "lists_gt": 0,
-    "errors": 15,
-    "error_score": 28
+    "errors": 10,
+    "error_score": 13
   },
   "tests": {
     "total": 0,
@@ -110,56 +110,6 @@
       "id": "omnidocbench/tables-038ecb4c#007",
       "dataset": "omnidocbench",
       "doc": "tables-038ecb4c",
-      "kind": "order_violation",
-      "severity": 3,
-      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-      "gt": "Assault",
-      "ocr": "Intentional Torts"
-    },
-    {
-      "id": "omnidocbench/tables-038ecb4c#008",
-      "dataset": "omnidocbench",
-      "doc": "tables-038ecb4c",
-      "kind": "order_violation",
-      "severity": 3,
-      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-      "gt": "Battery",
-      "ocr": "Intentional Torts"
-    },
-    {
-      "id": "omnidocbench/tables-038ecb4c#009",
-      "dataset": "omnidocbench",
-      "doc": "tables-038ecb4c",
-      "kind": "order_violation",
-      "severity": 3,
-      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-      "gt": "Battery",
-      "ocr": "Assault"
-    },
-    {
-      "id": "omnidocbench/tables-038ecb4c#010",
-      "dataset": "omnidocbench",
-      "doc": "tables-038ecb4c",
-      "kind": "order_violation",
-      "severity": 3,
-      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-      "gt": "False Imprisonment",
-      "ocr": "Intentional Torts"
-    },
-    {
-      "id": "omnidocbench/tables-038ecb4c#011",
-      "dataset": "omnidocbench",
-      "doc": "tables-038ecb4c",
-      "kind": "order_violation",
-      "severity": 3,
-      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-      "gt": "False Imprisonment",
-      "ocr": "Assault"
-    },
-    {
-      "id": "omnidocbench/tables-038ecb4c#012",
-      "dataset": "omnidocbench",
-      "doc": "tables-038ecb4c",
       "kind": "merged_paragraph",
       "severity": 2,
       "detail": "dwa akapity GT sklejone w jedną linię OCR",
@@ -167,7 +117,7 @@
       "ocr": "For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I’m indicating that in my checklist. I can go through the story and think, “Alright, is anyone touching someone else? If so, could that be a battery?” Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of “activating facts” "
     },
     {
-      "id": "omnidocbench/tables-038ecb4c#013",
+      "id": "omnidocbench/tables-038ecb4c#008",
       "dataset": "omnidocbench",
       "doc": "tables-038ecb4c",
       "kind": "split_sentence",
@@ -177,7 +127,7 @@
       "ocr": "Negligence ⏎ Note that this is an incomplete checklist, and the complete version will look different depending on your professor and class. The idea is that if I have this memorized, I can quickly go through the fact pattern to see if any of the torts show up. Part of your checklist might also be to add in “activating facts.” What I mean by that is, if you are looking for an assault, or a battery,"
     },
     {
-      "id": "omnidocbench/tables-038ecb4c#014",
+      "id": "omnidocbench/tables-038ecb4c#009",
       "dataset": "omnidocbench",
       "doc": "tables-038ecb4c",
       "kind": "table_content_missing",

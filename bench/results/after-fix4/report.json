@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T12:03:57",
+  "generated_at": "2026-12-02T12:34:42",
   "model": "datalab-to/surya-ocr-2.5-gguf",
   "docs": 15,
   "docs_with_reference": 5,
@@ -36,16 +36,16 @@
       "tests": 0,
       "tests_passed": 0,
       "tests_rate": null,
-      "errors": 107
+      "errors": 102
     }
   },
   "errors_by_kind": {
     "missing_line": 28,
     "char_diff": 27,
     "extra_line": 26,
-    "order_violation": 10,
     "merged_paragraph": 8,
     "test_present_fail": 6,
+    "order_violation": 5,
     "heading_missing": 3,
     "duplicate_block": 2,
     "split_sentence": 2,
@@ -2895,13 +2895,13 @@
         "ocr_lines": 20,
         "gt_chars": 2962,
         "ocr_chars": 2974,
-        "order_score": 0.8571,
+        "order_score": 1.0,
         "headings_ocr": 1,
         "headings_gt": 1,
         "tables_gt": 1,
         "lists_gt": 0,
-        "errors": 15,
-        "error_score": 28
+        "errors": 10,
+        "error_score": 13
       },
       "tests": {
         "total": 0,
@@ -3010,81 +3010,6 @@
           "id": "omnidocbench/tables-038ecb4c#007",
           "dataset": "omnidocbench",
           "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "Assault",
-          "ocr": "Intentional Torts",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#008",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "Battery",
-          "ocr": "Intentional Torts",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#009",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "Battery",
-          "ocr": "Assault",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#010",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "False Imprisonment",
-          "ocr": "Intentional Torts",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#011",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
-          "kind": "order_violation",
-          "severity": 3,
-          "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-          "gt": "False Imprisonment",
-          "ocr": "Assault",
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        },
-        {
-          "id": "omnidocbench/tables-038ecb4c#012",
-          "dataset": "omnidocbench",
-          "doc": "tables-038ecb4c",
           "kind": "merged_paragraph",
           "severity": 2,
           "detail": "dwa akapity GT sklejone w jedną linię OCR",
@@ -3097,7 +3022,7 @@
           }
         },
         {
-          "id": "omnidocbench/tables-038ecb4c#013",
+          "id": "omnidocbench/tables-038ecb4c#008",
           "dataset": "omnidocbench",
           "doc": "tables-038ecb4c",
           "kind": "split_sentence",
@@ -3112,7 +3037,7 @@
           }
         },
         {
-          "id": "omnidocbench/tables-038ecb4c#014",
+          "id": "omnidocbench/tables-038ecb4c#009",
           "dataset": "omnidocbench",
           "doc": "tables-038ecb4c",
           "kind": "table_content_missing",
@@ -3145,7 +3070,6 @@
       "classification": {
         "by_category": {
           "character_errors": 5,
-          "column_order": 5,
           "spacing_in_numbers_hyphens": 1,
           "joined_paragraphs": 1,
           "split_sentences": 1,
@@ -3153,8 +3077,8 @@
           "duplicated_blocks": 1
         },
         "by_decision": {
-          "script": 9,
-          "model": 6
+          "model": 6,
+          "script": 4
         },
         "category_decisions": {
           "character_errors": {
@@ -3162,9 +3086,6 @@
           },
           "spacing_in_numbers_hyphens": {
             "script": 1
-          },
-          "column_order": {
-            "script": 5
           },
           "joined_paragraphs": {
             "script": 1
@@ -3184,28 +3105,13 @@
             "id": "omnidocbench/tables-038ecb4c#007",
             "dataset": "omnidocbench",
             "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "Assault",
-            "ocr": "Intentional Torts",
+            "kind": "merged_paragraph",
+            "severity": 2,
+            "detail": "dwa akapity GT sklejone w jedną linię OCR",
+            "gt": "For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I'm indicating that in my checklist. I can go through the story and think, \"Alright, is anyone touching someone else? If so, could that be a battery?\" Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of \"activating facts' ",
+            "ocr": "For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I’m indicating that in my checklist. I can go through the story and think, “Alright, is anyone touching someone else? If so, could that be a battery?” Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of “activating facts” ",
             "classification": {
-              "category": "column_order",
-              "decision": "script",
-              "note": ""
-            }
-          },
-          {
-            "id": "omnidocbench/tables-038ecb4c#008",
-            "dataset": "omnidocbench",
-            "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "Battery",
-            "ocr": "Intentional Torts",
-            "classification": {
-              "category": "column_order",
+              "category": "joined_paragraphs",
               "decision": "script",
               "note": ""
             }
@@ -3214,43 +3120,60 @@
             "id": "omnidocbench/tables-038ecb4c#009",
             "dataset": "omnidocbench",
             "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "Battery",
-            "ocr": "Assault",
+            "kind": "table_content_missing",
+            "severity": 2,
+            "detail": "tabela: 3/12 komórek obecnych",
+            "gt": "Rule Element | Facts For | Facts Against | Resolution\nSelf-propelled | Motor scooters have an engine and can move without “manpower\" | Can also move with only manpower, meaning the rider can use their feet to get it to move | Which is the predominant use?\nNot running on rails | No rails on a motor s",
+            "ocr": "",
             "classification": {
-              "category": "column_order",
-              "decision": "script",
-              "note": ""
+              "category": "lost_lists_tables",
+              "decision": "model",
+              "note": "brakującej treści nie odzyska reguła"
             }
           },
           {
-            "id": "omnidocbench/tables-038ecb4c#010",
+            "id": "omnidocbench/tables-038ecb4c#duplikat",
             "dataset": "omnidocbench",
             "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "False Imprisonment",
+            "kind": "duplicate_block",
+            "severity": 2,
+            "detail": "linia powtórzona 2×",
+            "gt": "",
             "ocr": "Intentional Torts",
             "classification": {
-              "category": "column_order",
+              "category": "duplicated_blocks",
               "decision": "script",
               "note": ""
             }
           },
           {
-            "id": "omnidocbench/tables-038ecb4c#011",
+            "id": "omnidocbench/tables-038ecb4c#001",
             "dataset": "omnidocbench",
             "doc": "tables-038ecb4c",
-            "kind": "order_violation",
-            "severity": 3,
-            "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-            "gt": "False Imprisonment",
-            "ocr": "Assault",
+            "kind": "char_diff",
+            "severity": 1,
+            "detail": "różnica znakowa (podobieństwo 1.00)",
+            "gt": "You might notice that there isn't much to talk about with \"runs over land.' I mean, a motorized scooter certainly doesn't fly in the air, so this feels obvious. But \"self-propelled\" seems to have more to discuss! So that means you will likely want to spend more time on the issue of whether a motor scooter is self-propelled than whether it runs over land.",
+            "ocr": "You might notice that there isn’t much to talk about with “runs over land.” I mean, a motorized scooter certainly doesn’t fly in the air, so this feels obvious. But “self-propelled” seems to have more to discuss! So that means you will likely want to spend more time on the issue of whether a motor scooter is self-propelled than whether it runs over land.",
+            "char_kind": "character",
             "classification": {
-              "category": "column_order",
+              "category": "character_errors",
+              "decision": "model",
+              "note": ""
+            }
+          },
+          {
+            "id": "omnidocbench/tables-038ecb4c#002",
+            "dataset": "omnidocbench",
+            "doc": "tables-038ecb4c",
+            "kind": "char_diff",
+            "severity": 1,
+            "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 1.00)",
+            "gt": "This means that a large part of earning points on your exam is figuring out what issues, or legal problems, to solve.Everyone tackles this in a slightly different way. However, I suggest taking one of the two methods described below and making it your own.",
+            "ocr": "This means that a large part of earning points on your exam is figuring out what issues, or legal problems, to solve. Everyone tackles this in a slightly different way. However, I suggest taking one of the two methods described below and making it your own.",
+            "char_kind": "spacing",
+            "classification": {
+              "category": "spacing_in_numbers_hyphens",
               "decision": "script",
               "note": ""
             }
@@ -3265,8 +3188,8 @@
       "missing_content": 34,
       "extra_text": 26,
       "character_errors": 24,
-      "column_order": 10,
       "joined_paragraphs": 8,
+      "column_order": 5,
       "lost_lists_tables": 4,
       "spacing_in_numbers_hyphens": 3,
       "wrong_heading_levels": 3,
@@ -3276,7 +3199,7 @@
     "by_decision": {
       "model": 61,
       "redactor": 33,
-      "script": 22
+      "script": 17
     },
     "per_dataset": {
       "olmocr_bench": {
@@ -3293,7 +3216,7 @@
         "joined_paragraphs": 8,
         "missing_content": 28,
         "extra_text": 26,
-        "column_order": 10,
+        "column_order": 5,
         "wrong_heading_levels": 3,
         "split_sentences": 2,
         "lost_lists_tables": 2,
@@ -3325,8 +3248,7 @@
         "script": 2
       },
       "column_order": {
-        "redactor": 5,
-        "script": 5
+        "redactor": 5
       },
       "wrong_heading_levels": {
         "redactor": 3
@@ -3393,21 +3315,6 @@
         }
       },
       {
-        "id": "omnidocbench/tables-0147a2fc#058",
-        "dataset": "omnidocbench",
-        "doc": "tables-0147a2fc",
-        "kind": "order_violation",
-        "severity": 3,
-        "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
-        "gt": "Wolfson tidings spell trouble ahead",
-        "ocr": "Telegraph boss thought sale would go quicker",
-        "classification": {
-          "category": "column_order",
-          "decision": "redactor",
-          "note": "układ niejednoznaczny: wstawki i podpisy w obrębie kolumn"
-        }
-      },
-      {
         "id": "omnidocbench/columns-083a6ecb#010",
         "dataset": "omnidocbench",
         "doc": "columns-083a6ecb",
@@ -3420,6 +3327,21 @@
           "category": "joined_paragraphs",
           "decision": "script",
           "note": ""
+        }
+      },
+      {
+        "id": "omnidocbench/tables-0147a2fc#058",
+        "dataset": "omnidocbench",
+        "doc": "tables-0147a2fc",
+        "kind": "order_violation",
+        "severity": 3,
+        "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
+        "gt": "Wolfson tidings spell trouble ahead",
+        "ocr": "Telegraph boss thought sale would go quicker",
+        "classification": {
+          "category": "column_order",
+          "decision": "redactor",
+          "note": "układ niejednoznaczny: wstawki i podpisy w obrębie kolumn"
         }
       }
     ],
