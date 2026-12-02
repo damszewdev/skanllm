@@ -30,7 +30,7 @@ skanllm ocr ./skany -o wynik              # folder, przeszukiwany rekurencyjnie
 skanllm ocr dokument.pdf --format epub    # od razu EPUB
 ```
 
-Obsługiwane wejścia: PDF, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF i BMP. Kolejność plików jest naturalna (`strona2.png` przed `strona10.png`). Dla folderu powstają osobne dokumenty, `index.md` oraz scalony dokument nazwany jak folder (`skany.md` dla folderu `skany`); PDF dostaje nagłówki `## Strona N`. Istniejące wyniki są pomijane — nadpiszesz je przez `--overwrite`.
+Obsługiwane wejścia: PDF, DjVu, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF i BMP. Strony DjVu renderuje DjVuLibre (`ddjvu`); przy braku zainstaluj pakiet `djvulibre`. Kolejność plików jest naturalna (`strona2.png` przed `strona10.png`). Dla folderu powstają osobne dokumenty, `index.md` oraz scalony dokument nazwany jak folder (`skany.md` dla folderu `skany`); PDF dostaje nagłówki `## Strona N`. Istniejące wyniki są pomijane — nadpiszesz je przez `--overwrite`.
 
 ## Formaty, DocLang i ponowny eksport
 

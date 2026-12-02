@@ -86,6 +86,54 @@ class QtTests(unittest.TestCase):
         self.assertIn("--file-selection", command)
         self.assertIn("--file-filter=DocLang/HTML | *.dclg *.html *.htm", command)
 
+    def test_close_during_work_asks_and_cancels_the_worker(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from types import SimpleNamespace
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication, QMessageBox
+from skanllm_app.qt import MainWindow
+app = QApplication([])
+window = MainWindow()
+
+class Worker:
+    def __init__(self):
+        self.cancelled = False
+
+    def isRunning(self):
+        return True
+
+    def cancel(self):
+        self.cancelled = True
+
+    def wait(self, timeout):
+        return True
+
+    def terminate(self):
+        pass
+
+worker = Worker()
+window.ocr_worker = worker
+event = SimpleNamespace(accepted=False, ignored=False)
+event.accept = lambda: setattr(event, "accepted", True)
+event.ignore = lambda: setattr(event, "ignored", True)
+with patch("skanllm_app.qt.QMessageBox.question", return_value=QMessageBox.No):
+    window.closeEvent(event)
+assert event.ignored and not worker.cancelled
+
+event = SimpleNamespace(accepted=False, ignored=False)
+event.accept = lambda: setattr(event, "accepted", True)
+event.ignore = lambda: setattr(event, "ignored", True)
+with patch("skanllm_app.qt.QMessageBox.question", return_value=QMessageBox.Yes):
+    window.closeEvent(event)
+assert event.accepted and worker.cancelled and window.closing
+window.ocr_worker = None
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_queue_eta_label_shows_and_clears_the_estimated_time(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """

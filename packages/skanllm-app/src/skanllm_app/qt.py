@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import json
+import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -428,6 +429,10 @@ class OcrWorker(QThread):
         self.batch = batch
         self.metadata = metadata
         self.exports: list[ExportDocument] | None = None
+        self._cancel = threading.Event()
+
+    def cancel(self) -> None:
+        self._cancel.set()
 
     def run(self) -> None:
         try:
@@ -466,6 +471,7 @@ class OcrWorker(QThread):
                     keep_ocr_formats=self.settings.export_ocr_formats,
                     fixes=self.settings.fixes.as_dict(),
                     resume=self.resume,
+                    should_stop=self._cancel.is_set,
                 )
         except Exception as error:
             from skanllm_core.session import log_failure
@@ -944,6 +950,7 @@ class MainWindow(QMainWindow):
         self.auto_title: str | None = None
         self.auto_filename: str | None = None
         self.queue_done = 0
+        self.closing = False
         self.build_ui()
         self.apply_settings(self.settings, save=False)
 
@@ -1445,13 +1452,27 @@ class MainWindow(QMainWindow):
         self.metadata_summary.setText(details or type_label)
 
     def closeEvent(self, event) -> None:
-        if self.ocr_worker and self.ocr_worker.isRunning():
-            QMessageBox.warning(self, self.t("messages.ocr_running"), self.t("messages.ocr_running_detail"))
-            event.ignore()
-            return
-        if self.task_worker and self.task_worker.isRunning():
-            QMessageBox.warning(self, self.t("messages.server_busy"), self.t("messages.server_busy_detail"))
-            event.ignore()
+        if (self.ocr_worker and self.ocr_worker.isRunning()) or (self.task_worker and self.task_worker.isRunning()):
+            reply = QMessageBox.question(
+                self,
+                self.t("messages.close_working"),
+                self.t("messages.close_working_detail"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                event.ignore()
+                return
+            self.closing = True
+            if self.ocr_worker and self.ocr_worker.isRunning():
+                self.ocr_worker.cancel()
+                if not self.ocr_worker.wait(8000):
+                    self.ocr_worker.terminate()
+                    self.ocr_worker.wait(2000)
+            if self.task_worker and self.task_worker.isRunning():
+                self.task_worker.terminate()
+                self.task_worker.wait(2000)
+            event.accept()
             return
         if self.last_export_documents and not self.output_paths:
             reply = QMessageBox.question(
@@ -1492,6 +1513,8 @@ class MainWindow(QMainWindow):
         self.output_button.setEnabled(enabled)
 
     def task_failed(self, message: str) -> None:
+        if self.closing:
+            return
         self.progress_label.setText(self.t("messages.error"))
         QMessageBox.critical(self, self.t("messages.error"), message)
 
@@ -1797,6 +1820,8 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
 
     def on_ocr_failed(self, message: str) -> None:
+        if self.closing:
+            return
         self.progress_label.setText(self.t("messages.error"))
         QMessageBox.critical(self, self.t("messages.ocr_failed"), message)
 

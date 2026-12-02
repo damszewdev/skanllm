@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 
 from skanllm_core import __version__
 from skanllm_core.export import EXPORT_FORMATS, PANDOC_FORMATS, DocumentMetadata, ExportDocument, convert_html, export_document, merge_html_files, safe_stem
+from skanllm_core.djvu import DJVU_SUFFIXES, load_pages
 from skanllm_core.formatting import format_eta
 from skanllm_core.markdown import combine_markdown, document_to_markdown, index_to_markdown
 from skanllm_core.ocr import SURYA_MODEL, model_alias
@@ -52,12 +53,20 @@ def _port_number(value: str) -> int:
 def _collect_inputs(input_path: Path, output_root: Path, recursive: bool) -> list[Path]:
     from surya.input.load import SUPPORTED_FILE_EXTENSIONS, discover_input_files
 
+    supported = set(SUPPORTED_FILE_EXTENSIONS) | DJVU_SUFFIXES
+
     if input_path.is_file():
-        if input_path.suffix.lower() not in SUPPORTED_FILE_EXTENSIONS:
+        if input_path.suffix.lower() not in supported:
             raise RuntimeError(f"Nieobsługiwany typ pliku: {input_path.suffix or '(brak rozszerzenia)'}")
         return [input_path]
 
     files = [Path(path) for path in discover_input_files(str(input_path), recursive=recursive)]
+    pattern = "**/*" if recursive else "*"
+    known = {path.resolve() for path in files}
+    for candidate in input_path.glob(pattern):
+        if candidate.is_file() and candidate.suffix.lower() in DJVU_SUFFIXES and candidate.resolve() not in known:
+            files.append(candidate)
+            known.add(candidate.resolve())
     if output_root != input_path and output_root.is_relative_to(input_path):
         files = [path for path in files if not path.is_relative_to(output_root)]
     files.sort(key=_natural_key)
@@ -157,7 +166,6 @@ def _ocr(args: argparse.Namespace) -> int:
     queue_done = 0
     if pending:
         from surya.inference import SuryaInferenceManager
-        from surya.input.load import load_from_file
         from surya.recognition import RecognitionPredictor
 
         manager = SuryaInferenceManager()
@@ -167,7 +175,7 @@ def _ocr(args: argparse.Namespace) -> int:
             for source, target in pending:
                 print(f"OCR: {source}", flush=True)
                 try:
-                    images, _ = load_from_file(str(source), dpi=args.dpi)
+                    images = load_pages(source, args.dpi)
                     if not images:
                         raise RuntimeError("Dokument nie zawiera stron.")
                     results = recognizer(images, full_page=True)

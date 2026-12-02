@@ -26,10 +26,12 @@ def page_block(text: str) -> LayoutBlock:
 
 
 class PipelineResumeTests(unittest.TestCase):
-    def run_pipeline(self, root: Path, *, resume: bool, total_images: int = 1, start: int = 0, uploads=None, progress=None):
+    def run_pipeline(self, root: Path, *, resume: bool, total_images: int = 1, start: int = 0, uploads=None, progress=None, should_stop=None):
         images = [Image.new("RGB", (400, 600), "white") for _ in range(total_images)]
 
-        def fake_recognize(images_arg, recognizer, chunk, progress, on_pages=None):
+        def fake_recognize(images_arg, recognizer, chunk, progress, on_pages=None, should_stop=None):
+            if should_stop is not None:
+                should_stop()
             pages = [[page_block(f"strona {start + index + 1}")] for index, _ in enumerate(images_arg)]
             if progress is not None:
                 progress(len(images_arg), len(images_arg), 0.1, len(images_arg) / 0.1, 0.0)
@@ -57,6 +59,7 @@ class PipelineResumeTests(unittest.TestCase):
                 fix_flow=False,
                 resume=resume,
                 progress=progress,
+                should_stop=should_stop,
             )
 
     def test_resume_continues_after_the_last_checkpoint(self):
@@ -74,6 +77,14 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIn("strona 1", text)
             self.assertIn("strona 2", text)
             self.assertFalse((root / ".skanllm-session").exists())
+
+    def test_cancellation_keeps_the_checkpoint_for_the_next_start(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with self.assertRaises(pipeline.PipelineCancelled):
+                self.run_pipeline(root, resume=False, total_images=2, should_stop=lambda: True)
+
+            self.assertTrue((root / ".skanllm-session" / "session.json").is_file())
 
     def test_queue_reports_eta_for_the_whole_batch(self):
         with tempfile.TemporaryDirectory() as directory:

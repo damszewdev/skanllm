@@ -88,10 +88,13 @@ def recognize_surya(
     chunk_size: int,
     progress: ProgressCallback | None,
     on_pages=None,
+    should_stop=None,
 ) -> OCRResult:
     pages = []
     started = time.monotonic()
     for offset in range(0, len(images), chunk_size):
+        if should_stop is not None:
+            should_stop()
         chunk = images[offset : offset + chunk_size]
         results = list(recognizer(chunk, full_page=True))
         new_pages = [result.blocks for result in results]

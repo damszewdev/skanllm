@@ -22,6 +22,7 @@ from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocume
 from .flow import DEFAULT_EDITOR_MODEL, FlowEditor, document_markdown, editor_model, fix_document_flow, fix_documents_flow
 from .i18n import available_languages, load_catalog, system_language
 from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
+from .djvu import DJVU_SUFFIXES, load_pages, page_count
 from .ocr import (
     LIGHTON_MODEL,
     OCR_ENGINES,
@@ -48,6 +49,10 @@ class PipelineError(RuntimeError):
         self.message = message
 
 
+class PipelineCancelled(PipelineError):
+    """Raised when the user closes the app during OCR."""
+
+
 def _safe_relative_path(filename: str) -> Path:
     if "\x00" in filename:
         raise PipelineError("Nazwa pliku zawiera niedozwolony znak.")
@@ -60,11 +65,12 @@ def _safe_relative_path(filename: str) -> Path:
 def _save_uploads(uploads: list[tuple[str, bytes]], root: Path) -> list[Path]:
     from surya.input.load import SUPPORTED_FILE_EXTENSIONS
 
+    supported = set(SUPPORTED_FILE_EXTENSIONS) | DJVU_SUFFIXES
     paths = []
     used = set()
     for filename, data in uploads:
         relative = _safe_relative_path(filename)
-        if relative.suffix.lower() not in SUPPORTED_FILE_EXTENSIONS:
+        if relative.suffix.lower() not in supported:
             raise PipelineError(f"Nieobsługiwany typ pliku: {filename}")
         if not data:
             raise PipelineError(f"Plik jest pusty: {filename}")
@@ -132,6 +138,7 @@ def _ocr_uploads(
     keep_ocr_formats: bool = True,
     fixes: dict | None = None,
     resume: bool = False,
+    should_stop: Callable[[], bool] | None = None,
 ) -> dict:
     from .server import _configure_surya, _natural_key, _server_info
 
@@ -154,8 +161,6 @@ def _ocr_uploads(
             raise PipelineError("Serwer LightOnOCR nie odpowiada. Uruchom go w ustawieniach.")
         if model_alias(model) not in models:
             raise PipelineError(f"Serwer OCR nie udostępnia modelu {model_alias(model)}.")
-
-    from surya.input.load import load_from_file
 
     manager = None
     recognizer = None
@@ -190,6 +195,10 @@ def _ocr_uploads(
                 session.add_input(input_index, input_name, input_data)
         session.log("start", "start OCR", engine=engine, dpi=dpi, files=len(uploads))
 
+    def check_cancel():
+        if should_stop is not None and should_stop():
+            raise PipelineCancelled("Przerwano na życzenie użytkownika.")
+
     def finish_session():
         if session is not None and not errors:
             session.finish()
@@ -202,6 +211,7 @@ def _ocr_uploads(
             if progress:
                 progress({"type": "start", "total": len(paths), "files": names, "engine": engine})
             for index, path in enumerate(paths):
+                check_cancel()
                 name = names[index]
                 if session is not None:
                     saved = session.entry(index)
@@ -258,7 +268,7 @@ def _ocr_uploads(
                             )
 
                     if engine in {"lighton", "chrome-lens"} and path.suffix.lower() == ".pdf":
-                        total_pages = _pdf_page_count(path)
+                        total_pages = page_count(path)
                         if not total_pages:
                             raise RuntimeError("Dokument nie zawiera stron.")
                         if progress:
@@ -269,10 +279,11 @@ def _ocr_uploads(
                         started = time.monotonic()
                         chunk_size = max(1, min(parallel, 4))
                         for offset in range(0, total_pages, chunk_size):
-                            images, _ = load_from_file(
-                                str(path),
+                            check_cancel()
+                            images = load_pages(
+                                path,
+                                render_dpi,
                                 page_range=list(range(offset, min(offset + chunk_size, total_pages))),
-                                dpi=render_dpi,
                             )
                             if not images:
                                 continue
@@ -297,7 +308,7 @@ def _ocr_uploads(
                         else:
                             export_doc = ExportDocument(name, [], markdown_pages=pages, cover=cover, pdf_toc=_pdf_toc(path))
                     else:
-                        images, _ = load_from_file(str(path), dpi=render_dpi)
+                        images = load_pages(path, render_dpi)
                         if not images:
                             raise RuntimeError("Dokument nie zawiera stron.")
                         if progress:
@@ -314,7 +325,10 @@ def _ocr_uploads(
                                     partial = ExportDocument(name, [(None, page) for page in merged], layout=False, pdf_toc=_pdf_toc(path))
                                     session.save_blocks(index, name, merged, complete=False, html=raw_html(partial))
 
-                            result = recognize_surya(images[done_pages:], recognizer, max(1, parallel), report, on_pages=checkpoint)
+                            result = recognize_surya(
+                                images[done_pages:], recognizer, max(1, parallel), report,
+                                on_pages=checkpoint, should_stop=check_cancel,
+                            )
                             blocks = already + result.blocks
                             if not grounding:
                                 blocks = [
@@ -380,6 +394,8 @@ def _ocr_uploads(
                                 "queue_eta_seconds": round(queue_eta_value, 3),
                             }
                         )
+                except PipelineCancelled:
+                    raise
                 except Exception as error:
                     errors.append(f"{name}: {error}")
                     if session is not None:

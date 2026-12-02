@@ -138,8 +138,8 @@
   "browser.remove_file": "Usuń plik",
   "browser.server_hint": "Model uruchomi się automatycznie po kliknięciu OCR.",
   "dialogs.choose_documents": "Wybierz dokumenty",
-  "dialogs.documents_filter": "Dokumenty (*.pdf *.png *.jpg *.jpeg *.gif *.webp *.tif *.tiff *.bmp);;Wszystkie pliki (*)",
-  "dialogs.pdf_filter": "PDF | *.pdf",
+  "dialogs.documents_filter": "Dokumenty (*.pdf *.djvu *.djv *.png *.jpg *.jpeg *.gif *.webp *.tif *.tiff *.bmp);;Wszystkie pliki (*)",
+  "dialogs.pdf_filter": "PDF/DjVu | *.pdf *.djvu *.djv",
   "dialogs.images_filter": "Obrazy | *.png *.jpg *.jpeg *.gif *.webp *.tif *.tiff *.bmp",
   "dialogs.all_files_filter": "Wszystkie pliki | *",
   "dialogs.choose_folder": "Wybierz folder",
@@ -283,5 +283,7 @@
   "main.recover_resume": "Wznów OCR",
   "main.recover_restore": "Wczytaj gotowy OCR",
   "main.recover_discard": "Odrzuć",
-  "main.queue_eta": "ETA kolejki: {time}"
+  "main.queue_eta": "ETA kolejki: {time}",
+  "messages.close_working": "Zamknąć podczas przetwarzania?",
+  "messages.close_working_detail": "Trwa OCR lub eksport. Po zamknięciu zapisany postęp OCR pozostanie i przy następnym starcie będzie można go wznowić. Bieżący plik może wymagać ponownego rozpoznania, a niezapisany eksport zostanie utracony."
 }

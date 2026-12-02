@@ -30,7 +30,7 @@ skanllm ocr ./scans -o result             # a folder, searched recursively
 skanllm ocr document.pdf --format epub    # straight to EPUB
 ```
 
-Supported inputs: PDF, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF and BMP. Files are ordered naturally (`page2.png` before `page10.png`). A folder produces one document per file, an `index.md`, and a merged document named after the folder (`scans.md` for a folder called `scans`); PDFs get `## Page N` headings. Existing results are skipped — use `--overwrite` to replace them.
+Supported inputs: PDF, DjVu, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF and BMP. DjVu pages are rendered with DjVuLibre (`ddjvu`); install the `djvulibre` package if it is missing. Files are ordered naturally (`page2.png` before `page10.png`). A folder produces one document per file, an `index.md`, and a merged document named after the folder (`scans.md` for a folder called `scans`); PDFs get `## Page N` headings. Existing results are skipped — use `--overwrite` to replace them.
 
 ## Crash recovery
 

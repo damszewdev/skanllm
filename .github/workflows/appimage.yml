@@ -41,7 +41,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             base-devel python python-pip git qt6-base \
-            gtk3 librsvg xdotool zenity pandoc \
+            gtk3 librsvg xdotool zenity pandoc djvulibre \
             openssl curl wget file patchelf xz squashfs-tools \
             dbus xorg-server-xvfb xorg-xhost desktop-file-utils ca-certificates gnupg
           sh packaging/install_caesiumclt.sh

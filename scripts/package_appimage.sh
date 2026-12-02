@@ -66,6 +66,7 @@ rm -rf "$QT_LOCATION/qml" \
 rm -f "$QT_LOCATION/plugins/imageformats/libqpdf.so" \
 	"$QT_LOCATION/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.so"
 set -- /usr/bin/skanllm-desktop /usr/bin/zenity /usr/bin/pandoc /usr/bin/caesiumclt \
+	/usr/bin/ddjvu /usr/bin/djvused \
 	"$site_packages/skanllm-app/PySide6/QtCore.abi3.so" \
 	"$site_packages/skanllm-app/PySide6/QtGui.abi3.so" \
 	"$site_packages/skanllm-app/PySide6/QtWidgets.abi3.so"
