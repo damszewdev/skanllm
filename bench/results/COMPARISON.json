@@ -1,0 +1,279 @@
+{
+  "before": "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/results/report.json",
+  "after": "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/results/after-fix/report.json",
+  "overall": {
+    "mean_cer_before": 0.1344,
+    "mean_cer_after": 0.1188,
+    "mean_cer_delta": -0.015599999999999989,
+    "median_cer_before": 0.0633,
+    "median_cer_after": 0.0482,
+    "mean_wer_before": 0.1761,
+    "mean_wer_after": 0.1603,
+    "mean_wer_delta": -0.01580000000000001,
+    "errors_before": 132,
+    "errors_after": 119
+  },
+  "datasets": [
+    {
+      "dataset": "olmocr_bench",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "wer_before": null,
+      "wer_after": null,
+      "wer_delta": null,
+      "tests_before": "11/19",
+      "tests_after": "12/19",
+      "tests_delta": 1,
+      "errors_before": 13,
+      "errors_after": 8,
+      "errors_delta": -5
+    },
+    {
+      "dataset": "omni_parse_bench",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "wer_before": null,
+      "wer_after": null,
+      "wer_delta": null,
+      "tests_before": "19/20",
+      "tests_after": "19/20",
+      "tests_delta": 0,
+      "errors_before": 2,
+      "errors_after": 1,
+      "errors_delta": -1
+    },
+    {
+      "dataset": "omnidocbench",
+      "cer_before": 0.1344,
+      "cer_after": 0.1188,
+      "cer_delta": -0.015599999999999989,
+      "wer_before": 0.1761,
+      "wer_after": 0.1603,
+      "wer_delta": -0.01580000000000001,
+      "tests_before": "—",
+      "tests_after": "—",
+      "tests_delta": null,
+      "errors_before": 117,
+      "errors_after": 110,
+      "errors_delta": -7
+    }
+  ],
+  "docs": [
+    {
+      "doc": "olmocr_bench/headers_footers-008584de",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 6,
+      "errors_after": 1,
+      "errors_delta": -5
+    },
+    {
+      "doc": "olmocr_bench/long_tiny_text-038895cc",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 0,
+      "errors_after": 0,
+      "errors_delta": 0
+    },
+    {
+      "doc": "olmocr_bench/multi_column-005b7d31",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 0,
+      "errors_after": 0,
+      "errors_delta": 0
+    },
+    {
+      "doc": "olmocr_bench/old_scans-018b12d7",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 6,
+      "errors_after": 6,
+      "errors_delta": 0
+    },
+    {
+      "doc": "olmocr_bench/table_tests-02f6a9dc",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 1,
+      "errors_after": 1,
+      "errors_delta": 0
+    },
+    {
+      "doc": "omni_parse_bench/education-00030-p1-56961e",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 1,
+      "errors_after": 0,
+      "errors_delta": -1
+    },
+    {
+      "doc": "omni_parse_bench/finance-00050-p1-4859fc",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 1,
+      "errors_after": 1,
+      "errors_delta": 0
+    },
+    {
+      "doc": "omni_parse_bench/legal-00029-p1-d1dbe7",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 0,
+      "errors_after": 0,
+      "errors_delta": 0
+    },
+    {
+      "doc": "omni_parse_bench/operations-00008-p1-5b7e15",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 0,
+      "errors_after": 0,
+      "errors_delta": 0
+    },
+    {
+      "doc": "omni_parse_bench/research-00008-p1-a73dd2",
+      "cer_before": null,
+      "cer_after": null,
+      "cer_delta": null,
+      "errors_before": 0,
+      "errors_after": 0,
+      "errors_delta": 0
+    },
+    {
+      "doc": "omnidocbench/columns-083a6ecb",
+      "cer_before": 0.0277,
+      "cer_after": 0.0148,
+      "cer_delta": -0.012899999999999998,
+      "errors_before": 12,
+      "errors_after": 10,
+      "errors_delta": -2
+    },
+    {
+      "doc": "omnidocbench/furniture-0234340f",
+      "cer_before": 0.1012,
+      "cer_after": 0.0482,
+      "cer_delta": -0.053,
+      "errors_before": 9,
+      "errors_after": 5,
+      "errors_delta": -4
+    },
+    {
+      "doc": "omnidocbench/lists-06bec611",
+      "cer_before": 0.0633,
+      "cer_after": 0.0613,
+      "cer_delta": -0.001999999999999995,
+      "errors_before": 6,
+      "errors_after": 5,
+      "errors_delta": -1
+    },
+    {
+      "doc": "omnidocbench/tables-0147a2fc",
+      "cer_before": 0.4684,
+      "cer_after": 0.4648,
+      "cer_delta": -0.003599999999999992,
+      "errors_before": 69,
+      "errors_after": 72,
+      "errors_delta": 3
+    },
+    {
+      "doc": "omnidocbench/tables-038ecb4c",
+      "cer_before": 0.0115,
+      "cer_after": 0.0051,
+      "cer_delta": -0.0063999999999999994,
+      "errors_before": 21,
+      "errors_after": 18,
+      "errors_delta": -3
+    }
+  ],
+  "categories": {
+    "character_errors": {
+      "before": 23,
+      "after": 24,
+      "delta": 1
+    },
+    "column_order": {
+      "before": 10,
+      "after": 10,
+      "delta": 0
+    },
+    "duplicated_blocks": {
+      "before": 2,
+      "after": 2,
+      "delta": 0
+    },
+    "extra_text": {
+      "before": 41,
+      "after": 26,
+      "delta": -15
+    },
+    "joined_paragraphs": {
+      "before": 4,
+      "after": 8,
+      "delta": 4
+    },
+    "lost_lists_tables": {
+      "before": 4,
+      "after": 4,
+      "delta": 0
+    },
+    "missing_content": {
+      "before": 30,
+      "after": 34,
+      "delta": 4
+    },
+    "running_header_in_body": {
+      "before": 1,
+      "after": 0,
+      "delta": -1
+    },
+    "spacing_in_numbers_hyphens": {
+      "before": 3,
+      "after": 3,
+      "delta": 0
+    },
+    "special_token_artefacts": {
+      "before": 5,
+      "after": 0,
+      "delta": -5
+    },
+    "split_sentences": {
+      "before": 3,
+      "after": 2,
+      "delta": -1
+    },
+    "wrong_heading_levels": {
+      "before": 6,
+      "after": 6,
+      "delta": 0
+    }
+  },
+  "decisions": {
+    "model": {
+      "before": 56,
+      "after": 61,
+      "delta": 5
+    },
+    "redactor": {
+      "before": 45,
+      "after": 36,
+      "delta": -9
+    },
+    "script": {
+      "before": 31,
+      "after": 22,
+      "delta": -9
+    }
+  }
+}

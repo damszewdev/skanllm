@@ -15,6 +15,7 @@ from bs4 import BeautifulSoup, NavigableString
 from markdownify import markdownify
 
 from skanllm_redactor import (
+    build_heading_prompt,
     build_image_break_prompt,
     build_list_prompt,
     build_merge_prompt,
@@ -560,12 +561,14 @@ def _remove_repeated_markdown(pages: list[str]) -> int:
             if _TABLE_ROW.match(text) or _TABLE_DELIMITER.match(text) or _is_continuation_cue(text):
                 continue
             normalized = _normalized(text)
-            occurrences[normalized].add(page_index)
+            occurrences[re.sub(r"\d+", "#", normalized)].add(page_index)
             positions.append((page_index, line_index, normalized, position in edge, bool(re.match(r"^#{1,6}\s", text))))
     removed = {
         (page_index, line_index)
         for page_index, line_index, text, edge, heading in positions
-        if edge and not heading and (len(occurrences[text]) >= minimum or _PAGE_NUMBER.fullmatch(text))
+        if edge and not heading and (
+            len(occurrences[re.sub(r"\d+", "#", text)]) >= minimum or _PAGE_NUMBER.fullmatch(text)
+        )
     }
     for page_index, page in enumerate(pages):
         pages[page_index] = "\n".join(
@@ -1345,15 +1348,30 @@ def _dedupe_headings(entries: list[TocEntry]) -> list[TocEntry]:
     return unique
 
 
-def _process_block_headings(pages: list[tuple[object, list]], anchor_prefix: str = "") -> list[TocEntry]:
-    return _dedupe_headings(_collect_block_headings(pages, anchor_prefix))
+def _process_block_headings(
+    pages: list[tuple[object, list]],
+    anchor_prefix: str = "",
+    validator=None,
+) -> list[TocEntry]:
+    return _dedupe_headings(_collect_block_headings(pages, anchor_prefix, validator))
 
 
-def _collect_block_headings(pages: list[tuple[object, list]], anchor_prefix: str = "") -> list[TocEntry]:
-    """Return every heading in reading order, keeping duplicates (needed for PDF-outline matching)."""
+def _collect_block_headings(
+    pages: list[tuple[object, list]],
+    anchor_prefix: str = "",
+    validator=None,
+) -> list[TocEntry]:
+    """Return every heading in reading order, keeping duplicates (needed for PDF-outline matching).
+
+    When an editor model is available it gets the last word on which blocks are
+    headings and at which level; anything it omits becomes a regular paragraph.
+    """
+
     entries: list[TocEntry] = []
     serial = 0
     for page_index, (_, blocks) in enumerate(pages):
+        soups: list[tuple[object, object]] = []
+        candidates: list[tuple[TocEntry, object]] = []
         for block in blocks:
             html = str(getattr(block, "html", "") or "").strip()
             if not html:
@@ -1363,13 +1381,13 @@ def _collect_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
             if label.lower() in _FURNITURE_LABELS:
                 for heading in soup.find_all(_HEADING_TAG):
                     heading.name = "p"
-                block.html = str(soup)
+                soups.append((block, soup))
                 continue
             headings = soup.find_all(_HEADING_TAG)
             text = _block_text(block)
             if not headings and label.lower() in {"title", "sectionheader", "heading", "section"} and text:
                 if not (_heading_is_number(text) and label.lower() in {"title", "sectionheader", "heading", "section"}) and not _heading_is_plausible(text, block):
-                    block.html = str(soup)
+                    soups.append((block, soup))
                     continue
                 level = _heading_level(label, text)
                 wrapper = soup.new_tag(f"h{level}")
@@ -1400,7 +1418,33 @@ def _collect_block_headings(pages: list[tuple[object, list]], anchor_prefix: str
                 anchor = f"{anchor_prefix}flow-{serial}"
                 serial += 1
                 heading["id"] = anchor
-                entries.append(TocEntry(level, heading_text, anchor, page_index + 1))
+                entry = TocEntry(level, heading_text, anchor, page_index + 1)
+                entries.append(entry)
+                candidates.append((entry, heading))
+            soups.append((block, soup))
+        if validator is not None and candidates:
+            levels = validator.headings(
+                [{"id": index, "text": entry.text} for index, (entry, _) in enumerate(candidates)]
+            )
+            if levels is not None:
+                kept: list[TocEntry] = []
+                for index, (entry, heading) in enumerate(candidates):
+                    raw_level = levels.get(index)
+                    if raw_level is None:
+                        heading.name = "p"
+                        heading.attrs.pop("id", None)
+                        entries[:] = [item for item in entries if item is not entry]
+                        continue
+                    try:
+                        level = max(1, min(6, int(raw_level)))
+                    except (TypeError, ValueError):
+                        level = entry.level
+                    heading.name = f"h{level}"
+                    kept.append(TocEntry(level, entry.text, entry.anchor, entry.page))
+                if kept:
+                    replaced = {entry.anchor: entry for entry in kept}
+                    entries = [replaced.get(entry.anchor, entry) for entry in entries]
+        for block, soup in soups:
             block.html = str(soup)
     return entries
 
@@ -1505,7 +1549,7 @@ def _apply_pdf_toc(
         if document.markdown_pages is not None:
             headings = _process_markdown_headings(document.markdown_pages, anchor_prefix)
         else:
-            headings = _collect_block_headings(document.pages, anchor_prefix)
+            headings = _collect_block_headings(document.pages, anchor_prefix, validator)
     used: set[str] = set()
     result: list[TocEntry] = []
     for position, entry in enumerate(entries):
@@ -2212,7 +2256,7 @@ def fix_document_flow(
         if blocks
     ]
     document.layout = False
-    headings = _collect_block_headings(document.pages, anchor_prefix)
+    headings = _collect_block_headings(document.pages, anchor_prefix, validator)
     entries = _dedupe_headings(headings)
     if document.pdf_toc is not None:
         document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, headings)
@@ -2349,6 +2393,38 @@ class FlowEditor:
             else:
                 return None
         return cleaned
+
+    def headings(self, blocks: list[dict]) -> dict[int, int] | None:
+        """Ask the editor which blocks are headings and at which level."""
+
+        self.last_error = None
+        prompt = build_heading_prompt(blocks, language="")
+        try:
+            data = self._request(
+                {
+                    "model": self.model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    **self._generation(512),
+                    "chat_template_kwargs": {"enable_thinking": False},
+                }
+            )
+        except RuntimeError as error:
+            self.last_error = str(error)
+            return None
+        items = data.get("headings")
+        if not isinstance(items, list):
+            return None
+        result: dict[int, int] = {}
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            identifier = item.get("id")
+            level = item.get("level")
+            if isinstance(identifier, str) and identifier.isdigit():
+                identifier = int(identifier)
+            if isinstance(identifier, int) and isinstance(level, int):
+                result[identifier] = level
+        return result
 
     def image_breaks(self, candidates: list[dict]) -> dict[int, str]:
         self.last_error = None

@@ -625,6 +625,41 @@ class FlowTests(unittest.TestCase):
         self.assertNotIn("THE TIMES", remaining)
         self.assertIn("Akapit 3.", remaining)
 
+    def test_editor_can_demote_numbered_headings_to_text(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        document = ExportDocument("headings.pdf", [(image, [
+            block("SectionHeader", "<p>Introduction</p>", 0, (100, 100, 900, 140)),
+            block("SectionHeader", "<p>Emma Taggart</p>", 1, (100, 160, 900, 200)),
+            block("Text", "<p>Treść rozdziału.</p>", 2, (100, 220, 900, 260)),
+        ])])
+
+        class Editor:
+            last_error = None
+
+            def headings(self, blocks):
+                return {0: 2}
+
+        fix_document_flow(document, validator=Editor())
+
+        html = " ".join(item.html for item in document.pages[0][1])
+        self.assertEqual([entry.text for entry in document.toc_entries], ["Introduction"])
+        self.assertEqual([entry.level for entry in document.toc_entries], [2])
+        self.assertTrue(any("<h2" in item.html for item in document.pages[0][1]))
+        self.assertIn("<p>Emma Taggart</p>", html)
+
+    def test_markdown_running_head_with_changing_date_is_removed(self):
+        document = ExportDocument("times.pdf", [], markdown_pages=[
+            "THE TIMES Wednesday January 8 2025\n\nTreść pierwsza.",
+            "THE TIMES Wednesday January 9 2025\n\nTreść druga.",
+            "THE TIMES Wednesday January 10 2025\n\nTreść trzecia.",
+        ])
+
+        fix_document_flow(document)
+
+        joined = "\n".join(document.markdown_pages)
+        self.assertNotIn("THE TIMES", joined)
+        self.assertIn("Treść trzecia.", joined)
+
     def test_spatial_order_fixes_two_column_sequence_without_model(self):
         image = Image.new("RGB", (1000, 800), "white")
         blocks = [

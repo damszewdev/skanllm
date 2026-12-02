@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _common import REPORT_JSON, RESULTS, write_json  # noqa: E402
+from _common import REPORT_JSON, write_json  # noqa: E402
 
 DECISION = {
     "joined_paragraphs": "script",
@@ -290,7 +290,7 @@ def main() -> int:
     write_json(args.report, data)
 
     lines = markdown(data)
-    target = RESULTS / "CLASSIFICATION.md"
+    target = args.report.parent / "CLASSIFICATION.md"
     target.write_text(lines + "\n", encoding="utf-8")
     print(lines)
     print(f"\nzapisano: {target}")

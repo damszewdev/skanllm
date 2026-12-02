@@ -27,9 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _common import (  # noqa: E402
     CORPUS,
-    REPORT_JSON,
-    REPORT_MD,
     RESULTS,
+    ROOT,
     body_lines,
     cer,
     clean_line,
@@ -833,20 +832,25 @@ def tests_to_errors(doc: dict, tests: dict) -> list[dict]:
 # ------------------------------------------------------------------------ report
 
 
-def analyse_document(doc_dir: Path) -> dict | None:
+def analyse_document(
+    doc_dir: Path,
+    results_dir: Path = RESULTS,
+    markdown_name: str = "ocr.md",
+    blocks_name: str = "blocks.json",
+) -> dict | None:
     dataset = doc_dir.parent.name
     meta_path = doc_dir / "meta.json"
     if not meta_path.exists():
         return None
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    result_dir = RESULTS / dataset / doc_dir.name
+    result_dir = results_dir / dataset / doc_dir.name
     run_path = result_dir / "run.json"
-    ocr_path = result_dir / "ocr.md"
+    ocr_path = result_dir / markdown_name
     if not ocr_path.exists():
         return {
             "dataset": dataset,
             "doc": doc_dir.name,
-            "error": "brak ocr.md — uruchom bench/run_baseline.py",
+            "error": f"brak {markdown_name} — uruchom bench/run_baseline.py albo bench/replay.py",
             "meta": meta,
         }
     run = json.loads(run_path.read_text(encoding="utf-8")) if run_path.exists() else {}
@@ -854,7 +858,7 @@ def analyse_document(doc_dir: Path) -> dict | None:
     gold = json.loads((doc_dir / "gold.json").read_text(encoding="utf-8"))
     reference = load_reference(doc_dir, dataset, gold)
     doc = {"dataset": dataset, "doc": doc_dir.name}
-    blocks_path = result_dir / "blocks.json"
+    blocks_path = result_dir / blocks_name
 
     errors: list[dict] = []
     metrics: dict = {"cer": None, "wer": None, "order_score": None}
@@ -886,8 +890,8 @@ def analyse_document(doc_dir: Path) -> dict | None:
     }
 
 
-def write_doc_report(report: dict) -> None:
-    out_dir = RESULTS / report["dataset"] / report["doc"]
+def write_doc_report(report: dict, results_dir: Path = RESULTS) -> None:
+    out_dir = results_dir / report["dataset"] / report["doc"]
     write_json(out_dir / "report.json", report)
     lines = [f"# {report['dataset']}/{report['doc']}", ""]
     if "error" in report:
@@ -971,8 +975,8 @@ def aggregate(reports: list[dict]) -> dict:
     }
 
 
-def write_aggregate(data: dict) -> None:
-    write_json(REPORT_JSON, data)
+def write_aggregate(data: dict, results_dir: Path = RESULTS) -> None:
+    write_json(results_dir / "report.json", data)
     lines = [
         "# Baseline OCR — raport zbiorczy",
         "",
@@ -1004,7 +1008,7 @@ def write_aggregate(data: dict) -> None:
     lines += ["", "## Błędy według rodzaju", ""]
     for kind, count in data["errors_by_kind"].items():
         lines.append(f"- `{kind}`: {count}")
-    REPORT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (results_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main() -> int:
@@ -1012,7 +1016,30 @@ def main() -> int:
     parser.add_argument("--datasets", default="", help="lista datasetów, domyślnie wszystkie")
     parser.add_argument("--docs", default="", help="lista dokumentów, domyślnie wszystkie")
     parser.add_argument("--json-only", action="store_true", help="nie pisz raportów Markdown")
+    parser.add_argument(
+        "--results-dir",
+        type=Path,
+        default=RESULTS,
+        help="katalog wyników OCR, np. bench/results/after-fix",
+    )
+    parser.add_argument(
+        "--markdown",
+        default="ocr.md",
+        help="nazwa pliku z treścią w katalogu wyniku (dla replay: replay.md)",
+    )
+    parser.add_argument(
+        "--blocks",
+        default="blocks.json",
+        help="nazwa pliku z blokami (dla replay: replay.blocks.json)",
+    )
     args = parser.parse_args()
+
+    results_dir = args.results_dir
+    if not (results_dir / "omni_parse_bench").exists() and not any(results_dir.glob("*/*/ocr.md")):
+        # --results-dir może być podany względnie; sprawdź też wariant od root repo
+        alt = (ROOT / results_dir) if not results_dir.is_absolute() else results_dir
+        if any(alt.glob("*/*/ocr.md")):
+            results_dir = alt
 
     datasets = [name.strip() for name in args.datasets.split(",") if name.strip()]
     docs = [name.strip() for name in args.docs.split(",") if name.strip()]
@@ -1027,12 +1054,12 @@ def main() -> int:
             continue
         if docs and doc_dir.name not in docs:
             continue
-        report = analyse_document(doc_dir)
+        report = analyse_document(doc_dir, results_dir, args.markdown, args.blocks)
         if report is None:
             continue
         reports.append(report)
         if not args.json_only:
-            write_doc_report(report)
+            write_doc_report(report, results_dir)
         status = "błąd" if "error" in report else f"CER {report['metrics']['cer']}"
         print(f"{dataset}/{doc_dir.name}: {status}")
 
@@ -1040,12 +1067,12 @@ def main() -> int:
         print("brak wyników OCR — uruchom bench/run_baseline.py", file=sys.stderr)
         return 2
     data = aggregate(reports)
-    write_json(REPORT_JSON, data)
+    write_json(results_dir / "report.json", data)
     if not args.json_only:
-        write_aggregate(data)
-        print(f"\nraport: {REPORT_MD}")
+        write_aggregate(data, results_dir)
+        print(f"\nraport: {results_dir / 'report.md'}")
     else:
-        print(f"\nraport: {REPORT_JSON}")
+        print(f"\nraport: {results_dir / 'report.json'}")
     return 0
 
 

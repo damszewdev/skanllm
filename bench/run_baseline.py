@@ -197,7 +197,7 @@ def run_cli(argv: list[str], env: dict[str, str], doc_dir: Path, out_dir: Path, 
         "engine_label": " ".join(command[:3]),
         "command": command,
         "elapsed_s": elapsed,
-        "raw_dir": str(raw.relative_to(RESULTS)),
+        "raw_dir": str(raw.relative_to(raw.parents[2])),
         "blocks": (out_dir / "blocks.json").exists(),
     }
 
@@ -259,6 +259,52 @@ def run_direct(doc_dir: Path, out_dir: Path, url: str, timeout: float) -> dict:
     }
 
 
+def run_pipeline(doc_dir: Path, out_dir: Path, url: str, timeout: float, parallel: int, results_root: Path) -> dict:
+    """OCR + `fix_document_flow` przez pipeline aplikacji (web/desktop), nie przez CLI."""
+    env = dict(os.environ)
+    paths = [str(path) for path in PACKAGE_SRC if path.exists()]
+    if paths:
+        env["PYTHONPATH"] = os.pathsep.join(paths) + (
+            os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else ""
+        )
+    command = [
+        str(ROOT / ".venv/bin/python"),
+        str(ROOT / "bench/_pipeline_fix.py"),
+        str(doc_dir / "page.png"),
+        "--out",
+        str(out_dir),
+        "--url",
+        url,
+        "--parallel",
+        str(parallel),
+    ]
+    started = time.time()
+    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, env=env)
+    elapsed = round(time.time() - started, 2)
+    if result.returncode != 0 or not (out_dir / "ocr.md").exists():
+        raise RuntimeError(
+            f"pipeline z fix flow nie powiódł się: {(result.stderr or result.stdout).strip()[-800:]}"
+        )
+    meta = {}
+    for line in reversed(result.stdout.strip().splitlines()):
+        try:
+            meta = json.loads(line)
+            break
+        except json.JSONDecodeError:
+            continue
+    (out_dir / "pipeline.log").write_text(result.stdout + result.stderr, encoding="utf-8")
+    flow = meta.get("flow") or {}
+    return {
+        "engine": "pipeline+fix",
+        "engine_label": "skanllm_core.pipeline._ocr_uploads(fix_flow=True)",
+        "command": command,
+        "elapsed_s": elapsed,
+        "blocks": (out_dir / "blocks.json").exists(),
+        "model_elapsed_s": meta.get("elapsed_s"),
+        "flow": flow,
+    }
+
+
 def iter_docs(datasets: list[str], docs: list[str]) -> list[Path]:
     found = []
     for meta in sorted(CORPUS.glob("*/*/meta.json")):
@@ -279,6 +325,16 @@ def main() -> int:
     parser.add_argument("--datasets", default="", help="lista datasetów, domyślnie wszystkie")
     parser.add_argument("--docs", default="", help="lista nazw dokumentów, domyślnie wszystkie")
     parser.add_argument("--engine", choices=["auto", "cli", "direct"], default="auto")
+    parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="przejdź przez pipeline aplikacji z fix_document_flow (web/desktop), nie przez CLI",
+    )
+    parser.add_argument(
+        "--tag",
+        default="",
+        help="podkatalog wyników, np. after-fix → bench/results/after-fix/",
+    )
     parser.add_argument("--url", default=DEFAULT_URL)
     parser.add_argument("--timeout", type=float, default=900.0, help="timeout OCR jednej strony [s]")
     parser.add_argument("--start-server", action=argparse.BooleanOptionalAction, default=True)
@@ -294,6 +350,7 @@ def main() -> int:
 
     datasets = [name.strip() for name in args.datasets.split(",") if name.strip()]
     docs = [name.strip() for name in args.docs.split(",") if name.strip()]
+    results_root = RESULTS / args.tag if args.tag else RESULTS
     targets = iter_docs(datasets, docs)
     if not targets:
         print("brak dokumentów w bench/corpus — uruchom najpierw bench/fetch.py", file=sys.stderr)
@@ -313,8 +370,12 @@ def main() -> int:
         print(f"serwer pod {url} nie udostępnia {SURYA_ALIAS}; dostępne: {models}", file=sys.stderr)
         return 2
 
-    cli = discover_cli() if args.engine in {"auto", "cli"} else None
-    if cli:
+    cli = None
+    if not args.fix:
+        cli = discover_cli() if args.engine in {"auto", "cli"} else None
+    if args.fix:
+        print("tryb: pipeline aplikacji z fix_document_flow (scripts, bez redaktora AI)")
+    elif cli:
         print(f"CLI: {cli[2]}")
     elif args.engine == "cli":
         print("nie znaleziono działającego CLI (sprawdź `python -m skanllm --help`)", file=sys.stderr)
@@ -325,11 +386,13 @@ def main() -> int:
     failures = 0
     for doc_dir in targets:
         dataset = doc_dir.parent.name
-        out_dir = RESULTS / dataset / doc_dir.name
+        out_dir = results_root / dataset / doc_dir.name
         out_dir.mkdir(parents=True, exist_ok=True)
         print(f"OCR: {dataset}/{doc_dir.name}", flush=True)
         try:
-            if cli:
+            if args.fix:
+                info = run_pipeline(doc_dir, out_dir, url, args.timeout, args.parallel, results_root)
+            elif cli:
                 info = run_cli(cli[0], cli[1], doc_dir, out_dir, url, args.timeout)
                 if args.layout_blocks:
                     try:
@@ -363,7 +426,7 @@ def main() -> int:
         write_json(out_dir / "run.json", record)
         print(f"  ✓ {record['engine']}: {record['chars']} znaków, {record['elapsed_s']} s")
 
-    print(f"\nwyniki: {RESULTS}  (niepowodzenia: {failures})")
+    print(f"\nwyniki: {results_root}  (niepowodzenia: {failures})")
     return 1 if failures else 0
 
 

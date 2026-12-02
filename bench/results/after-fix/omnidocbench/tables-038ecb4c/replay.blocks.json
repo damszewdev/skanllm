@@ -1,0 +1,214 @@
+{
+  "width": 1700,
+  "height": 2200,
+  "blocks": [
+    {
+      "label": "Text",
+      "bbox": [
+        139.4,
+        145.20000000000002,
+        1562.3,
+        217.8
+      ],
+      "reading_order": 1,
+      "html": "<p>NOT outline. Think about how you want to organize your essay. Are all issues created equally? What is your plan to address all issues?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        139.4,
+        228.79999999999998,
+        1305.6000000000001,
+        266.2
+      ],
+      "reading_order": 2,
+      "html": "<p>A good way to outline is to organize your facts as we discussed above. For example, think back to that table:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Table",
+      "bbox": [
+        166.6,
+        277.2,
+        1521.5,
+        536.8
+      ],
+      "reading_order": 3,
+      "html": "<table><tr><th>Rule Element</th><th>Facts For</th><th>Facts Against</th><th>Resolution</th></tr><tr><td>Self-propelled</td><td>Motor scooters have an engine and can move without “manpower”</td><td>Can also move with only manpower, meaning the rider can use their feet to get it to move</td><td>Which is the predominant use?</td></tr><tr><td>Not running on rails</td><td>No rails on a motor scooter</td><td></td><td></td></tr><tr><td>Runs over land</td><td>Can’t fly</td><td></td><td></td></tr></table>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        139.4,
+        558.8,
+        1562.3,
+        666.6
+      ],
+      "reading_order": 4,
+      "html": "<p>You might notice that there isn’t much to talk about with “runs over land.” I mean, a motorized scooter certainly doesn’t fly in the air, so this feels obvious. But “self-propelled” seems to have more to discuss! So that means you will likely want to spend more time on the issue of whether a motor scooter is self-propelled than whether it runs over land.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        139.4,
+        682.0,
+        1329.4,
+        717.2
+      ],
+      "reading_order": 5,
+      "html": "<p>If there are multiple issues, you can also use this type of chart to determine which issue requires the most time.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        139.4,
+        726.0,
+        1562.3,
+        906.4
+      ],
+      "reading_order": 6,
+      "html": "<p>Speaking of issues, outlining will help you issue spot. You will hear this as a buzzword all around: that you need to “spot the issues” or “issue spot.” But what does that mean? Remember that a hypothetical is essentially a story. So your job is to read the story and determine the “issues” or questions to solve. A professor may ask you a very directed question, such as “Did Defendant commit murder?”, in which case, your issue-spotting just got much easier! However, it is more than likely that the professor will end the hypothetical story with “What are the rights of the parties?” or “What crimes can Bob be charged with?”</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        139.4,
+        917.4,
+        1562.3,
+        987.8000000000001
+      ],
+      "reading_order": 7,
+      "html": "<p>This means that a large part of earning points on your exam is figuring out what issues, or legal problems, to solve. Everyone tackles this in a slightly different way. However, I suggest taking one of the two methods described below and making it your own.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        151.29999999999998,
+        1012.0,
+        668.1,
+        1051.6
+      ],
+      "reading_order": 8,
+      "html": "<h4 id=\"flow-0\">Issue Spotting Method 1: The Checklist</h4>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        164.9,
+        1064.8,
+        1541.9,
+        1172.6000000000001
+      ],
+      "reading_order": 9,
+      "html": "<p>In doing the outlining that I mentioned above, you can create a mini-outline or “attack outline,” which is what I just call a checklist. Essentially, it should be a one-page list of the types of law you covered. For example, in a torts class, you are going to cover various types of torts. Therefore, your checklist might look something like this:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        164.9,
+        1185.8000000000002,
+        375.7,
+        1218.8000000000002
+      ],
+      "reading_order": 10,
+      "html": "<h2 id=\"flow-1\">1. Intentional Torts</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        212.5,
+        1234.2,
+        462.40000000000003,
+        1511.4
+      ],
+      "reading_order": 11,
+      "html": "<ul style=\"list-style-type: none;\"><li>a. Assault</li><li>b. Battery</li><li>c. False Imprisonment</li><li>d. Trespass</li><li>e. Trespass to Chattels</li><li>f. Conversion</li></ul>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        164.9,
+        1524.6,
+        323.0,
+        1562.0
+      ],
+      "reading_order": 12,
+      "html": "<h2 id=\"flow-2\">2. Negligence</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        164.9,
+        1575.2,
+        1541.9,
+        1716.0
+      ],
+      "reading_order": 13,
+      "html": "<p>Note that this is an incomplete checklist, and the complete version will look different depending on your professor and class. The idea is that if I have this memorized, I can quickly go through the fact pattern to see if any of the torts show up. Part of your checklist might also be to add in “activating facts.” What I mean by that is, if you are looking for an assault, or a battery, what are you looking for?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        164.9,
+        1727.0,
+        1541.9,
+        1872.2
+      ],
+      "reading_order": 14,
+      "html": "<p>For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I’m indicating that in my checklist. I can go through the story and think, “Alright, is anyone touching someone else? If so, could that be a battery?” Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of “activating facts” to our checklist might look like this:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        164.9,
+        1881.0,
+        375.7,
+        1916.2
+      ],
+      "reading_order": 15,
+      "html": "<h2 id=\"flow-3\">1. Intentional Torts</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        212.5,
+        1931.6,
+        329.8,
+        1966.8
+      ],
+      "reading_order": 16,
+      "html": "<ul style=\"list-style-type: none;\"><li>a. Assault</li></ul>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

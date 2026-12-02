@@ -6,16 +6,31 @@ w treści, złe poziomy nagłówków, zgubione listy i tabele, kolejność kolum
 w liczbach i diakrytyki. Każdy błąd dostaje kategorię i decyzję: `script`,
 `redactor` albo `model`.
 
-Pętla nie zmienia kodu aplikacji. Czyta `src/`/`packages/` tylko przez publiczne CLI.
+Pętla nie zmienia kodu aplikacji. Czyta `packages/` tylko przez publiczne API
+(`fix_document_flow`, `ExportDocument`) i CLI.
 
-## Pętla
+## Pętla jest replay-based: OCR raz, potem tylko post-processing
 
 ```
-fetch.py  →  run_baseline.py  →  diff.py  →  classify.py  →  poprawka  →  re-run
-   │              │                  │            │              │
-korpus +       ocr.md w         CER/WER,       kategoria      reguła w
-manifest       results/         linie, testy   + decyzja      Fix flow
+fetch.py → run_baseline.py → blocks.json + ocr.md        ← JEDYNE OCR
+                                     │
+                 zmiana w flow.py / promptach redaktora
+                                     ▼
+              replay.py → replay.md (bez OCR, ~1,5 s / 15 stron)
+                                     ▼
+              diff.py → classify.py → compare.py / audit.py
 ```
+
+Zasada: **OCR powtarzamy tylko przy zmianie modelu, kwantyzacji lub DPI**
+(kategoria `model`). Zmiany w `flow.py`, `markdown.py`, normalizacji czy promptach
+redaktora mierzy `replay.py`, który odtwarza `ExportDocument` z zapisanych bloków
+i przepuszcza go przez `fix_document_flow` — bez serwera, bez Ramalama, bez modelu.
+Replay na tym korpusie trwa ~1,5 s zamiast ~4 min OCR i daje bajt w bajt ten sam
+wynik co pełny pipeline (sprawdzone na 15/15 stronach).
+
+`run_baseline.py --fix` (pełny pipeline z OCR) służy tylko do weryfikacji całej
+ścieżki end-to-end; nie używaj go do oceny poprawek script/redactor, bo pali OCR
+bez potrzeby.
 
 ### 1. Pobranie danych
 
@@ -46,7 +61,7 @@ corpus/
   olmocr_bench/<doc>/{page.png, gold.json, meta.json}
 ```
 
-### 2. Baseline Suryi
+### 2. OCR raz (baseline)
 
 ```bash
 export BENCH_OCR_URL=http://127.0.0.1:18080/v1      # 8080 bywa zajęte (np. calibre)
@@ -75,10 +90,27 @@ Wyłącz to przez `--no-layout-blocks` (oszczędza czas, traci testy layoutu).
 Bez GPU: model Q8_0 idzie na CPU/Vulkan, ~4–15 s na stronę. Każde wywołanie ma
 timeout (`--timeout`, domyślnie 900 s).
 
-### 3. Diff 1:1 z ground truth
+### 3. Replay po zmianie w kodzie (bez OCR)
+
+```bash
+.venv/bin/python bench/replay.py
+# → bench/results/after-fix/<dataset>/<doc>/{replay.md, replay.blocks.json, replay.flow.json}
+```
+
+`replay.py` czyta `results/<dataset>/<doc>/blocks.json` (jedyne wyjście OCR),
+ustawia każdemu blokowi `page_width`/`page_height` i `polygon` z `bbox`, składa
+`ExportDocument` z jedną stroną `(None, blocks)` i woła `fix_document_flow`.
+Zapisuje treść po fix flow, bloki po fix flow i liczniki `FlowReport`
+(`repeated_removed`, `blocks_merged`, `pages_reordered`, `headings`).
+Brak `blocks.json` → `SKIP <doc>: brak blocks.json`, bez OCR.
+
+### 4. Diff 1:1 z ground truth
 
 ```bash
 .venv/bin/python bench/diff.py
+# po replay:
+.venv/bin/python bench/diff.py --results-dir bench/results/after-fix \
+    --markdown replay.md --blocks replay.blocks.json
 ```
 
 - **CER / WER** — normalizacja NFKC, fold cudzysłowów i myślników, zwijanie białych
@@ -100,7 +132,7 @@ timeout (`--timeout`, domyślnie 900 s).
 Wynik: `results/<dataset>/<doc>/report.{json,md}` i zbiorczy
 `results/report.{json,md}`.
 
-### 4. Klasyfikacja
+### 5. Klasyfikacja
 
 ```bash
 .venv/bin/python bench/classify.py --top 5
@@ -117,7 +149,20 @@ Każdy błąd dostaje **jedną** kategorię z `TAXONOMY.md` i **jedną** decyzj�
 Wynik: `results/CLASSIFICATION.md` + pola `classification` w `report.json`,
 w tym top 5 błędów z przykładem GT/OCR.
 
-### 5. Poprawka
+### 6. Porównanie i audyt
+
+```bash
+.venv/bin/python bench/compare.py     # bench/results/COMPARISON.md: delty per dataset/kategoria/decyzja
+.venv/bin/python bench/audit.py       # bench/results/after-fix/EXTRA_TEXT_AUDIT.md: co zniknęło i dlaczego
+.venv/bin/python bench/check_fixes.py # sondy funkcji (tokeny, żywa pagina, prompt redaktora)
+```
+
+`compare.py` czyta dwa `report.json` i liczy `after - before` (ujemne = lepiej dla
+CER/WER/błędów). `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
+bbox, pozycja `y` względem krawędzi, pokrycie z figurą GT — czyli czy reguła nie
+zadziałała, czy linia wcale nie jest żywą paginą.
+
+### 7. Poprawka
 
 - `script` → reguła w `packages/skanllm-core/src/skanllm_core/flow.py` (lub
   `markdown.py`), plus test jednostkowy odtwarzający stronę z korpusu.
@@ -126,36 +171,52 @@ w tym top 5 błędów z przykładem GT/OCR.
 - `model` → parametry rozpoznania (`--image-min-tokens`, DPI, chunkowanie) albo
   zmiana silnika; nie pisz reguły na błąd odczytu.
 
-### 6. Re-run
+### 8. Re-run (replay, nie OCR)
 
 ```bash
-.venv/bin/python bench/run_baseline.py
-.venv/bin/python bench/diff.py && .venv/bin/python bench/classify.py
+.venv/bin/python bench/replay.py
+.venv/bin/python bench/diff.py --results-dir bench/results/after-fix \
+    --markdown replay.md --blocks replay.blocks.json
+.venv/bin/python bench/classify.py --report bench/results/after-fix/report.json
+.venv/bin/python bench/compare.py
 ```
 
-Porównuj `results/report.json` (CER/WER, `order_score`, `errors_by_kind`) i
-`CLASSIFICATION.md` (czy ubyło `model`, czy przybyło `script`). Zmiana jest
-poprawą tylko wtedy, gdy spada liczba błędów i nie rośnie CER.
+Porównuj `COMPARISON.md` (CER/WER, testy, błędy per kategoria) i
+`CLASSIFICATION.md`. Zmiana jest poprawą tylko wtedy, gdy spada CER/WER i nie
+uważa testów. Liczniki liniowe (`missing_line`, `merged_paragraph`) są wrażliwe na
+scalanie akapitów — przy takiej zmianie sprawdź CER/WER i `audit.py`.
 
-## Wyniki baseline (2026-12-02, CPU, model Q8_0)
+## Wyniki: przed i po fix flow (replay z commita f0c7dca)
 
 15 stron: 5 × OmniParseBench, 5 × OmniDocBench, 5 × olmOCR-Bench English.
-Czas: baseline ~4 min (CLI + bloki), diff ~75 s, klasyfikacja natychmiast.
-Szczegóły: `results/report.md`, `results/CLASSIFICATION.md`.
+OCR: raz, ~4 min. Replay: 1,5 s. Diff: ~70 s.
+Szczegóły: `results/report.md` (przed), `results/after-fix/report.md` (po),
+`results/COMPARISON.md`, `results/after-fix/CLASSIFICATION.md`,
+`results/after-fix/EXTRA_TEXT_AUDIT.md`, `results/after-fix/FIXES_PROBE.md`.
 
-| dataset | strony | CER | WER | testy | błędy |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| OmniParseBench | 5 | — | — | 19/20 (95%) | 2 |
-| olmOCR-Bench English | 5 | — | — | 11/19 (58%) | 13 |
-| OmniDocBench | 5 | 0,134 (mediana 0,063) | 0,176 (mediana 0,105) | — | 117 |
+| dataset | CER przed | CER po | WER przed | WER po | testy przed | testy po | błędy przed | błędy po |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| OmniParseBench | — | — | — | — | 19/20 | 19/20 | 2 | 1 |
+| olmOCR-Bench English | — | — | — | — | 11/19 | **12/19** | 13 | 8 |
+| OmniDocBench | 0,1344 | **0,1188** | 0,1761 | **0,1603** | — | — | 117 | 110 |
+| **razem** | | | | | | | **132** | **119** |
 
-132 błędy → decyzje: `model` 56, `redactor` 45, `script` 31.
-Kategorie: `extra_text` 41, `missing_content` 30, `character_errors` 23,
-`column_order` 10, `wrong_heading_levels` 6, `special_token_artefacts` 5,
-`lost_lists_tables` 4, `joined_paragraphs` 4, `spacing_in_numbers_hyphens` 3,
-`split_sentences` 3, `duplicated_blocks` 2, `running_header_in_body` 1.
+Mediana CER: 0,0633 → 0,0482. Kategorie: `special_token_artefacts` 5 → **0**,
+`extra_text` 41 → **26**, `running_header_in_body` 1 → **0**, `split_sentences` 3 → 2;
+`missing_line` 24 → 28 i `merged_paragraph` 4 → 8 to artefakt scalania akapitów
+(ta sama treść, inna segmentacja linii — CER/WER spadają), `column_order` i
+`wrong_heading_levels` bez zmian.
 
-Wysoki CER jednej strony (gazeta, 0,47) to głównie zamieniona kolejność artykułów
+`extra_text` po fix flow: 10 linii naprawdę zniknęło (masthead, numer strony,
+stopka, watermark), 11 to reflow/scalenie (treść nadal jest), 20 przetrwało —
+8 z nich to treść GT w innej kolejności czytania (to `column_order`, nie żywa
+pagina), 8 to bloki w środku strony (treść, nie furniture), 2 leżą przy krawędzi,
+ale dokument ma 1 stronę — reguła powtórzeń celowo wymaga ≥2, bo usunięcie
+pojedynczego akapitu przy stopce zjadłoby treść. Zostają 1 placeholder obrazu
+i 1 linia powstała ze scalenia bloków. Szczegóły z bbox i pozycją `y`:
+`EXTRA_TEXT_AUDIT.md`.
+
+Wysoki CER jednej strony (gazeta, ~0,46) to głównie zamieniona kolejność artykułów
 w układzie wielokolumnowym, nie zły odczyt znaków — dlatego raport podaje medianę
 obok średniej.
 
@@ -164,8 +225,13 @@ obok średniej.
 | plik | rola |
 | --- | --- |
 | `fetch.py` | wybór i pobranie podzbiorów + manifest |
-| `run_baseline.py` | OCR przez CLI, fallback direct, obsługa serwera |
+| `run_baseline.py` | OCR przez CLI, fallback direct, obsługa serwera (`--fix` = pełny pipeline z OCR) |
 | `_surya_direct.py` | bezpośrednie wywołanie Suryi (fallback) |
+| `replay.py` | fix flow bez OCR z `blocks.json` → `replay.md` (**główna pętla**) |
+| `_pipeline_fix.py` | pełny pipeline z fix flow i OCR (tylko weryfikacja end-to-end) |
+| `compare.py` | delty przed/po → `COMPARISON.md` |
+| `audit.py` | dlaczego `extra_text` przetrwało (etykieta, bbox, krawędź, figura GT) |
+| `check_fixes.py` | sondy funkcji poprawek (`_strip_special_tokens`, żywa pagina, prompt) |
 | `diff.py` | metryki, diff linii, testy jednostkowe, raporty |
 | `classify.py` | kategoria + decyzja dla każdego błędu |
 | `TAXONOMY.md` | definicje kategorii i reguły decyzji |
@@ -181,6 +247,12 @@ obok średniej.
 - Testy `layout_kind` wymagają `blocks.json`. `run_baseline.py` domyślnie robi po CLI
   dodatkowy przebieg `direct` po same bloki; z `--no-layout-blocks` testy są
   oznaczane jako `skipped`, nie `failed`.
+- `replay.py` filtruje syntetyczny blok `TOCPlaceholder` z fix flow — inaczej testy
+  `layout_kind` trafiają w placeholder zamiast w treść.
+- Liczniki liniowe (`missing_line`, `merged_paragraph`) nie są porównywalne między
+  przebiegami, które zmieniają segmentację akapitów. Wiążące są CER/WER, testy
+  asercji i audyt treści (`audit.py` sprawdza, czy „brakująca" linia nie jest
+  czasem fragmentem scalonej linii).
 - Strony > 5 mln pikseli (gazety, skany 300+ DPI) są pomijane w `fetch.py`, a
   renderowane PDF-y przycinane do 2600 px — na CPU inaczej trwa to minuty.
 - Port 8080 bywa zajęty przez inne aplikacje; domyślnie bench używa 18080.
