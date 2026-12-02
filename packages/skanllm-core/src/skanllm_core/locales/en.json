@@ -282,5 +282,6 @@
   "main.recover_question": "An interrupted OCR session was found ({files} files, {pages} pages).\nLog: {log}\n\nResume OCR from the last checkpoint, load the saved pages as ready OCR, or discard the session.",
   "main.recover_resume": "Resume OCR",
   "main.recover_restore": "Load ready OCR",
-  "main.recover_discard": "Discard"
+  "main.recover_discard": "Discard",
+  "main.queue_eta": "Queue ETA: {time}"
 }

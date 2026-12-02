@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 
 from skanllm_core import __version__
 from skanllm_core.export import EXPORT_FORMATS, PANDOC_FORMATS, DocumentMetadata, ExportDocument, convert_html, export_document, merge_html_files, safe_stem
+from skanllm_core.formatting import format_eta
 from skanllm_core.markdown import combine_markdown, document_to_markdown, index_to_markdown
 from skanllm_core.ocr import SURYA_MODEL, model_alias
 from skanllm_core.server import (
@@ -152,6 +153,8 @@ def _ocr(args: argparse.Namespace) -> int:
         if target.exists() and (source, target) not in pending_set
     }
 
+    queue_started = time.monotonic()
+    queue_done = 0
     if pending:
         from surya.inference import SuryaInferenceManager
         from surya.input.load import load_from_file
@@ -203,6 +206,9 @@ def _ocr(args: argparse.Namespace) -> int:
                     completed_targets.add(target)
                     written += 1
                     print(f"  zapisano: {target}", flush=True)
+                    queue_done += 1
+                    average = (time.monotonic() - queue_started) / queue_done
+                    print(f"  ETA kolejki: {format_eta(average * max(0, len(pending) - queue_done))}", flush=True)
                 except Exception as error:
                     failures += 1
                     session.log_error(f"plik nie został rozpoznany: {source.name}", error, file=source.name)

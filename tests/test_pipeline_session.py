@@ -26,11 +26,13 @@ def page_block(text: str) -> LayoutBlock:
 
 
 class PipelineResumeTests(unittest.TestCase):
-    def run_pipeline(self, root: Path, *, resume: bool, total_images: int = 1, start: int = 0):
+    def run_pipeline(self, root: Path, *, resume: bool, total_images: int = 1, start: int = 0, uploads=None, progress=None):
         images = [Image.new("RGB", (400, 600), "white") for _ in range(total_images)]
 
         def fake_recognize(images_arg, recognizer, chunk, progress, on_pages=None):
             pages = [[page_block(f"strona {start + index + 1}")] for index, _ in enumerate(images_arg)]
+            if progress is not None:
+                progress(len(images_arg), len(images_arg), 0.1, len(images_arg) / 0.1, 0.0)
             if on_pages is not None:
                 on_pages(len(pages), pages)
             return SimpleNamespace(blocks=pages)
@@ -45,7 +47,7 @@ class PipelineResumeTests(unittest.TestCase):
             patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
         ):
             return pipeline._ocr_uploads(
-                [("skan.pdf", b"%PDF-fake")],
+                uploads or [("skan.pdf", b"%PDF-fake")],
                 "http://127.0.0.1:18080/v1",
                 1,
                 192,
@@ -54,6 +56,7 @@ class PipelineResumeTests(unittest.TestCase):
                 "wynik",
                 fix_flow=False,
                 resume=resume,
+                progress=progress,
             )
 
     def test_resume_continues_after_the_last_checkpoint(self):
@@ -71,6 +74,25 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIn("strona 1", text)
             self.assertIn("strona 2", text)
             self.assertFalse((root / ".skanllm-session").exists())
+
+    def test_queue_reports_eta_for_the_whole_batch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            events = []
+            payload = self.run_pipeline(
+                root,
+                resume=False,
+                total_images=1,
+                uploads=[("a.pdf", b"%PDF-a"), ("b.pdf", b"%PDF-b")],
+                progress=lambda event: events.append(event),
+            )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            page_events = [event for event in events if event["type"] == "page-progress"]
+            done_events = [event for event in events if event["type"] == "file-done"]
+            self.assertTrue(page_events)
+            self.assertIn("queue_eta_seconds", page_events[0])
+            self.assertEqual(done_events[-1]["queue_eta_seconds"], 0)
 
     def test_success_without_resume_removes_the_session(self):
         with tempfile.TemporaryDirectory() as directory:

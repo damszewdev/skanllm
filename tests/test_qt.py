@@ -86,6 +86,23 @@ class QtTests(unittest.TestCase):
         self.assertIn("--file-selection", command)
         self.assertIn("--file-filter=DocLang/HTML | *.dclg *.html *.htm", command)
 
+    def test_queue_eta_label_shows_and_clears_the_estimated_time(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from PySide6.QtWidgets import QApplication
+from skanllm_app.qt import MainWindow
+app = QApplication([])
+window = MainWindow()
+window.update_queue_eta(125)
+assert "ETA kolejki" in window.queue_eta.text(), window.queue_eta.text()
+window.update_queue_eta(None)
+assert window.queue_eta.text() == "", window.queue_eta.text()
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_crashed_session_offers_resume_without_deleting_checkpoints(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
         code = """

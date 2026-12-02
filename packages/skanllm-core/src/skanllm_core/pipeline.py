@@ -168,6 +168,8 @@ def _ocr_uploads(
 
     documents = []
     errors = []
+    queue_started = time.monotonic()
+    completed_durations: list[float] = []
     session = None
     if output_dir is not None:
         from .session import OcrSession
@@ -225,6 +227,20 @@ def _ocr_uploads(
                     render_dpi = 400 if engine == "lighton" else dpi
                     cover = None
 
+                    file_started = time.monotonic()
+
+                    def queue_eta(processed: int, total: int, elapsed_file: float) -> float | None:
+                        if processed <= 0 or total <= 0:
+                            return None
+                        average = (
+                            sum(completed_durations) / len(completed_durations)
+                            if completed_durations
+                            else elapsed_file * total / processed
+                        )
+                        remaining_current = max(0.0, elapsed_file * (total - processed) / processed)
+                        remaining_files = max(0, len(paths) - index - 1)
+                        return remaining_current + average * remaining_files
+
                     def report(processed, total, elapsed, speed, eta):
                         if progress:
                             progress(
@@ -237,6 +253,7 @@ def _ocr_uploads(
                                     "elapsed_seconds": round(elapsed, 3),
                                     "pages_per_second": round(speed, 3),
                                     "eta_seconds": round(eta, 3),
+                                    "queue_eta_seconds": queue_eta(processed, total, max(time.monotonic() - file_started, 0.001)),
                                 }
                             )
 
@@ -350,8 +367,19 @@ def _ocr_uploads(
                             "export": export_doc,
                         }
                     )
+                    completed_durations.append(max(time.monotonic() - file_started, 0.001))
+                    average = sum(completed_durations) / len(completed_durations)
+                    queue_eta_value = average * max(0, len(paths) - index - 1)
                     if progress:
-                        progress({"type": "file-done", "index": index, "name": name, "stage": "ocr"})
+                        progress(
+                            {
+                                "type": "file-done",
+                                "index": index,
+                                "name": name,
+                                "stage": "ocr",
+                                "queue_eta_seconds": round(queue_eta_value, 3),
+                            }
+                        )
                 except Exception as error:
                     errors.append(f"{name}: {error}")
                     if session is not None:

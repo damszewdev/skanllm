@@ -1106,10 +1106,15 @@ class MainWindow(QMainWindow):
         self.metrics_label.setWordWrap(True)
         self.queue_bar = QProgressBar()
         self.queue_label = QLabel(self.t("main.queue", current=0, total=0))
+        self.queue_eta = QLabel("")
+        queue_row = QHBoxLayout()
+        queue_row.addWidget(self.queue_label)
+        queue_row.addStretch(1)
+        queue_row.addWidget(self.queue_eta)
         progress_layout.addWidget(self.progress_label)
         progress_layout.addWidget(self.progress_bar)
         progress_layout.addWidget(self.metrics_label)
-        progress_layout.addWidget(self.queue_label)
+        progress_layout.addLayout(queue_row)
         progress_layout.addWidget(self.queue_bar)
         left_scroll = QScrollArea()
         left_scroll.setWidgetResizable(True)
@@ -1525,6 +1530,7 @@ class MainWindow(QMainWindow):
         self.queue_bar.setRange(0, total_items)
         self.queue_bar.setValue(0)
         self.queue_label.setText(self.t("main.queue", current=0, total=total_items))
+        self.queue_eta.setText("")
         self.progress_bar.setRange(0, 0)
         self.progress_label.setText(self.t("progress.prepare"))
         self.metrics_label.clear()
@@ -1696,6 +1702,12 @@ class MainWindow(QMainWindow):
         self.progress_label.setText(self.t("common.ready"))
         self.metrics_label.setText(self.t("messages.export_saved", count=len(paths)))
 
+    def update_queue_eta(self, seconds) -> None:
+        if seconds is None or float(seconds) <= 0:
+            self.queue_eta.setText("")
+            return
+        self.queue_eta.setText(self.t("main.queue_eta", time=format_eta(seconds)))
+
     def on_progress(self, event: dict) -> None:
         kind = event.get("type")
         if kind == "start":
@@ -1707,6 +1719,7 @@ class MainWindow(QMainWindow):
             self.queue_done += 1
             self.queue_bar.setValue(self.queue_done)
             self.queue_label.setText(self.t("main.queue", current=self.queue_done, total=len(self.files)))
+            self.update_queue_eta(event.get("queue_eta_seconds"))
         elif kind == "page-progress":
             total = event.get("total_pages", 1)
             self.progress_bar.setRange(0, total)
@@ -1722,6 +1735,7 @@ class MainWindow(QMainWindow):
                     eta=format_eta(event.get("eta_seconds", 0)),
                 )
             )
+            self.update_queue_eta(event.get("queue_eta_seconds"))
         elif kind in {"flow-stage", "output-stage"}:
             stage_key = event.get("stage_key")
             if stage_key:
