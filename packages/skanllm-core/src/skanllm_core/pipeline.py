@@ -447,6 +447,10 @@ def _ocr_uploads(
                             export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
                     if export_doc.metadata is None:
                         export_doc.metadata = DocumentMetadata(title=Path(name).stem, language=system_language())
+                    if batch and export_doc.cover is not None:
+                        thumbnail = export_doc.cover.copy()
+                        thumbnail.thumbnail((800, 800))
+                        export_doc.cover = thumbnail
                     if session is not None:
                         if export_doc.pages:
                             session.save_blocks(index, name, [blocks for _, blocks in export_doc.pages], complete=True, html=raw_html(export_doc))
@@ -464,8 +468,12 @@ def _ocr_uploads(
                             "name": name,
                             "markdown": markdown,
                             "export": export_doc,
+                            "path": path,
                         }
                     )
+                    if batch and export_doc.pages:
+                        documents[-1]["images_stripped"] = True
+                        export_doc.pages = [(None, blocks) for _, blocks in export_doc.pages]
                     completed_durations.append(max(time.monotonic() - file_started, 0.001))
                     average = sum(completed_durations) / len(completed_durations)
                     queue_eta_value = average * max(0, len(paths) - index - 1)
@@ -574,6 +582,15 @@ def _ocr_uploads(
         for document, export_doc, stem in zip(documents, export_data, stems):
             name = document["name"]
             try:
+                if document.get("images_stripped") and export_doc.pages:
+                    source = Path(document["path"])
+                    render_dpi = 400 if engine == "lighton" else dpi
+                    images = load_pages(source, render_dpi)
+                    if len(images) == len(export_doc.pages):
+                        export_doc.pages = list(
+                            zip(images, [blocks for _, blocks in export_doc.pages])
+                        )
+                document["markdown"] = document_markdown(export_doc)
                 if output_format == "markdown":
                     content = document["markdown"]
                     if output_dir is not None:
@@ -623,6 +640,9 @@ def _ocr_uploads(
                 message = f"{name}: {error}"
                 errors.append(message)
                 payload["ok"] = False
+            finally:
+                if document.get("images_stripped") and export_doc.pages:
+                    export_doc.pages = [(None, blocks) for _, blocks in export_doc.pages]
         payload["errors"] = errors
         finish_session()
         return payload

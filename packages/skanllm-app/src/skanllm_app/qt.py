@@ -1627,7 +1627,7 @@ class MainWindow(QMainWindow):
             )
             if reply != QMessageBox.StandardButton.Yes:
                 return
-        if not resume and not self.batch.isChecked() and len(self.files) > 200:
+        if not resume and not self.batch.isChecked() and len(self.files) > 50:
             reply = QMessageBox.question(
                 self,
                 self.t("messages.large_batch"),
