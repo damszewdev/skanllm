@@ -10,6 +10,7 @@ from .prompts import (
     build_image_break_prompt,
     build_list_prompt,
     build_merge_prompt,
+    build_metadata_prompt,
     build_reorder_prompt,
 )
 from .rules import (
@@ -36,6 +37,7 @@ __all__ = [
     "build_image_break_prompt",
     "build_list_prompt",
     "build_merge_prompt",
+    "build_metadata_prompt",
     "build_reorder_prompt",
     "schema_block",
     "system_prompt",

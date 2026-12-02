@@ -76,6 +76,17 @@ def build_dialogue_prompt(groups: list[dict], *, language: str = "pl") -> str:
     return _prompt("dialogue", language, {"groups": groups})
 
 
+def build_metadata_prompt(text: str, *, language: str = "") -> str:
+    """Prompt odczytu metadanych z pierwszych stron dokumentu.
+
+    ``text`` to tekst strony tytułowej i początku dokumentu. Model zwraca
+    ``{"title": str, "author": str, "publisher": str, "year": str,
+    "identifier": str, "language": str}``, puste gdy pole nie występuje.
+    """
+
+    return _prompt("metadata", language, {"text": text})
+
+
 def build_heading_prompt(
     blocks: list[dict],
     *,

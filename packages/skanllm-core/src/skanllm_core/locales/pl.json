@@ -275,5 +275,7 @@
   "fixes.llm_headings_help": "Model wskazuje nagłówki i nadaje im poziom.",
   "main.untitled": "dokument",
   "fixes.generate_metadata": "Uzupełniaj puste metadane",
-  "fixes.generate_metadata_help": "Wypełnia brakujące pola (tytuł, autor, wydawca, rok, ISBN/DOI, język) na podstawie tekstu dokumentu; nie nadpisuje wpisanych wartości."
+  "fixes.generate_metadata_help": "Wypełnia brakujące pola (tytuł, autor, wydawca, rok, ISBN/DOI, język) na podstawie tekstu dokumentu; nie nadpisuje wpisanych wartości.",
+  "fixes.llm_metadata": "AI: metadane",
+  "fixes.llm_metadata_help": "Model czyta stronę tytułową i uzupełnia puste pola metadanych; skrypt wypełnia to, czego model nie znajdzie."
 }

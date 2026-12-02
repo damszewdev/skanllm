@@ -98,6 +98,7 @@ class Fixes:
     llm_list_levels: bool = True
     llm_merge: bool = True
     llm_headings: bool = True
+    llm_metadata: bool = True
 
     def as_dict(self) -> dict[str, bool]:
         return asdict(self)
@@ -124,6 +125,7 @@ FIX_GROUPS = (
             ("llm_list_levels", "fixes.llm_list_levels", "fixes.llm_list_levels_help"),
             ("llm_merge", "fixes.llm_merge", "fixes.llm_merge_help"),
             ("llm_headings", "fixes.llm_headings", "fixes.llm_headings_help"),
+            ("llm_metadata", "fixes.llm_metadata", "fixes.llm_metadata_help"),
         ),
     ),
 )

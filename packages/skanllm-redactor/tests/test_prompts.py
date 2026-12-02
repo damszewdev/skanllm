@@ -12,6 +12,7 @@ from skanllm_redactor import (
     build_image_break_prompt,
     build_list_prompt,
     build_merge_prompt,
+    build_metadata_prompt,
     build_reorder_prompt,
     schema_block,
     system_prompt,
@@ -65,6 +66,9 @@ def builders() -> dict:
         "dialogue": lambda language="pl": build_dialogue_prompt(SAMPLE_GROUPS, language=language),
         "heading": lambda language="pl": build_heading_prompt(
             SAMPLE_BLOCKS, previous_level=2, language=language
+        ),
+        "metadata": lambda language="pl": build_metadata_prompt(
+            "Tytuł dokumentu\nAutor: Jan Kowalski", language=language
         ),
     }
 
@@ -187,6 +191,13 @@ class TaskPayloadTests(unittest.TestCase):
         self.assertEqual(payload(prompt)["groups"], SAMPLE_GROUPS)
         self.assertIn('"dialogue": true', prompt)
         self.assertIn("When unsure, keep the block as a list", prompt)
+
+    def test_metadata_prompt_asks_for_printed_fields_only(self):
+        prompt = build_metadata_prompt("Tytuł dokumentu\nAutor: Jan Kowalski")
+
+        self.assertIn("title page", prompt)
+        self.assertIn("Never guess", prompt)
+        self.assertIn("Autor: Jan Kowalski", payload(prompt)["text"])
 
     def test_heading_keeps_previous_level_and_omits_body_text(self):
         prompt = build_heading_prompt(SAMPLE_BLOCKS, previous_level=2)

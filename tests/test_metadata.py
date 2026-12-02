@@ -84,6 +84,52 @@ class MetadataTests(unittest.TestCase):
 
         self.assertEqual(fill_metadata(document).metadata.language, "en")
 
+    def test_ai_fills_metadata_and_scripts_fill_the_rest(self):
+        class Editor:
+            last_error = None
+
+            def __init__(self):
+                self.seen = ""
+
+            def metadata(self, text):
+                self.seen = text
+                return {"title": "Tytuł od AI", "author": "Autor od AI", "year": "2021"}
+
+        document = ExportDocument(
+            "skan.pdf",
+            [(None, [block("SectionHeader", "<h1>Tytuł skryptu</h1>"), block("Text", "<p>Wydawnictwo: Prószyński</p>", 1)])],
+            metadata=DocumentMetadata(language="pl"),
+        )
+        editor = Editor()
+
+        fix_document_flow(document, validator=editor, fixes={"llm_headings": False})
+
+        self.assertEqual(document.metadata.title, "Tytuł od AI")
+        self.assertEqual(document.metadata.author, "Autor od AI")
+        self.assertEqual(document.metadata.year, "2021")
+        self.assertEqual(document.metadata.publisher, "Prószyński")
+        self.assertIn("Tytuł skryptu", editor.seen)
+
+    def test_ai_metadata_can_be_switched_off(self):
+        class Editor:
+            last_error = None
+            calls = 0
+
+            def metadata(self, text):
+                Editor.calls += 1
+                return {"title": "Tytuł od AI"}
+
+        document = ExportDocument(
+            "skan.pdf",
+            [(None, [block("SectionHeader", "<h1>Tytuł skryptu</h1>")])],
+            metadata=DocumentMetadata(language="pl"),
+        )
+
+        fix_document_flow(document, validator=Editor(), fixes={"llm_metadata": False, "llm_headings": False})
+
+        self.assertEqual(Editor.calls, 0)
+        self.assertEqual(document.metadata.title, "Tytuł skryptu")
+
     def test_flow_respects_the_toggle(self):
         source = [block("SectionHeader", "<h1>Tytuł</h1>")]
         document = ExportDocument("skan.pdf", [(None, source)], metadata=DocumentMetadata(language="pl"))

@@ -19,6 +19,7 @@ from skanllm_redactor import (
     build_image_break_prompt,
     build_list_prompt,
     build_merge_prompt,
+    build_metadata_prompt,
     build_reorder_prompt,
 )
 
@@ -2513,10 +2514,17 @@ def fix_document_flow(
     fixes: dict | None = None,
 ) -> FlowReport:
     report = FlowReport()
-    if _enabled(fixes, "generate_metadata") and document.metadata is not None:
-        from .metadata import fill_metadata
+    if document.metadata is not None:
+        from .metadata import apply_metadata, metadata_text
 
-        document.metadata = fill_metadata(document).metadata
+        if _enabled(fixes, "llm_metadata") and validator is not None:
+            generated = validator.metadata(metadata_text(document))
+            if generated:
+                document.metadata = apply_metadata(document, generated).metadata
+        if _enabled(fixes, "generate_metadata"):
+            from .metadata import fill_metadata
+
+            document.metadata = fill_metadata(document).metadata
     early_profile = (
         _infer_toc_profile(document.pages)
         if document.markdown_pages is None and document.pdf_toc is None and document.pages
@@ -2714,6 +2722,26 @@ class FlowEditor:
             else:
                 return None
         return cleaned
+
+    def metadata(self, text: str) -> dict[str, str] | None:
+        """Ask the editor for bibliographic fields printed in the text."""
+
+        self.last_error = None
+        prompt = build_metadata_prompt(text)
+        try:
+            data = self._request(
+                {
+                    "model": self.model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    **self._generation(256),
+                    "chat_template_kwargs": {"enable_thinking": False},
+                }
+            )
+        except RuntimeError as error:
+            self.last_error = str(error)
+            return None
+        fields = ("title", "author", "publisher", "year", "identifier", "language")
+        return {key: data[key] for key in fields if isinstance(data.get(key), str)}
 
     def headings(self, blocks: list[dict]) -> dict[int, int] | None:
         """Ask the editor which blocks are headings and at which level."""

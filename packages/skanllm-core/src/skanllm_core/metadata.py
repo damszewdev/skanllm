@@ -37,7 +37,7 @@ _LANGUAGE_WORDS = {
 }
 
 
-def _document_text(document: ExportDocument, limit: int = 8000) -> str:
+def metadata_text(document: ExportDocument, limit: int = 8000) -> str:
     if document.markdown_pages:
         text = "\n".join(document.markdown_pages)
     else:
@@ -77,13 +77,49 @@ def _detect_language(text: str) -> str:
     return best if scores[best] >= 8 else ""
 
 
+_LIMITS = {"title": 300, "author": 300, "publisher": 200, "year": 4, "identifier": 64, "language": 2}
+
+
+def apply_metadata(document: ExportDocument, values: dict) -> ExportDocument:
+    """Fill fields that are still empty with the given candidates.
+
+    Candidates are validated before use: a year must be four digits and a
+    language must be an ISO 639-1 code, otherwise the value is ignored.
+    """
+
+    metadata = getattr(document, "metadata", None)
+    if metadata is None or not isinstance(values, dict):
+        return document
+    current = {}
+    for name in _LIMITS:
+        current[name] = str(getattr(metadata, name, "") or "").strip()
+    for name, limit in _LIMITS.items():
+        if current[name]:
+            continue
+        candidate = values.get(name)
+        if not isinstance(candidate, str):
+            continue
+        candidate = candidate.strip()
+        if not candidate or len(candidate) > limit:
+            continue
+        if name == "year" and not re.fullmatch(r"(?:19|20)\d{2}", candidate):
+            continue
+        if name == "language" and not re.fullmatch(r"[a-z]{2}", candidate.casefold()):
+            continue
+        current[name] = candidate.casefold() if name == "language" else candidate
+    updated = replace(metadata, **current)
+    if updated == metadata:
+        return document
+    return replace(document, metadata=updated)
+
+
 def fill_metadata(document: ExportDocument, *, text_limit: int = 8000) -> ExportDocument:
     """Return the document with empty metadata fields filled from its text."""
 
     metadata = getattr(document, "metadata", None)
     if metadata is None:
         return document
-    text = _document_text(document, limit=text_limit)
+    text = metadata_text(document, limit=text_limit)
     values = {
         "title": metadata.title.strip(),
         "author": metadata.author.strip(),
@@ -110,7 +146,4 @@ def fill_metadata(document: ExportDocument, *, text_limit: int = 8000) -> Export
             values["identifier"] = re.sub(r"\s+", "", match.group(1))
     if not values["language"]:
         values["language"] = _detect_language(text)
-    updated = replace(metadata, **values)
-    if updated == metadata:
-        return document
-    return replace(document, metadata=updated)
+    return apply_metadata(document, values)
