@@ -321,9 +321,13 @@ def _doctor(_args: argparse.Namespace) -> int:
     if models:
         print(f"Modele: {', '.join(models)}")
     if ramalama:
-        result = subprocess.run([ramalama, "ls"], capture_output=True, text=True)
-        if result.returncode == 0:
-            print(f"Model {MODEL}: {'pobrany' if MODEL in result.stdout else 'niepobrany'}")
+        try:
+            result = subprocess.run([ramalama, "ls"], capture_output=True, text=True, timeout=15)
+        except (OSError, subprocess.TimeoutExpired):
+            print(f"Model {MODEL}: nie sprawdzono")
+        else:
+            if result.returncode == 0:
+                print(f"Model {MODEL}: {'pobrany' if MODEL in result.stdout else 'niepobrany'}")
     return 0 if ramalama and runtime and healthy and MODEL_ID in models else 1
 
 
