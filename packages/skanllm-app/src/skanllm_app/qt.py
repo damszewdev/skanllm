@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import QObject, QSettings, QStandardPaths, Qt, QThread, QUrl, Signal
+from PySide6.QtCore import QObject, QSettings, QStandardPaths, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QDragEnterEvent, QDropEvent, QIcon
 from PySide6.QtWidgets import (
     QApplication,
@@ -1161,6 +1161,41 @@ class MainWindow(QMainWindow):
         if remembered and Path(remembered).expanduser().is_dir():
             default_output = remembered
         self.output_dir.setText(default_output or str(Path.home()))
+        QTimer.singleShot(0, self.offer_session_recovery)
+
+    def offer_session_recovery(self) -> None:
+        """Offer raw OCR pages left in the output folder by a crashed run."""
+
+        from skanllm_core.session import OcrSession
+
+        session = OcrSession.find(Path(self.output_dir.text()).expanduser())
+        if session is None or self.is_working():
+            return
+        summary = session.summary()
+        question = self.t(
+            "main.recover_question",
+            files=summary["files"],
+            pages=summary["pages"],
+        )
+        answer = QMessageBox.question(
+            self,
+            self.t("main.recover_title"),
+            question,
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.Yes,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        paths = session.html_paths()
+        if not paths:
+            return
+        self.input_tabs.setCurrentIndex(1)
+        self.set_ready_files(paths)
+        if session.source:
+            stem = safe_stem(Path(session.source).stem)
+            if not self.filename.text().strip():
+                self.filename.setText(stem)
+        session.stop()
 
     def retranslate_ui(self) -> None:
         self.t = Translator(self.settings.language)

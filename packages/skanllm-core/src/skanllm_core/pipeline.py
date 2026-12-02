@@ -166,6 +166,17 @@ def _ocr_uploads(
 
     documents = []
     errors = []
+    session = None
+    if output_dir is not None:
+        from .session import OcrSession
+
+        session = OcrSession(output_dir, source=filename, engine=engine, dpi=dpi)
+        session.start()
+
+    def finish_session():
+        if session is not None:
+            session.finish()
+
     try:
         with TemporaryDirectory(prefix="skanllm-web-") as directory:
             root = Path(directory)
@@ -242,7 +253,12 @@ def _ocr_uploads(
                         if progress:
                             progress({"type": "file-pages", "index": index, "name": name, "pages": len(images)})
                         if engine == "surya":
-                            result = recognize_surya(images, recognizer, max(1, parallel), report)
+                            def checkpoint(count, pages_so_far):
+                                if session is not None:
+                                    partial = ExportDocument(name, list(zip(images, pages_so_far)), pdf_toc=_pdf_toc(path))
+                                    session.save(index, name, raw_html(partial), pages=count, complete=False)
+
+                            result = recognize_surya(images, recognizer, max(1, parallel), report, on_pages=checkpoint)
                             blocks = result.blocks
                             if not grounding:
                                 blocks = [
@@ -274,6 +290,9 @@ def _ocr_uploads(
                             export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
                     if export_doc.metadata is None:
                         export_doc.metadata = DocumentMetadata(title=Path(name).stem, language=system_language())
+                    if session is not None:
+                        page_count = len(export_doc.pages) or len(export_doc.markdown_pages or [])
+                        session.save(index, name, raw_html(export_doc), pages=page_count, complete=True)
                     documents.append(
                         {
                             "index": index,
@@ -363,6 +382,7 @@ def _ocr_uploads(
             "results": [],
         }
         if not documents:
+            finish_session()
             return payload
         if progress:
             progress({"type": "output-stage", "stage": "Zapisuję wyniki batch", "stage_key": "progress.saving_batch"})
@@ -420,6 +440,7 @@ def _ocr_uploads(
                 errors.append(message)
                 payload["ok"] = False
         payload["errors"] = errors
+        finish_session()
         return payload
 
     if progress:
@@ -434,6 +455,7 @@ def _ocr_uploads(
         "engine": engine,
     }
     if not export_data:
+        finish_session()
         return payload
 
     stem = safe_stem(filename)
@@ -472,6 +494,7 @@ def _ocr_uploads(
             payload["download_url"] = f"/api/download/{token}/{target.name}"
     except Exception as error:
         raise PipelineError(str(error)) from error
+    finish_session()
     return payload
 
 

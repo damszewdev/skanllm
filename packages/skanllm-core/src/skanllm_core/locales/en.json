@@ -277,5 +277,7 @@
   "fixes.generate_metadata": "Fill empty metadata",
   "fixes.generate_metadata_help": "Fills missing fields (title, author, publisher, year, ISBN/DOI, language) from the document text; existing values are never overwritten.",
   "fixes.llm_metadata": "AI: metadata",
-  "fixes.llm_metadata_help": "The model reads the title page and fills empty metadata; the script fills whatever the model leaves empty."
+  "fixes.llm_metadata_help": "The model reads the title page and fills empty metadata; the script fills whatever the model leaves empty.",
+  "main.recover_title": "Interrupted OCR session",
+  "main.recover_question": "Raw OCR from an interrupted session was found ({files} files, {pages} pages). Restore it without running OCR again?"
 }

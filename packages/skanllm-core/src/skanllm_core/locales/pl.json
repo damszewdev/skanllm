@@ -277,5 +277,7 @@
   "fixes.generate_metadata": "Uzupełniaj puste metadane",
   "fixes.generate_metadata_help": "Wypełnia brakujące pola (tytuł, autor, wydawca, rok, ISBN/DOI, język) na podstawie tekstu dokumentu; nie nadpisuje wpisanych wartości.",
   "fixes.llm_metadata": "AI: metadane",
-  "fixes.llm_metadata_help": "Model czyta stronę tytułową i uzupełnia puste pola metadanych; skrypt wypełnia to, czego model nie znajdzie."
+  "fixes.llm_metadata_help": "Model czyta stronę tytułową i uzupełnia puste pola metadanych; skrypt wypełnia to, czego model nie znajdzie.",
+  "main.recover_title": "Przerwana sesja OCR",
+  "main.recover_question": "Znaleziono surowy OCR z przerwanej sesji ({files} plików, {pages} stron). Przywrócić go bez ponownego OCR?"
 }

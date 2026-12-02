@@ -135,6 +135,10 @@ def _ocr(args: argparse.Namespace) -> int:
             raise RuntimeError(f"Serwer nie udostępnia modelu {MODEL_ID}. Dostępne modele: {models}")
 
     output_root.mkdir(parents=True, exist_ok=True)
+    from skanllm_core.session import OcrSession, raw_html
+
+    session = OcrSession(output_root, source=str(input_path.name), engine="surya", dpi=args.dpi)
+    session.start()
     failures = 0
     written = 0
     skipped = len(files) - len(pending)
@@ -182,6 +186,7 @@ def _ocr(args: argparse.Namespace) -> int:
                     else:
                         doclang = export_document(document, target.parent, "doclang")
                         print(f"  DocLang: {doclang}", flush=True)
+                    session.save(len(completed_targets), source.name, raw_html(document), pages=len(document.pages) or len(document.markdown_pages or []), complete=True)
                     completed_targets.add(target)
                     written += 1
                     print(f"  zapisano: {target}", flush=True)
@@ -223,6 +228,10 @@ def _ocr(args: argparse.Namespace) -> int:
             elif completed:
                 print("Nie utworzono eksportu zbiorczego: część dokumentów nie ma pliku HTML.", file=sys.stderr)
 
+    if failures:
+        print(f"Przerwana sesja zachowana do wznowienia: {session.root}")
+    else:
+        session.finish()
     print(f"Gotowe: {written} zapisanych, {skipped} pominiętych, {failures} błędów.")
     return 1 if failures else 0
 

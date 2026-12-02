@@ -86,6 +86,40 @@ class QtTests(unittest.TestCase):
         self.assertIn("--file-selection", command)
         self.assertIn("--file-filter=DocLang/HTML | *.dclg *.html *.htm", command)
 
+    def test_crashed_session_can_be_restored_as_ready_ocr(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication, QMessageBox
+from skanllm_app.qt import MainWindow
+from skanllm_core.export import ExportDocument
+from skanllm_core.session import OcrSession, raw_html
+app = QApplication([])
+with TemporaryDirectory() as directory:
+    block = SimpleNamespace(label="Text", html="<p>Surowy OCR</p>", reading_order=0, bbox=[0, 0, 10, 10])
+    document = ExportDocument("ksiazka.pdf", [(None, [block])])
+    session = OcrSession(Path(directory), source="ksiazka.pdf")
+    session.start()
+    session.save(0, "ksiazka.pdf", raw_html(document), pages=1, complete=True)
+
+    window = MainWindow()
+    window.output_dir.setText(directory)
+    with patch("skanllm_app.qt.QMessageBox.question", return_value=QMessageBox.Yes):
+        window.offer_session_recovery()
+
+    assert len(window.ready_files) == 1, window.ready_files
+    assert window.input_tabs.currentIndex() == 1
+    assert window.filename.text() == "ksiazka", window.filename.text()
+    assert not (Path(directory) / ".skanllm-session").exists()
+    window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_output_folder_is_remembered_between_sessions(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
         code = """
