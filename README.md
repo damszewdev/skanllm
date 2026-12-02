@@ -6,7 +6,7 @@ Local OCR for scans and PDFs with Surya 2.5, LightOnOCR 3 or Chrome Lens. Everyt
 
 [Wersja polska](README.pl.md)
 
-**Why this instead of cloud OCR:** documents never leave the machine, it runs on CPU as well (GPU only makes it faster), and after recognition scripts plus an AI redactor fix reading order, running heads, lists and the table of contents. On the 15-page benchmark corpus CER drops from 0.134 to 0.030 without re-running OCR — see [`bench/results/COMPARISON.md`](bench/results/COMPARISON.md).
+**Why this instead of cloud OCR:** documents never leave the machine, it runs on CPU as well (GPU only makes it faster), and after recognition scripts plus an AI redactor fix reading order, running heads, lists and the table of contents. On the 33-page benchmark corpus CER drops from 0.092 to 0.041 without re-running OCR; the comparison groups results by release and explains every error category — see [`bench/results/COMPARISON.md`](bench/results/COMPARISON.md).
 
 ## Quick start
 
