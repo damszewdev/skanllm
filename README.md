@@ -67,9 +67,15 @@ Tests: `.venv/bin/python -m unittest discover -s tests -q`. Repair tools: `skanl
 
 ## Packages
 
-- **AppImage**: `scripts/build_appimage.sh`, workflow `.github/workflows/appimage.yml`; file `dist/skanllm-<version>-x86_64.AppImage`. Bundles Qt, pandoc and caesiumclt.
-- **Windows**: [`packaging/windows/README.md`](packaging/windows/README.md) — portable `.zip` with `skanLLM.exe`.
-- **macOS**: [`packaging/macos/README.md`](packaging/macos/README.md) — `.app` for arm64.
+- **AppImage**: `scripts/build_appimage.sh`, workflow `.github/workflows/appimage.yml`; file `dist/skanllm-<version>-x86_64.AppImage`. Bundles Qt, pandoc and caesiumclt. Releases carry a GPG signature (`.AppImage.asc`) made with [`packaging/appimage-signing-key.asc`](packaging/appimage-signing-key.asc):
+
+  ```bash
+  gpg --import skanllm-signing-key.asc
+  gpg --verify skanllm-0.4.6-x86_64.AppImage.asc skanllm-0.4.6-x86_64.AppImage
+  ```
+
+- **Windows**: [`packaging/windows/README.md`](packaging/windows/README.md) — portable `.zip` with `skanLLM.exe` (unsigned; SmartScreen warning).
+- **macOS**: [`packaging/macos/README.md`](packaging/macos/README.md) — `.app` for arm64 (unsigned; Gatekeeper warning, use right-click → Open).
 
 Built packages: [Releases](https://github.com/damszewdev/skanllm/releases).
 

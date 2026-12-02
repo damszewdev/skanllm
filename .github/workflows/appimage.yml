@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 45
     env:
       APPIMAGE_EXTRACT_AND_RUN: "1"
+      APPIMAGE_GPG_PRIVATE_KEY: ${{ secrets.APPIMAGE_GPG_PRIVATE_KEY }}
 
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +43,7 @@ jobs:
             base-devel python python-pip git qt6-base \
             gtk3 librsvg xdotool zenity pandoc \
             openssl curl wget file patchelf xz squashfs-tools \
-            dbus xorg-server-xvfb xorg-xhost desktop-file-utils ca-certificates
+            dbus xorg-server-xvfb xorg-xhost desktop-file-utils ca-certificates gnupg
           sh packaging/install_caesiumclt.sh
 
       - name: Build and test AppImage
@@ -59,10 +60,27 @@ jobs:
           test -x "$appimage"
           test "$(stat -c %s "$appimage")" -gt 100000000
 
+      - name: Sign the AppImage
+        if: env.APPIMAGE_GPG_PRIVATE_KEY != ''
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$(mktemp -d)"
+          printf '%s' "$APPIMAGE_GPG_PRIVATE_KEY" | gpg --batch --import
+          fingerprint=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/{print $10; exit}')
+          test -n "$fingerprint"
+          appimage=$(ls dist/skanllm-*-x86_64.AppImage | head -1)
+          gpg --batch --yes --armor --detach-sign --local-user "$fingerprint" "$appimage"
+          gpg --verify "$appimage.asc" "$appimage"
+
+      - name: Publish the signing key
+        run: cp packaging/appimage-signing-key.asc dist/skanllm-signing-key.asc
+
       - uses: actions/upload-artifact@v4
         with:
           name: skanllm-appimage
-          path: dist/skanllm-*-x86_64.AppImage
+          path: |
+            dist/skanllm-*-x86_64.AppImage
+            dist/*.asc
           if-no-files-found: error
           retention-days: 30
 
@@ -82,6 +100,16 @@ jobs:
       - name: Create checksums
         run: sha256sum dist/*.AppImage > dist/skanllm.sha256
 
+      - name: Verify the signature
+        run: |
+          appimage=$(ls dist/*.AppImage | head -1)
+          if [ -f "$appimage.asc" ]; then
+            gpg --import dist/skanllm-signing-key.asc
+            gpg --verify "$appimage.asc" "$appimage"
+          else
+            echo "Brak podpisu: sekret APPIMAGE_GPG_PRIVATE_KEY nie jest ustawiony."
+          fi
+
       - name: Verify AppImage metadata
         run: |
           appimage=$(ls dist/*.AppImage | head -1)
@@ -93,4 +121,5 @@ jobs:
           files: |
             dist/*.AppImage
             dist/*.sha256
+            dist/*.asc
           generate_release_notes: true
