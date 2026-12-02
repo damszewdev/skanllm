@@ -2628,7 +2628,7 @@ class FlowEditor:
         model: str = QWEN_MODEL,
         label: str | None = None,
         spec: EditorModel | None = None,
-        max_requests: int = 300,
+        max_requests: int | None = None,
     ):
         self.endpoint = f"{normalize_url(url)}/chat/completions"
         self.model = model_alias(model)

@@ -428,6 +428,43 @@ def _prune_toc_headings(elem: ET.Element, state: dict) -> None:
         _prune_toc_headings(child, state)
 
 
+def _local_name(tag) -> str:
+    return str(tag).rsplit("}", 1)[-1]
+
+
+def _fix_property_order(elem: ET.Element) -> None:
+    """Move label/location and other property elements before text and body.
+
+    Some inputs (older exports, hand-edited DocLang) put a ``location`` after the
+    text of the same element. The spec allows properties only in the element
+    head, so the text is moved after the properties instead of being dropped.
+    """
+
+    for child in list(elem):
+        _fix_property_order(child)
+    children = list(elem)
+    properties = [child for child in children if _local_name(child.tag) in _HEAD_PROPERTY]
+    if not properties:
+        return
+    body = [child for child in children if child not in properties]
+    leading = (elem.text or "").strip()
+    if not body and not leading:
+        return
+    first_body = next((index for index, child in enumerate(children) if child not in properties), len(children))
+    misplaced = any(children.index(item) > first_body for item in properties)
+    if not misplaced and not leading:
+        return
+    for child in children:
+        elem.remove(child)
+    for child in properties:
+        elem.append(child)
+    if leading:
+        properties[-1].tail = (properties[-1].tail or "") + leading
+        elem.text = None
+    for child in body:
+        elem.append(child)
+
+
 def normalize_doclang(xml: str) -> str:
     """Return a normalised copy of ``xml`` that passes ``doclang.validate``.
 
@@ -446,6 +483,7 @@ def normalize_doclang(xml: str) -> str:
     if structured:
         _prune_toc_headings(root, {"started": False})
     _convert_dialogue_lists(root)
+    _fix_property_order(root)
     ET.register_namespace("", DOCLANG_NS)
     body = ET.tostring(root, encoding="unicode")
     return f'<?xml version="1.0" encoding="UTF-8"?>\n{body}'

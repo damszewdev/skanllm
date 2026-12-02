@@ -149,6 +149,22 @@ class DocLangTests(unittest.TestCase):
         self.assertEqual(restored.metadata.year, "2008")
         self.assertEqual(restored.metadata.language, "pl")
 
+    def test_property_elements_are_moved_before_text(self):
+        from skanllm_core.doclang_rules import normalize_doclang
+
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<doclang xmlns="https://www.doclang.ai/ns/v0" version="0.8">'
+            '<head><default_resolution width="1000" height="1400"/></head>'
+            '<text>1967 1968 1969<location value="10"/><location value="20"/>'
+            '<location value="30"/><location value="40"/></text></doclang>'
+        )
+
+        fixed = normalize_doclang(xml)
+
+        validate_doclang(fixed)
+        self.assertLess(fixed.index("<location"), fixed.index("1967"))
+
     def test_markdown_pages_keep_structure(self):
         document = ExportDocument(
             "sample.pdf",

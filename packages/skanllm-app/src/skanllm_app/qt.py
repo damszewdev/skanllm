@@ -1183,7 +1183,16 @@ class MainWindow(QMainWindow):
         if remembered and Path(remembered).expanduser().is_dir():
             default_output = remembered
         self.output_dir.setText(default_output or str(Path.home()))
-        QTimer.singleShot(0, self.offer_session_recovery)
+        QTimer.singleShot(0, self._offer_recovery_on_start)
+
+    def _offer_recovery_on_start(self) -> None:
+        """Skip the startup prompt in tests and headless sessions."""
+
+        if os.environ.get("SKANLLM_NO_RECOVERY"):
+            return
+        if QApplication.platformName() == "offscreen":
+            return
+        self.offer_session_recovery()
 
     def offer_session_recovery(self) -> None:
         """Offer raw OCR pages left in the output folder by a crashed run."""
