@@ -107,7 +107,8 @@ app = QApplication([])
 window = MainWindow()
 window.show()
 app.processEvents()
-assert window.windowTitle().startswith("skanllm 0.4.0")
+from skanllm_core import __version__ as core_version
+assert window.windowTitle() == f"skanllm {core_version}"
 assert window.minimumWidth() >= 760
 assert window.minimumHeight() >= 680
 assert app.styleSheet() == ""
@@ -243,6 +244,9 @@ from skanllm_app.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 assert window.input_tabs.count() == 2
+assert window.inputs_help.wordWrap() is True
+assert window.input_tabs.tabBar().elideMode().name == "ElideRight"
+assert window.minimumSizeHint().width() < 900
 assert window.input_tabs.tabText(0) == "Import do OCR"
 assert window.input_tabs.tabText(1) == "Gotowy OCR (HTML/DocLang)"
 with TemporaryDirectory() as directory:

@@ -28,8 +28,8 @@
     "headings_gt": 5,
     "tables_gt": 0,
     "lists_gt": 0,
-    "errors": 11,
-    "error_score": 13
+    "errors": 9,
+    "error_score": 11
   },
   "tests": {
     "total": 0,
@@ -129,26 +129,6 @@
       "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.29)",
       "gt": "",
       "ocr": "Edward Ze (Order 44483214)"
-    },
-    {
-      "id": "omnidocbench/furniture-0234340f#010",
-      "dataset": "omnidocbench",
-      "doc": "furniture-0234340f",
-      "kind": "split_sentence",
-      "severity": 1,
-      "detail": "zdanie GT rozbite na dwie linie OCR",
-      "gt": "Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted.",
-      "ocr": "The Curved Blade ⏎ Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted."
-    },
-    {
-      "id": "omnidocbench/furniture-0234340f#011",
-      "dataset": "omnidocbench",
-      "doc": "furniture-0234340f",
-      "kind": "split_sentence",
-      "severity": 1,
-      "detail": "zdanie GT rozbite na dwie linie OCR",
-      "gt": "Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are \"dropped\" after the Strike. They should rightly be lodged in your opponent's chest as you ride past!",
-      "ocr": "Spears ⏎ Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are “dropped” after the Strike. They should rightly be lodged in your opponent’s chest as you ride past!"
     }
   ]
 }

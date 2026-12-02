@@ -505,7 +505,10 @@ def diff_reference(doc: dict, reference: dict, markdown: str, blocks_path: Path 
                 break
 
     # --- rozbite zdania (jedna linia GT rozbita na dwie linie OCR)
+    heading_keys = {fold_text(text) for _, text in ocr_headings}
     for index in range(len(ocr_lines) - 1):
+        if fold_text(ocr_lines[index]) in heading_keys or fold_text(ocr_lines[index + 1]) in heading_keys:
+            continue  # nagłówek + akapit to struktura, nie rozbite zdanie
         joined = normalize_whitespace(f"{ocr_lines[index]} {ocr_lines[index + 1]}")
         for line in gt_lines:
             if len(line) < 30:
@@ -685,7 +688,12 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
             before_pos = find_fuzzy(fold, fold_text(_needle(before)), int((args.get("before") or {}).get("max_diffs") or 0))
             after_pos = find_fuzzy(fold, fold_text(_needle(after)), int((args.get("after") or {}).get("max_diffs") or 0))
             passed = before_pos >= 0 and after_pos >= 0 and before_pos < after_pos
-            reason = "" if passed else f"kolejność: before={before_pos}, after={after_pos}"
+            if passed:
+                reason = ""
+            elif before_pos < 0 and after_pos < 0:
+                reason = "brak obu fragmentów w OCR"
+            else:
+                reason = f"kolejność: before={before_pos}, after={after_pos}"
         elif kind == "repeat":
             content = args.get("content") or {}
             snippet = fold_text(clean_line(content.get("text", "")))
@@ -777,6 +785,7 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
                 "skipped": skipped,
                 "reason": reason,
                 "text": subject,
+                "missing": kind == "order" and "brak obu" in reason,
                 "tags": test.get("tags", []),
             }
         )
@@ -790,7 +799,7 @@ def tests_to_errors(doc: dict, tests: dict) -> list[dict]:
             continue
         kind = {
             "present": "test_present_fail",
-            "order": "test_order_fail",
+            "order": "test_present_fail" if detail.get("missing") else "test_order_fail",
             "repeat": "test_repeat_fail",
             "layout_kind": "test_layout_kind_fail",
             "table_cell": "test_table_cell_fail",

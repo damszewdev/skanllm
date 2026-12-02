@@ -6,7 +6,7 @@
 - linie GT/OCR: 11/11
 - nagłówki GT/OCR: 1/1
 - testy: 0/0 zaliczone
-- błędy: 7 (waga 12)
+- błędy: 6 (waga 11)
 
 ## Błędy
 
@@ -24,6 +24,3 @@
   - OCR: `Generate , where , ( ).`
 - **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.04)
   - OCR: `12`
-- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
-  - GT: `In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the crucial aspect of deter`
-  - OCR: `4 Numerical result ⏎ In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators , and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the `

@@ -6,7 +6,7 @@
 - linie GT/OCR: 11/16
 - nagłówki GT/OCR: 5/5
 - testy: 0/0 zaliczone
-- błędy: 11 (waga 13)
+- błędy: 9 (waga 11)
 
 ## Błędy
 
@@ -30,9 +30,3 @@
   - OCR: `535`
 - **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.29)
   - OCR: `Edward Ze (Order 44483214)`
-- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
-  - GT: `Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted.`
-  - OCR: `The Curved Blade ⏎ Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted.`
-- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
-  - GT: `Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are "dropped" after the Strike. They should rightly be lodged in your opponent's chest as you ride past!`
-  - OCR: `Spears ⏎ Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are “dropped” after the Strike. They should rightly be lodged in your opponent’s chest as you ride past!`

@@ -43,6 +43,7 @@
         "skipped": false,
         "reason": "tekst nie znaleziony",
         "text": "fears they may not be well treated\nThis Mission is transmitted to \nRosa, who will make inquiry",
+        "missing": false,
         "tags": []
       }
     },
@@ -50,9 +51,9 @@
       "id": "olmocr_bench/old_scans-018b12d7#test02",
       "dataset": "olmocr_bench",
       "doc": "old_scans-018b12d7",
-      "kind": "test_order_fail",
+      "kind": "test_present_fail",
       "severity": 3,
-      "detail": "order: kolejność: before=-1, after=-1",
+      "detail": "order: brak obu fragmentów w OCR",
       "gt": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
       "ocr": "",
       "test": {
@@ -60,8 +61,9 @@
         "type": "order",
         "passed": false,
         "skipped": false,
-        "reason": "kolejność: before=-1, after=-1",
+        "reason": "brak obu fragmentów w OCR",
         "text": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
+        "missing": true,
         "tags": []
       }
     },
@@ -81,6 +83,7 @@
         "skipped": false,
         "reason": "tekst nie znaleziony",
         "text": "dance They must address their letter to Mrs. Nellie Churchill",
+        "missing": false,
         "tags": []
       }
     },
@@ -100,6 +103,7 @@
         "skipped": false,
         "reason": "tekst nie znaleziony",
         "text": "Fairfax Station with a car load of",
+        "missing": false,
         "tags": []
       }
     },
@@ -107,9 +111,9 @@
       "id": "olmocr_bench/old_scans-018b12d7#test05",
       "dataset": "olmocr_bench",
       "doc": "old_scans-018b12d7",
-      "kind": "test_order_fail",
+      "kind": "test_present_fail",
       "severity": 3,
-      "detail": "order: kolejność: before=-1, after=-1",
+      "detail": "order: brak obu fragmentów w OCR",
       "gt": "I was the first who reached them → Bull Rn I reach Fairfax Station with",
       "ocr": "",
       "test": {
@@ -117,8 +121,9 @@
         "type": "order",
         "passed": false,
         "skipped": false,
-        "reason": "kolejność: before=-1, after=-1",
+        "reason": "brak obu fragmentów w OCR",
         "text": "I was the first who reached them → Bull Rn I reach Fairfax Station with",
+        "missing": true,
         "tags": []
       }
     },
@@ -126,9 +131,9 @@
       "id": "olmocr_bench/old_scans-018b12d7#test06",
       "dataset": "olmocr_bench",
       "doc": "old_scans-018b12d7",
-      "kind": "test_order_fail",
+      "kind": "test_present_fail",
       "severity": 3,
-      "detail": "order: kolejność: before=-1, after=-1",
+      "detail": "order: brak obu fragmentów w OCR",
       "gt": "Gn Pope At the Battle at Cedar Mountain I was → Bull Rn I reach Fairfax Station with",
       "ocr": "",
       "test": {
@@ -136,8 +141,9 @@
         "type": "order",
         "passed": false,
         "skipped": false,
-        "reason": "kolejność: before=-1, after=-1",
+        "reason": "brak obu fragmentów w OCR",
         "text": "Gn Pope At the Battle at Cedar Mountain I was → Bull Rn I reach Fairfax Station with",
+        "missing": true,
         "tags": []
       }
     }

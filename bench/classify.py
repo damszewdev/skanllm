@@ -121,6 +121,8 @@ def decision_for(category: str, error: dict, page_attributes: dict) -> tuple[str
         if detail.startswith("lista: 0/"):
             return "model", "żadna pozycja listy nie została odczytana"
         return "script", "markery listy da się odbudować z wcięć"
+    if error.get("kind") in {"heading_missing", "heading_false", "test_layout_kind_fail"}:
+        return "redactor", REDACTOR_HINTS["wrong_heading_levels"]
     if error.get("kind") == "lost_table":
         return "model", "tabeli nie ma w wyniku — brak treści"
     if base != "script":
@@ -140,6 +142,7 @@ def classify_report(report: dict, top: int) -> dict:
     page_attributes = report.get("attributes") or {}
     counts: dict[str, int] = {}
     decisions: dict[str, int] = {}
+    category_decisions: dict[str, dict[str, int]] = {}
     for error in report.get("errors", []):
         category = category_for(error)
         decision, note = decision_for(category, error, page_attributes)
@@ -150,9 +153,12 @@ def classify_report(report: dict, top: int) -> dict:
         }
         counts[category] = counts.get(category, 0) + 1
         decisions[decision] = decisions.get(decision, 0) + 1
+        category_decisions.setdefault(category, {})
+        category_decisions[category][decision] = category_decisions[category].get(decision, 0) + 1
     report["classification"] = {
         "by_category": dict(sorted(counts.items(), key=lambda item: -item[1])),
         "by_decision": dict(sorted(decisions.items(), key=lambda item: -item[1])),
+        "category_decisions": category_decisions,
         "top": sorted(report.get("errors", []), key=lambda item: -item["severity"])[:top],
     }
     return report
@@ -164,10 +170,15 @@ def aggregate(data: dict, top: int) -> dict:
     examples: dict[str, dict] = {}
     per_dataset: dict[str, dict[str, int]] = {}
     all_errors = []
+    category_decisions: dict[str, dict[str, int]] = {}
     for report in data.get("reports", []):
         if "error" in report:
             continue
         classify_report(report, top)
+        for category, bucket in report["classification"].get("category_decisions", {}).items():
+            for decision, count in bucket.items():
+                category_decisions.setdefault(category, {})
+                category_decisions[category][decision] = category_decisions[category].get(decision, 0) + count
         for error in report.get("errors", []):
             classification = error["classification"]
             category = classification["category"]
@@ -183,6 +194,7 @@ def aggregate(data: dict, top: int) -> dict:
         "by_category": dict(sorted(by_category.items(), key=lambda item: -item[1])),
         "by_decision": dict(sorted(by_decision.items(), key=lambda item: -item[1])),
         "per_dataset": per_dataset,
+        "category_decisions": category_decisions,
         "top": sorted(all_errors, key=lambda item: (-item["severity"], item["dataset"]))[:top],
         "examples": examples,
     }
@@ -214,8 +226,10 @@ def markdown(data: dict) -> str:
     lines += ["", "## Kategorie", "", "| kategoria | błędów | decyzja | przykład |", "| --- | ---: | --- | --- |"]
     for category, count in classification["by_category"].items():
         example = classification["examples"].get(category, {})
-        sample = (example.get("ocr") or example.get("gt") or "").replace("|", "\\|")[:70]
-        lines.append(f"| `{category}` | {count} | `{DECISION.get(category, 'model')}` | {sample} |")
+        sample = (example.get("ocr") or example.get("gt") or "").replace("|", "\\|").replace("\n", " ")[:70]
+        decisions = classification.get("category_decisions", {}).get(category, {})
+        rendered = ", ".join(f"{name}: {value}" for name, value in sorted(decisions.items(), key=lambda item: -item[1]))
+        lines.append(f"| `{category}` | {count} | {rendered or DECISION.get(category, 'model')} | {sample} |")
     lines += ["", "## Per dataset", "", "| dataset | kategorie |", "| --- | --- |"]
     for dataset, categories in classification["per_dataset"].items():
         summary = ", ".join(f"{name}: {count}" for name, count in sorted(categories.items(), key=lambda item: -item[1]))

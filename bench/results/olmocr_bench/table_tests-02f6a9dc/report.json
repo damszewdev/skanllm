@@ -43,6 +43,7 @@
         "skipped": false,
         "reason": "komórka nie znaleziona",
         "text": "4",
+        "missing": false,
         "tags": []
       }
     }

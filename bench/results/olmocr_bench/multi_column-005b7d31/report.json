@@ -43,6 +43,7 @@
         "skipped": false,
         "reason": "kolejność: before=-1, after=2901",
         "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
+        "missing": false,
         "tags": []
       }
     }

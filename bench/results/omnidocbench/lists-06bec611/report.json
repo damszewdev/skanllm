@@ -26,8 +26,8 @@
     "headings_gt": 1,
     "tables_gt": 0,
     "lists_gt": 0,
-    "errors": 7,
-    "error_score": 12
+    "errors": 6,
+    "error_score": 11
   },
   "tests": {
     "total": 0,
@@ -96,16 +96,6 @@
       "detail": "dwa akapity GT sklejone w jedną linię OCR",
       "gt": "In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the crucial aspect of deter",
       "ocr": "In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators , and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the crucial aspect of det"
-    },
-    {
-      "id": "omnidocbench/lists-06bec611#007",
-      "dataset": "omnidocbench",
-      "doc": "lists-06bec611",
-      "kind": "split_sentence",
-      "severity": 1,
-      "detail": "zdanie GT rozbite na dwie linie OCR",
-      "gt": "In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the crucial aspect of deter",
-      "ocr": "4 Numerical result ⏎ In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators , and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the "
     }
   ]
 }

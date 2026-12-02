@@ -6,7 +6,7 @@
 - linie GT/OCR: 14/16
 - nagłówki GT/OCR: 5/5
 - testy: 0/0 zaliczone
-- błędy: 15 (waga 16)
+- błędy: 12 (waga 13)
 
 ## Błędy
 
@@ -44,12 +44,3 @@
 - **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
   - GT: `The following summary is based on information contained in our files. The Highlands tiger beetle is narrowly distributed and restricted to areas of bare sand within scrub and sandhill on ancient sand dunes of the Lake Wales Ridge in Polk and Highlands Counlies. Florida. Adult tiger beetles have been found in 56 of the total 71 sites surveyed at the core of the Lake Wales Ridge. In 2004-2005 survey`
   - OCR: `The following summary is based on information contained in our files. The Highlands tiger beetle is narrowly distributed and restricted to areas of bare sand within scrub and sandhill on ancient sand dunes of the Lake Wales Ridge in Polk and Highlands Counties, Florida. Adult tiger beetles have been found in 56 of the total 71 sites surveyed at the core of the Lake Wales Ridge. In 2004–2005 survey`
-- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
-  - GT: `The Act only allows listing of "species" as defined under Section 16]-that is,recognized species, subspecies, or distinct population segments of vertebrates. Based on our review of the best available scientific and commercial information,and in light of the best available scientific information regarding taxonomic uncertainty described above, we conclude that the black mudalia is not currently a r`
-  - OCR: `Finding ⏎ The Act only allows listing of "species" as defined under Section 3(16)—that is, recognized species, subspecies, or distinct population segments of vertebrates. Based on our review of the best available scientific and commercial information, and in light of the best available scientific information regarding taxonomic uncertainty described above, we conclude that the black mudalia is not`
-- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
-  - GT: `The Highlands tiger beetle is elongate with an oval shape and bulging eyes, and is one of the smallest [7.09.5 mm] [0.280.37 in] tiger beetles in the United States. As is typical of other tiger beetles, adult Highlands tiger beetles a reactive diurnal predators that use their keen vision to detect movement of small arthropods and run quickly to capture prey with their well-developed mandibles (jaw`
-  - OCR: `Background ⏎ The Highlands tiger beetle is elongate with an oval shape and bulging eyes, and is one of the smallest (7.0–9.5 mm) (0.28–0.37 in) tiger beetles in the United States. As is typical of other tiger beetles, adult Highlands tiger beetles are active diurnal predators that use their keen vision to detect movement of small arthropods and run quickly to capture prey with their well-developed`
-- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
-  - GT: `The following summary is based on information contained in our files. The Highlands tiger beetle is narrowly distributed and restricted to areas of bare sand within scrub and sandhill on ancient sand dunes of the Lake Wales Ridge in Polk and Highlands Counlies. Florida. Adult tiger beetles have been found in 56 of the total 71 sites surveyed at the core of the Lake Wales Ridge. In 2004-2005 survey`
-  - OCR: `Summary of Status Review ⏎ The following summary is based on information contained in our files. The Highlands tiger beetle is narrowly distributed and restricted to areas of bare sand within scrub and sandhill on ancient sand dunes of the Lake Wales Ridge in Polk and Highlands Counties, Florida. Adult tiger beetles have been found in 56 of the total 71 sites surveyed at the core of the Lake Wales`

@@ -93,6 +93,7 @@
         "skipped": false,
         "reason": "tekst obecny, choć miał być nieobecny (tolerancja 2)",
         "text": "Published on The Embryo Project Encyclopedia (https://embryo.asu.edu)",
+        "missing": false,
         "tags": []
       }
     }

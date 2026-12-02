@@ -6,7 +6,7 @@
 - linie GT/OCR: 54/62
 - nagłówki GT/OCR: 8/5
 - testy: 0/0 zaliczone
-- błędy: 71 (waga 128)
+- błędy: 69 (waga 126)
 
 ## Błędy
 
@@ -164,12 +164,6 @@ NLW increase and general wage infla`
 - **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
   - GT: `Jones, a former chief executive of Hearst Magazines, added: "As someone who's been through these processes before and understands how challenging it can be... I remind everyone that yes there's lots of pressure but not all of it is real ... Listening to too many outside voices can become exhausting so we've been mindful to shut out the noise and focus on creating our own destiny."`
   - OCR: `Jones, a former chief executive of Hearst Magazines, added: “As someone who's been through these processes before and understands how challenging it can be... I remind everyone that yes there's lots of pressure but not all of it is real... Listening to too many outside voices can become exhausting so we've been mindful to shut out the noise and focus on creating our own destiny.”`
-- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
-  - GT: `Being a self-styled "investor", "blackjack card counter" and "chess master" are no obvious qualifications for successfully sacking the entire boards of seven UK investment trusts. But, they should at least give Saba Capital's founder boss Boaz Weinstein a decent appreciation of odds. Hence, one thought: surely even he isn't expecting victory at all of them.`
-  - OCR: `A starter for six ⏎ Being a self-styled “investor”, “blackjack card counter” and “chess master” are no obvious qualifications for successfully sacking the entire boards of seven UK investment trusts. But, they should at least give Saba Capital's founder boss Boaz Weinstein a decent appreciation of odds. Hence, one thought: surely even he isn't expecting victory at all of them.`
-- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
-  - GT: `No one's yet hit an iceberg - or any other sort of lettuce. But look at the latest from the gilts market: yields on the 30-year have hit a 27-year high, up 0.07 percentage points to 5.24 per cent. Even the mini-budget of Liz Truss and Kwasi Kwarcrash failed to hit such heady heights.`
-  - OCR: `Reeves in a pickle ⏎ No one's yet hit an iceberg — or any other sort of lettuce. But look at the latest from the gifts market: yields on the 30-year have hit a 27-year high, up 0.07 percentage points to 5.24 per cent. Even the mini-budget of Liz Truss and Kwasi Kwacrash failed to hit such heady heights.`
 - **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
   - GT: `The chief executive of Telegraph Media Group has sought to reassure staff after the newspaper's editor warned of an "inevitable sense of drift" over the protracted auction of the business.`
   - OCR: `James Hurley ⏎ The chief executive of Telegraph Media Group has sought to reassure staff after the newspaper's editor warned of an “inevitable sense of drift” over the protracted auction of the business.`
