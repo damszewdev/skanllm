@@ -185,6 +185,50 @@ app.processEvents()
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_third_tab_resumes_a_session_from_any_folder(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication
+from skanllm_app import qt
+from skanllm_app.qt import MainWindow
+from skanllm_core.session import OcrSession
+app = QApplication([])
+with TemporaryDirectory() as directory:
+    output = Path(directory) / "wyniki"
+    output.mkdir()
+    session = OcrSession(output, source="ksiazka.pdf")
+    session.start()
+    session.save(0, "ksiazka.pdf", "<html>strona</html>", pages=1, complete=True)
+    session_dir = output / ".skanllm-session"
+
+    window = MainWindow()
+    assert window.input_tabs.count() == 3
+    with patch.object(qt, "pick_directory", return_value=[str(session_dir)]):
+        window.choose_session()
+
+    assert str(window.output_dir.text()) == str(output)
+    assert "1" in window.session_status.text()
+    assert window.session_resume_button.isEnabled()
+    assert window.session_ready_button.isEnabled()
+
+    calls = []
+    window.run_ocr = lambda resume=False: calls.append(resume)
+    window.resume_session()
+    assert calls == [True]
+
+    window.load_session_as_ready()
+    assert len(window.ready_files) == 1
+    assert window.input_tabs.currentIndex() == 1
+    window.ocr_worker = None
+    window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_crashed_session_can_be_restored_as_ready_ocr(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
         code = """
@@ -449,7 +493,7 @@ from PySide6.QtWidgets import QApplication
 from skanllm_app.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
-assert window.input_tabs.count() == 2
+assert window.input_tabs.count() == 3
 assert window.inputs_help.wordWrap() is True
 assert window.input_tabs.tabBar().elideMode().name == "ElideRight"
 assert window.minimumSizeHint().width() < 900
@@ -462,6 +506,7 @@ assert window.run_button.isVisible() and window.reexport_button.isVisible()
 window.hide()
 assert window.input_tabs.tabText(0) == "Import do OCR"
 assert window.input_tabs.tabText(1) == "Gotowy OCR (HTML/DocLang)"
+assert window.input_tabs.tabText(2) == "Wybierz sesję"
 with TemporaryDirectory() as directory:
     root = Path(directory)
     source = root / "rumo.html"

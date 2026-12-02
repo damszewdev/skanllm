@@ -98,6 +98,15 @@ class OcrSession:
         self.files: list[dict] = []
 
     @classmethod
+    def open(cls, path: Path) -> "OcrSession | None":
+        """Open a session from its own directory or from the output folder."""
+
+        path = Path(path).expanduser()
+        if path.name == SESSION_DIR:
+            return cls.find(path.parent)
+        return cls.find(path)
+
+    @classmethod
     def find(cls, output_dir: Path) -> "OcrSession | None":
         root = Path(output_dir) / SESSION_DIR
         try:

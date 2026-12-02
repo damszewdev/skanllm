@@ -285,5 +285,15 @@
   "messages.close_working": "Close while processing?",
   "messages.close_working_detail": "OCR or export is still running. Saved OCR progress is kept and can be resumed on the next start. The current file may need recognition again, and an unfinished export is lost.",
   "messages.large_batch": "Large batch",
-  "messages.large_batch_detail": "{files} files selected. Batch mode writes a separate result per file instead of merging everything into one document. Enable batch mode?"
+  "messages.large_batch_detail": "{files} files selected. Batch mode writes a separate result per file instead of merging everything into one document. Enable batch mode?",
+  "main.tab_session": "Choose session",
+  "main.session_hint": "Pick a .skanllm-session directory (or the output folder containing it) to resume interrupted work.",
+  "main.session_choose": "Choose session folder…",
+  "main.session_resume": "Resume OCR",
+  "main.session_ready": "Load ready OCR",
+  "main.session_none": "No session selected.",
+  "main.session_none_title": "No session",
+  "main.session_none_detail": "The selected folder has no .skanllm-session with saved progress.",
+  "main.session_summary": "Session: {files} files, {pages} pages, {complete} complete. Log: {log}",
+  "dialogs.choose_session": "Choose session folder"
 }

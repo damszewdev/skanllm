@@ -1029,11 +1029,32 @@ class MainWindow(QMainWindow):
         ready_buttons.addWidget(self.ready_clear_button, 1, 1)
         ready_layout.addLayout(ready_buttons)
 
+        session_tab = QWidget()
+        session_layout = QVBoxLayout(session_tab)
+        session_layout.setContentsMargins(0, 6, 0, 0)
+        self.session_hint = QLabel(self.t("main.session_hint"))
+        self.session_hint.setWordWrap(True)
+        self.session_status = QLabel(self.t("main.session_none"))
+        self.session_status.setWordWrap(True)
+        self.session_choose_button = QPushButton(self.t("main.session_choose"))
+        self.session_resume_button = QPushButton(self.t("main.session_resume"))
+        self.session_ready_button = QPushButton(self.t("main.session_ready"))
+        self.session_resume_button.setEnabled(False)
+        self.session_ready_button.setEnabled(False)
+        session_layout.addWidget(self.session_hint)
+        session_layout.addWidget(self.session_status)
+        session_layout.addWidget(self.session_choose_button)
+        session_layout.addWidget(self.session_resume_button)
+        session_layout.addWidget(self.session_ready_button)
+        session_layout.addStretch(1)
+        self.session = None
+
         self.input_tabs = QTabWidget()
         self.input_tabs.tabBar().setElideMode(Qt.ElideRight)
         self.input_tabs.tabBar().setExpanding(False)
         self.input_tabs.addTab(ocr_tab, self.t("main.tab_ocr"))
         self.input_tabs.addTab(ready_tab, self.t("main.tab_ready"))
+        self.input_tabs.addTab(session_tab, self.t("main.tab_session"))
         input_layout.addWidget(self.input_tabs, 1)
         self.inputs_help = QLabel(self.t("main.inputs_help"))
         self.inputs_help.setWordWrap(True)
@@ -1164,6 +1185,9 @@ class MainWindow(QMainWindow):
         self.files_button.clicked.connect(self.choose_files)
         self.folder_button.clicked.connect(self.choose_folder)
         self.ready_add_button.clicked.connect(self.choose_ready_files)
+        self.session_choose_button.clicked.connect(self.choose_session)
+        self.session_resume_button.clicked.connect(self.resume_session)
+        self.session_ready_button.clicked.connect(self.load_session_as_ready)
         self.ready_remove_button.clicked.connect(self.remove_ready_selected)
         self.ready_clear_button.clicked.connect(self.clear_ready)
         self.remove_button.clicked.connect(self.remove_selected)
@@ -1255,9 +1279,14 @@ class MainWindow(QMainWindow):
         self.remove_button.setText(self.t("main.remove"))
         self.clear_button.setText(self.t("main.clear"))
         self.ready_add_button.setText(self.t("main.ready_add"))
+        self.session_hint.setText(self.t("main.session_hint"))
+        self.session_choose_button.setText(self.t("main.session_choose"))
+        self.session_resume_button.setText(self.t("main.session_resume"))
+        self.session_ready_button.setText(self.t("main.session_ready"))
         self.inputs_help.setText(self.t("main.inputs_help"))
         self.input_tabs.setTabText(0, self.t("main.tab_ocr"))
         self.input_tabs.setTabText(1, self.t("main.tab_ready"))
+        self.input_tabs.setTabText(2, self.t("main.tab_session"))
         self.export_group.setTitle(self.t("main.export"))
         self.batch.setText(self.t("main.batch"))
         self.metadata_button.setText(self.t("main.metadata_edit"))
@@ -1361,6 +1390,57 @@ class MainWindow(QMainWindow):
         paths = pick_directory(self, str(Path.home()), self.t("dialogs.choose_folder"))
         if paths:
             self.set_files([Path(path) for path in paths])
+
+    def choose_session(self) -> None:
+        from skanllm_core.session import OcrSession
+
+        paths = pick_directory(self, str(Path.home()), self.t("dialogs.choose_session"))
+        if not paths:
+            return
+        session = OcrSession.open(Path(paths[0]))
+        if session is None:
+            QMessageBox.warning(
+                self,
+                self.t("main.session_none_title"),
+                self.t("main.session_none_detail"),
+            )
+            return
+        self.session = session
+        summary = session.summary()
+        self.session_status.setText(
+            self.t(
+                "main.session_summary",
+                files=summary["files"],
+                pages=summary["pages"],
+                complete=summary["complete"],
+                log=session.log_path(),
+            )
+        )
+        self.session_resume_button.setEnabled(True)
+        self.session_ready_button.setEnabled(bool(session.html_paths()))
+        self.output_dir.setText(str(session.output_dir))
+        save_output_dir(str(session.output_dir))
+
+    def resume_session(self) -> None:
+        if self.session is None:
+            return
+        self.output_dir.setText(str(self.session.output_dir))
+        save_output_dir(str(self.session.output_dir))
+        self.run_ocr(resume=True)
+
+    def load_session_as_ready(self) -> None:
+        if self.session is None:
+            return
+        paths = self.session.html_paths()
+        if not paths:
+            return
+        self.input_tabs.setCurrentIndex(1)
+        self.set_ready_files(paths)
+        self.session.stop()
+        self.session = None
+        self.session_status.setText(self.t("main.session_none"))
+        self.session_resume_button.setEnabled(False)
+        self.session_ready_button.setEnabled(False)
 
     def choose_output(self) -> None:
         if self.is_working():
