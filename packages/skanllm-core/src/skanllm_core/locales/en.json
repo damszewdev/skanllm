@@ -218,7 +218,6 @@
   "settings.restore_defaults": "Restore defaults",
   "common.copied": "Copied",
   "browser.download_short": "Download",
-  "main.import_html": "Load OCR (DocLang/HTML)",
   "dialogs.choose_html": "Choose an OCR document (DocLang/HTML)",
   "messages.import_failed": "Could not process HTML",
   "progress.import_html": "Processing OCR HTML",
@@ -236,5 +235,11 @@
   "metadata.cover_url": "Image URL",
   "metadata.cover_browse": "Choose…",
   "metadata.cover_note": "By default the cover is the first scanned page. A chosen image is limited to 1600 px and compressed with caesiumCLT.",
-  "dialogs.image_filter": "Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)"
+  "dialogs.image_filter": "Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)",
+  "main.tab_ocr": "Import for OCR",
+  "main.tab_ready": "Ready OCR (HTML/DocLang)",
+  "main.ready_add": "Add HTML/DocLang…",
+  "main.inputs_help": "Tab 1 runs OCR. Tab 2 merges ready HTML/DocLang files into one document; a single file fills the name, type and metadata automatically.",
+  "settings.export_ocr": "Also export HTML and DocLang",
+  "settings.export_ocr_help": "Turn off to write only the chosen final format (EPUB, DOCX, ODT, Markdown)."
 }

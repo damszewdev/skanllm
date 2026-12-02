@@ -1,0 +1,14 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "research-00008-p1-a73dd2",
+  "page_file": "page.png",
+  "source_path": "pages/docparsing_images-images_67ed8db5_images_research_academic_paper_00008-p1.png",
+  "gold_tests": 2,
+  "tags": [
+    "Grek",
+    "Latn",
+    "eng",
+    "multi_column"
+  ],
+  "license": "per-source, patrz licenses/README.md w repo"
+}

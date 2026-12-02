@@ -1,0 +1,49 @@
+{
+  "dataset": "olmocr_bench",
+  "doc": "multi_column-005b7d31",
+  "page": "bench_data/pdfs/multi_column/027c390510b2fd3364f5a382f2bc304af018_page_1_pg1.pdf",
+  "attributes": {
+    "category": "multi_column",
+    "source": "olmOCR-Bench-English"
+  },
+  "engine": "cli",
+  "elapsed_s": 9.86,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 3,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 1,
+    "error_score": 3
+  },
+  "tests": {
+    "total": 3,
+    "passed": 2,
+    "failed": 1,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "olmocr_bench/multi_column-005b7d31#test01",
+      "dataset": "olmocr_bench",
+      "doc": "multi_column-005b7d31",
+      "kind": "test_order_fail",
+      "severity": 3,
+      "detail": "order: kolejność: before=-1, after=2901",
+      "gt": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_b792b507",
+      "ocr": "",
+      "test": {
+        "id": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_b792b507",
+        "type": "order",
+        "passed": false,
+        "skipped": false,
+        "reason": "kolejność: before=-1, after=2901",
+        "tags": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "dataset": "olmocr_bench",
+  "doc": "old_scans-018b12d7",
+  "page": "bench_data/pdfs/old_scans/92.pdf",
+  "attributes": {
+    "category": "old_scans",
+    "source": "olmOCR-Bench-English"
+  },
+  "engine": "cli",
+  "elapsed_s": 7.28,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 0,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 6,
+    "error_score": 18
+  },
+  "tests": {
+    "total": 6,
+    "passed": 0,
+    "failed": 6,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "olmocr_bench/old_scans-018b12d7#test01",
+      "dataset": "olmocr_bench",
+      "doc": "old_scans-018b12d7",
+      "kind": "test_present_fail",
+      "severity": 3,
+      "detail": "present: tekst nie znaleziony",
+      "gt": "92_990110",
+      "ocr": "",
+      "test": {
+        "id": "92_990110",
+        "type": "present",
+        "passed": false,
+        "skipped": false,
+        "reason": "tekst nie znaleziony",
+        "tags": []
+      }
+    },
+    {
+      "id": "olmocr_bench/old_scans-018b12d7#test02",
+      "dataset": "olmocr_bench",
+      "doc": "old_scans-018b12d7",
+      "kind": "test_order_fail",
+      "severity": 3,
+      "detail": "order: kolejność: before=-1, after=-1",
+      "gt": "92_283432",
+      "ocr": "",
+      "test": {
+        "id": "92_283432",
+        "type": "order",
+        "passed": false,
+        "skipped": false,
+        "reason": "kolejność: before=-1, after=-1",
+        "tags": []
+      }
+    },
+    {
+      "id": "olmocr_bench/old_scans-018b12d7#test03",
+      "dataset": "olmocr_bench",
+      "doc": "old_scans-018b12d7",
+      "kind": "test_present_fail",
+      "severity": 3,
+      "detail": "present: tekst nie znaleziony",
+      "gt": "92_224181",
+      "ocr": "",
+      "test": {
+        "id": "92_224181",
+        "type": "present",
+        "passed": false,
+        "skipped": false,
+        "reason": "tekst nie znaleziony",
+        "tags": []
+      }
+    },
+    {
+      "id": "olmocr_bench/old_scans-018b12d7#test04",
+      "dataset": "olmocr_bench",
+      "doc": "old_scans-018b12d7",
+      "kind": "test_present_fail",
+      "severity": 3,
+      "detail": "present: tekst nie znaleziony",
+      "gt": "92_712258",
+      "ocr": "",
+      "test": {
+        "id": "92_712258",
+        "type": "present",
+        "passed": false,
+        "skipped": false,
+        "reason": "tekst nie znaleziony",
+        "tags": []
+      }
+    },
+    {
+      "id": "olmocr_bench/old_scans-018b12d7#test05",
+      "dataset": "olmocr_bench",
+      "doc": "old_scans-018b12d7",
+      "kind": "test_order_fail",
+      "severity": 3,
+      "detail": "order: kolejność: before=-1, after=-1",
+      "gt": "92_760981",
+      "ocr": "",
+      "test": {
+        "id": "92_760981",
+        "type": "order",
+        "passed": false,
+        "skipped": false,
+        "reason": "kolejność: before=-1, after=-1",
+        "tags": []
+      }
+    },
+    {
+      "id": "olmocr_bench/old_scans-018b12d7#test06",
+      "dataset": "olmocr_bench",
+      "doc": "old_scans-018b12d7",
+      "kind": "test_order_fail",
+      "severity": 3,
+      "detail": "order: kolejność: before=-1, after=-1",
+      "gt": "92_339445",
+      "ocr": "",
+      "test": {
+        "id": "92_339445",
+        "type": "order",
+        "passed": false,
+        "skipped": false,
+        "reason": "kolejność: before=-1, after=-1",
+        "tags": []
+      }
+    }
+  ]
+}

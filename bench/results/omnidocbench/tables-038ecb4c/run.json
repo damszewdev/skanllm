@@ -1,0 +1,28 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "tables-038ecb4c",
+  "page": "omnidocbench/tables-038ecb4c/page.png",
+  "url": "http://127.0.0.1:18080/v1",
+  "model": "datalab-to/surya-ocr-2.5-gguf",
+  "chars": 3501,
+  "lines": 28,
+  "engine": "cli",
+  "engine_label": "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/.venv/bin/skanllm ocr /var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/corpus/omnidocbench/tables-038ecb4c/page.png",
+  "command": [
+    "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/.venv/bin/skanllm",
+    "ocr",
+    "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/corpus/omnidocbench/tables-038ecb4c/page.png",
+    "-o",
+    "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/results/omnidocbench/tables-038ecb4c/_cli",
+    "--url",
+    "http://127.0.0.1:18080/v1",
+    "--format",
+    "markdown",
+    "--overwrite",
+    "--parallel",
+    "2"
+  ],
+  "elapsed_s": 8.94,
+  "raw_dir": "omnidocbench/tables-038ecb4c/_cli",
+  "blocks": false
+}

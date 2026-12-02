@@ -1,0 +1,30 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "operations-00008-p1-5b7e15",
+  "page": "pages/docparsing_images-images_4bed381e_images_manufacturing_operation_sop_00008-p1.png",
+  "attributes": {
+    "category": null,
+    "source": null
+  },
+  "engine": "cli",
+  "elapsed_s": 6.3,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 4,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 0,
+    "error_score": 0
+  },
+  "tests": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": []
+}

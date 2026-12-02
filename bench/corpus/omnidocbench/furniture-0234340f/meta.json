@@ -1,0 +1,17 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "furniture-0234340f",
+  "page_file": "page.png",
+  "source_path": "page-550c6f8b-929c-46c8-a3b6-264be02d2993.png",
+  "page_attribute": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [
+      "text_L-shaped_wrap"
+    ],
+    "subset": "layout_hard"
+  },
+  "reference_text": true,
+  "license": "patrz README datasetu"
+}

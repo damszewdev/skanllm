@@ -1,0 +1,15 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "finance-00050-p1-4859fc",
+  "page_file": "page.png",
+  "source_path": "pages/docparsing_images-images_ce7a1476_images_finance_financial_report_00050-p1.png",
+  "gold_tests": 6,
+  "tags": [
+    "Latn",
+    "eng",
+    "footnote",
+    "table",
+    "tiny"
+  ],
+  "license": "per-source, patrz licenses/README.md w repo"
+}

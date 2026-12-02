@@ -1,0 +1,47 @@
+{
+  "source": "olmOCR-Bench-English",
+  "category": "long_tiny_text",
+  "pdf": "long_tiny_text/11_pg418_pg1.pdf",
+  "page": 1,
+  "tests": [
+    {
+      "pdf": "long_tiny_text/11_pg418_pg1.pdf",
+      "page": 1,
+      "id": "11_pg418_pg1_text_01",
+      "type": "present",
+      "max_diffs": 1,
+      "checked": "verified",
+      "text": "TROKES. Square pieces of wood at the tops of masts to put the flag-staffs in.",
+      "case_sensitive": true,
+      "first_n": null,
+      "last_n": null,
+      "url": "https://archive.org/details/dictonaryofarcha02hallrich/page/890/mode/2up"
+    },
+    {
+      "pdf": "long_tiny_text/11_pg418_pg1.pdf",
+      "page": 1,
+      "id": "11_pg418_pg1_text_03",
+      "type": "present",
+      "max_diffs": 1,
+      "checked": "verified",
+      "text": "TROLL-MADAM. A game borrowed from the French",
+      "case_sensitive": true,
+      "first_n": null,
+      "last_n": null,
+      "url": "https://archive.org/details/dictonaryofarcha02hallrich/page/890/mode/2up"
+    },
+    {
+      "pdf": "long_tiny_text/11_pg418_pg1.pdf",
+      "page": 1,
+      "id": "11_pg418_pg1_text_06",
+      "type": "present",
+      "max_diffs": 3,
+      "checked": "verified",
+      "text": "TRIVET. Right as a trivet, perfectly right.",
+      "case_sensitive": true,
+      "first_n": null,
+      "last_n": null,
+      "url": "https://archive.org/details/dictonaryofarcha02hallrich/page/890/mode/2up"
+    }
+  ]
+}

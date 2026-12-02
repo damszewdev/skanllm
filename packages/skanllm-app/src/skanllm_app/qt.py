@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
     QRadioButton,
     QScrollArea,
     QSpinBox,
+    QTabWidget,
     QSizePolicy,
     QTextEdit,
     QVBoxLayout,
@@ -43,7 +44,14 @@ from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_mark
 from skanllm_core.i18n import Translator, available_languages
 from skanllm_core.markdown import combine_markdown
 from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL
-from skanllm_core.pipeline import MAX_UPLOAD_BYTES, _import_doclang, _import_html, _ocr_uploads, managed_local_server
+from skanllm_core.pipeline import (
+    MAX_UPLOAD_BYTES,
+    _import_doclang,
+    _import_html,
+    _import_ready,
+    _ocr_uploads,
+    managed_local_server,
+)
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
 FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub", "doclang": "dclg"}
@@ -86,6 +94,7 @@ class Settings:
     flow_qwen: bool = True
     flow_model: str = DEFAULT_EDITOR_MODEL
     webp_images: bool = True
+    export_ocr_formats: bool = True
     language: str = "system"
 
 
@@ -116,6 +125,7 @@ def load_settings() -> Settings:
     settings.flow_qwen = as_bool(settings.flow_qwen)
     settings.flow_model = settings.flow_model if settings.flow_model in EDITOR_MODELS else DEFAULT_EDITOR_MODEL
     settings.webp_images = True
+    settings.export_ocr_formats = as_bool(settings.export_ocr_formats)
     return settings
 
 
@@ -296,6 +306,7 @@ class OcrWorker(QThread):
                     metadata=self.metadata,
                     retain_exports=lambda documents: setattr(self, "exports", documents),
                     progress=self.progress.emit,
+                    keep_ocr_formats=self.settings.export_ocr_formats,
                 )
         except Exception as error:
             self.failed.emit(str(error))
@@ -331,6 +342,7 @@ class HtmlWorker(QThread):
                     include_images=self.settings.grounding,
                     retain_exports=lambda documents: setattr(self, "exports", documents),
                     progress=self.progress.emit,
+                    keep_ocr_formats=self.settings.export_ocr_formats,
                 )
             else:
                 payload = _import_html(
@@ -348,7 +360,46 @@ class HtmlWorker(QThread):
                     flow_model=self.settings.flow_model,
                     retain_exports=lambda documents: setattr(self, "exports", documents),
                     progress=self.progress.emit,
+                    keep_ocr_formats=self.settings.export_ocr_formats,
                 )
+        except Exception as error:
+            self.failed.emit(str(error))
+        else:
+            self.result.emit(payload)
+
+
+class ReadyWorker(QThread):
+    """Import several ready HTML/DocLang files as one document."""
+
+    progress = Signal(dict)
+    result = Signal(dict)
+    failed = Signal(str)
+
+    def __init__(self, paths: list[Path], output_dir: Path, settings: Settings, output_format: str, filename: str, metadata: DocumentMetadata):
+        super().__init__()
+        self.paths = paths
+        self.output_dir = output_dir
+        self.settings = settings
+        self.output_format = output_format
+        self.filename = filename
+        self.metadata = metadata
+        self.exports: list[ExportDocument] | None = None
+
+    def run(self) -> None:
+        try:
+            payload = _import_ready(
+                self.paths,
+                self.output_dir,
+                self.output_format,
+                self.filename,
+                pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
+                webp_images=True,
+                include_images=self.settings.grounding,
+                metadata=self.metadata,
+                retain_exports=lambda documents: setattr(self, "exports", documents),
+                progress=self.progress.emit,
+                keep_ocr_formats=self.settings.export_ocr_formats,
+            )
         except Exception as error:
             self.failed.emit(str(error))
         else:
@@ -519,6 +570,8 @@ class SettingsDialog(QDialog):
         self.grounding.setChecked(settings.grounding)
         self.fix_flow = QCheckBox(self.t("settings.fix_flow"))
         self.fix_flow.setChecked(settings.fix_flow)
+        self.export_ocr = QCheckBox(self.t("settings.export_ocr"))
+        self.export_ocr.setChecked(settings.export_ocr_formats)
         self.editor_active = QCheckBox(self.t("settings.editor_active"))
         self.editor_active.setChecked(settings.flow_qwen)
         self.editor_model = QComboBox()
@@ -534,6 +587,7 @@ class SettingsDialog(QDialog):
         form.addRow(self.restore_defaults)
         form.addRow(self.grounding)
         form.addRow(self.fix_flow)
+        form.addRow(self.export_ocr)
         form.addRow(self.editor_active)
         form.addRow(label("settings.editor_model"), self.editor_model)
         layout.addLayout(form)
@@ -583,6 +637,7 @@ class SettingsDialog(QDialog):
             flow_qwen=self.fix_flow.isChecked() and self.editor_active.isChecked(),
             flow_model=self.editor_model.currentData(),
             webp_images=True,
+            export_ocr_formats=self.export_ocr.isChecked(),
             language=self.language.currentData(),
         )
 
@@ -611,6 +666,7 @@ class MainWindow(QMainWindow):
         self.settings = load_settings()
         self.t = Translator(self.settings.language)
         self.files: list[Path] = []
+        self.ready_files: list[Path] = []
         self.base_dir: Path | None = None
         self.ocr_worker: OcrWorker | HtmlWorker | None = None
         self.task_worker: TaskWorker | None = None
@@ -668,19 +724,44 @@ class MainWindow(QMainWindow):
         self.file_list.setAlternatingRowColors(True)
         self.file_list.setMinimumHeight(150)
         self.file_list.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        input_layout.addWidget(self.file_list, 1)
+        ocr_tab = QWidget()
+        ocr_layout = QVBoxLayout(ocr_tab)
+        ocr_layout.setContentsMargins(0, 6, 0, 0)
+        ocr_layout.addWidget(self.file_list, 1)
         file_buttons = QGridLayout()
         self.files_button = QPushButton(self.t("main.choose_files"))
         self.folder_button = QPushButton(self.t("main.choose_folder"))
         self.remove_button = QPushButton(self.t("main.remove"))
         self.clear_button = QPushButton(self.t("main.clear"))
-        self.import_html_button = QPushButton(self.t("main.import_html"))
         file_buttons.addWidget(self.files_button, 0, 0)
         file_buttons.addWidget(self.folder_button, 0, 1)
         file_buttons.addWidget(self.remove_button, 1, 0)
         file_buttons.addWidget(self.clear_button, 1, 1)
-        file_buttons.addWidget(self.import_html_button, 2, 0, 1, 2)
-        input_layout.addLayout(file_buttons)
+        ocr_layout.addLayout(file_buttons)
+
+        ready_tab = QWidget()
+        ready_layout = QVBoxLayout(ready_tab)
+        ready_layout.setContentsMargins(0, 6, 0, 0)
+        self.ready_list = QListWidget()
+        self.ready_list.setSelectionMode(QListWidget.ExtendedSelection)
+        self.ready_list.setWordWrap(True)
+        self.ready_list.setAlternatingRowColors(True)
+        self.ready_list.setMinimumHeight(120)
+        ready_layout.addWidget(self.ready_list, 1)
+        ready_buttons = QGridLayout()
+        self.ready_add_button = QPushButton(self.t("main.ready_add"))
+        self.ready_remove_button = QPushButton(self.t("main.remove"))
+        self.ready_clear_button = QPushButton(self.t("main.clear"))
+        ready_buttons.addWidget(self.ready_add_button, 0, 0, 1, 2)
+        ready_buttons.addWidget(self.ready_remove_button, 1, 0)
+        ready_buttons.addWidget(self.ready_clear_button, 1, 1)
+        ready_layout.addLayout(ready_buttons)
+
+        self.input_tabs = QTabWidget()
+        self.input_tabs.addTab(ocr_tab, self.t("main.tab_ocr"))
+        self.input_tabs.addTab(ready_tab, self.t("main.tab_ready"))
+        input_layout.addWidget(self.input_tabs, 1)
+        input_layout.addWidget(QLabel(self.t("main.inputs_help")))
         left_layout.addWidget(self.inputs_group, 3)
 
         self.export_group = QGroupBox(self.t("main.export"))
@@ -794,7 +875,9 @@ class MainWindow(QMainWindow):
 
         self.files_button.clicked.connect(self.choose_files)
         self.folder_button.clicked.connect(self.choose_folder)
-        self.import_html_button.clicked.connect(self.import_html_file)
+        self.ready_add_button.clicked.connect(self.choose_ready_files)
+        self.ready_remove_button.clicked.connect(self.remove_ready_selected)
+        self.ready_clear_button.clicked.connect(self.clear_ready)
         self.remove_button.clicked.connect(self.remove_selected)
         self.clear_button.clicked.connect(lambda: self.set_files([]))
         self.output_button.clicked.connect(self.choose_output)
@@ -818,7 +901,9 @@ class MainWindow(QMainWindow):
         self.folder_button.setText(self.t("main.choose_folder"))
         self.remove_button.setText(self.t("main.remove"))
         self.clear_button.setText(self.t("main.clear"))
-        self.import_html_button.setText(self.t("main.import_html"))
+        self.ready_add_button.setText(self.t("main.ready_add"))
+        self.input_tabs.setTabText(0, self.t("main.tab_ocr"))
+        self.input_tabs.setTabText(1, self.t("main.tab_ready"))
         self.export_group.setTitle(self.t("main.export"))
         self.batch.setText(self.t("main.batch"))
         self.metadata_button.setText(self.t("main.metadata_edit"))
@@ -893,8 +978,12 @@ class MainWindow(QMainWindow):
             self.folder_button,
             self.remove_button,
             self.clear_button,
-            self.import_html_button,
             self.file_list,
+            self.ready_list,
+            self.ready_add_button,
+            self.ready_remove_button,
+            self.ready_clear_button,
+            self.input_tabs,
             self.metadata_type,
             self.metadata_button,
             self.settings_button,
@@ -978,7 +1067,8 @@ class MainWindow(QMainWindow):
         )
 
     def update_auto_title(self) -> None:
-        auto_title = self.files[0].stem if len(self.files) == 1 else None
+        single = self.ready_files if self.ready_files else self.files
+        auto_title = single[0].stem if len(single) == 1 else None
         if auto_title and (not self.metadata.title or self.metadata.title == self.auto_title):
             self.metadata = self._with_metadata_title(auto_title)
             self.auto_title = auto_title
@@ -1063,7 +1153,7 @@ class MainWindow(QMainWindow):
 
     def run_ocr(self) -> None:
         if (
-            not self.files
+            not (self.files or self.ready_files)
             or (self.ocr_worker and self.ocr_worker.isRunning())
             or (self.task_worker and self.task_worker.isRunning())
         ):
@@ -1091,10 +1181,11 @@ class MainWindow(QMainWindow):
         self.last_export_documents = []
         self.last_names = []
         self.result.clear()
+        total_items = len(self.ready_files) if self.ready_files else len(self.files)
         self.queue_done = 0
-        self.queue_bar.setRange(0, len(self.files))
+        self.queue_bar.setRange(0, total_items)
         self.queue_bar.setValue(0)
-        self.queue_label.setText(self.t("main.queue", current=0, total=len(self.files)))
+        self.queue_label.setText(self.t("main.queue", current=0, total=total_items))
         self.progress_bar.setRange(0, 0)
         self.progress_label.setText(self.t("progress.prepare"))
         self.metrics_label.clear()
@@ -1103,74 +1194,103 @@ class MainWindow(QMainWindow):
         self.set_work_controls(False)
         self.set_export_controls(False)
         self.reexport_button.setEnabled(False)
-        self.ocr_worker = OcrWorker(
-            self.files,
-            self.base_dir,
-            output,
-            self.settings,
-            self.format.currentData(),
-            self.filename.text().strip() or "scany",
-            self.batch.isChecked(),
-            self.metadata,
-        )
+        filename = self.filename.text().strip() or "scany"
+        if self.ready_files:
+            self.ocr_worker = ReadyWorker(
+                list(self.ready_files),
+                output,
+                self.settings,
+                self.format.currentData(),
+                filename,
+                self.metadata,
+            )
+        else:
+            self.ocr_worker = OcrWorker(
+                self.files,
+                self.base_dir,
+                output,
+                self.settings,
+                self.format.currentData(),
+                filename,
+                self.batch.isChecked(),
+                self.metadata,
+            )
         self.ocr_worker.progress.connect(self.on_progress)
         self.ocr_worker.result.connect(self.on_ocr_result)
         self.ocr_worker.failed.connect(self.on_ocr_failed)
         self.ocr_worker.finished.connect(self.ocr_finished)
         self.ocr_worker.start()
 
-    def import_html_file(self) -> None:
+    def set_ready_files(self, paths: list[Path]) -> None:
+        known = {str(path.resolve()) for path in self.ready_files}
+        for path in paths:
+            if path.suffix.lower() not in {".html", ".htm", ".dclg"} or not path.is_file():
+                continue
+            if str(path.resolve()) in known:
+                continue
+            self.ready_files.append(path)
+            known.add(str(path.resolve()))
+        self.refresh_ready_list()
+        if len(self.ready_files) == 1:
+            self.apply_ready_metadata(self.ready_files[0])
+        self.run_button.setEnabled(bool(self.files or self.ready_files) and not self.is_working())
+
+    def refresh_ready_list(self) -> None:
+        self.ready_list.clear()
+        for path in self.ready_files:
+            self.ready_list.addItem(path.name)
+
+    def choose_ready_files(self) -> None:
         if self.is_working():
             return
-        path = (pick_html(self, str(Path.home()), self.t) or [""])[0]
-        if not path:
-            return
-        output = Path(self.output_dir.text()).expanduser()
-        if not output.is_dir():
-            QMessageBox.warning(self, self.t("messages.no_output_folder"), self.t("messages.no_output_folder_detail"))
-            return
-        if self.last_export_documents and not self.output_paths:
-            reply = QMessageBox.question(
-                self,
-                self.t("messages.replace_result"),
-                self.t("messages.replace_result_detail"),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
-            )
-            if reply != QMessageBox.StandardButton.Yes:
-                return
-        self.output_paths = []
-        self.last_markdown = ""
-        self.last_export_documents = []
-        self.last_names = []
-        self.result.clear()
-        self.queue_done = 0
-        self.queue_bar.setRange(0, 1)
-        self.queue_bar.setValue(0)
-        self.queue_label.setText(self.t("main.queue", current=0, total=1))
-        self.progress_bar.setRange(0, 0)
-        self.progress_label.setText(self.t("progress.import_html"))
-        self.metrics_label.clear()
-        self.run_button.setEnabled(False)
-        self.settings_button.setEnabled(False)
-        self.set_work_controls(False)
-        self.set_export_controls(False)
-        self.reexport_button.setEnabled(False)
-        filename = self.filename.text().strip()
-        if filename in {"", "scany"}:
-            filename = safe_stem(Path(path).stem)
-        self.ocr_worker = HtmlWorker(
-            Path(path),
-            output,
-            self.settings,
-            self.format.currentData(),
-            filename,
+        paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            self.t("main.ready_add"),
+            str(Path.home()),
+            self.t("dialogs.html_filter"),
         )
-        self.ocr_worker.progress.connect(self.on_progress)
-        self.ocr_worker.result.connect(self.on_ocr_result)
-        self.ocr_worker.failed.connect(self.on_import_failed)
-        self.ocr_worker.finished.connect(self.ocr_finished)
-        self.ocr_worker.start()
+        if paths:
+            self.set_ready_files([Path(path) for path in paths])
+
+    def remove_ready_selected(self) -> None:
+        if self.is_working():
+            return
+        selected = {item.text() for item in self.ready_list.selectedItems()}
+        self.ready_files = [path for path in self.ready_files if path.name not in selected]
+        self.refresh_ready_list()
+        self.run_button.setEnabled(bool(self.files or self.ready_files))
+
+    def clear_ready(self) -> None:
+        if self.is_working():
+            return
+        self.ready_files = []
+        self.refresh_ready_list()
+        self.run_button.setEnabled(bool(self.files))
+
+    def apply_ready_metadata(self, path: Path) -> None:
+        """Fill filename, document type and metadata from a single ready artifact."""
+
+        from skanllm_core.export import import_html_document
+        from skanllm_core.doclang import doclang_to_export
+
+        try:
+            if path.suffix.lower() == ".dclg":
+                metadata = doclang_to_export(path.read_text(encoding="utf-8"), path.name).metadata
+            else:
+                metadata = import_html_document(path.name, path.read_bytes()).metadata
+        except Exception:
+            return
+        if metadata is None:
+            return
+        self.metadata = metadata
+        self.auto_title = metadata.title or None
+        self.metadata_type.setCurrentIndex(max(0, self.metadata_type.findData(metadata.kind)))
+        filename = safe_stem(metadata.title or path.stem)
+        current = self.filename.text().strip()
+        if current in {"", "scany"} or current == self.auto_filename:
+            self.filename.setText(filename)
+            self.auto_filename = filename
+        self.refresh_metadata_summary()
 
     def on_import_failed(self, message: str) -> None:
         self.progress_label.setText(self.t("messages.error"))

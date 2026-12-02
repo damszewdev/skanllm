@@ -1,0 +1,8 @@
+{
+  "dataset": "olmocr_bench",
+  "doc": "long_tiny_text-038895cc",
+  "page_file": "page.png",
+  "source_path": "bench_data/pdfs/long_tiny_text/11_pg418_pg1.pdf",
+  "reference_text": false,
+  "license": "patrz README datasetu"
+}

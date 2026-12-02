@@ -218,7 +218,6 @@
   "settings.restore_defaults": "Przywróć domyślne",
   "common.copied": "Skopiowano",
   "browser.download_short": "Pobierz",
-  "main.import_html": "Wczytaj OCR (DocLang/HTML)",
   "dialogs.choose_html": "Wybierz dokument OCR (DocLang/HTML)",
   "messages.import_failed": "Nie udało się przetworzyć HTML",
   "progress.import_html": "Przetwarzam HTML z OCR",
@@ -236,5 +235,11 @@
   "metadata.cover_url": "Adres URL obrazu",
   "metadata.cover_browse": "Wybierz…",
   "metadata.cover_note": "Domyślnie okładką jest pierwsza zeskanowana strona. Wybrany obraz jest przycinany do 1600 px i kompresowany przez caesiumCLT.",
-  "dialogs.image_filter": "Obrazy (*.png *.jpg *.jpeg *.webp *.gif *.bmp)"
+  "dialogs.image_filter": "Obrazy (*.png *.jpg *.jpeg *.webp *.gif *.bmp)",
+  "main.tab_ocr": "Import do OCR",
+  "main.tab_ready": "Gotowy OCR (HTML/DocLang)",
+  "main.ready_add": "Dodaj HTML/DocLang…",
+  "main.inputs_help": "Zakładka 1 uruchamia OCR. Zakładka 2 scala gotowe pliki HTML/DocLang w jeden dokument; przy jednym pliku nazwa, typ i metadane wypełniają się same.",
+  "settings.export_ocr": "Eksportuj też HTML i DocLang",
+  "settings.export_ocr_help": "Wyłącz, aby zapisywać tylko wybrany format końcowy (EPUB, DOCX, ODT, Markdown)."
 }

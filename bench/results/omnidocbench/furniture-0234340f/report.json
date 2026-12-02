@@ -1,0 +1,194 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "furniture-0234340f",
+  "page": "page-550c6f8b-929c-46c8-a3b6-264be02d2993.png",
+  "attributes": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [
+      "text_L-shaped_wrap"
+    ],
+    "subset": "layout_hard"
+  },
+  "engine": "cli",
+  "elapsed_s": 5.36,
+  "has_reference_text": true,
+  "metrics": {
+    "cer": 0.1012,
+    "wer": 0.1051,
+    "cer_raw": 0.1012,
+    "wer_raw": 0.1051,
+    "gt_lines": 11,
+    "ocr_lines": 16,
+    "gt_chars": 1473,
+    "ocr_chars": 1536,
+    "order_score": 1.0,
+    "headings_ocr": 5,
+    "headings_gt": 5,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 15,
+    "error_score": 21
+  },
+  "tests": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omnidocbench/furniture-0234340f#001",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.40)",
+      "gt": "",
+      "ocr": "The Rim of the Wheel"
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#002",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.36)",
+      "gt": "",
+      "ocr": "Riding and Mounted Combat"
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#003",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.95)",
+      "gt": "Attacks from horseback are directed at the head, shoulders, chest and arms of opponents on the ground. The legs cannot be chosen by the target as an available location against a mounted adversary. Choose arms, torso or head.",
+      "ocr": "Attacks from horseback are directed at the head, shoulders, chest and arms of opponents on the ground. The legs cannot be chosen by the location against a mounted adversary. Choose arms, torso or head.",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#004",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.79)",
+      "gt": "which location. It costs the attacker one success to move from rider to mount. Moving a blow to the head of a mounted rider costs two successes. Moving a blow along the length of the mount costs two successes (from head to haunches, for example).",
+      "ocr": "As one target for purposes of hit location the rider may declare himself or his steed as the area to be hit—and he may specify which location. It costs the attacker one success to move from rider to mount. Moving a blow to the head of a mounted rider costs two successes. Moving a blow along the length of the mount costs two successes (from head to haunches, for example).",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#005",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.46)",
+      "gt": "A beast and rider count as one target for purposes of hit location with melee weapons. The rider may declare himself or his steed as the area to be hit-and he may specify",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#006",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.40)",
+      "gt": "",
+      "ocr": "A beast and rider count with melee weapons."
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#007",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.17)",
+      "gt": "",
+      "ocr": "[Obraz]"
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#008",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.00)",
+      "gt": "",
+      "ocr": "535"
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#009",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.29)",
+      "gt": "",
+      "ocr": "Edward Ze (Order 44483214)"
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#010",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)",
+      "gt": "Spears",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#011",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "heading_false",
+      "severity": 2,
+      "detail": "nagłówek w OCR (H2) bez odpowiednika w GT",
+      "gt": "",
+      "ocr": "## **Spears**"
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#012",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "merged_paragraph",
+      "severity": 2,
+      "detail": "dwie linie GT sklejone w jedną linię OCR",
+      "gt": "The Curved Blade ⏎ Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted.",
+      "ocr": "Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted."
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#013",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "merged_paragraph",
+      "severity": 2,
+      "detail": "dwie linie GT sklejone w jedną linię OCR",
+      "gt": "Spears ⏎ Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are \"dropped\" after the Strike. They should rightly be lodged in your opponent's chest as you ride past!",
+      "ocr": "Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are “dropped” after the Strike. They should rightly be lodged in your opponent’s chest as you ride past!"
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#014",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "split_sentence",
+      "severity": 1,
+      "detail": "zdanie GT rozbite na dwie linie OCR",
+      "gt": "Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted.",
+      "ocr": "The Curved Blade ⏎ Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted."
+    },
+    {
+      "id": "omnidocbench/furniture-0234340f#015",
+      "dataset": "omnidocbench",
+      "doc": "furniture-0234340f",
+      "kind": "split_sentence",
+      "severity": 1,
+      "detail": "zdanie GT rozbite na dwie linie OCR",
+      "gt": "Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are \"dropped\" after the Strike. They should rightly be lodged in your opponent's chest as you ride past!",
+      "ocr": "Spears ⏎ Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are “dropped” after the Strike. They should rightly be lodged in your opponent’s chest as you ride past!"
+    }
+  ]
+}

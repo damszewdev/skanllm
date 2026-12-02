@@ -1,0 +1,124 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_16c739b8_p1_panelq_0",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "list"
+      ],
+      "args": {
+        "content": {
+          "text": "• Do not use this device for personnel protection",
+          "max_diffs": 0
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_16c739b8_p1_panelq_1",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "footnote",
+        "tiny"
+      ],
+      "args": {
+        "content": {
+          "text": "¹ Only standard 2 m (6.5 ft) cables are available for chemical-resistant models.",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_16c739b8_p1_panelq_2",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "list"
+      ],
+      "args": {
+        "content": {
+          "text": "• Single output solid-state PNP or NPN standard on Q3 models",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_16c739b8_p1_panelq_3",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "list"
+      ],
+      "args": {
+        "content": {
+          "text": "• Light Operate (L.O.) or Dark Operate (D.O.), depending on model",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_16c739b8_p1_orderq_0",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "footnote",
+        "list",
+        "tiny"
+      ],
+      "args": {
+        "before": {
+          "text": "• Crosstalk avoidance circuitry for applications with multiple sensors",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "¹ Only standard 2 m (6.5 ft) cables are available for chemical-resistant models.",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_16c739b8_p1_orderq_1",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "list",
+        "tiny"
+      ],
+      "args": {
+        "before": {
+          "text": "• Using this device for personnel protection could result in serious injury or death.",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "Performance based on use of 90% reflectance white test card.",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

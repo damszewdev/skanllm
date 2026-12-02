@@ -135,7 +135,7 @@ Przy każdym eksporcie powstaje dodatkowy plik `.dclg` DocLang: samodzielny XML 
 
 Reguły redaktora dla DocLang: TOC tylko z `<heading>`, strony z `<page_break/>`, page header/footer poza TOC, scalanie numeru z tytułem, deduplikacja i poziomy bez przeskoków. Autorzy rozdziałów mogą być pominięci w TOC — to nie jest błąd.
 
-W polu „Metadane” można wybrać typ dokumentu i uzupełnić tytuł, autora, wydawcę, rok, ISBN/DOI oraz język. Przy jednym pliku tytuł jest automatycznie pobierany z nazwy pliku. Format „HTML (edytowalny)” tworzy samodzielny plik do redakcji po zamknięciu aplikacji. Wartości trafiają do YAML w Markdown, znaczników HTML oraz właściwości DOCX, ODT i EPUB. Dla książki wybierz „Książka”, a dla artykułu „Artykuł”.
+Wybór dokumentów ma dwie zakładki: „Import do OCR” (skany do rozpoznania) i „Gotowy OCR (HTML/DocLang)”, gdzie można wczytać kilka plików i scalić je w jeden dokument; przy jednym pliku nazwa, typ i metadane wypełniają się automatycznie. W ustawieniach „Eksportuj też HTML i DocLang” wyłącza dodatkowe artefakty i zostawia tylko format końcowy. W polu „Metadane” można wybrać typ dokumentu i uzupełnić tytuł, autora, wydawcę, rok, ISBN/DOI oraz język. Przy jednym pliku tytuł jest automatycznie pobierany z nazwy pliku. Format „HTML (edytowalny)” tworzy samodzielny plik do redakcji po zamknięciu aplikacji. Wartości trafiają do YAML w Markdown, znaczników HTML oraz właściwości DOCX, ODT i EPUB. Dla książki wybierz „Książka”, a dla artykułu „Artykuł”.
 
 Przykłady:
 

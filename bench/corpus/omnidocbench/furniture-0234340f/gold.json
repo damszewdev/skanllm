@@ -1,0 +1,306 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "page-550c6f8b-929c-46c8-a3b6-264be02d2993.png",
+  "width": 1100,
+  "height": 1700,
+  "page_attribute": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [
+      "text_L-shaped_wrap"
+    ],
+    "subset": "layout_hard"
+  },
+  "blocks": [
+    {
+      "category_type": "header",
+      "poly": [
+        675.2326407372952,
+        49.51487308633699,
+        936.7422332386776,
+        49.51487308633699,
+        936.7422332386776,
+        96.77106735199084,
+        675.2326407372952,
+        96.77106735199084
+      ],
+      "order": 0,
+      "ignore": false,
+      "text": "The Rim of the Wheel",
+      "attribute": {}
+    },
+    {
+      "category_type": "abandon",
+      "poly": [
+        951.5312916664691,
+        27.447427155095504,
+        1035.6439618178051,
+        27.447427155095504,
+        1035.6439618178051,
+        127.27348612263529,
+        951.5312916664691,
+        127.27348612263529
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        173.03,
+        145.01,
+        465.9599999999999,
+        145.01,
+        465.9599999999999,
+        183.94,
+        173.03,
+        183.94
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "## The Weight of Cavalry",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        174.02,
+        187,
+        927.96,
+        187,
+        927.96,
+        282.03,
+        174.02,
+        282.03
+      ],
+      "order": 3,
+      "ignore": false,
+      "text": "Downward-stroke hacking, slashing and crushing weapons gain a +1D advantage to their weapon skill due to their extra momentum and follow-through capability while mounted.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        173.03,
+        304.98,
+        415.03000000000003,
+        304.98,
+        415.03000000000003,
+        342.03999999999996,
+        173.03,
+        342.03999999999996
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "## The Curved Blade",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        173.03,
+        345.95,
+        927.96,
+        345.95,
+        927.96,
+        443.02,
+        173.03,
+        443.02
+      ],
+      "order": 5,
+      "ignore": false,
+      "text": "Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        173.03,
+        466.99,
+        270.05,
+        466.99,
+        270.05,
+        503.03,
+        173.03,
+        503.03
+      ],
+      "order": 6,
+      "ignore": false,
+      "text": "## Spears",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        172.04000000000002,
+        505.06999999999994,
+        928.95,
+        505.06999999999994,
+        928.95,
+        669.97,
+        172.04000000000002,
+        669.97
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are \"dropped\" after the Strike. They should rightly be lodged in your opponent's chest as you ride past!",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        173.03,
+        692.07,
+        536.03,
+        692.07,
+        536.03,
+        728.96,
+        173.03,
+        728.96
+      ],
+      "order": 8,
+      "ignore": false,
+      "text": "## It's Good to be King!",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        172.03999999999996,
+        734.5053864695067,
+        930.9402235159971,
+        734.5053864695067,
+        930.9402235159971,
+        863.6830576124011,
+        172.03999999999996,
+        863.6830576124011
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "Attacks from horseback are directed at the head, shoulders, chest and arms of opponents on the ground. The legs cannot be chosen by the target as an available location against a mounted adversary. Choose arms, torso or head.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        174.02000000000004,
+        887.06,
+        656.1811916964807,
+        887.06,
+        656.1811916964807,
+        924.1149615685985,
+        174.02000000000004,
+        924.1149615685985
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "## Beating the Horse and Horseman",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        173.02999999999997,
+        926.1179850400274,
+        937.4053106412396,
+        926.1179850400274,
+        937.4053106412396,
+        1021.1838151142877,
+        173.02999999999997,
+        1021.1838151142877
+      ],
+      "order": 11,
+      "ignore": false,
+      "text": "A beast and rider count as one target for purposes of hit location with melee weapons. The rider may declare himself or his steed as the area to be hit—and he may specify",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        604.1471304402165,
+        1021.9594813550902,
+        936.4243409787315,
+        1021.9594813550902,
+        936.4243409787315,
+        1359.098042514941,
+        604.1471304402165,
+        1359.098042514941
+      ],
+      "order": 12,
+      "ignore": false,
+      "text": "which location. It costs the attacker one success to move from rider to mount. Moving a blow to the head of a mounted rider costs two successes. Moving a blow along the length of the mount costs two successes (from head to haunches, for example).",
+      "attribute": {}
+    },
+    {
+      "category_type": "figure",
+      "poly": [
+        26.169369213744517,
+        1008.564387515069,
+        637.9963250881889,
+        1008.564387515069,
+        637.9963250881889,
+        1613.98,
+        26.169369213744517,
+        1613.98
+      ],
+      "order": 13,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    },
+    {
+      "category_type": "footer",
+      "poly": [
+        11.99,
+        1669.06,
+        242.99,
+        1669.06,
+        242.99,
+        1690.99,
+        11.99,
+        1690.99
+      ],
+      "order": 14,
+      "ignore": false,
+      "text": "Edward Ze (Order #44483214)",
+      "attribute": {}
+    },
+    {
+      "category_type": "header",
+      "poly": [
+        981.97,
+        141.95000000000002,
+        1024.98,
+        141.95000000000002,
+        1024.98,
+        539.0699999999999,
+        981.97,
+        539.0699999999999
+      ],
+      "order": 15,
+      "ignore": false,
+      "text": "Riding and Mounted Comba",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_number",
+      "poly": [
+        978.01,
+        1622.99,
+        1033.01,
+        1622.99,
+        1033.01,
+        1653.0800000000002,
+        978.01,
+        1653.0800000000002
+      ],
+      "order": 16,
+      "ignore": false,
+      "text": "535",
+      "attribute": {}
+    }
+  ]
+}

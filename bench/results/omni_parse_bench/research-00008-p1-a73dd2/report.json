@@ -1,0 +1,30 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "research-00008-p1-a73dd2",
+  "page": "pages/docparsing_images-images_67ed8db5_images_research_academic_paper_00008-p1.png",
+  "attributes": {
+    "category": null,
+    "source": null
+  },
+  "engine": "cli",
+  "elapsed_s": 11.78,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 5,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 0,
+    "error_score": 0
+  },
+  "tests": {
+    "total": 2,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 1
+  },
+  "errors": []
+}

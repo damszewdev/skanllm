@@ -1,0 +1,65 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from skanllm_core.export import DocumentMetadata, ExportDocument, render_html
+from skanllm_core.pipeline import _import_ready
+
+
+def _html(title: str, body: str, author: str = "") -> bytes:
+    document = ExportDocument(
+        f"{title}.pdf",
+        [(None, [])],
+        metadata=DocumentMetadata(title=title, author=author, language="pl"),
+    )
+    return render_html(title, [document]).replace(
+        "</body>", f"<p>{body}</p></body>"
+    ).encode("utf-8")
+
+
+class ReadyImportTests(unittest.TestCase):
+    def test_merges_several_html_files_into_one_markdown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = root / "czesc-1.html"
+            second = root / "czesc-2.html"
+            first.write_bytes(_html("Część pierwsza", "Treść pierwszej części."))
+            second.write_bytes(_html("Część druga", "Treść drugiej części."))
+            output = root / "out"
+            output.mkdir()
+
+            payload = _import_ready([first, second], output, "markdown", "ksiazka")
+
+            self.assertTrue(payload["ok"])
+            markdown = (output / "ksiazka.md").read_text(encoding="utf-8")
+            self.assertIn("Treść pierwszej części.", markdown)
+            self.assertIn("Treść drugiej części.", markdown)
+
+    def test_can_skip_html_and_doclang_sidecars(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "czesc.html"
+            source.write_bytes(_html("Część", "Treść."))
+            output = root / "out"
+            output.mkdir()
+
+            _import_ready([source], output, "markdown", "ksiazka", keep_ocr_formats=False)
+
+            self.assertTrue((output / "ksiazka.md").is_file())
+            self.assertFalse((output / "ksiazka.dclg").exists())
+            self.assertFalse(list(output.glob("*.html")))
+
+    def test_rejects_unknown_ready_file_types(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "notatka.txt"
+            source.write_text("treść", encoding="utf-8")
+
+            payload = _import_ready([source], root, "markdown", "test")
+
+            self.assertFalse(payload["ok"])
+            self.assertTrue(payload["errors"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,80 @@
+{
+  "source": "olmOCR-Bench-English",
+  "category": "old_scans",
+  "pdf": "old_scans/92.pdf",
+  "page": 1,
+  "tests": [
+    {
+      "pdf": "old_scans/92.pdf",
+      "page": 1,
+      "id": "92_990110",
+      "type": "present",
+      "max_diffs": 0,
+      "text": "fears they may not be well treated\nThis Mission is transmitted to \nRosa, who will make inquiry",
+      "case_sensitive": true,
+      "first_n": null,
+      "last_n": null,
+      "checked": "verified",
+      "url": "https://crowd.loc.gov/campaigns/clara-barton-angel-of-the-battlefield/subject-file/mss119730433/mss119730433-20/"
+    },
+    {
+      "pdf": "old_scans/92.pdf",
+      "page": 1,
+      "id": "92_283432",
+      "type": "order",
+      "before": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge",
+      "after": "- Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
+      "max_diffs": 1,
+      "checked": "verified",
+      "url": "https://crowd.loc.gov/campaigns/clara-barton-angel-of-the-battlefield/subject-file/mss119730433/mss119730433-20/"
+    },
+    {
+      "pdf": "old_scans/92.pdf",
+      "page": 1,
+      "id": "92_224181",
+      "type": "present",
+      "max_diffs": 1,
+      "text": "dance They must address their letter to Mrs. Nellie Churchill",
+      "case_sensitive": true,
+      "first_n": null,
+      "last_n": null,
+      "url": "https://crowd.loc.gov/campaigns/clara-barton-angel-of-the-battlefield/subject-file/mss119730433/mss119730433-20/",
+      "checked": "verified"
+    },
+    {
+      "pdf": "old_scans/92.pdf",
+      "page": 1,
+      "id": "92_712258",
+      "type": "present",
+      "max_diffs": 0,
+      "text": "Fairfax Station with a car load of",
+      "case_sensitive": true,
+      "first_n": null,
+      "last_n": null,
+      "url": "https://crowd.loc.gov/campaigns/clara-barton-angel-of-the-battlefield/subject-file/mss119730433/mss119730433-20/",
+      "checked": "verified"
+    },
+    {
+      "pdf": "old_scans/92.pdf",
+      "page": 1,
+      "id": "92_760981",
+      "type": "order",
+      "before": "I was the first who reached them",
+      "after": "Bull Rn I reach Fairfax Station with",
+      "max_diffs": 0,
+      "checked": "verified",
+      "url": "https://crowd.loc.gov/campaigns/clara-barton-angel-of-the-battlefield/subject-file/mss119730433/mss119730433-20/"
+    },
+    {
+      "pdf": "old_scans/92.pdf",
+      "page": 1,
+      "id": "92_339445",
+      "type": "order",
+      "before": "Gn Pope At the Battle at Cedar Mountain I was",
+      "after": "Bull Rn I reach Fairfax Station with",
+      "max_diffs": 2,
+      "checked": "verified",
+      "url": "https://crowd.loc.gov/campaigns/clara-barton-angel-of-the-battlefield/subject-file/mss119730433/mss119730433-20/"
+    }
+  ]
+}

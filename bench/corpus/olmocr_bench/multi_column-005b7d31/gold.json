@@ -1,0 +1,41 @@
+{
+  "source": "olmOCR-Bench-English",
+  "category": "multi_column",
+  "pdf": "multi_column/027c390510b2fd3364f5a382f2bc304af018_page_1_pg1.pdf",
+  "page": 1,
+  "tests": [
+    {
+      "pdf": "multi_column/027c390510b2fd3364f5a382f2bc304af018_page_1_pg1.pdf",
+      "page": 1,
+      "id": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_c53c8c72",
+      "type": "order",
+      "before": "3 Department of Studies in Biotechnology, University of Mysore, Mysore, India.",
+      "after": "Methods:  636 participants volunteered for the study.",
+      "max_diffs": 2,
+      "checked": "verified",
+      "url": "http://file.scirp.org/pdf/IJCM_2013122715384476.pdf"
+    },
+    {
+      "pdf": "multi_column/027c390510b2fd3364f5a382f2bc304af018_page_1_pg1.pdf",
+      "page": 1,
+      "id": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_f64b4474",
+      "type": "order",
+      "before": "Impact of Hypertension on Type 2 Diabetes in Mysore Population of South India",
+      "after": "However, when creatinine and blood urea nitrogen were included in the model, the significance was nullified.",
+      "max_diffs": 1,
+      "url": "http://file.scirp.org/pdf/IJCM_2013122715384476.pdf",
+      "checked": "verified"
+    },
+    {
+      "pdf": "multi_column/027c390510b2fd3364f5a382f2bc304af018_page_1_pg1.pdf",
+      "page": 1,
+      "id": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_b792b507",
+      "type": "order",
+      "before": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India;",
+      "after": "The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
+      "max_diffs": 1,
+      "checked": "verified",
+      "url": "http://file.scirp.org/pdf/IJCM_2013122715384476.pdf"
+    }
+  ]
+}

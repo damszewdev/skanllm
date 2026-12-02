@@ -1,0 +1,99 @@
+{
+  "dataset": "olmocr_bench",
+  "doc": "headers_footers-008584de",
+  "page": "bench_data/pdfs/headers_footers/06f8837dfd6ffb7b8b93427f047f0aa456af2e23_page_1_processed.pdf",
+  "attributes": {
+    "category": "headers_footers",
+    "source": "olmOCR-Bench-English"
+  },
+  "engine": "cli",
+  "elapsed_s": 6.1,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 10,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 6,
+    "error_score": 12
+  },
+  "tests": {
+    "total": 2,
+    "passed": 1,
+    "failed": 1,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "olmocr_bench/headers_footers-008584de#artefakt",
+      "dataset": "olmocr_bench",
+      "doc": "headers_footers-008584de",
+      "kind": "special_token_artefact",
+      "severity": 2,
+      "detail": "w treści został token specjalny modelu",
+      "gt": "",
+      "ocr": "<|Section-Header|>"
+    },
+    {
+      "id": "olmocr_bench/headers_footers-008584de#artefakt",
+      "dataset": "olmocr_bench",
+      "doc": "headers_footers-008584de",
+      "kind": "special_token_artefact",
+      "severity": 2,
+      "detail": "w treści został token specjalny modelu",
+      "gt": "",
+      "ocr": "<|71|>"
+    },
+    {
+      "id": "olmocr_bench/headers_footers-008584de#artefakt",
+      "dataset": "olmocr_bench",
+      "doc": "headers_footers-008584de",
+      "kind": "special_token_artefact",
+      "severity": 2,
+      "detail": "w treści został token specjalny modelu",
+      "gt": "",
+      "ocr": "<|566|>"
+    },
+    {
+      "id": "olmocr_bench/headers_footers-008584de#artefakt",
+      "dataset": "olmocr_bench",
+      "doc": "headers_footers-008584de",
+      "kind": "special_token_artefact",
+      "severity": 2,
+      "detail": "w treści został token specjalny modelu",
+      "gt": "",
+      "ocr": "<|159|>"
+    },
+    {
+      "id": "olmocr_bench/headers_footers-008584de#duplikat",
+      "dataset": "olmocr_bench",
+      "doc": "headers_footers-008584de",
+      "kind": "duplicate_block",
+      "severity": 2,
+      "detail": "linia powtórzona 2×",
+      "gt": "",
+      "ocr": "Tuesday, May 15, 2012 - 13:23"
+    },
+    {
+      "id": "olmocr_bench/headers_footers-008584de#test01",
+      "dataset": "olmocr_bench",
+      "doc": "headers_footers-008584de",
+      "kind": "test_absent_fail",
+      "severity": 2,
+      "detail": "absent: tekst obecny, choć miał być nieobecny (tolerancja 2)",
+      "gt": "06f8837dfd6ffb7b8b93427f047f0aa456af2e23_page_1_processed_pg1_header_00",
+      "ocr": "",
+      "test": {
+        "id": "06f8837dfd6ffb7b8b93427f047f0aa456af2e23_page_1_processed_pg1_header_00",
+        "type": "absent",
+        "passed": false,
+        "skipped": false,
+        "reason": "tekst obecny, choć miał być nieobecny (tolerancja 2)",
+        "tags": []
+      }
+    }
+  ]
+}

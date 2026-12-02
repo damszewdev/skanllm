@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Klasyfikuje każdy błąd z report.json do jednej kategorii i decyzji.
+
+    .venv/bin/python bench/classify.py
+    .venv/bin/python bench/classify.py --top 5
+
+Wejście:  bench/results/report.json (z bench/diff.py)
+Wyjście: bench/results/report.json z polem classification przy każdym błędzie
+         oraz bench/results/CLASSIFICATION.md z podsumowaniem i top 5.
+
+Kategorie i decyzje: bench/TAXONOMY.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from _common import REPORT_JSON, RESULTS, write_json  # noqa: E402
+
+DECISION = {
+    "joined_paragraphs": "script",
+    "split_sentences": "script",
+    "running_header_in_body": "script",
+    "wrong_heading_levels": "script",
+    "lost_lists_tables": "script",
+    "duplicated_blocks": "script",
+    "column_order": "script",
+    "spacing_in_numbers_hyphens": "script",
+    "diacritics_swap": "model",
+    "special_token_artefacts": "script",
+    "character_errors": "model",
+    "missing_content": "model",
+}
+
+KIND_TO_CATEGORY = {
+    "merged_paragraph": "joined_paragraphs",
+    "split_sentence": "split_sentences",
+    "running_header_in_body": "running_header_in_body",
+    "heading_missing": "wrong_heading_levels",
+    "heading_false": "wrong_heading_levels",
+    "heading_level_jump": "wrong_heading_levels",
+    "test_layout_kind_fail": "wrong_heading_levels",
+    "lost_list": "lost_lists_tables",
+    "lost_table": "lost_lists_tables",
+    "table_content_missing": "lost_lists_tables",
+    "malformed_table": "lost_lists_tables",
+    "test_table_cell_fail": "lost_lists_tables",
+    "duplicate_block": "duplicated_blocks",
+    "order_violation": "column_order",
+    "test_order_fail": "column_order",
+    "special_token_artefact": "special_token_artefacts",
+    "missing_line": "missing_content",
+    "test_present_fail": "missing_content",
+    "test_absent_fail": "running_header_in_body",
+    "test_repeat_fail": "missing_content",
+    "extra_line": "joined_paragraphs",
+    "ocr_empty": "missing_content",
+}
+
+# Kontekst, który przesuwa decyzję z "script" na "redactor".
+REDACTOR_HINTS = {
+    "running_header_in_body": "linia może być prawdziwym nagłówkiem rozdziału — potrzebny osąd redaktora",
+    "wrong_heading_levels": "wymaga decyzji, czy linia jest nagłówkiem, czy akapitem",
+    "lost_lists_tables": "wymaga decyzji, czy to lista, tabela czy dialog",
+    "duplicated_blocks": "powtórzenie może być zamierzone (refren, nagłówek tabeli)",
+    "column_order": "układ niejednoznaczny: wstawki i podpisy w obrębie kolumn",
+    "joined_paragraphs": "bloki bez marginesu — tylko sens zdania rozstrzyga granicę",
+}
+
+
+def category_for(error: dict) -> str:
+    kind = error.get("kind", "")
+    if kind == "char_diff":
+        subtype = error.get("char_kind")
+        if subtype == "diacritic":
+            return "diacritics_swap"
+        if subtype == "spacing":
+            return "spacing_in_numbers_hyphens"
+        return "character_errors"
+    return KIND_TO_CATEGORY.get(kind, "character_errors")
+
+
+def decision_for(category: str, error: dict, page_attributes: dict) -> tuple[str, str]:
+    base = DECISION.get(category, "model")
+    if base != "script":
+        return base, ""
+    multi_column = str((page_attributes or {}).get("layout", "")).endswith("column")
+    if category == "column_order" and not multi_column and error.get("kind") != "test_order_fail":
+        return "redactor", REDACTOR_HINTS[category]
+    if category == "duplicated_blocks" and error.get("detail", "").startswith("linia powtórzona"):
+        return base, ""
+    if category in {"lost_lists_tables", "wrong_heading_levels"}:
+        if str(error.get("detail", "")).startswith(("tabela", "lista")):
+            return "model", "brakującej treści nie odzyska reguła"
+    return base, ""
+
+
+def classify_report(report: dict, top: int) -> dict:
+    page_attributes = report.get("attributes") or {}
+    counts: dict[str, int] = {}
+    decisions: dict[str, int] = {}
+    for error in report.get("errors", []):
+        category = category_for(error)
+        decision, note = decision_for(category, error, page_attributes)
+        error["classification"] = {
+            "category": category,
+            "decision": decision,
+            "note": note,
+        }
+        counts[category] = counts.get(category, 0) + 1
+        decisions[decision] = decisions.get(decision, 0) + 1
+    report["classification"] = {
+        "by_category": dict(sorted(counts.items(), key=lambda item: -item[1])),
+        "by_decision": dict(sorted(decisions.items(), key=lambda item: -item[1])),
+        "top": sorted(report.get("errors", []), key=lambda item: -item["severity"])[:top],
+    }
+    return report
+
+
+def aggregate(data: dict, top: int) -> dict:
+    by_category: dict[str, int] = {}
+    by_decision: dict[str, int] = {}
+    examples: dict[str, dict] = {}
+    per_dataset: dict[str, dict[str, int]] = {}
+    all_errors = []
+    for report in data.get("reports", []):
+        if "error" in report:
+            continue
+        classify_report(report, top)
+        for error in report.get("errors", []):
+            classification = error["classification"]
+            category = classification["category"]
+            by_category[category] = by_category.get(category, 0) + 1
+            by_decision[classification["decision"]] = by_decision.get(classification["decision"], 0) + 1
+            per_dataset.setdefault(report["dataset"], {})
+            per_dataset[report["dataset"]][category] = per_dataset[report["dataset"]].get(category, 0) + 1
+            all_errors.append({**error, "dataset": report["dataset"], "doc": report["doc"]})
+            examples.setdefault(category, error)
+
+    data["classification"] = {
+        "taxonomy": "bench/TAXONOMY.md",
+        "by_category": dict(sorted(by_category.items(), key=lambda item: -item[1])),
+        "by_decision": dict(sorted(by_decision.items(), key=lambda item: -item[1])),
+        "per_dataset": per_dataset,
+        "top": sorted(all_errors, key=lambda item: (-item["severity"], item["dataset"]))[:top],
+        "examples": examples,
+    }
+    return data
+
+
+def markdown(data: dict) -> str:
+    classification = data["classification"]
+    lines = [
+        "# Klasyfikacja błędów baseline'u",
+        "",
+        f"Model: `{data.get('model', '?')}`  ·  stron: {data.get('docs', 0)}  ·  "
+        f"błędów: {sum(classification['by_category'].values())}",
+        "",
+        "Taksonomia i zasady decyzji: `bench/TAXONOMY.md`.",
+        "",
+        "## Decyzje",
+        "",
+        "| decyzja | błędów | co to znaczy |",
+        "| --- | ---: | --- |",
+    ]
+    meaning = {
+        "script": "reguła deterministyczna w pipeline",
+        "redactor": "potrzebny osąd redaktora / Fix flow",
+        "model": "błąd rozpoznania — reguła tego nie odzyska",
+    }
+    for decision, count in classification["by_decision"].items():
+        lines.append(f"| `{decision}` | {count} | {meaning.get(decision, '')} |")
+    lines += ["", "## Kategorie", "", "| kategoria | błędów | decyzja | przykład |", "| --- | ---: | --- | --- |"]
+    for category, count in classification["by_category"].items():
+        example = classification["examples"].get(category, {})
+        sample = (example.get("ocr") or example.get("gt") or "").replace("|", "\\|")[:70]
+        lines.append(f"| `{category}` | {count} | `{DECISION.get(category, 'model')}` | {sample} |")
+    lines += ["", "## Per dataset", "", "| dataset | kategorie |", "| --- | --- |"]
+    for dataset, categories in classification["per_dataset"].items():
+        summary = ", ".join(f"{name}: {count}" for name, count in sorted(categories.items(), key=lambda item: -item[1]))
+        lines.append(f"| {dataset} | {summary} |")
+    lines += ["", f"## Top {len(classification['top'])} błędów", ""]
+    for index, error in enumerate(classification["top"], start=1):
+        info = error["classification"]
+        lines.append(
+            f"{index}. **{info['category']}** → `{info['decision']}` "
+            f"({error['dataset']}/{error['doc']}, waga {error['severity']})  "
+        )
+        lines.append(f"   - {error['detail']}")
+        if error.get("gt"):
+            lines.append(f"   - GT: `{error['gt'][:200]}`")
+        if error.get("ocr"):
+            lines.append(f"   - OCR: `{error['ocr'][:200]}`")
+        if info.get("note"):
+            lines.append(f"   - uwaga: {info['note']}")
+    lines += [
+        "",
+        "## Co dalej",
+        "",
+        "1. `script`: dopisz regułę w Fix flow, dodaj test jednostkowy na tej stronie, re-run benchmarku.",
+        "2. `redactor`: opisz instrukcję redaktora (kiedy linia jest nagłówkiem, żywą paginą, listą) i sprawdź na tej samej stronie.",
+        "3. `model`: zmień parametry rozpoznania (`--image-min-tokens`, DPI, chunkowanie) albo zaakceptuj stratę; reguła tu nic nie da.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Sklasyfikuj błędy OCR")
+    parser.add_argument("--report", type=Path, default=REPORT_JSON)
+    parser.add_argument("--top", type=int, default=5)
+    args = parser.parse_args()
+
+    if not args.report.exists():
+        print(f"brak {args.report} — uruchom bench/diff.py", file=sys.stderr)
+        return 2
+    data = json.loads(args.report.read_text(encoding="utf-8"))
+    data = aggregate(data, args.top)
+    write_json(args.report, data)
+
+    lines = markdown(data)
+    target = RESULTS / "CLASSIFICATION.md"
+    target.write_text(lines + "\n", encoding="utf-8")
+    print(lines)
+    print(f"\nzapisano: {target}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

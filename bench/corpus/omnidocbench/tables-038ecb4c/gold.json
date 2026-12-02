@@ -1,0 +1,357 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "jiaocaineedrop_biz-96816.pdf_48.jpg",
+  "width": 1700,
+  "height": 2200,
+  "page_attribute": {
+    "data_source": "colorful_textbook",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [
+      "table_horizontal",
+      "table_full_line",
+      "colorful_backgroud"
+    ],
+    "subset": "v1.5"
+  },
+  "blocks": [
+    {
+      "category_type": "text_block",
+      "poly": [
+        143.96051025390602,
+        150.86416625976585,
+        1554.2263617262438,
+        150.86416625976585,
+        1554.2263617262438,
+        213.87617862740285,
+        143.96051025390602,
+        213.87617862740285
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "NOT outline. Think about how you want to organize your essay. Are all issues created equally? What is your plan to address all issues?",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        145.61043387597536,
+        234.06530761718773,
+        1305.685002488334,
+        234.06530761718773,
+        1305.685002488334,
+        265.5306091308594,
+        145.61043387597536,
+        265.5306091308594
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "A good way to outline is to organize your facts as we discussed above. For example, think back to that table:",
+      "attribute": {}
+    },
+    {
+      "category_type": "table",
+      "poly": [
+        166.56499514780288,
+        282.3844909667971,
+        1536.8518066406248,
+        282.3844909667971,
+        1536.8518066406248,
+        542.4083703000969,
+        166.56499514780288,
+        542.4083703000969
+      ],
+      "order": 3,
+      "ignore": false,
+      "html": "<table border=\"1\"><tr><td>Rule Element</td><td>Facts For</td><td>Facts Against</td><td>Resolution</td></tr><tr><td>Self-propelled</td><td>Motor scooters have an engine and can move without “manpower\"</td><td>Can also move with only manpower, meaning the rider can use their feet to get it to move</td><td>Which is the predominant use?</td></tr><tr><td>Not running on rails</td><td>No rails on a motor scooter</td><td></td><td></td></tr><tr><td>Runs over land</td><td>Can't fly</td><td></td><td></td></tr></table>",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        144.62010192871094,
+        565.2296752929688,
+        1554.5924072265625,
+        565.2296752929688,
+        1554.5924072265625,
+        666.7603149414062,
+        144.62010192871094,
+        666.7603149414062
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "You might notice that there isn't much to talk about with \"runs over land.' I mean, a motorized scooter certainly doesn't fly in the air, so this feels obvious. But \"self-propelled\" seems to have more to discuss! So that means you will likely want to spend more time on the issue of whether a motor scooter is self-propelled than whether it runs over land.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        145.23260498046875,
+        685.1664428710938,
+        1330.8095703125,
+        685.1664428710938,
+        1330.8095703125,
+        717.7295532226562,
+        145.23260498046875,
+        717.7295532226562
+      ],
+      "order": 5,
+      "ignore": false,
+      "text": "If there are multiple issues, you can also use this type of chart to determine which issue requires the most time.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        144.60292053222648,
+        731.8167724609377,
+        1557.5509223313816,
+        731.8167724609377,
+        1557.5509223313816,
+        907.768127441406,
+        144.60292053222648,
+        907.768127441406
+      ],
+      "order": 6,
+      "ignore": false,
+      "text": "Speaking of issues, outlining will help you issue spot. You will hear this as a buzzword all around: that you need to \"spot the issues\" or issue spot.But what does that mean? Remember that a hypothetical is essentially a story. So your job is to read the story and determine the \"issues' or questions to solve. A professor may ask you a very directed question, such as \"Did Defendant commit murder?\", in which case, your issue-spotting just got much easier! However, it is more than likely that the professor will end the hypothetical story with What are the rights of the parties?\" or What crimes can Bob be charged with?\"",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        145.44473266601557,
+        922.6527606490782,
+        1552.723792904951,
+        922.6527606490782,
+        1552.723792904951,
+        989.5587054732961,
+        145.44473266601557,
+        989.5587054732961
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "This means that a large part of earning points on your exam is figuring out what issues, or legal problems, to solve.Everyone tackles this in a slightly different way. However, I suggest taking one of the two methods described below and making it your own.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        158.12332045877972,
+        1022.61949658211,
+        665.8625693357804,
+        1022.61949658211,
+        665.8625693357804,
+        1050.4649006346804,
+        158.12332045877972,
+        1050.4649006346804
+      ],
+      "order": 8,
+      "ignore": false,
+      "text": "Issue Spotting Method 1: The Checklist",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        167.74342346191406,
+        1072.498291015625,
+        1540.88232421875,
+        1072.498291015625,
+        1540.88232421875,
+        1175.63427734375,
+        167.74342346191406,
+        1175.63427734375
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "In doing the outlining that I mentioned above, you can create a mini-outline or attack outline, which is what I just call a checklist. Essentially, it should be a one-page list of the types of law you covered.For example, in a torts class, you are going to cover various types of torts. Therefore, your checklist might look something like this:",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        171.494342238271,
+        1192.9627081377455,
+        375.4517820841531,
+        1192.9627081377455,
+        375.4517820841531,
+        1217.7425840068713,
+        171.494342238271,
+        1217.7425840068713
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "1. Intentional Torts",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        212.89984149356624,
+        1241.4633050668376,
+        464.1257155202209,
+        1241.4633050668376,
+        464.1257155202209,
+        1516.2993048527965,
+        212.89984149356624,
+        1516.2993048527965
+      ],
+      "order": 11,
+      "ignore": false,
+      "text": "a. Assault\nb. Battery\nc. False Imprisonment\nd. Trespass\ne. Trespass to Chattels\nf. Conversion",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        169.50386389801633,
+        1535.3428118517372,
+        320.87989508468195,
+        1535.3428118517372,
+        320.87989508468195,
+        1562.8147582522804,
+        169.50386389801633,
+        1562.8147582522804
+      ],
+      "order": 18,
+      "ignore": false,
+      "text": "2. Negligence",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        164.53440401526655,
+        1584.502779421212,
+        1540.012664884832,
+        1584.502779421212,
+        1540.012664884832,
+        1726.1721915922747,
+        164.53440401526655,
+        1726.1721915922747
+      ],
+      "order": 19,
+      "ignore": false,
+      "text": "Note that this is an incomplete checklist, and the complete version will look different depending on your professor and class. The idea is that if I have this memorized, I can quickly go through the fact pattern to see if any of the torts show up. Part of your checklist might also be to add in activating facts.What I mean by that is, if you are looking for an assault, or a battery, what are you looking for?",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        170.72547912597656,
+        1733.5032958984375,
+        1537.5140380859375,
+        1733.5032958984375,
+        1537.5140380859375,
+        1874.3748779296875,
+        170.72547912597656,
+        1874.3748779296875
+      ],
+      "order": 20,
+      "ignore": false,
+      "text": "For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I'm indicating that in my checklist. I can go through the story and think, \"Alright, is anyone touching someone else? If so, could that be a battery?\" Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of \"activating facts' to our checklist might look like this:",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        170.57952545326188,
+        1891.5005028328833,
+        378.4375758853942,
+        1891.5005028328833,
+        378.4375758853942,
+        1971.799275724158,
+        170.57952545326188,
+        1971.799275724158
+      ],
+      "order": 21,
+      "ignore": false,
+      "text": "1. Intentional Torts\na. Assault",
+      "attribute": {}
+    },
+    {
+      "category_type": "abandon",
+      "poly": [
+        104.64146465349606,
+        59.72968912664487,
+        165.27395392029325,
+        59.72968912664487,
+        165.27395392029325,
+        127.0020475350509,
+        104.64146465349606,
+        127.0020475350509
+      ],
+      "order": null,
+      "ignore": false,
+      "attribute": {}
+    },
+    {
+      "category_type": "header",
+      "poly": [
+        168.0794618700514,
+        77.73520251943592,
+        353.16342163085915,
+        77.73520251943592,
+        353.16342163085915,
+        111.26577878073533,
+        168.0794618700514,
+        111.26577878073533
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "LibreTexts",
+      "attribute": {}
+    },
+    {
+      "category_type": "abandon",
+      "poly": [
+        82.11701874120537,
+        2090.5160389801904,
+        259.0298144315967,
+        2090.5160389801904,
+        259.0298144315967,
+        2133.4391435083508,
+        82.11701874120537,
+        2133.4391435083508
+      ],
+      "order": null,
+      "ignore": false,
+      "attribute": {}
+    },
+    {
+      "category_type": "footer",
+      "poly": [
+        815.7047900810466,
+        2092.5525572233732,
+        888.2112458681339,
+        2092.5525572233732,
+        888.2112458681339,
+        2132.6700286901037,
+        815.7047900810466,
+        2132.6700286901037
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "1.5.7",
+      "attribute": {}
+    },
+    {
+      "category_type": "footer",
+      "poly": [
+        1230.0187389751725,
+        2099.4006770651113,
+        1618.6644043139584,
+        2099.4006770651113,
+        1618.6644043139584,
+        2123.2882817334694,
+        1230.0187389751725,
+        2123.2882817334694
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "https://biz.libretexts.org/@go/page/96832",
+      "attribute": {}
+    }
+  ]
+}

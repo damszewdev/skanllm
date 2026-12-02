@@ -1,0 +1,21 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_1bc0782f_p1_panelq_3",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng"
+      ],
+      "args": {
+        "content": {
+          "text": "new insights into the mining and engineering of related biocatalysts.",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

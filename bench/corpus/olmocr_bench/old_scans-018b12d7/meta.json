@@ -1,0 +1,8 @@
+{
+  "dataset": "olmocr_bench",
+  "doc": "old_scans-018b12d7",
+  "page_file": "page.png",
+  "source_path": "bench_data/pdfs/old_scans/92.pdf",
+  "reference_text": false,
+  "license": "patrz README datasetu"
+}

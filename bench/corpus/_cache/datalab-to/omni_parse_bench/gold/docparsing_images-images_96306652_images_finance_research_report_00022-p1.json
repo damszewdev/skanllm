@@ -1,0 +1,42 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_632e75b1_p1_panelq_0",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Hani",
+        "cmn"
+      ],
+      "args": {
+        "content": {
+          "text": "缩调整区间并延续至 7 月。2023 年上半年建筑塑料模板生产企业运",
+          "max_diffs": 0
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_632e75b1_p1_orderq_0",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Hani",
+        "cmn"
+      ],
+      "args": {
+        "before": {
+          "text": "业 110 余家，各类建筑塑料模板生产线近 350 条。年内全国建筑塑料",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "缩调整区间并延续至 7 月。2023 年上半年建筑塑料模板生产企业运",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

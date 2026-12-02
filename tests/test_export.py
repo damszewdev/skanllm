@@ -560,5 +560,27 @@ class CoverTests(unittest.TestCase):
             cover_from_source("file:/nonexistent/skanllm-cover.png")
 
 
+class OcrFormatToggleTests(unittest.TestCase):
+    def test_skips_html_and_doclang_when_disabled(self):
+        document = ExportDocument("book.pdf", [(Image.new("RGB", (300, 400), "white"), [block("Text", "<p>Treść</p>")])])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def run(command, **kwargs):
+                if "--output" not in command:
+                    return _REAL_RUN(command, **kwargs)
+                Path(command[command.index("--output") + 1]).write_bytes(b"epub")
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            with patch("skanllm_core.export._pandoc", return_value=("pandoc", None)), patch(
+                "skanllm_core.export.subprocess.run", side_effect=run
+            ):
+                export_document(document, root, "epub", stem="book", keep_ocr_formats=False)
+
+            self.assertTrue((root / "book.epub").is_file())
+            self.assertFalse((root / "book.html").exists())
+            self.assertFalse((root / "book.dclg").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

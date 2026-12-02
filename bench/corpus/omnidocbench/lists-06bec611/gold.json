@@ -1,0 +1,321 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "page-37a801d0-4422-4ddb-8b45-73b259396212.png",
+  "width": 1700,
+  "height": 2200,
+  "page_attribute": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [],
+    "subset": "equation_hard"
+  },
+  "blocks": [
+    {
+      "category_type": "title",
+      "poly": [
+        193.97,
+        187,
+        675.92,
+        187,
+        675.92,
+        242,
+        193.97,
+        242
+      ],
+      "order": 0,
+      "ignore": false,
+      "text": "## 4 Numerical result",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        191.08,
+        269.94,
+        1508.07,
+        269.94,
+        1508.07,
+        511.94,
+        191.08,
+        511.94
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator $ {\\widehat{\\mu }}_{n,\\varepsilon }^{\\left( 0\\right) } $ and the adaptive Bayes estimators $ {\\widehat{\\sigma }}_{n,\\varepsilon },{\\widehat{\\mu }}_{n,\\varepsilon } $ and $ {\\widehat{\\alpha }}_{\\lambda } $ in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the crucial aspect of determining the threshold for jump estimation. Finally, I will conduct a discussion based on numerical result.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        241.06,
+        513.92,
+        921.06,
+        513.92,
+        921.06,
+        553.08,
+        241.06,
+        553.08
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "We consider Ornstein-Uhlenbeck (OU) process:",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        521.05,
+        575.0799999999999,
+        1504.3089373312025,
+        575.0799999999999,
+        1504.3089373312025,
+        630.7797684063374,
+        521.05,
+        630.7797684063374
+      ],
+      "order": 3,
+      "ignore": false,
+      "latex": "$$d{X}_{t} =  - \\mu {X}_{t}{dt} + {\\varepsilon \\sigma d}{W}_{t} + {\\varepsilon d}{J}_{t}^{\\lambda },\\;{X}_{0}^{\\theta ,\\varepsilon } = {1.0}, \\tag{4.1}$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        194.98999999999998,
+        652.08,
+        1506.03,
+        652.08,
+        1506.03,
+        779.9,
+        194.98999999999998,
+        779.9
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "where$ {J}_{t}^{\\lambda } = \\sum _{{k = 1}}^{{N}_{t}^{\\lambda }}{V}_{{\\tau }_{k}} $represents a compound Poisson process with an intensity of $ \\lambda = {100} $. Let $ {\\{ {V}_{{\\tau _k}}\\} }_{k = 1,2,3,\\ldots } $be a sequence of random variables with the inverse Gaussian distribution as in Example 3.2.3:",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        513.0600000000001,
+        801.9,
+        1168.0700000000002,
+        801.9,
+        1168.0700000000002,
+        911.9,
+        513.0600000000001,
+        911.9
+      ],
+      "order": 5,
+      "ignore": false,
+      "latex": "$${f}_{\\alpha }\\left( y\\right)  = \\left\\{  \\begin{array}{ll} \\sqrt{\\frac{{\\alpha }_{2}}{{2\\pi }{y}^{3}}}\\exp \\left\\{  {-\\frac{{\\alpha }_{2}{\\left( y - {\\alpha }_{1}\\right) }^{2}}{2{\\alpha }_{1}^{2}y}}\\right\\}  & \\left( {y > 0}\\right) , \\\\  0 & \\left( {y \\leq  0}\\right) . \\end{array}\\right.$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        192.95000000000002,
+        935,
+        1507.05,
+        935,
+        1507.05,
+        1239.92,
+        192.95000000000002,
+        1239.92
+      ],
+      "order": 6,
+      "ignore": false,
+      "text": "Let us denote the jump parameter $ \\alpha \\mathrel{\\text{:=}} \\left( {{\\alpha }_{1},{\\alpha }_{2}}\\right) $. The parameter $ \\theta = \\left( {\\sigma ,\\mu ,{\\alpha }_{1},{\\alpha }_{2}}\\right) $ remains unknown, with the true parameter set as $ {\\theta }_{0} = \\left( {{1.0},{2.0},{1.2},{0.5}}\\right) $. Our parameter space is $ \\Theta = {\\left\\lbrack {0.01},{50.0}\\right\\rbrack }^{4} $. Under combinations of $ n = {1000},{2000},{5000} $ and $ \\varepsilon = {0.1},{0.01} $, we generated 1000 sample paths $ {\\{ {X}_{{t}_{k}^{n}}^{\\theta ,\\varepsilon }\\} }_{k = 0}^{n} $each following Equation (4.1). Subsequently, we calculated the initial Bayes estimator $ {\\widehat{\\mu }}_{n,\\varepsilon }^{\\left( 0\\right) } $ and the adaptive Bayes estimator $ {\\widehat{\\theta }}_{n,\\varepsilon ,\\lambda } = \\left( {{\\widehat{\\sigma }}_{n,\\varepsilon },{\\widehat{\\mu }}_{n,\\varepsilon },{\\widehat{\\alpha }}_{1,\\lambda },{\\widehat{\\alpha }}_{2,\\lambda }}\\right) $ . The means and standard deviations of the initial Bayes estimator${\\widehat{\\mu }}_{n,\\varepsilon }^{\\left( 0\\right) } $ and the adaptive Bayes estimator $ {\\widehat{\\theta }}_{n,\\varepsilon ,\\lambda } $are summarized in Table 1.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        196.01,
+        1237.94,
+        1509.94,
+        1237.94,
+        1509.94,
+        1318.02,
+        196.01,
+        1318.02
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "We computed the estimator using the MpCN method proposed by Kamatani [6]. The algorithm for the MpCN method is given as follows:",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        231.03000000000003,
+        1336.94,
+        953.9678700542258,
+        1336.94,
+        953.9678700542258,
+        1407.354805930733,
+        231.03000000000003,
+        1407.354805930733
+      ],
+      "order": 8,
+      "ignore": false,
+      "text": "- Choose $z \\in \\mathbb { R } ^ { d  { i } }$for$i = { 0 , 1 , 2 , 3 }$with$d_{ i_{ 0 } } = d _{ i _  2 } $.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        236.6968877522341,
+        1406.1576371583176,
+        1514.02322747391,
+        1406.1576371583176,
+        1514.02322747391,
+        1507.075056591911,
+        236.6968877522341,
+        1507.075056591911
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "- Generate$z_{ 0 } : = \\rho ^ { 1 / 2 } z + ( 1 - \\rho ) ^ { 1 / 2 } \\big ( | | x | | ^ { 2 } / | | w _{ 1 } | | ^ { 2 } \\big ) w _{ 2 } $, where $w_ { 1 } , w _{ 2 } \\sim \\mathcal { N } ( 0 , I _{ d _ { i } } ) , \\quad ( i = 0 , 1 , 2 , 3\n)$.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        235.08523588124012,
+        1513.3506885852953,
+        1518.1033471616797,
+        1513.3506885852953,
+        1518.1033471616797,
+        1591.6385063491596,
+        235.08523588124012,
+        1591.6385063491596
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "- Accept $z_{0} $ as $z$ with probability $ \\min\\{ 1,( {{p}_{i}( z_{0}) || z{| | }^{2}}) /( {{p}_{i}( z)| | z_{0}{| | }^{2}) }\\} $ for $ i = 0,1,2,3 $ . Otherwise, discard$z_0$.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        191.93,
+        1613.92,
+        740.01,
+        1613.92,
+        740.01,
+        1655.94,
+        191.93,
+        1655.94
+      ],
+      "order": 11,
+      "ignore": false,
+      "text": "Here, the target density $ {p}_{i} $ is given by",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        321.98,
+        1675.96,
+        1247.4910969698044,
+        1675.96,
+        1247.4910969698044,
+        1774.0818856315896,
+        321.98,
+        1774.0818856315896
+      ],
+      "order": 12,
+      "ignore": false,
+      "latex": "$$\\rho _ { 0 } ( \\mu ) : = \\Bigg ( \\exp \\{ \\Psi _ { n , \\varepsilon } ^ { ( 0 ) } ( \\mu ) \\} \\pi _ { 2 } ( \\mu ) \\Bigg ) \\cdot \\Bigg (  \\int _ { \\overline { { \\Theta } } _ { 2 } } \\exp \\{ \\Psi _ { n , \\varepsilon } ^ { ( 0 ) } ( \\mu ) \\} \\pi _ { 2 } ( \\mu ) d \\mu \\Bigg ) ^ { - 1 } ,$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        321.88702234431696,
+        1774.0818856315896,
+        1381.4082578429511,
+        1774.0818856315896,
+        1381.4082578429511,
+        1872.5503813691585,
+        321.88702234431696,
+        1872.5503813691585
+      ],
+      "order": 13,
+      "ignore": false,
+      "latex": "$${\\rho }_{1}( \\sigma )  \\mathrel{\\text{:=}} \\left( {\\exp\\{  {{\\Psi }_{n,\\varepsilon }^{( 1) }( {\\sigma ,{\\widehat{\\mu }}_{n,\\varepsilon }^{\\left( 0\\right) }}) }\\}  {\\pi }_{1}( \\sigma ) }\\right)  \\cdot  {\\left( {\\int }_{{\\bar{\\Theta }}_{1}}\\exp\\{  {\\Psi }_{n,\\varepsilon }^{( 1) }( \\sigma ,{\\widehat{\\mu }}_{n,\\varepsilon }) \\}  {\\pi }_{1}( \\sigma ) d\\sigma \\right) }^{-1},$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        312.0401738127558,
+        1871.4562841928855,
+        1371.5614249443274,
+        1871.4562841928855,
+        1371.5614249443274,
+        1970.1436410535418,
+        312.0401738127558,
+        1970.1436410535418
+      ],
+      "order": 14,
+      "ignore": false,
+      "latex": "$$\\rho _ { 2 } ( \\mu ) : = \\Bigg ( \\exp \\{ \\Psi _ { n , \\varepsilon } ^ { ( 1 ) } ( \\widehat { \\sigma } _ { n , \\varepsilon } , \\mu \\} \\pi _ { 2 } ( \\mu ) \\Bigg ) \\cdot \\Bigg (  \\int _ { \\overline { { \\Theta } } _ { 2 } } \\exp \\{ \\Psi _ { n , \\varepsilon } ^ { ( 1 ) } ( \\widehat { \\sigma } _ { n , \\varepsilon } , \\mu ) \\} \\pi _ { 2 } ( \\mu ) d \\mu \\Bigg ) ^ { - 1 } ,$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_number",
+      "poly": [
+        833,
+        2020.04,
+        869.04,
+        2020.04,
+        869.04,
+        2051.06,
+        833,
+        2051.06
+      ],
+      "order": 15,
+      "ignore": false,
+      "text": "12",
+      "attribute": {}
+    },
+    {
+      "category_type": "list_group",
+      "poly": [
+        225.79299216393537,
+        1333.0918391292535,
+        1531.1972502928381,
+        1333.0918391292535,
+        1531.1972502928381,
+        1589.390061946918,
+        225.79299216393537,
+        1589.390061946918
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_semantic",
+      "poly": [
+        308.43492872843956,
+        1662.336535992744,
+        1392.5267310667023,
+        1662.336535992744,
+        1392.5267310667023,
+        1974.9293051553352,
+        308.43492872843956,
+        1974.9293051553352
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    }
+  ]
+}

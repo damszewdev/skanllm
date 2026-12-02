@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import io
 import json
 import mmap
@@ -857,6 +858,7 @@ def export_document(
     chunk_pages: int = 50,
     webp_images: bool = False,
     include_images: bool = True,
+    keep_ocr_formats: bool = True,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
@@ -877,7 +879,44 @@ def export_document(
     )
     toc = bool(entries) and (output_format == "epub" or not has_toc_block)
     toc_depth = max((entry.level for entry in entries), default=6)
-    html_path = output_dir / f"{output_stem}.html"
+    keep_ocr = keep_ocr_formats or output_format == "html"
+    with contextlib.ExitStack() as stack:
+        if keep_ocr:
+            html_path = output_dir / f"{output_stem}.html"
+        else:
+            temporary = stack.enter_context(tempfile.TemporaryDirectory(prefix="skanllm-html-"))
+            html_path = Path(temporary) / f"{output_stem}.html"
+        return _export_with_html(
+            document,
+            output_dir,
+            output_format,
+            output_stem,
+            html_path,
+            entries,
+            toc=toc,
+            toc_depth=toc_depth,
+            webp_images=webp_images,
+            include_images=include_images,
+            keep_ocr=keep_ocr,
+            chunk_pages=chunk_pages,
+        )
+
+
+def _export_with_html(
+    document: ExportDocument,
+    output_dir: Path,
+    output_format: str,
+    output_stem: str,
+    html_path: Path,
+    entries,
+    *,
+    toc: bool,
+    toc_depth: int,
+    webp_images: bool,
+    include_images: bool,
+    keep_ocr: bool,
+    chunk_pages: int,
+) -> Path:
     _write_html(
         html_path,
         render_html(
@@ -889,7 +928,8 @@ def export_document(
         ),
     )
     if output_format == "html":
-        _write_doclang(document, output_dir, output_stem)
+        if keep_ocr:
+            _write_doclang(document, output_dir, output_stem)
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
     cover_image = document_cover(document.metadata, [document])
@@ -904,7 +944,8 @@ def export_document(
         cover_image=cover_image,
         heading_levels={entry.anchor: entry.level for entry in entries if entry.anchor},
     )
-    _write_doclang(document, output_dir, output_stem)
+    if keep_ocr:
+        _write_doclang(document, output_dir, output_stem)
     return result
 
 
@@ -917,6 +958,7 @@ def export_documents(
     chunk_pages: int = 50,
     webp_images: bool = False,
     include_images: bool = True,
+    keep_ocr_formats: bool = True,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
@@ -943,7 +985,14 @@ def export_documents(
         for block in blocks
     )
     toc_depth = max((entry.level for entries in toc_entries for entry in entries), default=6)
-    html_path = output_dir / f"{stem}.html"
+    keep_ocr = keep_ocr_formats or output_format == "html"
+    temporary_dir = None
+    if keep_ocr:
+        html_path = output_dir / f"{stem}.html"
+    else:
+        temporary_dir = tempfile.TemporaryDirectory(prefix="skanllm-html-")
+        html_path = Path(temporary_dir.name) / f"{stem}.html"
+
     _write_html(
         html_path,
         render_html(
@@ -955,13 +1004,14 @@ def export_documents(
         ),
     )
     if output_format == "html":
-        pages = [page for document in documents for page in document.pages]
-        markdown_pages = [page for document in documents for page in (document.markdown_pages or [])]
-        _write_doclang(
-            ExportDocument(name, pages, markdown_pages=markdown_pages or None, metadata=_metadata_from_documents(documents)),
-            output_dir,
-            stem,
-        )
+        if keep_ocr:
+            pages = [page for document in documents for page in document.pages]
+            markdown_pages = [page for document in documents for page in (document.markdown_pages or [])]
+            _write_doclang(
+                ExportDocument(name, pages, markdown_pages=markdown_pages or None, metadata=_metadata_from_documents(documents)),
+                output_dir,
+                stem,
+            )
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"
     cover_image = document_cover(_metadata_from_documents(documents), documents)
@@ -975,13 +1025,16 @@ def export_documents(
         metadata=_metadata_from_documents(documents),
         cover_image=cover_image,
     )
-    pages = [page for document in documents for page in document.pages]
-    markdown_pages = [page for document in documents for page in (document.markdown_pages or [])]
-    _write_doclang(
-        ExportDocument(name, pages, markdown_pages=markdown_pages or None, metadata=_metadata_from_documents(documents)),
-        output_dir,
-        stem,
-    )
+    if keep_ocr:
+        pages = [page for document in documents for page in document.pages]
+        markdown_pages = [page for document in documents for page in (document.markdown_pages or [])]
+        _write_doclang(
+            ExportDocument(name, pages, markdown_pages=markdown_pages or None, metadata=_metadata_from_documents(documents)),
+            output_dir,
+            stem,
+        )
+    if temporary_dir is not None:
+        temporary_dir.cleanup()
     return result
 
 

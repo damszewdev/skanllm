@@ -1,0 +1,28 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "legal-00029-p1-d1dbe7",
+  "page": "omni_parse_bench/legal-00029-p1-d1dbe7/page.png",
+  "url": "http://127.0.0.1:18080/v1",
+  "model": "datalab-to/surya-ocr-2.5-gguf",
+  "chars": 3585,
+  "lines": 34,
+  "engine": "cli",
+  "engine_label": "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/.venv/bin/skanllm ocr /var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/corpus/omni_parse_bench/legal-00029-p1-d1dbe7/page.png",
+  "command": [
+    "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/.venv/bin/skanllm",
+    "ocr",
+    "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/corpus/omni_parse_bench/legal-00029-p1-d1dbe7/page.png",
+    "-o",
+    "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/results/omni_parse_bench/legal-00029-p1-d1dbe7/_cli",
+    "--url",
+    "http://127.0.0.1:18080/v1",
+    "--format",
+    "markdown",
+    "--overwrite",
+    "--parallel",
+    "2"
+  ],
+  "elapsed_s": 5.93,
+  "raw_dir": "omni_parse_bench/legal-00029-p1-d1dbe7/_cli",
+  "blocks": false
+}

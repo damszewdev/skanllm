@@ -1,0 +1,23 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_65b21135_p1_panelq_0",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Hani",
+        "Latn",
+        "cmn",
+        "header_footer"
+      ],
+      "args": {
+        "content": {
+          "text": "CN 118883420 B 权 利 要 求 书 1/4 页",
+          "max_diffs": 0
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

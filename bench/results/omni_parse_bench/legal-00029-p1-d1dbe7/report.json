@@ -1,0 +1,30 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "legal-00029-p1-d1dbe7",
+  "page": "pages/docparsing_images-images_851b5348_images_legal_legal_provision_00029-p1.png",
+  "attributes": {
+    "category": null,
+    "source": null
+  },
+  "engine": "cli",
+  "elapsed_s": 5.93,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 0,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 0,
+    "error_score": 0
+  },
+  "tests": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": []
+}

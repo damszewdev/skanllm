@@ -1,0 +1,78 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_a1dedfba_p1_panelq_0",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "footnote"
+      ],
+      "args": {
+        "content": {
+          "text": "Identifies Capital Transfer Account",
+          "max_diffs": 0
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_a1dedfba_p1_panelq_1",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng"
+      ],
+      "args": {
+        "content": {
+          "text": "3040 Recoveries Under Foreign Aid Programs. Amounts received from the operation of foreign aid programs.",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_a1dedfba_p1_panelq_2",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng"
+      ],
+      "args": {
+        "content": {
+          "text": "governments under aid programs; and contributions by foreign governments for joint projects.",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_a1dedfba_p1_orderq_0",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "footnote"
+      ],
+      "args": {
+        "before": {
+          "text": "3040 Recoveries Under Foreign Aid Programs. Amounts received from the operation of foreign aid programs.",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "Identifies Capital Transfer Account",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

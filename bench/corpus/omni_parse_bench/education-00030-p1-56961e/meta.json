@@ -1,0 +1,12 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "education-00030-p1-56961e",
+  "page_file": "page.png",
+  "source_path": "pages/docparsing_images-images_2d860a13_images_education_english_00030-p1.png",
+  "gold_tests": 2,
+  "tags": [
+    "Latn",
+    "eng"
+  ],
+  "license": "per-source, patrz licenses/README.md w repo"
+}

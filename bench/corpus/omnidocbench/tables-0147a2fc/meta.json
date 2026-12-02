@@ -1,0 +1,17 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "tables-0147a2fc",
+  "page_file": "page.png",
+  "source_path": "newspaper_The Times UK_0801@magazinesclubnew_page_031.png",
+  "page_attribute": {
+    "data_source": "newspaper",
+    "language": "english",
+    "layout": "other_layout",
+    "special_issue": [
+      "None"
+    ],
+    "subset": "v1.5"
+  },
+  "reference_text": true,
+  "license": "patrz README datasetu"
+}

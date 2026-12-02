@@ -1,0 +1,28 @@
+{
+  "dataset": "olmocr_bench",
+  "doc": "long_tiny_text-038895cc",
+  "page": "olmocr_bench/long_tiny_text-038895cc/page.png",
+  "url": "http://127.0.0.1:18080/v1",
+  "model": "datalab-to/surya-ocr-2.5-gguf",
+  "chars": 4851,
+  "lines": 108,
+  "engine": "cli",
+  "engine_label": "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/.venv/bin/skanllm ocr /var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/corpus/olmocr_bench/long_tiny_text-038895cc/page.png",
+  "command": [
+    "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/.venv/bin/skanllm",
+    "ocr",
+    "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/corpus/olmocr_bench/long_tiny_text-038895cc/page.png",
+    "-o",
+    "/var/home/bazzite-szyoso/Programowanie/AI/skanLLM/bench/results/olmocr_bench/long_tiny_text-038895cc/_cli",
+    "--url",
+    "http://127.0.0.1:18080/v1",
+    "--format",
+    "markdown",
+    "--overwrite",
+    "--parallel",
+    "2"
+  ],
+  "elapsed_s": 13.96,
+  "raw_dir": "olmocr_bench/long_tiny_text-038895cc/_cli",
+  "blocks": false
+}

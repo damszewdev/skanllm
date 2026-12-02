@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocument, export_document, export_documents, import_html_document, safe_stem
-from .flow import DEFAULT_EDITOR_MODEL, FlowEditor, document_markdown, editor_model, fix_documents_flow
+from .flow import DEFAULT_EDITOR_MODEL, FlowEditor, document_markdown, editor_model, fix_document_flow, fix_documents_flow
 from .i18n import available_languages, load_catalog, system_language
 from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
 from .ocr import (
@@ -128,6 +128,7 @@ def _ocr_uploads(
     metadata: DocumentMetadata | None = None,
     retain_exports: Callable[[list[ExportDocument]], None] | None = None,
     progress: Callable[[dict], None] | None = None,
+    keep_ocr_formats: bool = True,
 ) -> dict:
     from .server import _configure_surya, _natural_key, _server_info
 
@@ -377,7 +378,7 @@ def _ocr_uploads(
                         target = DOWNLOAD_ROOT / token / f"{stem}.md"
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text(content, encoding="utf-8")
-                    export_document(export_doc, target.parent, "doclang", stem=stem, include_images=grounding)
+                    export_document(export_doc, target.parent, "doclang", stem=stem, include_images=grounding, keep_ocr_formats=keep_ocr_formats)
                 elif output_dir is not None:
                     target = export_document(
                         export_doc,
@@ -387,7 +388,8 @@ def _ocr_uploads(
                         chunk_pages=pandoc_chunk_pages,
                         webp_images=webp_images,
                         include_images=grounding,
-                    )
+                keep_ocr_formats=keep_ocr_formats,
+            )
                 else:
                     token = secrets.token_hex(16)
                     target = export_document(
@@ -398,7 +400,8 @@ def _ocr_uploads(
                         chunk_pages=pandoc_chunk_pages,
                         webp_images=webp_images,
                         include_images=grounding,
-                    )
+                keep_ocr_formats=keep_ocr_formats,
+            )
                 result = {
                     "name": name,
                     "filename": target.name,
@@ -438,7 +441,7 @@ def _ocr_uploads(
                 target = output_dir / f"{stem}.md"
                 target.write_text(markdown, encoding="utf-8")
                 payload["saved_path"] = str(target)
-                export_documents(export_data, output_dir, "doclang", stem, include_images=grounding)
+                export_documents(export_data, output_dir, "doclang", stem, include_images=grounding, keep_ocr_formats=keep_ocr_formats)
         elif output_dir is not None:
             target = export_documents(
                 export_data,
@@ -448,6 +451,7 @@ def _ocr_uploads(
                 chunk_pages=pandoc_chunk_pages,
                 webp_images=webp_images,
                 include_images=grounding,
+                keep_ocr_formats=keep_ocr_formats,
             )
             payload["saved_path"] = str(target)
         else:
@@ -460,6 +464,7 @@ def _ocr_uploads(
                 chunk_pages=pandoc_chunk_pages,
                 webp_images=webp_images,
                 include_images=grounding,
+                keep_ocr_formats=keep_ocr_formats,
             )
             payload["download_id"] = token
             payload["download_url"] = f"/api/download/{token}/{target.name}"
@@ -480,6 +485,7 @@ def _import_doclang(
     include_images: bool = True,
     retain_exports: Callable[[list[ExportDocument]], None] | None = None,
     progress: Callable[[dict], None] | None = None,
+    keep_ocr_formats: bool = True,
 ) -> dict:
     from .doclang import doclang_to_export, validate_doclang
     from .doclang_rules import derive_toc, normalize_doclang
@@ -517,6 +523,7 @@ def _import_doclang(
                 chunk_pages=pandoc_chunk_pages,
                 webp_images=webp_images,
                 include_images=include_images,
+                keep_ocr_formats=keep_ocr_formats,
             )
         payload = {
             "ok": True,
@@ -550,6 +557,7 @@ def _import_doclang(
             chunk_pages=pandoc_chunk_pages,
             webp_images=webp_images,
             include_images=include_images,
+            keep_ocr_formats=keep_ocr_formats,
         )
     return {
         "ok": True,
@@ -581,6 +589,7 @@ def _import_html(
     metadata: DocumentMetadata | None = None,
     retain_exports: Callable[[list[ExportDocument]], None] | None = None,
     progress: Callable[[dict], None] | None = None,
+    keep_ocr_formats: bool = True,
 ) -> dict:
     document = import_html_document(name, content)
     if metadata is not None:
@@ -651,7 +660,7 @@ def _import_html(
             target = output_dir / f"{stem}.md"
             target.write_text(markdown, encoding="utf-8")
             payload["saved_path"] = str(target)
-            export_document(document, output_dir, "doclang", stem=stem, include_images=include_images)
+            export_document(document, output_dir, "doclang", stem=stem, include_images=include_images, keep_ocr_formats=keep_ocr_formats)
         return payload
     if output_dir is not None:
         target = export_document(
@@ -662,6 +671,7 @@ def _import_html(
             chunk_pages=pandoc_chunk_pages,
             webp_images=webp_images,
             include_images=include_images,
+            keep_ocr_formats=keep_ocr_formats,
         )
         payload["saved_path"] = str(target)
     else:
@@ -674,6 +684,7 @@ def _import_html(
             chunk_pages=pandoc_chunk_pages,
             webp_images=webp_images,
             include_images=include_images,
+            keep_ocr_formats=keep_ocr_formats,
         )
         payload["download_id"] = token
         payload["download_url"] = f"/api/download/{token}/{target.name}"
@@ -820,3 +831,92 @@ def _engine_status(engine: str, model: str, url: str) -> dict:
         "model": alias,
         "models": models,
     }
+
+def _load_ready_document(path: Path) -> ExportDocument:
+    """Import a ready OCR artifact (DocLang or HTML) without touching the output directory."""
+
+    suffix = path.suffix.lower()
+    if suffix == ".dclg":
+        from .doclang import doclang_to_export, validate_doclang
+
+        xml = path.read_text(encoding="utf-8")
+        validate_doclang(xml)
+        return doclang_to_export(xml, path.name)
+    if suffix in {".html", ".htm"}:
+        return import_html_document(path.name, path.read_bytes())
+    raise PipelineError(f"Nieobsługiwany plik gotowego OCR: {path.name}")
+
+
+def _import_ready(
+    paths: list[Path],
+    output_dir: Path,
+    output_format: str = "markdown",
+    filename: str = "scany",
+    *,
+    pandoc_chunk_pages: int = 50,
+    webp_images: bool = True,
+    include_images: bool = True,
+    metadata: DocumentMetadata | None = None,
+    retain_exports: Callable[[list[ExportDocument]], None] | None = None,
+    progress: Callable[[dict], None] | None = None,
+    keep_ocr_formats: bool = True,
+) -> dict:
+    """Import several ready HTML/DocLang files as one document and export it."""
+
+    if output_format not in EXPORT_FORMATS:
+        raise PipelineError(f"Nieobsługiwany format: {output_format}")
+    documents: list[ExportDocument] = []
+    errors: list[str] = []
+    total = len(paths)
+    if progress:
+        progress({"type": "start", "total": total, "files": [path.name for path in paths], "engine": "ready"})
+    for index, path in enumerate(paths):
+        if progress:
+            progress({"type": "file-start", "index": index, "name": path.name})
+        try:
+            document = _load_ready_document(path)
+            fix_document_flow(document)
+            if metadata is not None:
+                document.metadata = metadata
+            documents.append(document)
+            if progress:
+                progress({"type": "file-done", "index": index, "name": path.name, "stage": "ready"})
+        except Exception as error:
+            errors.append(f"{path.name}: {error}")
+            if progress:
+                progress({"type": "file-error", "index": index, "name": path.name, "error": str(error)})
+    if progress:
+        progress({"type": "output-stage", "stage": "Zapisuję wynik", "stage_key": "progress.saving_result"})
+    markdown = combine_markdown(document_markdown(document) for document in documents)
+    if retain_exports:
+        retain_exports(documents)
+    payload = {
+        "ok": not errors,
+        "markdown": markdown,
+        "files": [path.name for path in paths],
+        "errors": errors,
+        "format": output_format,
+        "engine": "ready",
+    }
+    if not documents:
+        return payload
+    stem = safe_stem(filename)
+    if output_format == "markdown":
+        target = output_dir / f"{stem}.md"
+        target.write_text(markdown, encoding="utf-8")
+        payload["saved_path"] = str(target)
+        if keep_ocr_formats:
+            export_documents(documents, output_dir, "doclang", stem, include_images=include_images, keep_ocr_formats=keep_ocr_formats)
+        return payload
+    target = export_documents(
+        documents,
+        output_dir,
+        output_format,
+        stem,
+        chunk_pages=pandoc_chunk_pages,
+        webp_images=webp_images,
+        include_images=include_images,
+        keep_ocr_formats=keep_ocr_formats,
+    )
+    payload["saved_path"] = str(target)
+    return payload

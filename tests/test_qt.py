@@ -160,6 +160,11 @@ assert "LightOnOCR" in values.model
 assert values.flow_qwen is True
 assert values.flow_model == "lfm3-1.7b"
 assert values.webp_images is True
+assert values.export_ocr_formats is True
+assert settings.export_ocr.isChecked() is True
+settings.export_ocr.setChecked(False)
+assert settings.values().export_ocr_formats is False
+settings.export_ocr.setChecked(True)
 assert values.language == "system"
 settings.parallel.setValue(12)
 settings.dpi.setValue(300)
@@ -222,6 +227,44 @@ with TemporaryDirectory() as directory:
     window.filename.setText("moj-wynik")
     window.set_files([first])
     assert window.filename.text() == "moj-wynik"
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_ready_tab_autofills_from_single_html(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from PySide6.QtWidgets import QApplication
+from skanllm_app.qt import MainWindow
+app = QApplication([])
+window = MainWindow()
+assert window.input_tabs.count() == 2
+assert window.input_tabs.tabText(0) == "Import do OCR"
+assert window.input_tabs.tabText(1) == "Gotowy OCR (HTML/DocLang)"
+with TemporaryDirectory() as directory:
+    root = Path(directory)
+    source = root / "rumo.html"
+    source.write_text(
+        '<!doctype html><html lang="pl"><head><title>Rumo</title>'
+        '<meta name="author" content="Walter Moers">'
+        '<meta name="document-type" content="book">'
+        '<meta name="dcterms.issued" content="2008"></head><body>'
+        '<section class="ocr-page reflow"><article class="ocr-block" data-label="Text" '
+        'data-bbox="10 10 200 40"><p>Treść.</p></article></section></body></html>',
+        encoding="utf-8",
+    )
+    window.set_ready_files([source])
+    assert window.ready_list.count() == 1
+    assert window.filename.text() == "Rumo"
+    assert window.metadata.author == "Walter Moers"
+    assert window.metadata.kind == "book"
+    assert window.metadata.year == "2008"
+    window.clear_ready()
+    assert window.ready_list.count() == 0
 window.close()
 app.processEvents()
 """

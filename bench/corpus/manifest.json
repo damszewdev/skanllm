@@ -1,0 +1,262 @@
+{
+  "generated_at": "2026-12-02T10:46:48+0100",
+  "datasets": [
+    {
+      "name": "omni_parse_bench",
+      "repo": "datalab-to/omni_parse_bench",
+      "revision": "main",
+      "items": [
+        {
+          "doc": "education-00030-p1-56961e",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/pages/docparsing_images-images_2d860a13_images_education_english_00030-p1.png",
+          "url_gold": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/gold/docparsing_images-images_2d860a13_images_education_english_00030-p1.json",
+          "page_bytes": 324406,
+          "page_sha256": "6b733e0f1d783911233867d8ae3eb4fe7ba2f96b4d46d9d1ee4023a65e28599b",
+          "gold_sha256": "ff93426c6642ec2d88a39a5741312700735d752b5cda2db044823cb1841b87eb",
+          "tests": 2,
+          "tags": [
+            "Latn",
+            "eng"
+          ]
+        },
+        {
+          "doc": "legal-00029-p1-d1dbe7",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/pages/docparsing_images-images_851b5348_images_legal_legal_provision_00029-p1.png",
+          "url_gold": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/gold/docparsing_images-images_851b5348_images_legal_legal_provision_00029-p1.json",
+          "page_bytes": 106474,
+          "page_sha256": "4d19d8562946d713d4338139b8ff5338eea586c5e3c0a4b3fd83a8c7ae472267",
+          "gold_sha256": "9953a51d56c80d76b64a422f99b016eef5ccd87e7a623aba166475cab5161660",
+          "tests": 4,
+          "tags": [
+            "Latn",
+            "eng",
+            "footnote"
+          ]
+        },
+        {
+          "doc": "operations-00008-p1-5b7e15",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/pages/docparsing_images-images_4bed381e_images_manufacturing_operation_sop_00008-p1.png",
+          "url_gold": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/gold/docparsing_images-images_4bed381e_images_manufacturing_operation_sop_00008-p1.json",
+          "page_bytes": 103271,
+          "page_sha256": "f6934b7e72f7832123c0a820c0cde7527e6ca7d01731bb236c7d0f39c0c17add",
+          "gold_sha256": "65e3e5e7dc5509d02036ec91f0d44d87b12ce080badafa2e282ad9fbd365268d",
+          "tests": 6,
+          "tags": [
+            "Latn",
+            "eng",
+            "footnote",
+            "list",
+            "tiny"
+          ]
+        },
+        {
+          "doc": "finance-00050-p1-4859fc",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/pages/docparsing_images-images_ce7a1476_images_finance_financial_report_00050-p1.png",
+          "url_gold": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/gold/docparsing_images-images_ce7a1476_images_finance_financial_report_00050-p1.json",
+          "page_bytes": 512597,
+          "page_sha256": "89580f9be034d41e5ba27bb9d68440ada21d99795b0048c6a766ff09a650afe0",
+          "gold_sha256": "e22e3d8cb1c425560fb0e74928de1767267295baeb9350c43d67c343f892ab60",
+          "tests": 6,
+          "tags": [
+            "Latn",
+            "eng",
+            "footnote",
+            "table",
+            "tiny"
+          ]
+        },
+        {
+          "doc": "research-00008-p1-a73dd2",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/pages/docparsing_images-images_67ed8db5_images_research_academic_paper_00008-p1.png",
+          "url_gold": "https://huggingface.co/datasets/datalab-to/omni_parse_bench/resolve/main/gold/docparsing_images-images_67ed8db5_images_research_academic_paper_00008-p1.json",
+          "page_bytes": 510157,
+          "page_sha256": "ac752e50fbc437f567a46340c91c7e336364a3a39fcbb83cb44cd09240f7b228",
+          "gold_sha256": "510402b3dffde2221635a6fd4f4984acdf421bb2c62faa1305b210eb14f2059b",
+          "tests": 2,
+          "tags": [
+            "Grek",
+            "Latn",
+            "eng",
+            "multi_column"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "omnidocbench",
+      "repo": "opendatalab/OmniDocBench",
+      "revision": "main",
+      "items": [
+        {
+          "doc": "tables-0147a2fc",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/images/newspaper_The%20Times%20UK_0801%40magazinesclubnew_page_031.png",
+          "url_gold": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/OmniDocBench.json",
+          "page_bytes": 2954129,
+          "page_sha256": "31ee82a52ecf6347b47a04d48571b392af6c2370e1764aa33b53d7e91260cb8b",
+          "gold_sha256": "7a41e4a78921ff65235e21294161e11770b14d113543821c3f82fa14b77ed84e",
+          "tests": 0,
+          "tags": [
+            "figure",
+            "header",
+            "page_footnote",
+            "page_number",
+            "table",
+            "table_caption",
+            "table_footnote",
+            "text_block",
+            "title",
+            "unknown_mask"
+          ]
+        },
+        {
+          "doc": "lists-06bec611",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/images/page-37a801d0-4422-4ddb-8b45-73b259396212.png",
+          "url_gold": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/OmniDocBench.json",
+          "page_bytes": 353434,
+          "page_sha256": "0adfcc7180363bdd483df84fdaceac5e81dcdf322199d91b2c1b70640b676e4e",
+          "gold_sha256": "ba2f5031f996b261402cf86e920a94a83993a34111f3edf695eb1b2f0be0c7b5",
+          "tests": 0,
+          "tags": [
+            "equation_isolated",
+            "equation_semantic",
+            "list_group",
+            "page_number",
+            "text_block",
+            "title"
+          ]
+        },
+        {
+          "doc": "furniture-0234340f",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/images/page-550c6f8b-929c-46c8-a3b6-264be02d2993.png",
+          "url_gold": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/OmniDocBench.json",
+          "page_bytes": 1184880,
+          "page_sha256": "ba8f56d359667816e62c1fbedcbbb1249053581d877d1a309dae9ab509b4569f",
+          "gold_sha256": "0b20eb611a767cab9bdf7c70640edb032736fbb8ac8357b049469eeff820b85b",
+          "tests": 0,
+          "tags": [
+            "abandon",
+            "figure",
+            "footer",
+            "header",
+            "page_number",
+            "text_block",
+            "title"
+          ]
+        },
+        {
+          "doc": "columns-083a6ecb",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/images/newspaper_2a6b4fa088699701a6fa9ccecfb5c25d_6.jpg",
+          "url_gold": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/OmniDocBench.json",
+          "page_bytes": 875926,
+          "page_sha256": "617e0a09bb1553eddc206c2820ec8a54a13d6e7c7c047c0c69bf35aff43fd9c0",
+          "gold_sha256": "e8a5a7bf84c4120bd15a1af48abad9ae356b7257246144807efef660ef9af146",
+          "tests": 0,
+          "tags": [
+            "header",
+            "text_block",
+            "title"
+          ]
+        },
+        {
+          "doc": "tables-038ecb4c",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/images/jiaocaineedrop_biz-96816.pdf_48.jpg",
+          "url_gold": "https://huggingface.co/datasets/opendatalab/OmniDocBench/resolve/main/OmniDocBench.json",
+          "page_bytes": 425284,
+          "page_sha256": "863ade5bb26845ef34b8c07471f73f520569f7350e59526f3b3ef4d513222e8a",
+          "gold_sha256": "1b7b6a2f9810761fadb1978030da9d80c7397d00cec2aa751aa61481db6ec759",
+          "tests": 0,
+          "tags": [
+            "abandon",
+            "footer",
+            "header",
+            "table",
+            "text_block",
+            "title"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "olmocr_bench",
+      "repo": "sarvamai/olmOCR-Bench-English",
+      "revision": "main",
+      "items": [
+        {
+          "doc": "multi_column-005b7d31",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/pdfs/multi_column/027c390510b2fd3364f5a382f2bc304af018_page_1_pg1.pdf",
+          "url_gold": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/multi_column.jsonl",
+          "page_bytes": 827264,
+          "page_sha256": "4aadda267797fed1e3feff3acd20d7d9e0008b9911b9e796e661c8d9b1448655",
+          "gold_sha256": "82bb777e612d921c494ee3ef1f7dd11504b823dd9aaf5fa3a6ab108e5a02f05c",
+          "tests": 3,
+          "tags": [
+            "multi_column"
+          ]
+        },
+        {
+          "doc": "headers_footers-008584de",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/pdfs/headers_footers/06f8837dfd6ffb7b8b93427f047f0aa456af2e23_page_1_processed.pdf",
+          "url_gold": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/headers_footers.jsonl",
+          "page_bytes": 255680,
+          "page_sha256": "6ad70fab35fc03a95e1ec0ea0d82a420a0ac76c58055b5d5a679f60eb57ecd64",
+          "gold_sha256": "a0883b625d02897690c303c5f08b71d6e18c853dd46e79b4d0fdf55f1d6e2232",
+          "tests": 2,
+          "tags": [
+            "headers_footers"
+          ]
+        },
+        {
+          "doc": "old_scans-018b12d7",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/pdfs/old_scans/92.pdf",
+          "url_gold": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/old_scans.jsonl",
+          "page_bytes": 3034665,
+          "page_sha256": "119808a786639442e861e36f88cef4678a5a1cb552c853a223def85cb5294ebf",
+          "gold_sha256": "64939e0ac03ef5d172d604910ddc35d08acee20beba7ad37e291c66229d59d28",
+          "tests": 6,
+          "tags": [
+            "old_scans"
+          ]
+        },
+        {
+          "doc": "long_tiny_text-038895cc",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/pdfs/long_tiny_text/11_pg418_pg1.pdf",
+          "url_gold": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/long_tiny_text.jsonl",
+          "page_bytes": 1424409,
+          "page_sha256": "fb6c0f1c850099c70fe544fac11c253a2b8dfe31489ef9bd9b0db2edf2e5e4fb",
+          "gold_sha256": "76d3be810c6b4569896523c7fc64ae2fd530bf1591400532f56c2bce9328d445",
+          "tests": 3,
+          "tags": [
+            "long_tiny_text"
+          ]
+        },
+        {
+          "doc": "table_tests-02f6a9dc",
+          "page": "page.png",
+          "url_page": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/pdfs/tables/53d3f304da5d1943dd4f650937f7cdbfda90_pg3.pdf",
+          "url_gold": "https://huggingface.co/datasets/sarvamai/olmOCR-Bench-English/resolve/main/bench_data/table_tests.jsonl",
+          "page_bytes": 706852,
+          "page_sha256": "37df7964892307945ce7eeec200669b5aee2489c1fb61e99ff733850fc37668c",
+          "gold_sha256": "3d6f55a38f0bc1a5e577ea5bfdc49c8a7e7b1d9b8199272a4c11754e44556e56",
+          "tests": 5,
+          "tags": [
+            "table_tests"
+          ]
+        }
+      ]
+    }
+  ]
+}

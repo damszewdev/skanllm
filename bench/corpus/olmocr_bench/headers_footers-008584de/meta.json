@@ -1,0 +1,8 @@
+{
+  "dataset": "olmocr_bench",
+  "doc": "headers_footers-008584de",
+  "page_file": "page.png",
+  "source_path": "bench_data/pdfs/headers_footers/06f8837dfd6ffb7b8b93427f047f0aa456af2e23_page_1_processed.pdf",
+  "reference_text": false,
+  "license": "patrz README datasetu"
+}

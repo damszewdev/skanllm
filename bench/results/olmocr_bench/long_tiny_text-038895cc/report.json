@@ -1,0 +1,30 @@
+{
+  "dataset": "olmocr_bench",
+  "doc": "long_tiny_text-038895cc",
+  "page": "bench_data/pdfs/long_tiny_text/11_pg418_pg1.pdf",
+  "attributes": {
+    "category": "long_tiny_text",
+    "source": "olmOCR-Bench-English"
+  },
+  "engine": "cli",
+  "elapsed_s": 13.96,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 1,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 0,
+    "error_score": 0
+  },
+  "tests": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": []
+}

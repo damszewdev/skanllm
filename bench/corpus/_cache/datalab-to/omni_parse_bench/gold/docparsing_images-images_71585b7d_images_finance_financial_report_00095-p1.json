@@ -1,0 +1,21 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_b969791d_p1_panelq_0",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Hani",
+        "cmn"
+      ],
+      "args": {
+        "content": {
+          "text": "货币资金从 2019 年的 97.23 增长到 2023 年的 383.4，说明公司的现金储备",
+          "max_diffs": 0
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

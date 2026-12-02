@@ -1,0 +1,19 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "tables-038ecb4c",
+  "page_file": "page.png",
+  "source_path": "jiaocaineedrop_biz-96816.pdf_48.jpg",
+  "page_attribute": {
+    "data_source": "colorful_textbook",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [
+      "table_horizontal",
+      "table_full_line",
+      "colorful_backgroud"
+    ],
+    "subset": "v1.5"
+  },
+  "reference_text": true,
+  "license": "patrz README datasetu"
+}

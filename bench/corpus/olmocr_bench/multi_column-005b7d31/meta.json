@@ -1,0 +1,8 @@
+{
+  "dataset": "olmocr_bench",
+  "doc": "multi_column-005b7d31",
+  "page_file": "page.png",
+  "source_path": "bench_data/pdfs/multi_column/027c390510b2fd3364f5a382f2bc304af018_page_1_pg1.pdf",
+  "reference_text": false,
+  "license": "patrz README datasetu"
+}
