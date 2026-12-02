@@ -141,9 +141,10 @@ jobs:
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
         run: |
           set -euo pipefail
-          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          printf '%s' "$MACOS_CERTIFICATE" | base64 -D > "$RUNNER_TEMP/cert.p12"
           security create-keychain -p actions build.keychain
           security default-keychain -s build.keychain
+          security list-keychains -d user -s build.keychain
           security unlock-keychain -p actions build.keychain
           security import "$RUNNER_TEMP/cert.p12" -k build.keychain \
             -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
