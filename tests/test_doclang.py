@@ -1,6 +1,8 @@
 import base64
 import io
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 
 from PIL import Image
@@ -76,6 +78,25 @@ class DocLangTests(unittest.TestCase):
         self.assertIn("data:image/png;base64,", xml)
         self.assertGreaterEqual(xml.count("<picture>"), 1)
         self.assertIn('class="page-break"', doclang_to_html(xml)) if "<page_break" in xml else None
+
+    def test_user_cover_becomes_the_first_doclang_page(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cover = Path(directory) / "cover.png"
+            Image.new("RGB", (400, 600), "red").save(cover)
+            document = ExportDocument(
+                "sample.pdf",
+                [(self.image, [])],
+                metadata=DocumentMetadata(cover=f"file:{cover}"),
+            )
+            xml = export_to_doclang(document, include_page_images=True)
+
+        validate_doclang(xml)
+        self.assertEqual(xml.count("<page_break"), 1)
+        self.assertGreaterEqual(xml.count("<picture>"), 2)
+        imported = doclang_to_export(xml, "sample.dclg")
+        self.assertEqual(len(imported.pages), 2)
+        self.assertEqual([getattr(item, "label", "") for item in imported.pages[0][1]], ["Picture"])
+        self.assertTrue(getattr(imported.pages[0][1][0], "image_src", "") or getattr(imported.pages[0][1][0], "crop", None))
 
     def test_grounded_picture_is_exported_even_when_skipped(self):
         picture = block("Picture", "", 0, [10, 10, 300, 300], crop=Image.new("RGB", (40, 40), "blue"))

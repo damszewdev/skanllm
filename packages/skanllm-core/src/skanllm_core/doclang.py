@@ -294,6 +294,25 @@ def _metadata_from_head(head) -> dict[str, str]:
     return values
 
 
+def _cover_page_image(document, size: tuple[float, float]) -> Image.Image | None:
+    """Load the user-picked cover and fit it onto a page of the document's shape."""
+
+    source = str(getattr(getattr(document, "metadata", None), "cover", "") or "").strip()
+    if not source:
+        return None
+    from .export import cover_from_source
+
+    cover = cover_from_source(source)
+    if cover is None:
+        return None
+    width, height = max(1, int(size[0])), max(1, int(size[1]))
+    canvas = Image.new("RGB", (width, height), "white")
+    fitted = cover.convert("RGB")
+    fitted.thumbnail((width, height), Image.Resampling.LANCZOS)
+    canvas.paste(fitted, ((width - fitted.width) // 2, (height - fitted.height) // 2))
+    return canvas
+
+
 def export_to_doclang(document, *, include_images: bool = True, include_page_images: bool = True) -> str:
     """Render an ``ExportDocument`` as a self-contained DocLang XML string."""
 
@@ -308,13 +327,20 @@ def export_to_doclang(document, *, include_images: bool = True, include_page_ima
         for key, value in values.items():
             ET.SubElement(meta, _q("entry"), {"name": key}).text = value
 
+    cover = _cover_page_image(document, document_size) if include_images and include_page_images else None
     pages = getattr(document, "pages", [])
     if not pages and getattr(document, "markdown_pages", None):
+        if cover is not None:
+            _append_page_image(root, cover, document_size)
         for page_index, page in enumerate(document.markdown_pages, start=1):
-            if page_index > 1:
+            if page_index > 1 or cover is not None:
                 ET.SubElement(root, _q("page_break"))
             _append_markdown(root, page)
         return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
+
+    if cover is not None:
+        _append_page_image(root, cover, document_size)
+        ET.SubElement(root, _q("page_break"))
 
     for page_index, (image, blocks) in enumerate(pages, start=1):
         if page_index > 1:
