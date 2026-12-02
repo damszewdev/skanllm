@@ -154,6 +154,7 @@ class FlowReport:
     scanned_toc_removed: bool = False
     model_requests: int = 0
     dialogue_unlisted: int = 0
+    demoted: int = 0
 
 
 def _normalized(text: str) -> str:
@@ -2303,7 +2304,7 @@ def fix_document_flow(
         return report
     report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
     report.repeated_removed += _remove_repeated_blocks(document.pages)
-    _demote_numbered_runs(document.pages)
+    report.demoted = _demote_numbered_runs(document.pages)
     report.dialogue_unlisted = _unlist_dialogue_blocks(document.pages)
     if validate_order:
         _reorder_pages(document.pages, validator, report, progress)
