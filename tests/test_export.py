@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from skanllm_core.export import DocumentMetadata, ExportDocument, TocEntry, _prepare_pandoc_html, _split_html_for_pandoc, convert_html, cover_from_source, document_cover, export_document, import_html_document, merge_html_files, render_html, safe_stem
+from skanllm_core.export import DocumentMetadata, ExportDocument, TocEntry, export_documents, _prepare_pandoc_html, _split_html_for_pandoc, convert_html, cover_from_source, document_cover, export_document, import_html_document, merge_html_files, render_html, safe_stem
 from skanllm_core.flow import fix_document_flow
 from skanllm_core.ocr import LayoutBlock
 
@@ -540,6 +540,72 @@ class CoverTests(unittest.TestCase):
 
         self.assertIs(document_cover(None, [document]), page)
         self.assertIs(document_cover(DocumentMetadata(), [document]), page)
+
+    def test_explicit_cover_is_first_page_in_html(self):
+        image = Image.new("RGB", (120, 160), "white")
+        document = ExportDocument("book.pdf", [(image, [block("Text", "<p>Treść</p>")])])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cover = root / "cover.png"
+            Image.new("RGB", (200, 300), "red").save(cover)
+            document.metadata = DocumentMetadata(cover=f"file:{cover}")
+            target = export_document(document, root, "html")
+            html = target.read_text(encoding="utf-8")
+
+        self.assertIn('class="cover-page"', html)
+        self.assertIn("data:image/jpeg;base64,", html)
+        self.assertLess(html.index("cover-page"), html.index('<h1 class="document-title"'))
+
+    def test_explicit_cover_survives_reexport_without_document_metadata(self):
+        image = Image.new("RGB", (120, 160), "white")
+        document = ExportDocument("book.pdf", [(image, [block("Text", "<p>Treść</p>")])])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cover = root / "cover.png"
+            Image.new("RGB", (200, 300), "red").save(cover)
+            target = export_documents(
+                [document],
+                root,
+                "html",
+                "book",
+                metadata=DocumentMetadata(cover=f"file:{cover}", title="Książka"),
+            )
+            html = target.read_text(encoding="utf-8")
+
+        self.assertIn('class="cover-page"', html)
+        self.assertIn("<title>Książka</title>", html)
+
+    @unittest.skipIf(shutil.which("pandoc") is None, "pandoc is not installed")
+    def test_explicit_cover_is_embedded_in_docx_and_odt(self):
+        image = Image.new("RGB", (120, 160), "white")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cover = root / "cover.png"
+            Image.new("RGB", (200, 300), "red").save(cover)
+            for output_format, folder in (("docx", "word/media/"), ("odt", "Pictures/")):
+                document = ExportDocument(
+                    "book.pdf",
+                    [(image, [block("Text", "<p>Treść</p>")])],
+                    metadata=DocumentMetadata(cover=f"file:{cover}"),
+                )
+                target = export_document(document, root, output_format)
+                with zipfile.ZipFile(target) as archive:
+                    media = [name for name in archive.namelist() if name.startswith(folder)]
+                self.assertTrue(media, output_format)
+
+    def test_epub_cover_is_not_duplicated_in_the_body(self):
+        image = Image.new("RGB", (120, 160), "white")
+        document = ExportDocument("book.pdf", [(image, [block("Text", "<p>Treść</p>")])])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cover = root / "cover.png"
+            Image.new("RGB", (200, 300), "red").save(cover)
+            document.metadata = DocumentMetadata(cover=f"file:{cover}")
+            with patch("skanllm_core.export.convert_html", return_value=root / "book.epub"):
+                export_document(document, root, "epub")
+            html = (root / "book.html").read_text(encoding="utf-8")
+
+        self.assertNotIn('class="cover-page"', html)
 
     def test_cover_can_be_picked_from_a_file(self):
         with tempfile.TemporaryDirectory() as directory:

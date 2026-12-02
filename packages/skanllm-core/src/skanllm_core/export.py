@@ -9,7 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from html import escape
 from pathlib import Path
 from types import SimpleNamespace
@@ -411,6 +411,8 @@ h1.document-title { margin: 32px 0 16px; font-size: 28px; }
 .skanllm-toc li { margin: 6px 0; }
 .skanllm-toc .toc-line { display: flex; justify-content: space-between; gap: 16px; }
 .skanllm-toc .toc-page { color: #666; white-space: nowrap; }
+.cover-page { max-width: 1100px; margin: 0 auto 28px; background: white; box-shadow: 0 2px 12px #0002; break-after: page; }
+.cover-page img { display: block; width: 100%; height: auto; }
 .ocr-page { position: relative; width: min(100%, 1100px); margin: 0 auto 28px; background: white; box-shadow: 0 2px 12px #0002; overflow: hidden; }
 .ocr-page.reflow { position: static; overflow: visible; box-shadow: none; }
 .ocr-block { position: absolute; overflow: visible; font-size: 12px; line-height: 1.35; }
@@ -617,6 +619,27 @@ def document_cover(metadata: DocumentMetadata | None, documents: Iterable["Expor
         if getattr(document, "cover", None) is not None:
             return document.cover
     return None
+
+
+def _insert_cover_page(html: str, image: Image.Image | None, output_format: str) -> str:
+    """Put a user-picked cover in front of the document, before any text.
+
+    EPUB already gets a real cover page from Pandoc's ``--epub-cover-image``, so
+    adding it to the body there would show the cover twice.
+    """
+
+    if image is None or output_format == "epub":
+        return html
+    prepared = image.convert("RGB")
+    prepared.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    prepared.save(buffer, format="JPEG", quality=85, optimize=True)
+    payload = base64.b64encode(buffer.getvalue()).decode("ascii")
+    section = (
+        '<section class="cover-page"><img alt="Cover" '
+        f'src="data:image/jpeg;base64,{payload}"></section>'
+    )
+    return html.replace("<body>", f"<body>\n{section}", 1)
 
 
 def _write_cover(image: Image.Image, root: Path) -> Path:
@@ -917,14 +940,19 @@ def _export_with_html(
     keep_ocr: bool,
     chunk_pages: int,
 ) -> Path:
+    chosen_cover = cover_from_source(str(getattr(document.metadata, "cover", "") or ""))
     _write_html(
         html_path,
-        render_html(
-            document.name,
-            [document],
-            webp_images=webp_images,
-            include_images=include_images,
-            toc_pages=output_format != "odt",
+        _insert_cover_page(
+            render_html(
+                document.name,
+                [document],
+                webp_images=webp_images,
+                include_images=include_images,
+                toc_pages=output_format != "odt",
+            ),
+            chosen_cover,
+            output_format,
         ),
     )
     if output_format == "html":
@@ -959,11 +987,14 @@ def export_documents(
     webp_images: bool = False,
     include_images: bool = True,
     keep_ocr_formats: bool = True,
+    metadata: DocumentMetadata | None = None,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = safe_stem(name)
+    if metadata is not None:
+        documents = [replace(document, metadata=metadata) for document in documents]
     from .flow import document_toc
 
     if output_format == "doclang":
@@ -993,14 +1024,19 @@ def export_documents(
         temporary_dir = tempfile.TemporaryDirectory(prefix="skanllm-html-")
         html_path = Path(temporary_dir.name) / f"{stem}.html"
 
+    cover_image = cover_from_source(str(getattr(metadata, "cover", "") or "")) if metadata is not None else None
     _write_html(
         html_path,
-        render_html(
-            name,
-            documents,
-            webp_images=webp_images,
-            include_images=include_images,
-            toc_pages=output_format != "odt",
+        _insert_cover_page(
+            render_html(
+                name,
+                documents,
+                webp_images=webp_images,
+                include_images=include_images,
+                toc_pages=output_format != "odt",
+            ),
+            cover_image,
+            output_format,
         ),
     )
     if output_format == "html":
@@ -1014,7 +1050,8 @@ def export_documents(
             )
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"
-    cover_image = document_cover(_metadata_from_documents(documents), documents)
+    if cover_image is None:
+        cover_image = document_cover(_metadata_from_documents(documents), documents)
     result = convert_html(
         [html_path],
         output_path,

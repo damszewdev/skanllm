@@ -1579,6 +1579,7 @@ class MainWindow(QMainWindow):
                     output,
                     output_format,
                     stem,
+                    metadata=self.metadata,
                     **options,
                 )
             ]
