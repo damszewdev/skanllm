@@ -1,0 +1,263 @@
+name: Build macOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+    paths:
+      - "packaging/macos/**"
+      - ".github/workflows/release-macos.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  PYINSTALLER_VERSION: "6.22.3"
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 75
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check runner architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          arch=$(uname -m)
+          echo "Runner: $(sw_vers -productVersion) / $arch"
+          if [ "$arch" != "arm64" ]; then
+            echo "Przygotowany jest tylko build arm64 (Apple Silicon), runner to $arch" >&2
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Determine project version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(python packaging/macos/version.py)
+          echo "SKANLLM_VERSION=$version" >> "$GITHUB_ENV"
+          echo "Wersja projektu: $version"
+
+      - name: Verify tag matches project version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "v$SKANLLM_VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME nie zgadza się z wersją $SKANLLM_VERSION" >&2
+            exit 1
+          fi
+
+      - name: Locate pip cache
+        id: pip-cache
+        shell: bash
+        run: echo "dir=$(python -m pip cache dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pip-cache.outputs.dir }}
+          key: ${{ runner.os }}-py${{ env.PYTHON_VERSION }}-pip-${{ hashFiles('pyproject.toml', 'packages/**/pyproject.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-py${{ env.PYTHON_VERSION }}-pip-
+
+      - name: Install project and PyInstaller
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          shopt -s nullglob
+          targets=()
+          for manifest in pyproject.toml packages/*/pyproject.toml; do
+            [ -f "$manifest" ] || continue
+            if ! grep -q '^\[project\]' "$manifest"; then
+              continue
+            fi
+            targets+=("$(dirname "$manifest")[desktop]")
+          done
+          echo "Instaluję: ${targets[*]}"
+          python -m pip install -e "${targets[@]}"
+          python -m pip install "pyinstaller==$PYINSTALLER_VERSION"
+
+      - name: Run unit tests
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          dirs=$(find . -maxdepth 4 -type d -name tests \
+            -not -path "./.git/*" -not -path "./.venv*" -not -path "./AppDir/*" \
+            -not -path "./build/*" -not -path "./dist/*" | sort)
+          if [ -z "$dirs" ]; then
+            echo "Nie znaleziono katalogu tests" >&2
+            exit 1
+          fi
+          for dir in $dirs; do
+            echo "Testy: $dir"
+            python -m unittest discover -s "$dir" -q
+          done
+
+      - name: Download pandoc and caesiumclt
+        shell: bash
+        run: python packaging/macos/fetch_tools.py build-tools
+
+      - name: Build macOS icon
+        shell: bash
+        run: |
+          sh packaging/macos/make_icns.sh desktop/icons packaging/macos/skanllm.icns \
+            || echo "::warning::Nie udało się zrobić .icns, build użyje domyślnej ikony"
+
+      - name: Build .app with PyInstaller
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m PyInstaller --noconfirm --clean \
+            --distpath dist --workpath build \
+            packaging/macos/skanllm.spec
+
+      - name: Verify bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=dist/skanllm.app
+          test -d "$app" || { echo "Brak $app" >&2; exit 1; }
+          test -x "$app/Contents/MacOS/skanllm" || { echo "Brak exe w .app" >&2; exit 1; }
+          pandoc_bin=$(find "$app" -type f -name pandoc | head -n 1 || true)
+          caesium_bin=$(find "$app" -type f -name caesiumclt | head -n 1 || true)
+          test -n "$pandoc_bin" || { echo "Brak pandoc w .app" >&2; exit 1; }
+          test -n "$caesium_bin" || { echo "Brak caesiumclt w .app" >&2; exit 1; }
+          total_size=$(du -sk "$app" | cut -f1)
+          echo "pandoc: $pandoc_bin"
+          echo "caesiumclt: $caesium_bin"
+          echo "rozmiar .app: ${total_size} KiB"
+          test "$total_size" -gt 250000
+          test "$total_size" -lt 2000000
+          "$pandoc_bin" --version
+          "$caesium_bin" --version
+          "$app/Contents/MacOS/skanllm" --version
+          echo "--- minimalna wersja macOS wg LC_BUILD_VERSION (informacyjnie) ---"
+          otool -l "$app/Contents/MacOS/skanllm" | grep -A4 LC_BUILD_VERSION | head -n 6 || true
+          echo "--- codesign (informacyjnie, bez podpisu deweloperskiego) ---"
+          codesign --verify --deep --strict --verbose=2 "$app" || true
+          echo "--- otool: ścieżki z Homebrew (powinno być pusto) ---"
+          otool -L "$app/Contents/MacOS/skanllm" | grep -E '/opt/homebrew|/usr/local' || true
+
+      - name: Smoke test CLI (doctor + PATH hook)
+        shell: bash
+        run: |
+          set -uo pipefail
+          app=dist/skanllm.app
+          bin_dir=$(dirname "$(find "$app" -type f -name caesiumclt | head -n 1 || true)")
+          # Podstawiamy caesiumclt jako „ramalama”, żeby sprawdzić, czy rthook
+          # faktycznie dokłada katalog bundla do PATH (shutil.which go znajdzie).
+          cp "$bin_dir/caesiumclt" "$bin_dir/ramalama"
+          set +e
+          output=$("$app/Contents/MacOS/skanllm" doctor 2>&1)
+          status=$?
+          set -e
+          rm -f "$bin_dir/ramalama"
+          echo "$output"
+          echo "$output" | grep -q "Ramalama:"
+          echo "$output" | grep -q "Ramalama: .*ramalama" || {
+            echo "rthook nie dodał katalogu bundla do PATH" >&2
+            exit 1
+          }
+          if [ "$status" -ne 0 ] && [ "$status" -ne 1 ]; then
+            echo "doctor zwrócił nieoczekiwany kod $status" >&2
+            exit 1
+          fi
+
+      - name: Smoke test Qt (offscreen)
+        shell: bash
+        run: |
+          set -euo pipefail
+          QT_QPA_PLATFORM=offscreen dist/skanllm.app/Contents/MacOS/skanllm desktop \
+            >qt-out.txt 2>qt-err.txt &
+          pid=$!
+          sleep 20
+          if kill -0 "$pid" 2>/dev/null; then
+            kill "$pid" || true
+            echo "GUI wystartowało i działało 20 s"
+          else
+            set +e
+            wait "$pid"
+            status=$?
+            set -e
+            cat qt-out.txt qt-err.txt || true
+            echo "GUI zakończyło się przedwcześnie (kod $status)" >&2
+            exit 1
+          fi
+
+      - name: Create zip and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          arch=$(uname -m)
+          archive="skanllm-$SKANLLM_VERSION-macos-$arch.zip"
+          ditto -c -k --sequesterRsrc --keepParent dist/skanllm.app "dist/$archive"
+          (cd dist && shasum -a 256 "$archive" > skanllm-macos-$arch.sha256)
+          ls -l dist
+          zip_size=$(stat -f %z "dist/$archive")
+          echo "zip: $zip_size B"
+          test "$zip_size" -gt 100000000
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skanllm-macos
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: skanllm-macos
+          path: dist
+
+      - name: Verify checksums
+        run: |
+          cd dist
+          sha256sum -c ./*.sha256
+          ls -l
+
+      - name: Wait for the release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          for attempt in $(seq 1 30); do
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              break
+            fi
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" \
+              --title "skanLLM ${tag#v}" --generate-notes >/dev/null 2>&1 || true
+            sleep 6
+          done
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" dist/*.zip dist/*.sha256 --clobber

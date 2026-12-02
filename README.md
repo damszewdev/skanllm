@@ -2,6 +2,15 @@
 
 OCR dokumentów PDF i folderów z obrazami przez Surya 2.5, lokalny LightOnOCR 3 lub Chrome Lens. Wynik można zapisać jako Markdown, HTML, DOCX, ODT lub EPUB, a obok zawsze powstaje dodatkowy DocLang XML.
 
+## Windows i macOS
+
+Poza AppImage repo buduje paczki portable na tagach `v*`:
+
+- Windows: `packaging/windows/` (PyInstaller onedir, `SkanLLM.exe` + `skanllm.exe`, dołączony pandoc i caesiumclt), workflow `release-windows.yml`, artefakt `skanllm-<wersja>-windows-x86_64.zip`.
+- macOS: `packaging/macos/` (PyInstaller `.app` + zip, arm64), workflow `release-macos.yml`, artefakt `skanllm-<wersja>-macos-arm64.zip`.
+
+Model OCR (Surya przez Ramalama) nie jest bundlowany — instaluje się go osobno, a aplikacja łączy się z lokalnym serwerem. Szczegóły i znane ograniczenia (podpisywanie, Gatekeeper, SmartScreen) są w README każdego pakietu.
+
 ## Struktura projektu
 
 ```text
