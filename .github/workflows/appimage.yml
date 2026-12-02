@@ -49,7 +49,9 @@ jobs:
         run: sh scripts/build_appimage_in_container.sh
 
       - name: Run unit tests
-        run: QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests -q
+        run: |
+          QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests -q
+          python -m unittest discover -s packages/skanllm-redactor/tests -q
 
       - name: Verify AppImage
         run: |
