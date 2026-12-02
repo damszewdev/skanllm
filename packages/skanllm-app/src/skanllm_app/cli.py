@@ -312,10 +312,11 @@ def _stop(_args: argparse.Namespace) -> int:
 
 
 def _doctor(_args: argparse.Namespace) -> int:
+    print("Doctor: szukam narzędzi", flush=True)
     ramalama = shutil.which("ramalama")
+    print(f"Ramalama: {ramalama or 'brak'}", flush=True)
     runtime = shutil.which("podman") or shutil.which("docker")
-    print(f"Ramalama: {ramalama or 'brak'}")
-    print(f"Podman/Docker: {runtime or 'brak'}")
+    print(f"Podman/Docker: {runtime or 'brak'}", flush=True)
     healthy, models = _server_info(DEFAULT_URL)
     print(f"Serwer {DEFAULT_URL}: {'OK' if healthy else 'niedostępny'}")
     if models:
