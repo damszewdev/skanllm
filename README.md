@@ -78,8 +78,7 @@ Tests: `.venv/bin/python -m unittest discover -s tests -q`. Repair tools: `skanl
   gpg --verify skanllm-<version>-x86_64.AppImage.asc skanllm-<version>-x86_64.AppImage
   ```
 
-- **Windows**: [`packaging/windows/README.md`](packaging/windows/README.md) — portable `.zip` with `skanLLM.exe` (unsigned; SmartScreen warning).
-- **macOS**: [`packaging/macos/README.md`](packaging/macos/README.md) — `.app` for arm64 (unsigned; Gatekeeper warning, use right-click → Open).
+Releases ship the AppImage only; Windows and macOS packages are no longer built. The Python app still runs from source on any platform with Python 3.11+.
 
 Built packages: [Releases](https://github.com/damszewdev/skanllm/releases).
 
