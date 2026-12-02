@@ -65,7 +65,7 @@ Testy: `.venv/bin/python -m unittest discover -s tests -q`. Narzędzia naprawy: 
 
 ## Pakiety
 
-- **AppImage**: `scripts/build_appimage.sh`, workflow `.github/workflows/appimage.yml`; plik `dist/skanllm-<wersja>-x86_64.AppImage`. Zawiera Qt, pandoc i caesiumclt, nie wymaga FUSE.
+- **AppImage**: `scripts/build_appimage.sh`, workflow `.github/workflows/appimage.yml`; plik `dist/skanllm-<wersja>-x86_64.AppImage`. Zawiera Qt, pandoc i caesiumclt.
 - **Windows**: [`packaging/windows/README.md`](packaging/windows/README.md) — portable `.zip` z `SkanLLM.exe`.
 - **macOS**: [`packaging/macos/README.md`](packaging/macos/README.md) — `.app` dla arm64.
 
