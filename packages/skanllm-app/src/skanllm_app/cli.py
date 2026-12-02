@@ -380,6 +380,19 @@ def _doclang(args) -> int:
     return 0
 
 
+def _prepare_streams() -> None:
+    """Keep Polish output from crashing on a legacy Windows console code page."""
+
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            pass
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="skanllm",
@@ -431,6 +444,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    _prepare_streams()
     args = _parser().parse_args()
     try:
         return args.func(args)
