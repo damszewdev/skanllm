@@ -14,6 +14,13 @@ from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup, NavigableString
 from markdownify import markdownify
 
+from skanllm_redactor import (
+    build_image_break_prompt,
+    build_list_prompt,
+    build_merge_prompt,
+    build_reorder_prompt,
+)
+
 from .export import IMAGE_LABELS, ExportDocument, TocEntry, metadata_frontmatter
 from .markdown import (
     apply_list_levels,
@@ -2302,11 +2309,7 @@ class FlowEditor:
             {"id": index, "bbox": [round(value, 1) for value in _bbox(block)], "text": _block_text(block)[:600]}
             for index, block in enumerate(blocks)
         ]
-        prompt = (
-            "Validate OCR reading order. Return JSON only: {\"order\":[ids]}. "
-            "Use visual columns and semantic continuity. Keep every id exactly once. Do not rewrite text.\n"
-            + json.dumps({"page": page, "size": size, "blocks": items}, ensure_ascii=False)
-        )
+        prompt = build_reorder_prompt(items, page=page, size=size, language="")
         try:
             data = self._request(
                 {
@@ -2348,14 +2351,7 @@ class FlowEditor:
                 }
                 for item in batch
             ]
-            prompt = (
-                "Repair OCR text split by an image. For each item choose one action: "
-                "merge (the text after the image belongs to the paragraph before it; put the image after the joined text), "
-                "split (join only the first sentence after the image to the text before, keep the rest after the image), "
-                "keep (do not change). Return JSON only: {\"actions\":[{\"id\":0,\"action\":\"merge\"}]}. "
-                "Do not rewrite text.\n"
-                + json.dumps({"items": items}, ensure_ascii=False)
-            )
+            prompt = build_image_break_prompt(items, language="")
             try:
                 data = self._request(
                     {
@@ -2410,13 +2406,7 @@ class FlowEditor:
                 }
                 for group in batch
             ]
-            prompt = (
-                "Assign nesting levels to OCR list items. Return JSON only: "
-                '{"groups":[{"id":0,"levels":[1,2,2]}]}. Levels start at 1 and never jump by more '
-                "than 1. All 1 means a flat list. Return one level per item, in order. "
-                "Never repeat or rewrite any text.\n"
-                + json.dumps({"groups": items}, ensure_ascii=False)
-            )
+            prompt = build_list_prompt(items, language="")
             token_budget = min(1024, 32 + 8 * sum(len(item["items"]) for item in items))
             try:
                 data = self._request(
@@ -2458,12 +2448,7 @@ class FlowEditor:
                 left = _block_text(pages[left_page][1][left_index])[-500:]
                 right = _block_text(pages[right_page][1][right_index])[:500]
                 pairs.append({"id": index, "left": left, "right": right})
-            prompt = (
-                "Decide whether OCR fragments form one continuous sentence or paragraph. "
-                "Return JSON only: {\"reject\":[pair ids]}. Reject only pairs that are clearly unrelated; "
-                "if unsure, do not reject. Never reject a clear sentence continuation.\n"
-                + json.dumps({"pairs": pairs}, ensure_ascii=False)
-            )
+            prompt = build_merge_prompt(pairs, language="")
             try:
                 data = self._request(
                     {

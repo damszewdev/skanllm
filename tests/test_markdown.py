@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from skanllm.markdown import (
+from skanllm_core.markdown import (
     blocks_to_markdown,
     combine_markdown,
     document_to_markdown,

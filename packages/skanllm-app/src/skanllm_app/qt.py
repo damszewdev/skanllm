@@ -36,13 +36,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .export import DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
-from .formatting import format_eta
-from .flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_markdown, editor_model
-from .i18n import Translator, available_languages
-from .markdown import combine_markdown
-from .ocr import LIGHTON_MODEL, SURYA_MODEL
-from .webui import MAX_UPLOAD_BYTES, _import_doclang, _import_html, _ocr_uploads, managed_local_server
+from skanllm_core import __version__
+from skanllm_core.export import DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
+from skanllm_core.formatting import format_eta
+from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_markdown, editor_model
+from skanllm_core.i18n import Translator, available_languages
+from skanllm_core.markdown import combine_markdown
+from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL
+from skanllm_core.pipeline import MAX_UPLOAD_BYTES, _import_doclang, _import_html, _ocr_uploads, managed_local_server
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
 FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub", "doclang": "dclg"}
@@ -602,7 +603,7 @@ class SettingsDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("skanllm")
+        self.setWindowTitle(f"skanllm {__version__}")
         self.setWindowIcon(QIcon.fromTheme("skanllm"))
         self.resize(1440, 900)
         self.setMinimumSize(980, 680)

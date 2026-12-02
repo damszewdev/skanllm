@@ -12,9 +12,9 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, _prepare_pandoc_html, _split_html_for_pandoc, convert_html, cover_from_source, document_cover, export_document, import_html_document, merge_html_files, render_html, safe_stem
-from skanllm.flow import fix_document_flow
-from skanllm.ocr import LayoutBlock
+from skanllm_core.export import DocumentMetadata, ExportDocument, TocEntry, _prepare_pandoc_html, _split_html_for_pandoc, convert_html, cover_from_source, document_cover, export_document, import_html_document, merge_html_files, render_html, safe_stem
+from skanllm_core.flow import fix_document_flow
+from skanllm_core.ocr import LayoutBlock
 
 _REAL_RUN = subprocess.run
 
@@ -93,7 +93,7 @@ class ExportTests(unittest.TestCase):
                 output.write_bytes(b"epub")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+            with patch("skanllm_core.export._pandoc", return_value=("pandoc", None)), patch("skanllm_core.export.subprocess.run", side_effect=run):
                 export_document(document, root, "epub")
 
         self.assertIn("--epub-cover-image", commands[0])
@@ -117,7 +117,7 @@ class ExportTests(unittest.TestCase):
                 output.write_bytes(b"epub")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+            with patch("skanllm_core.export._pandoc", return_value=("pandoc", None)), patch("skanllm_core.export.subprocess.run", side_effect=run):
                 export_document(document, root, "epub")
 
         self.assertIn("--epub-cover-image", commands[0])
@@ -137,7 +137,7 @@ class ExportTests(unittest.TestCase):
                 output.write_bytes(b"epub")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+            with patch("skanllm_core.export._pandoc", return_value=("pandoc", None)), patch("skanllm_core.export.subprocess.run", side_effect=run):
                 convert_html([source], root / "result.epub", "epub")
 
         self.assertNotIn("--epub-cover-image", commands[0])
@@ -221,7 +221,7 @@ class ExportTests(unittest.TestCase):
                 output.write_bytes(b"epub")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+            with patch("skanllm_core.export._pandoc", return_value=("pandoc", None)), patch("skanllm_core.export.subprocess.run", side_effect=run):
                 export_document(document, root, "epub")
 
         self.assertIn("--toc", commands[0])
@@ -281,7 +281,7 @@ class ExportTests(unittest.TestCase):
                 output.write_bytes(b"docx")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+            with patch("skanllm_core.export._pandoc", return_value=("pandoc", None)), patch("skanllm_core.export.subprocess.run", side_effect=run):
                 convert_html([source], root / "result.docx", "docx", metadata=metadata)
 
         self.assertIn("--metadata=title:Tytuł", commands[0])
@@ -385,7 +385,7 @@ class ExportTests(unittest.TestCase):
 
     def test_text_document_renders_reflow_html(self):
         document = ExportDocument("scan.pdf", [], markdown_pages=["# Tytuł", "Treść"])
-        with patch("skanllm.export._pandoc_markdown_html", return_value='<section class="ocr-page reflow">OK</section>'):
+        with patch("skanllm_core.export._pandoc_markdown_html", return_value='<section class="ocr-page reflow">OK</section>'):
             html = render_html("scan", [document])
         self.assertIn('class="ocr-page reflow"', html)
         self.assertIn("OK", html)
@@ -417,7 +417,7 @@ class ExportTests(unittest.TestCase):
                     (output / f"{Path(value).stem}.webp").write_bytes(b"webp-bytes")
             return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-        with patch("skanllm.export.shutil.which", return_value="/usr/bin/caesiumclt"), patch("skanllm.export.subprocess.run", side_effect=run):
+        with patch("skanllm_core.export.shutil.which", return_value="/usr/bin/caesiumclt"), patch("skanllm_core.export.subprocess.run", side_effect=run):
             html = render_html("scan", [document], webp_images=True)
 
         self.assertIn("data:image/webp;base64,", html)
@@ -467,7 +467,7 @@ class ExportTests(unittest.TestCase):
                 output.write_bytes(b"docx")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            with patch("skanllm.export._pandoc", return_value=("pandoc", None)), patch("skanllm.export.subprocess.run", side_effect=run):
+            with patch("skanllm_core.export._pandoc", return_value=("pandoc", None)), patch("skanllm_core.export.subprocess.run", side_effect=run):
                 target = convert_html([source], root / "result.docx", "docx", chunk_pages=2, toc=True)
 
             self.assertEqual(target.read_bytes(), b"docx")
@@ -496,7 +496,7 @@ class ExportTests(unittest.TestCase):
         )
 
     def test_export_writes_valid_doclang_sidecar(self):
-        from skanllm.doclang import validate_doclang
+        from skanllm_core.doclang import validate_doclang
 
         image = Image.new("RGB", (100, 100), "white")
         document = ExportDocument("book.pdf", [(image, [block("Text", "<p>Treść</p>")])])
@@ -522,7 +522,7 @@ class ExportTests(unittest.TestCase):
 
 class HeadingLevelTests(unittest.TestCase):
     def test_heading_levels_follow_generated_toc(self):
-        from skanllm.export import _align_heading_levels
+        from skanllm_core.export import _align_heading_levels
 
         html = b'<h3 id="part">Part</h3><h1 id="chapter">Chapter</h1><h2 id="other">Other</h2>'
         aligned = _align_heading_levels(html, {"part": 1, "chapter": 2})
@@ -554,7 +554,7 @@ class CoverTests(unittest.TestCase):
             self.assertEqual(cover_from_source(f"file:{source}").size, (300, 420))
 
     def test_missing_cover_file_is_reported(self):
-        from skanllm.export import ExportError
+        from skanllm_core.export import ExportError
 
         with self.assertRaises(ExportError):
             cover_from_source("file:/nonexistent/skanllm-cover.png")

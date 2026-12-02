@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from skanllm.cli import (
+from skanllm_app.cli import (
     _allocate_outputs,
     _configure_surya,
     _natural_key,
@@ -87,7 +87,7 @@ class CliTests(unittest.TestCase):
             self.assertIn("# Istniejący wynik", (output_dir / "scany.md").read_text(encoding="utf-8"))
 
     def test_malformed_models_response_is_unhealthy(self):
-        with patch("skanllm.cli._get_json", side_effect=[{}, []]):
+        with patch("skanllm_core.server._get_json", side_effect=[{}, []]):
             healthy, models = _server_info("http://127.0.0.1:8080")
         self.assertFalse(healthy)
         self.assertEqual(models, [])
@@ -110,11 +110,11 @@ class CliTests(unittest.TestCase):
         )
         commands = []
         with (
-            patch("skanllm.cli._ramalama", return_value="ramalama"),
-            patch("skanllm.cli._runtime", return_value="podman"),
-            patch("skanllm.cli._server_info", return_value=(False, [])),
-            patch("skanllm.cli._port_in_use", return_value=False),
-            patch("skanllm.cli.subprocess.run", side_effect=lambda command, **kwargs: commands.append(command)),
+            patch("skanllm_app.cli._ramalama", return_value="ramalama"),
+            patch("skanllm_app.cli._runtime", return_value="podman"),
+            patch("skanllm_app.cli._server_info", return_value=(False, [])),
+            patch("skanllm_app.cli._port_in_use", return_value=False),
+            patch("skanllm_app.cli.subprocess.run", side_effect=lambda command, **kwargs: commands.append(command)),
         ):
             self.assertEqual(_serve(args), 0)
         serve = commands[1]

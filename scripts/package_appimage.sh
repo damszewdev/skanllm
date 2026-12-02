@@ -20,7 +20,7 @@ chmod +x "$quick"
 
 cat > /usr/bin/skanllm-desktop <<'EOF'
 #!/bin/sh
-exec python3 -m skanllm desktop "$@"
+exec python3 -m skanllm_app desktop "$@"
 EOF
 chmod +x /usr/bin/skanllm-desktop
 install -Dm644 desktop/skanllm.desktop \

@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from skanllm.i18n import Translator, available_languages, load_catalog, resolve_language
+from skanllm_core.i18n import Translator, available_languages, load_catalog, resolve_language
 
 
 class I18nTests(unittest.TestCase):

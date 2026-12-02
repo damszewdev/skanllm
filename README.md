@@ -2,6 +2,21 @@
 
 OCR dokumentów PDF i folderów z obrazami przez Surya 2.5, lokalny LightOnOCR 3 lub Chrome Lens. Wynik można zapisać jako Markdown, HTML, DOCX, ODT lub EPUB, a obok zawsze powstaje dodatkowy DocLang XML.
 
+## Struktura projektu
+
+```text
+packages/
+  skanllm-core/      OCR, przepływ dokumentu, DocLang, eksport (import: skanllm_core)
+  skanllm-app/       interfejs Qt i CLI (import: skanllm_app)
+  skanllm-redactor/  instrukcje dla modelu redaktora po OCR (import: skanllm_redactor)
+  skanllm-scripts/   narzędzia naprawy OCR: validate, export, toc, stats
+tests/               testy jednostkowe całego projektu
+bench/               pętla benchmarkowa OCR (dane, baseline, diff)
+```
+
+Instalacja developerska: `.venv/bin/pip install -e .`. Uruchomienie: `python -m skanllm_app desktop`.
+Narzędzia naprawy: `skanllm-scripts toc plik.html`, `skanllm-scripts validate plik.dclg`.
+
 ## Wymagania
 
 - Python 3.11 lub nowszy.
@@ -154,9 +169,9 @@ Limit jednego żądania to 200 MB. Pliki są zapisywane w katalogu tymczasowym t
 
 ## Aplikacja desktopowa i AppImage
 
-Interfejs jest dostępny po polsku i angielsku. Domyślnie używa języka systemowego, a wybór można zmienić w ustawieniach. Tłumaczenia są w `src/skanllm/locales/`; nowy język dodaje się przez nowy plik JSON, bez zmian w kodzie.
+Interfejs jest dostępny po polsku i angielsku. Domyślnie używa języka systemowego, a wybór można zmienić w ustawieniach. Tłumaczenia są w `packages/skanllm-core/src/skanllm_core/locales/`; nowy język dodaje się przez nowy plik JSON, bez zmian w kodzie.
 
-Aplikacja desktopowa PySide6 ma własny natywny interfejs Qt Widgets i korzysta z tego samego backendu Python co interfejs HTML. Układ jest dwukolumnowy: dokumenty wejściowe i eksport po lewej, postęp i wynik po prawej; interfejs przeglądarkowy używa tego samego podziału. Korzysta ze stylu i motywu hosta, bez własnego przełącznika jasnego i ciemnego. Wybór plików wejściowych i folderu zapisu korzysta z natywnego dialogu XDG/GTK przez Zenity, więc w KDE, GNOME i innych środowiskach pulpitowych pojawia się standardowy picker; jeśli Zenity nie jest dostępny, aplikacja wraca do natywnego `QFileDialog`. Domyślnie wynik trafia do folderu pobierania, a ścieżkę można zmienić przyciskiem „Zmień”. Po OCR można wybrać inny format i użyć „Eksportuj ponownie”, bez ponownego rozpoznawania dokumentów. W przeglądarce pozostaje osobny interfejs HTML z pickerem przeglądarkowym i standardowym pobieraniem plików. Backend Python z obsługą Surya, LightOnOCR i Chrome Lens jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Aplikacja desktopowa jest uruchamiana jako `python3 -m skanllm desktop`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`. Interfejs przeglądarkowy pozostaje dostępny przez `python3 -m skanllm web`.
+Aplikacja desktopowa PySide6 ma własny natywny interfejs Qt Widgets i korzysta ze wspólnego backendu `skanllm_core`. Układ jest dwukolumnowy: dokumenty wejściowe i eksport po lewej, postęp i wynik po prawej; Korzysta ze stylu i motywu hosta, bez własnego przełącznika jasnego i ciemnego. Wybór plików wejściowych i folderu zapisu korzysta z natywnego dialogu XDG/GTK przez Zenity, więc w KDE, GNOME i innych środowiskach pulpitowych pojawia się standardowy picker; jeśli Zenity nie jest dostępny, aplikacja wraca do natywnego `QFileDialog`. Domyślnie wynik trafia do folderu pobierania, a ścieżkę można zmienić przyciskiem „Zmień”. Po OCR można wybrać inny format i użyć „Eksportuj ponownie”, bez ponownego rozpoznawania dokumentów. Backend Python z obsługą Surya, LightOnOCR i Chrome Lens jest instalowany w systemie builda i pakowany przez `quick-sharun` z `DEPLOY_PYTHON=1`. Aplikacja desktopowa jest uruchamiana jako `python3 -m skanllm_app desktop`, więc użytkownik AppImage nie potrzebuje lokalnego środowiska `.venv`. 
 
 Wymagania runtime:
 
@@ -191,7 +206,7 @@ Development bez kontenera:
 ```bash
 source .venv/bin/activate
 .venv/bin/python -m pip install -e '.[desktop]'
-.venv/bin/python -m skanllm desktop
+.venv/bin/python -m skanllm_app desktop
 ```
 
 Ikona źródłowa znajduje się w `desktop/icons/skanllm.svg`. Rozmiary 32, 128, 256 i 512 px są generowane z tego pliku i instalowane w motywie ikon XDG.

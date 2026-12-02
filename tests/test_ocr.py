@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from skanllm.ocr import model_alias, recognize_chrome_lens, recognize_lighton, recognize_surya
+from skanllm_core.ocr import model_alias, recognize_chrome_lens, recognize_lighton, recognize_surya
 
 
 class OcrEngineTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class OcrEngineTests(unittest.TestCase):
             requests.append((request, timeout))
             return response
 
-        with patch("skanllm.ocr.urlopen", side_effect=open_request):
+        with patch("skanllm_core.ocr.urlopen", side_effect=open_request):
             result = recognize_lighton(
                 [Image.new("RGB", (20, 20), "white")],
                 "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
@@ -68,7 +68,7 @@ class OcrEngineTests(unittest.TestCase):
             ).encode("utf-8")
         )
 
-        with patch("skanllm.ocr.urlopen", return_value=response):
+        with patch("skanllm_core.ocr.urlopen", return_value=response):
             result = recognize_lighton(
                 [Image.new("RGB", (20, 20), "white")],
                 "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
@@ -92,7 +92,7 @@ class OcrEngineTests(unittest.TestCase):
             requests.append(request)
             return response
 
-        with patch("skanllm.ocr.urlopen", side_effect=open_request):
+        with patch("skanllm_core.ocr.urlopen", side_effect=open_request):
             result = recognize_lighton(
                 [Image.new("RGB", (200, 100), "white")],
                 "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",
@@ -116,7 +116,7 @@ class OcrEngineTests(unittest.TestCase):
         response = io.BytesIO(
             json.dumps({"choices": [{"message": {"content": "![list](0,0,1000,1000) • pierwszy\n• drugi"}}]}).encode("utf-8")
         )
-        with patch("skanllm.ocr.urlopen", return_value=response):
+        with patch("skanllm_core.ocr.urlopen", return_value=response):
             result = recognize_lighton(
                 [Image.new("RGB", (100, 100), "white")],
                 "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M",

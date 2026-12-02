@@ -8,4 +8,4 @@ if [ -x .venv/bin/skanllm ]; then
 	exec .venv/bin/skanllm serve --detach "$@"
 fi
 
-exec python3 -m skanllm serve --detach "$@"
+exec python3 -m skanllm_app serve --detach "$@"

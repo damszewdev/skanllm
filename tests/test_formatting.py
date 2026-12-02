@@ -1,6 +1,6 @@
 import unittest
 
-from skanllm.formatting import format_eta
+from skanllm_core.formatting import format_eta
 
 
 class FormattingTests(unittest.TestCase):

@@ -5,8 +5,8 @@ from pathlib import Path
 
 from pypdf import PdfWriter
 
-from skanllm.export import TocEntry
-from skanllm.toc import PdfTocEntry, assign_anchors, extract_pdf_toc, toc_from_json, toc_to_json
+from skanllm_core.export import TocEntry
+from skanllm_core.toc import PdfTocEntry, assign_anchors, extract_pdf_toc, toc_from_json, toc_to_json
 
 
 def build_pdf(path: Path) -> None:

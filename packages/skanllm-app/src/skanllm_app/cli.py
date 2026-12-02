@@ -14,17 +14,26 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from . import __version__
-from .export import EXPORT_FORMATS, PANDOC_FORMATS, DocumentMetadata, ExportDocument, convert_html, export_document, merge_html_files, safe_stem
-from .markdown import combine_markdown, document_to_markdown, index_to_markdown
-from .ocr import SURYA_MODEL, model_alias
+from skanllm_core import __version__
+from skanllm_core.export import EXPORT_FORMATS, PANDOC_FORMATS, DocumentMetadata, ExportDocument, convert_html, export_document, merge_html_files, safe_stem
+from skanllm_core.markdown import combine_markdown, document_to_markdown, index_to_markdown
+from skanllm_core.ocr import SURYA_MODEL, model_alias
+from skanllm_core.server import (
+    CONTAINER_NAME,
+    DEFAULT_URL,
+    MODEL,
+    MODEL_ID,
+    _configure_surya,
+    _natural_key,
+    _normalize_url,
+    _port_in_use,
+    _ramalama,
+    _runtime,
+    _server_info,
+)
 
 MODEL = SURYA_MODEL
 MODEL_ID = model_alias(MODEL)
-CONTAINER_NAME = "skanllm-surya"
-DEFAULT_URL = "http://127.0.0.1:8080/v1"
-
-
 def _positive_int(value: str) -> int:
     number = int(value)
     if number < 1:
@@ -37,85 +46,6 @@ def _port_number(value: str) -> int:
     if not 0 <= number <= 65535:
         raise argparse.ArgumentTypeError("port musi być z zakresu 0-65535")
     return number
-
-
-def _port_in_use(port: int) -> bool:
-    with socket.socket() as probe:
-        return probe.connect_ex(("127.0.0.1", port)) == 0
-
-
-def _ramalama() -> str:
-    executable = shutil.which("ramalama")
-    if not executable:
-        raise RuntimeError("Nie znaleziono polecenia ramalama.")
-    return executable
-
-
-def _runtime() -> str:
-    executable = shutil.which("podman") or shutil.which("docker")
-    if not executable:
-        raise RuntimeError("Nie znaleziono Podman ani Docker.")
-    return executable
-
-
-def _normalize_url(url: str) -> str:
-    url = url.rstrip("/")
-    return url if url.endswith("/v1") else f"{url}/v1"
-
-
-def _get_json(url: str) -> dict:
-    headers = {}
-    api_key = os.environ.get("SURYA_INFERENCE_API_KEY")
-    if api_key and api_key != "EMPTY":
-        headers["Authorization"] = f"Bearer {api_key}"
-    request = Request(url, headers=headers)
-    with urlopen(request, timeout=5) as response:
-        return json.load(response)
-
-
-def _server_info(url: str) -> tuple[bool, list[str]]:
-    base = _normalize_url(url)
-    parsed = urlsplit(base)
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        return False, []
-    health_url = base.removesuffix("/v1")
-    try:
-        _get_json(f"{health_url}/health")
-        payload = _get_json(f"{base}/models")
-    except (URLError, TimeoutError, json.JSONDecodeError, ValueError, TypeError):
-        return False, []
-    if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
-        return False, []
-    models = [
-        item["id"]
-        for item in payload["data"]
-        if isinstance(item, dict) and isinstance(item.get("id"), str)
-    ]
-    return True, models
-
-
-def _configure_surya(url: str, parallel: int) -> None:
-    normalized = _normalize_url(url)
-    os.environ["SURYA_INFERENCE_BACKEND"] = "llamacpp"
-    os.environ["SURYA_INFERENCE_URL"] = normalized
-    os.environ["SURYA_MODEL_CHECKPOINT"] = MODEL_ID
-    os.environ["SURYA_INFERENCE_PARALLEL"] = str(parallel)
-    os.environ["DISABLE_TQDM"] = "true"
-    os.environ.setdefault("SURYA_INFERENCE_LOGPROBS", "false")
-    try:
-        from surya.settings import settings
-
-        settings.SURYA_INFERENCE_BACKEND = "llamacpp"
-        settings.SURYA_INFERENCE_URL = normalized
-        settings.SURYA_MODEL_CHECKPOINT = MODEL_ID
-        settings.SURYA_INFERENCE_PARALLEL = parallel
-        settings.DISABLE_TQDM = True
-    except ImportError:
-        pass
-
-
-def _natural_key(path: Path) -> list:
-    return [int(part) if part.isdigit() else part.casefold() for part in re.split(r"(\d+)", str(path))]
 
 
 def _collect_inputs(input_path: Path, output_root: Path, recursive: bool) -> list[Path]:
@@ -354,13 +284,6 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
-def _web(args: argparse.Namespace) -> int:
-    from .webui import run_web
-
-    run_web(args.port, args.url, args.parallel, args.dpi)
-    return 0
-
-
 def _desktop(_args: argparse.Namespace) -> int:
     try:
         from .qt import main as qt_main
@@ -400,7 +323,7 @@ def _pdf_toc(path: Path):
     except OSError:
         return None
     try:
-        from .toc import assign_anchors, extract_pdf_toc
+        from skanllm_core.toc import assign_anchors, extract_pdf_toc
 
         entries = assign_anchors(extract_pdf_toc(path))
         return entries or None
@@ -409,8 +332,8 @@ def _pdf_toc(path: Path):
 
 
 def _doclang(args) -> int:
-    from .doclang import doclang_to_html, validate_doclang
-    from .doclang_rules import derive_toc, normalize_doclang
+    from skanllm_core.doclang import doclang_to_html, validate_doclang
+    from skanllm_core.doclang_rules import derive_toc, normalize_doclang
 
     source = args.input
     xml = normalize_doclang(source.read_text(encoding="utf-8"))
@@ -477,13 +400,6 @@ def _parser() -> argparse.ArgumentParser:
     doclang.add_argument("--chunk-pages", type=_positive_int, default=50)
     doclang.set_defaults(func=_doclang)
 
-    web = commands.add_parser("web", help="uruchom lokalny interfejs HTML z pickerem plików")
-    web.add_argument("--port", type=_port_number, default=8766)
-    web.add_argument("--url", default=os.environ.get("SURYA_INFERENCE_URL", DEFAULT_URL))
-    web.add_argument("--parallel", type=_positive_int, default=4)
-    web.add_argument("--dpi", type=_positive_int, default=192)
-    web.set_defaults(func=_web)
-
     desktop = commands.add_parser("desktop", help="uruchom natywny interfejs Qt")
     desktop.set_defaults(func=_desktop)
 
@@ -505,3 +421,9 @@ def main() -> int:
     except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
         print(f"Błąd: {error}", file=sys.stderr)
         return 1
+
+
+def desktop_main() -> int:
+    """Console entry point used by the desktop shortcut."""
+
+    return _desktop(None)

@@ -22,10 +22,10 @@
 - Pandoc input HTML is split by page into configurable chunks. The first chunk keeps the document preamble, title, metadata and TOC navigation so large books do not lose their title or ODT table of contents. Before conversion, data-URI images are externalized into a temporary media directory and layout-only attributes are stripped from the working copy; the original embedded HTML is preserved. Pandoc uses `--file-scope` and `--resource-path`, avoiding the large base64-attribute allocations that previously caused OOM on long scanned books.
 - WebP conversion runs automatically after HTML assembly: embedded PNG data URIs are extracted in one batch, converted with CaesiumCLT, and substituted back as WebP. AppImage bundles `caesiumclt`; source installs need it in PATH. WebP is emitted for HTML, DOCX, ODT and EPUB, with a compatibility warning for older Word/LibreOffice versions.
 - LightOnOCR and Chrome Lens load PDF pages in bounded chunks (at most four pages per batch) instead of materializing every page at 400 DPI. This prevents large PDFs from exhausting memory before OCR starts.
-- Desktop mode uses PySide6 Essentials (`QtCore`, `QtGui`, `QtWidgets`) and is launched by `python3 -m skanllm desktop`. It shares the OCR backend with the browser UI, which remains available separately, without a Tauri shell, Node runtime or WebEngine. Native Qt controls inherit the host style. The backend retains processed `ExportDocument` objects so the desktop can re-export the same OCR result in another format without another OCR run.
-- Ramalama starts the local model before OCR and unloads it in a `finally` path after success or failure. Ramalama, Podman and model weights remain host dependencies. The CLI still exposes `python3 -m skanllm serve --detach` for manual server use.
+- Desktop mode uses PySide6 Essentials (`QtCore`, `QtGui`, `QtWidgets`) and is launched by `python3 -m skanllm_app desktop`. It uses the shared `skanllm_core` backend; there is no browser UI. Native Qt controls inherit the host style. The backend retains processed `ExportDocument` objects so the desktop can re-export the same OCR result in another format without another OCR run.
+- Ramalama starts the local model before OCR and unloads it in a `finally` path after success or failure. Ramalama, Podman and model weights remain host dependencies. The CLI still exposes `python3 -m skanllm_app serve --detach` for manual server use.
 - Desktop file, folder and OCR HTML buttons use Zenity for native XDG/GTK choosers, with `QFileDialog` as fallback. Browser mode keeps the HTML inputs and localhost-only download endpoint as fallback.
-- Qt and browser interfaces are localized from shared JSON catalogs in `src/skanllm/locales/`. The default language follows the OS locale; users can choose System, Polish or English in settings. Adding a language requires one JSON catalog with the same keys, discovered automatically by the server and desktop app.
+- The interface is localized from shared JSON catalogs in `packages/skanllm-core/src/skanllm_core/locales/`. The default language follows the OS locale; users can choose System, Polish or English in settings. Adding a language requires one JSON catalog with the same keys, discovered automatically by the desktop app.
 - Document metadata is typed as a book, article, report or generic document and includes title, author, publisher, year, identifier and language. A single selected file auto-fills the title from its stem. HTML is emitted as a self-contained editable document. Markdown receives YAML frontmatter; HTML receives meta tags and a visible metadata line; Pandoc receives matching `--metadata` values for DOCX, ODT and EPUB.
 - Document export keeps Surya page images and block polygons. Picture/Figure/Diagram blocks are cropped and embedded into layout HTML; Pandoc converts the same content to DOCX, ODT and EPUB. EPUB uses the first page image as its cover for every OCR engine, including markdown-only LightOnOCR and Chrome Lens runs. Editable formats reflow the document instead of preserving absolute page geometry.
 - The desktop save-location picker returns a host path to the Python backend.
@@ -59,7 +59,7 @@ scripts/start_ramalama.sh
 .venv/bin/skanllm doclang output/ksiazka.dclg --format epub
 .venv/bin/skanllm web
 .venv/bin/python -m pip install -e '.[desktop]'
-.venv/bin/python -m skanllm desktop
+.venv/bin/python -m skanllm_app desktop
 .venv/bin/python -m unittest discover -s tests -v
 scripts/build_appimage.sh
 ```

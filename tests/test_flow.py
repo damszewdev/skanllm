@@ -7,8 +7,8 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 from PIL import Image
 
-from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, render_html
-from skanllm.flow import (
+from skanllm_core.export import DocumentMetadata, ExportDocument, TocEntry, render_html
+from skanllm_core.flow import (
     FlowEditor,
     QWEN_MODEL,
     _sentence_case,
@@ -697,7 +697,7 @@ class FlowTests(unittest.TestCase):
             block("Text", "<p>Prawa</p>", 1, (550, 100, 900, 300)),
         ]
 
-        with patch("skanllm.flow.urlopen", return_value=response) as request:
+        with patch("skanllm_core.flow.urlopen", return_value=response) as request:
             order = validator.order_page(1, blocks, (1000, 800))
 
         self.assertEqual(order, [1, 0])
@@ -714,7 +714,7 @@ class FlowTests(unittest.TestCase):
         ]
         pages = [(None, blocks)]
 
-        with patch("skanllm.flow.urlopen", return_value=response):
+        with patch("skanllm_core.flow.urlopen", return_value=response):
             selected = validator.merge_pairs([(0, 0, 0, 1)], pages)
 
         self.assertEqual(selected, {0})
@@ -1025,7 +1025,7 @@ class FlowTests(unittest.TestCase):
         spec = editor_model("lfm3-1.7b")
         validator = FlowEditor("http://127.0.0.1:8082/v1", spec.reference, spec.label, spec=spec)
 
-        with patch("skanllm.flow.urlopen", return_value=response) as request:
+        with patch("skanllm_core.flow.urlopen", return_value=response) as request:
             levels = validator.list_levels([{"id": 0, "items": ["a", "b", "c"]}])
 
         self.assertEqual(levels, {0: [1, 2, 2]})
@@ -1054,7 +1054,7 @@ class FlowTests(unittest.TestCase):
         spec = editor_model("lfm3-1.7b")
         validator = FlowEditor("http://127.0.0.1:8082/v1", spec.reference, spec.label, spec=spec)
 
-        with patch("skanllm.flow.urlopen", return_value=response):
+        with patch("skanllm_core.flow.urlopen", return_value=response):
             result = validator.image_breaks(
                 [
                     {"id": 0, "before": "akapit", "after": "dokończenie"},
@@ -1073,7 +1073,7 @@ class FlowTests(unittest.TestCase):
         )
         validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
 
-        with patch("skanllm.flow.urlopen", return_value=response):
+        with patch("skanllm_core.flow.urlopen", return_value=response):
             result = validator.image_breaks([{"id": 0, "before": "akapit", "after": "dokończenie"}])
 
         self.assertEqual(result, {})
@@ -1088,7 +1088,7 @@ class FlowTests(unittest.TestCase):
         validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M", max_requests=1)
         candidates = [{"id": 0, "before": "akapit", "after": "dokończenie"}]
 
-        with patch("skanllm.flow.urlopen", return_value=response) as request:
+        with patch("skanllm_core.flow.urlopen", return_value=response) as request:
             first = validator.image_breaks(candidates)
             second = validator.image_breaks(candidates)
 
@@ -1106,7 +1106,7 @@ class FlowTests(unittest.TestCase):
         )
         validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
 
-        with patch("skanllm.flow.urlopen", return_value=response) as request:
+        with patch("skanllm_core.flow.urlopen", return_value=response) as request:
             levels = validator.list_levels([{"id": 0, "items": ["a", "b", "c"]}])
 
         self.assertEqual(levels, {0: [1, 2, 2]})
@@ -1125,7 +1125,7 @@ class FlowTests(unittest.TestCase):
         )
         validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
 
-        with patch("skanllm.flow.urlopen", return_value=response):
+        with patch("skanllm_core.flow.urlopen", return_value=response):
             levels = validator.list_levels([{"id": 0, "items": ["a", "b", "c"]}])
 
         self.assertEqual(levels, {})
@@ -1143,7 +1143,7 @@ class FlowTests(unittest.TestCase):
                 )
                 validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Qwen3.5 9B Q4_K_M")
 
-                with patch("skanllm.flow.urlopen", return_value=response):
+                with patch("skanllm_core.flow.urlopen", return_value=response):
                     levels = validator.list_levels([{"id": 0, "items": ["a", "b"]}])
 
                 self.assertEqual(levels, {0: [1, 1]})

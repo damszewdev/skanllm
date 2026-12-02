@@ -2,7 +2,7 @@ import unittest
 
 from doclang import ValidationError
 
-from skanllm.doclang_rules import (
+from skanllm_core.doclang_rules import (
     derive_toc,
     normalize_doclang,
     toc_guidelines,

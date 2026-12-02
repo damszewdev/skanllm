@@ -5,14 +5,14 @@ from types import SimpleNamespace
 
 from PIL import Image
 
-from skanllm.doclang import (
+from skanllm_core.doclang import (
     DocLangValidationError,
     doclang_to_export,
     doclang_to_html,
     export_to_doclang,
     validate_doclang,
 )
-from skanllm.export import DocumentMetadata, ExportDocument
+from skanllm_core.export import DocumentMetadata, ExportDocument
 
 
 def block(label: str, html: str, order: int, bbox: list[float], **extra):
