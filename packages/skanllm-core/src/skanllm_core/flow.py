@@ -90,6 +90,7 @@ _TOC_TITLES = {
     "inhaltsverzeichnis",
 }
 _PAGE_NUMBER = re.compile(r"^(?:strona\s*|page\s*)?[-–—]?\s*\d+[-–—]?\s*$", re.IGNORECASE)
+_SPECIAL_TOKEN = re.compile(r"(?:<|&lt;)\|[^|<>]{1,60}\|(?:>|&gt;)")
 _TOC_ENTRY = re.compile(r"^(?:.{2,120}?(?:\.{3,}|…+|\t+)\s*\d+|\d+[.)]\s+.{2,100}\s+\d+)$")
 _MARKDOWN_TOC_ENTRY = re.compile(r"^(?:[-*+]\s+)?\[[^\]]+\]\(#[^)]+\)")
 _HEADING_NUMBER = re.compile(r"^(\d+(?:\.\d+)*)[.)]?\s+")
@@ -529,13 +530,15 @@ def _remove_repeated_blocks(pages: list[tuple[object, list]]) -> int:
                 continue
             label = str(getattr(block, "label", "")).lower()
             edge = _at_page_edge(block, size)
-            occurrences[text].add(page_index)
+            # Running heads change dates and page numbers from page to page, so compare
+            # them with digits collapsed instead of requiring an exact match.
+            occurrences[re.sub(r"\d+", "#", text)].add(page_index)
             records.append((page_index, block_index, text, label, edge, _is_heading_block(block)))
     removed = {
         (page_index, block_index)
         for page_index, block_index, text, label, edge, heading in records
         if label in _EDGE_LABELS
-        or (edge and not heading and len(occurrences[text]) >= minimum)
+        or (edge and not heading and len(occurrences[re.sub(r"\d+", "#", text)]) >= minimum)
         or (edge and _PAGE_NUMBER.fullmatch(text))
     }
     if not removed:
@@ -620,7 +623,16 @@ def _join_paragraph(text: str) -> str:
     return "\n\n".join(part for part in joined if part)
 
 
+def _strip_special_tokens(value: str) -> str:
+    """Drop model control tokens such as ``<|Section-Header|>`` or ``<|71|>``."""
+
+    if "<|" not in value and "&lt;|" not in value:
+        return value
+    return re.sub(r"[ \t]{2,}", " ", _SPECIAL_TOKEN.sub("", value)).strip()
+
+
 def _normalize_block_html(html: str) -> str:
+    html = _strip_special_tokens(html)
     soup = BeautifulSoup(html, "html.parser")
     for br in soup.find_all("br"):
         if br.find_parent("table") is not None:
@@ -640,6 +652,7 @@ def _normalize_block_html(html: str) -> str:
 
 
 def _normalize_markdown(text: str) -> str:
+    text = _strip_special_tokens(text)
     text = normalize_bullet_markers(text)
     output: list[str] = []
     paragraph: list[str] = []

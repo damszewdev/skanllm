@@ -10,7 +10,7 @@
     "subset": "equation_hard"
   },
   "engine": "cli",
-  "elapsed_s": 9.6,
+  "elapsed_s": 7.9,
   "has_reference_text": true,
   "metrics": {
     "cer": 0.0633,

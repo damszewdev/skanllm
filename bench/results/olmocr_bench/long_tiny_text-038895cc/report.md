@@ -1,7 +1,7 @@
 # olmocr_bench/long_tiny_text-038895cc
 
 - strona: `bench_data/pdfs/long_tiny_text/11_pg418_pg1.pdf`
-- silnik: **cli**, czas: 13.96 s
+- silnik: **cli**, czas: 13.65 s
 - CER: **—**, WER: **—**, kolejność: **—**
 - linie GT/OCR: —/—
 - nagłówki GT/OCR: 0/1

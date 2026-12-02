@@ -1,7 +1,7 @@
 # omnidocbench/columns-083a6ecb
 
 - strona: `newspaper_2a6b4fa088699701a6fa9ccecfb5c25d_6.jpg`
-- silnik: **cli**, czas: 13.57 s
+- silnik: **cli**, czas: 11.99 s
 - CER: **0.0277**, WER: **0.0991**, kolejność: **1.0**
 - linie GT/OCR: 14/16
 - nagłówki GT/OCR: 5/5

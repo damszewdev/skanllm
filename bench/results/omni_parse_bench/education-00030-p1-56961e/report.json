@@ -7,7 +7,7 @@
     "source": null
   },
   "engine": "cli",
-  "elapsed_s": 5.41,
+  "elapsed_s": 8.99,
   "has_reference_text": false,
   "metrics": {
     "cer": null,
@@ -17,8 +17,8 @@
     "headings_gt": 0,
     "tables_gt": 0,
     "lists_gt": 0,
-    "errors": 2,
-    "error_score": 4
+    "errors": 1,
+    "error_score": 2
   },
   "tests": {
     "total": 2,
@@ -36,16 +36,6 @@
       "detail": "w treści został token specjalny modelu",
       "gt": "",
       "ocr": "<|890|>"
-    },
-    {
-      "id": "omni_parse_bench/education-00030-p1-56961e#duplikat",
-      "dataset": "omni_parse_bench",
-      "doc": "education-00030-p1-56961e",
-      "kind": "duplicate_block",
-      "severity": 2,
-      "detail": "linia powtórzona 3×",
-      "gt": "",
-      "ocr": "--- --- --- --- ---"
     }
   ]
 }

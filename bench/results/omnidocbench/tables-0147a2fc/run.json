@@ -22,7 +22,9 @@
     "--parallel",
     "2"
   ],
-  "elapsed_s": 22.13,
+  "elapsed_s": 20.87,
   "raw_dir": "omnidocbench/tables-0147a2fc/_cli",
-  "blocks": false
+  "blocks": false,
+  "blocks_engine": "direct",
+  "blocks_elapsed_s": 20.45
 }

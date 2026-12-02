@@ -1,0 +1,292 @@
+{
+  "width": 1654,
+  "height": 2339,
+  "blocks": [
+    {
+      "label": "PageHeader",
+      "bbox": [
+        117.43399999999998,
+        123.967,
+        1202.4579999999999,
+        166.069
+      ],
+      "reading_order": 0,
+      "html": "<p>Published on <i>The Embryo Project Encyclopedia</i> (https://embryo.asu.edu)</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageHeader",
+      "bbox": [
+        117.43399999999998,
+        196.476,
+        507.778,
+        229.222
+      ],
+      "reading_order": 1,
+      "html": "<p>Home &gt; Bell Tower Millfield Street</p><hr/>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        117.43399999999998,
+        306.409,
+        777.38,
+        360.206
+      ],
+      "reading_order": 2,
+      "html": "<h2><b>Bell Tower Millfield Street</b> <sup>[1]</sup></h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        406.986,
+        836.924,
+        451.427
+      ],
+      "reading_order": 3,
+      "html": "<p>By: Huettner, Alfred F. (Alfred Francis), b. 1884</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        446.749,
+        931.2019999999999,
+        507.563
+      ],
+      "reading_order": 4,
+      "html": "<p><img alt=\"Placeholder for a photo of Huettner, Alfred F.\"/><br/>https://hpsrepository.asu.edu/bitstream/handle/10776/2140/Huettner_033.web.jpg</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        117.43399999999998,
+        619.835,
+        271.25600000000003,
+        668.954
+      ],
+      "reading_order": 5,
+      "html": "<h3><b>Subject</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        706.3779999999999,
+        463.12000000000006,
+        748.48
+      ],
+      "reading_order": 6,
+      "html": "<p>Woods Hole (Mass.) <sup>[2]</sup></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        117.43399999999998,
+        785.904,
+        233.21399999999997,
+        835.0229999999999
+      ],
+      "reading_order": 7,
+      "html": "<h3><b>Topic</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        872.447,
+        405.23,
+        916.888
+      ],
+      "reading_order": 8,
+      "html": "<p>Places <sup>[3]</sup> People <sup>[4]</sup></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        117.43399999999998,
+        954.3119999999999,
+        307.644,
+        998.7529999999999
+      ],
+      "reading_order": 9,
+      "html": "<h3><b>Publisher</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        1038.516,
+        689.718,
+        1080.618
+      ],
+      "reading_order": 10,
+      "html": "<p>Marine Biological Laboratory Archives</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        117.43399999999998,
+        1118.042,
+        251.408,
+        1169.5
+      ],
+      "reading_order": 11,
+      "html": "<h3><b>Rights</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        1206.924,
+        1404.2459999999999,
+        1288.7890000000002
+      ],
+      "reading_order": 12,
+      "html": "<p>Licensed as Creative Commons Attribution-NonCommercial-Share Alike 3.0 Unported.<br/><a href=\"http://creativecommons.org/licenses/by-nc-sa/3.0/\">http://creativecommons.org/licenses/by-nc-sa/3.0/</a></p><|Section-Header|><|71|><|566|><|159|><|586|<h3><b>Format</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        1412.7559999999999,
+        350.64799999999997,
+        1457.197
+      ],
+      "reading_order": 13,
+      "html": "<p>Photographs <sup>[5]</sup></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        117.43399999999998,
+        1494.621,
+        378.766,
+        1536.723
+      ],
+      "reading_order": 14,
+      "html": "<h3><b>Last Modified</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        1578.825,
+        616.942,
+        1623.2659999999998
+      ],
+      "reading_order": 15,
+      "html": "<p>Wednesday, July 4, 2018 - 04:40</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        117.43399999999998,
+        1660.6899999999998,
+        530.934,
+        1705.1309999999999
+      ],
+      "reading_order": 16,
+      "html": "<h3><b>DC Date Accessioned</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        1742.555,
+        590.478,
+        1784.657
+      ],
+      "reading_order": 17,
+      "html": "<p>Tuesday, May 15, 2012 - 13:23</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        117.43399999999998,
+        1824.42,
+        463.12000000000006,
+        1871.2
+      ],
+      "reading_order": 18,
+      "html": "<h3><b>DC Date Available</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        1908.6239999999998,
+        590.478,
+        1953.0649999999998
+      ],
+      "reading_order": 19,
+      "html": "<p>Tuesday, May 15, 2012 - 13:23</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        117.43399999999998,
+        1992.828,
+        435.002,
+        2034.93
+      ],
+      "reading_order": 20,
+      "html": "<h3><b>DC Date Created</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        117.43399999999998,
+        2077.032,
+        203.442,
+        2119.134
+      ],
+      "reading_order": 21,
+      "html": "<p>1930</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

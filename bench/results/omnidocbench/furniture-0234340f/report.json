@@ -12,7 +12,7 @@
     "subset": "layout_hard"
   },
   "engine": "cli",
-  "elapsed_s": 5.36,
+  "elapsed_s": 4.99,
   "has_reference_text": true,
   "metrics": {
     "cer": 0.1012,

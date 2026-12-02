@@ -595,6 +595,36 @@ class FlowTests(unittest.TestCase):
         self.assertIsNotNone(nav)
         self.assertEqual(nav.find_parent("section").get("data-page"), "2")
 
+    def test_model_special_tokens_are_stripped(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        document = ExportDocument("tokens.pdf", [(image, [
+            block("SectionHeader", "<p><|Section-Header|>Rozdział 1</p>", 0, (100, 100, 900, 140)),
+            block("Text", "<p>Treść <|71|> rozdziału.</p>", 1, (100, 160, 900, 200)),
+        ])])
+
+        fix_document_flow(document)
+
+        html = " ".join(item.html for item in document.pages[0][1])
+        self.assertNotIn("<|", html)
+        self.assertIn("Rozdział 1", html)
+        self.assertIn("Treść rozdziału.", " ".join(html.split()))
+
+    def test_running_head_with_changing_date_is_removed(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = []
+        for index, day in enumerate(("January 8 2025", "January 9 2025", "January 10 2025"), start=1):
+            pages.append((image, [
+                block("Text", f"<p>THE TIMES Wednesday {day}</p>", 0, (100, 40, 900, 80)),
+                block("Text", f"<p>Akapit {index}.</p>", 1, (100, 400, 900, 460)),
+            ]))
+        document = ExportDocument("times.pdf", pages)
+
+        fix_document_flow(document)
+
+        remaining = " ".join(item.html for _, blocks in document.pages for item in blocks)
+        self.assertNotIn("THE TIMES", remaining)
+        self.assertIn("Akapit 3.", remaining)
+
     def test_spatial_order_fixes_two_column_sequence_without_model(self):
         image = Image.new("RGB", (1000, 800), "white")
         blocks = [

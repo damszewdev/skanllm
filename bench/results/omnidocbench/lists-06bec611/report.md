@@ -1,7 +1,7 @@
 # omnidocbench/lists-06bec611
 
 - strona: `page-37a801d0-4422-4ddb-8b45-73b259396212.png`
-- silnik: **cli**, czas: 9.6 s
+- silnik: **cli**, czas: 7.9 s
 - CER: **0.0633**, WER: **0.1466**, kolejność: **1.0**
 - linie GT/OCR: 11/11
 - nagłówki GT/OCR: 1/1

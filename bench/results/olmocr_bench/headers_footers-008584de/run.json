@@ -22,7 +22,9 @@
     "--parallel",
     "2"
   ],
-  "elapsed_s": 6.1,
+  "elapsed_s": 4.37,
   "raw_dir": "olmocr_bench/headers_footers-008584de/_cli",
-  "blocks": false
+  "blocks": false,
+  "blocks_engine": "direct",
+  "blocks_elapsed_s": 4.19
 }

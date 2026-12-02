@@ -1,0 +1,110 @@
+{
+  "width": 612,
+  "height": 792,
+  "blocks": [
+    {
+      "label": "Text",
+      "bbox": [
+        67.932,
+        49.104,
+        537.336,
+        87.12
+      ],
+      "reading_order": 0,
+      "html": "<p><b>3040 Recoveries Under Foreign Aid Programs.</b> Amounts received from the operation of foreign aid programs. Includes such items as proceeds from the sale of material; U.S. share of foreign currency deposits by foreign governments under aid programs; and contributions by foreign governments for joint projects.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        104.04,
+        95.832,
+        468.79200000000003,
+        144.144
+      ],
+      "reading_order": 1,
+      "html": "<table><tr><td>3041</td><td>√ Recoveries Under the Foreign Military Sales Program, Army, Navy, Air Force, Defense</td></tr><tr><td>3042</td><td>√ Recoveries from the Polish American Enterprise Fund, Agency for International Development</td></tr></table>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        67.932,
+        154.44,
+        552.636,
+        224.92799999999997
+      ],
+      "reading_order": 2,
+      "html": "<p><b>3090-3300 Miscellaneous Recoveries and Refunds.</b> All other recoveries and refunds. Includes such items as refunds on empty containers; refunds of state and local taxes; refund of terminal leave compensation (if not credited to the applicable appropriation); recoveries of court costs; payments received by employees whose pay is disbursed by the Secretary of the Senate or Clerk of the House for services as a juror or witness; other compensation received by federal employees from private sources; recoveries from contractors for additional work necessary to meet contract conditions; and recovery of payments based on fraudulent claims; airline penalties for changing reservations of federal employees.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        104.04,
+        236.016,
+        476.748,
+        662.904
+      ],
+      "reading_order": 3,
+      "html": "<table><tr><td>3091</td><td>√ Recoveries from Federal Agencies for Fire Fighting Services</td></tr><tr><td>3094</td><td>Recovery from Airport and Airway Trust Fund for Refunds of Taxes</td></tr><tr><td>3096</td><td>√ Recovery of Beneficiary Overpayments from the Supplemental Security Income Program</td></tr><tr><td>3098</td><td>√ Recoveries and Refunds, State and Local Government Fiscal Assistance Trust Fund, Treasury</td></tr><tr><td>3099</td><td>√ Miscellaneous Recoveries and Refunds, Not Otherwise Classified</td></tr><tr><td>3101</td><td>√ Recoveries from Federal Agencies for Settlement of Claims for Contract Disputes</td></tr><tr><td>3102.001</td><td>√ Recoveries from Federal Agencies Resulting from Reductions in the Civilian Salaries of Military Retirees, Federal Funds</td></tr><tr><td>3102.002</td><td>√ Recoveries from Federal Agencies Resulting from Reductions in the Civilian Salaries of Military Retirees, Trust Funds</td></tr><tr><td>3102.003</td><td>√ Recoveries from Federal Agencies Resulting from Reductions in the Civilian Salaries of Military Retirees, Off-Budget Entities</td></tr><tr><td>3105.001</td><td>√ Quinquennial Adjustment for Military Service Credits, Federal Old Age Survivors Insurance</td></tr><tr><td>3105.002</td><td>√ Quinquennial Adjustment for Military Service Credits, Federal Disability Insurance</td></tr><tr><td>3105.003</td><td>√ Quinquennial Adjustment for Military Service Credits, Federal Hospital Insurance</td></tr><tr><td>3107</td><td>√ Federal Share of Child Support Collections, Health and Human Services, ACF</td></tr><tr><td>3108</td><td>√ Return of Contribution to International Buffer Stocks, Executive</td></tr><tr><td>3112</td><td>√ Reimbursements from Federal Agencies for Payments Made as a Result of Discriminatory Conduct</td></tr><tr><td>3113</td><td>√ Collections of Recoveries and Refunds from Canceled Accounts, Defense</td></tr><tr><td>3200</td><td>√ Collections of Receivables from Canceled Accounts</td></tr><tr><td>3210</td><td>√ General Fund Proprietary Receipts, Defense Military, Not Otherwise Classified</td></tr><tr><td>3220</td><td>√ General Fund Proprietary Receipts, Not Otherwise Classified, All Other</td></tr><tr><td>3229</td><td>√ Cellulosic Biofuel Waiver Credits, Renewal Fuel Program, Environmental Protection Agency</td></tr><tr><td>3230</td><td>Special and Trust Fund Proprietary Receipts Returned to the General Fund of the U.S. Treasury</td></tr><tr><td>3231</td><td>Special and Trust Fund Governmental Receipts Returned to the General Fund of the U.S. Treasury</td></tr></table>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        51.408,
+        681.12,
+        186.048,
+        696.168
+      ],
+      "reading_order": 4,
+      "html": "<p>√ Distributed offsetting receipts</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        51.408,
+        694.584,
+        206.85600000000002,
+        708.84
+      ],
+      "reading_order": 5,
+      "html": "<p>* Identifies Capital Transfer Account</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        51.408,
+        707.256,
+        428.4,
+        720.72
+      ],
+      "reading_order": 6,
+      "html": "<p>** Designated as \"Available\" under Joint Regulation No. 3, dated June 12, 1951, as amended</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        291.924,
+        729.432,
+        317.628,
+        742.104
+      ],
+      "reading_order": 7,
+      "html": "<p>R-18</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

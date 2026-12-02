@@ -1,7 +1,7 @@
 # omnidocbench/tables-038ecb4c
 
 - strona: `jiaocaineedrop_biz-96816.pdf_48.jpg`
-- silnik: **cli**, czas: 8.94 s
+- silnik: **cli**, czas: 7.2 s
 - CER: **0.0115**, WER: **0.0364**, kolejność: **0.8571**
 - linie GT/OCR: 20/22
 - nagłówki GT/OCR: 1/4

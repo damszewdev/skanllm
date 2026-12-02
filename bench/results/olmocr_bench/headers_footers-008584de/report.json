@@ -7,7 +7,7 @@
     "source": "olmOCR-Bench-English"
   },
   "engine": "cli",
-  "elapsed_s": 6.1,
+  "elapsed_s": 4.37,
   "has_reference_text": false,
   "metrics": {
     "cer": null,

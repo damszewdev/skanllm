@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T11:13:36",
+  "generated_at": "2026-12-02T11:25:24",
   "model": "datalab-to/surya-ocr-2.5-gguf",
   "docs": 15,
   "docs_with_reference": 5,
@@ -14,9 +14,9 @@
       "wer": null,
       "cer_median": null,
       "tests": 19,
-      "tests_passed": 10,
-      "tests_rate": 0.5263,
-      "errors": 14
+      "tests_passed": 11,
+      "tests_rate": 0.5789,
+      "errors": 13
     },
     "omni_parse_bench": {
       "docs": 5,
@@ -24,8 +24,8 @@
       "wer": null,
       "cer_median": null,
       "tests": 20,
-      "tests_passed": 17,
-      "tests_rate": 0.85,
+      "tests_passed": 19,
+      "tests_rate": 0.95,
       "errors": 2
     },
     "omnidocbench": {
@@ -47,14 +47,14 @@
     "test_present_fail": 6,
     "special_token_artefact": 5,
     "merged_paragraph": 4,
-    "duplicate_block": 3,
     "heading_missing": 3,
     "split_sentence": 3,
     "heading_false": 3,
+    "duplicate_block": 2,
     "table_content_missing": 2,
     "test_absent_fail": 1,
-    "test_order_fail": 1,
-    "test_table_cell_fail": 1
+    "test_table_cell_fail": 1,
+    "test_layout_kind_fail": 1
   },
   "reports": [
     {
@@ -66,7 +66,7 @@
         "source": "olmOCR-Bench-English"
       },
       "engine": "cli",
-      "elapsed_s": 6.1,
+      "elapsed_s": 4.37,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -295,7 +295,7 @@
         "source": "olmOCR-Bench-English"
       },
       "engine": "cli",
-      "elapsed_s": 13.96,
+      "elapsed_s": 13.65,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -331,7 +331,7 @@
         "source": "olmOCR-Bench-English"
       },
       "engine": "cli",
-      "elapsed_s": 9.86,
+      "elapsed_s": 8.7,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -341,81 +341,21 @@
         "headings_gt": 0,
         "tables_gt": 0,
         "lists_gt": 0,
-        "errors": 1,
-        "error_score": 3
+        "errors": 0,
+        "error_score": 0
       },
       "tests": {
         "total": 3,
-        "passed": 2,
-        "failed": 1,
+        "passed": 3,
+        "failed": 0,
         "skipped": 0
       },
-      "errors": [
-        {
-          "id": "olmocr_bench/multi_column-005b7d31#test01",
-          "dataset": "olmocr_bench",
-          "doc": "multi_column-005b7d31",
-          "kind": "test_order_fail",
-          "severity": 3,
-          "detail": "order: kolejność: before=-1, after=2901",
-          "gt": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-          "ocr": "",
-          "test": {
-            "id": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_b792b507",
-            "type": "order",
-            "passed": false,
-            "skipped": false,
-            "reason": "kolejność: before=-1, after=2901",
-            "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-            "missing": false,
-            "tags": []
-          },
-          "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
-          }
-        }
-      ],
+      "errors": [],
       "classification": {
-        "by_category": {
-          "column_order": 1
-        },
-        "by_decision": {
-          "script": 1
-        },
-        "category_decisions": {
-          "column_order": {
-            "script": 1
-          }
-        },
-        "top": [
-          {
-            "id": "olmocr_bench/multi_column-005b7d31#test01",
-            "dataset": "olmocr_bench",
-            "doc": "multi_column-005b7d31",
-            "kind": "test_order_fail",
-            "severity": 3,
-            "detail": "order: kolejność: before=-1, after=2901",
-            "gt": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-            "ocr": "",
-            "test": {
-              "id": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_b792b507",
-              "type": "order",
-              "passed": false,
-              "skipped": false,
-              "reason": "kolejność: before=-1, after=2901",
-              "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-              "missing": false,
-              "tags": []
-            },
-            "classification": {
-              "category": "column_order",
-              "decision": "script",
-              "note": ""
-            }
-          }
-        ]
+        "by_category": {},
+        "by_decision": {},
+        "category_decisions": {},
+        "top": []
       }
     },
     {
@@ -427,7 +367,7 @@
         "source": "olmOCR-Bench-English"
       },
       "engine": "cli",
-      "elapsed_s": 7.28,
+      "elapsed_s": 5.71,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -748,7 +688,7 @@
         "source": "olmOCR-Bench-English"
       },
       "engine": "cli",
-      "elapsed_s": 11.71,
+      "elapsed_s": 10.73,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -844,7 +784,7 @@
         "source": null
       },
       "engine": "cli",
-      "elapsed_s": 5.41,
+      "elapsed_s": 8.99,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -854,8 +794,8 @@
         "headings_gt": 0,
         "tables_gt": 0,
         "lists_gt": 0,
-        "errors": 2,
-        "error_score": 4
+        "errors": 1,
+        "error_score": 2
       },
       "tests": {
         "total": 2,
@@ -878,36 +818,17 @@
             "decision": "script",
             "note": ""
           }
-        },
-        {
-          "id": "omni_parse_bench/education-00030-p1-56961e#duplikat",
-          "dataset": "omni_parse_bench",
-          "doc": "education-00030-p1-56961e",
-          "kind": "duplicate_block",
-          "severity": 2,
-          "detail": "linia powtórzona 3×",
-          "gt": "",
-          "ocr": "--- --- --- --- ---",
-          "classification": {
-            "category": "duplicated_blocks",
-            "decision": "script",
-            "note": ""
-          }
         }
       ],
       "classification": {
         "by_category": {
-          "special_token_artefacts": 1,
-          "duplicated_blocks": 1
+          "special_token_artefacts": 1
         },
         "by_decision": {
-          "script": 2
+          "script": 1
         },
         "category_decisions": {
           "special_token_artefacts": {
-            "script": 1
-          },
-          "duplicated_blocks": {
             "script": 1
           }
         },
@@ -926,21 +847,6 @@
               "decision": "script",
               "note": ""
             }
-          },
-          {
-            "id": "omni_parse_bench/education-00030-p1-56961e#duplikat",
-            "dataset": "omni_parse_bench",
-            "doc": "education-00030-p1-56961e",
-            "kind": "duplicate_block",
-            "severity": 2,
-            "detail": "linia powtórzona 3×",
-            "gt": "",
-            "ocr": "--- --- --- --- ---",
-            "classification": {
-              "category": "duplicated_blocks",
-              "decision": "script",
-              "note": ""
-            }
           }
         ]
       }
@@ -954,7 +860,7 @@
         "source": null
       },
       "engine": "cli",
-      "elapsed_s": 10.68,
+      "elapsed_s": 9.15,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -964,21 +870,89 @@
         "headings_gt": 0,
         "tables_gt": 0,
         "lists_gt": 0,
-        "errors": 0,
-        "error_score": 0
+        "errors": 1,
+        "error_score": 2
       },
       "tests": {
         "total": 6,
-        "passed": 4,
-        "failed": 0,
-        "skipped": 2
+        "passed": 5,
+        "failed": 1,
+        "skipped": 0
       },
-      "errors": [],
+      "errors": [
+        {
+          "id": "omni_parse_bench/finance-00050-p1-4859fc#test01",
+          "dataset": "omni_parse_bench",
+          "doc": "finance-00050-p1-4859fc",
+          "kind": "test_layout_kind_fail",
+          "severity": 2,
+          "detail": "layout_kind: blok 'Text' zamiast 'table'",
+          "gt": "table: Joseph E. Gilliam“ ®”",
+          "ocr": "",
+          "test": {
+            "id": "docparsing_images-images_ce7a1476_images_finance_financial_report_00050-p1_line4_kind",
+            "type": "layout_kind",
+            "passed": false,
+            "skipped": false,
+            "reason": "blok 'Text' zamiast 'table'",
+            "text": "table: Joseph E. Gilliam“ ®”",
+            "missing": false,
+            "tags": [
+              "Latn",
+              "eng",
+              "table"
+            ]
+          },
+          "classification": {
+            "category": "lost_lists_tables",
+            "decision": "redactor",
+            "note": "wymaga decyzji, czy linia jest nagłówkiem, czy akapitem"
+          }
+        }
+      ],
       "classification": {
-        "by_category": {},
-        "by_decision": {},
-        "category_decisions": {},
-        "top": []
+        "by_category": {
+          "lost_lists_tables": 1
+        },
+        "by_decision": {
+          "redactor": 1
+        },
+        "category_decisions": {
+          "lost_lists_tables": {
+            "redactor": 1
+          }
+        },
+        "top": [
+          {
+            "id": "omni_parse_bench/finance-00050-p1-4859fc#test01",
+            "dataset": "omni_parse_bench",
+            "doc": "finance-00050-p1-4859fc",
+            "kind": "test_layout_kind_fail",
+            "severity": 2,
+            "detail": "layout_kind: blok 'Text' zamiast 'table'",
+            "gt": "table: Joseph E. Gilliam“ ®”",
+            "ocr": "",
+            "test": {
+              "id": "docparsing_images-images_ce7a1476_images_finance_financial_report_00050-p1_line4_kind",
+              "type": "layout_kind",
+              "passed": false,
+              "skipped": false,
+              "reason": "blok 'Text' zamiast 'table'",
+              "text": "table: Joseph E. Gilliam“ ®”",
+              "missing": false,
+              "tags": [
+                "Latn",
+                "eng",
+                "table"
+              ]
+            },
+            "classification": {
+              "category": "lost_lists_tables",
+              "decision": "redactor",
+              "note": "wymaga decyzji, czy linia jest nagłówkiem, czy akapitem"
+            }
+          }
+        ]
       }
     },
     {
@@ -990,7 +964,7 @@
         "source": null
       },
       "engine": "cli",
-      "elapsed_s": 5.93,
+      "elapsed_s": 5.86,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -1026,7 +1000,7 @@
         "source": null
       },
       "engine": "cli",
-      "elapsed_s": 6.3,
+      "elapsed_s": 5.96,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -1062,7 +1036,7 @@
         "source": null
       },
       "engine": "cli",
-      "elapsed_s": 11.78,
+      "elapsed_s": 11.12,
       "has_reference_text": false,
       "metrics": {
         "cer": null,
@@ -1077,9 +1051,9 @@
       },
       "tests": {
         "total": 2,
-        "passed": 1,
+        "passed": 2,
         "failed": 0,
-        "skipped": 1
+        "skipped": 0
       },
       "errors": [],
       "classification": {
@@ -1101,7 +1075,7 @@
         "subset": "v1.5"
       },
       "engine": "cli",
-      "elapsed_s": 13.57,
+      "elapsed_s": 11.99,
       "has_reference_text": true,
       "metrics": {
         "cer": 0.0277,
@@ -1437,7 +1411,7 @@
         "subset": "layout_hard"
       },
       "engine": "cli",
-      "elapsed_s": 5.36,
+      "elapsed_s": 4.99,
       "has_reference_text": true,
       "metrics": {
         "cer": 0.1012,
@@ -1717,7 +1691,7 @@
         "subset": "equation_hard"
       },
       "engine": "cli",
-      "elapsed_s": 9.6,
+      "elapsed_s": 7.9,
       "has_reference_text": true,
       "metrics": {
         "cer": 0.0633,
@@ -1956,13 +1930,13 @@
         "subset": "v1.5"
       },
       "engine": "cli",
-      "elapsed_s": 22.13,
+      "elapsed_s": 20.87,
       "has_reference_text": true,
       "metrics": {
         "cer": 0.4684,
         "wer": 0.4932,
-        "cer_raw": 0.5009,
-        "wer_raw": 0.5287,
+        "cer_raw": 0.4996,
+        "wer_raw": 0.5268,
         "gt_lines": 54,
         "ocr_lines": 62,
         "gt_chars": 12119,
@@ -3168,13 +3142,13 @@
         "subset": "v1.5"
       },
       "engine": "cli",
-      "elapsed_s": 8.94,
+      "elapsed_s": 7.2,
       "has_reference_text": true,
       "metrics": {
         "cer": 0.0115,
         "wer": 0.0364,
-        "cer_raw": 0.1313,
-        "wer_raw": 0.1648,
+        "cer_raw": 0.1259,
+        "wer_raw": 0.1571,
         "gt_lines": 20,
         "ocr_lines": 22,
         "gt_chars": 2962,
@@ -3649,33 +3623,32 @@
       "extra_text": 41,
       "missing_content": 30,
       "character_errors": 23,
-      "column_order": 11,
+      "column_order": 10,
       "wrong_heading_levels": 6,
       "special_token_artefacts": 5,
+      "lost_lists_tables": 4,
       "joined_paragraphs": 4,
-      "duplicated_blocks": 3,
-      "lost_lists_tables": 3,
       "spacing_in_numbers_hyphens": 3,
       "split_sentences": 3,
+      "duplicated_blocks": 2,
       "running_header_in_body": 1
     },
     "by_decision": {
       "model": 56,
-      "redactor": 44,
-      "script": 33
+      "redactor": 45,
+      "script": 31
     },
     "per_dataset": {
       "olmocr_bench": {
         "special_token_artefacts": 4,
         "duplicated_blocks": 1,
         "running_header_in_body": 1,
-        "column_order": 1,
         "missing_content": 6,
         "lost_lists_tables": 1
       },
       "omni_parse_bench": {
         "special_token_artefacts": 1,
-        "duplicated_blocks": 1
+        "lost_lists_tables": 1
       },
       "omnidocbench": {
         "character_errors": 23,
@@ -3695,20 +3668,17 @@
         "script": 5
       },
       "duplicated_blocks": {
-        "script": 3
+        "script": 2
       },
       "running_header_in_body": {
         "script": 1
-      },
-      "column_order": {
-        "script": 6,
-        "redactor": 5
       },
       "missing_content": {
         "model": 30
       },
       "lost_lists_tables": {
-        "model": 3
+        "model": 3,
+        "redactor": 1
       },
       "character_errors": {
         "model": 23
@@ -3723,6 +3693,10 @@
       "joined_paragraphs": {
         "script": 4
       },
+      "column_order": {
+        "redactor": 5,
+        "script": 5
+      },
       "wrong_heading_levels": {
         "redactor": 6
       },
@@ -3732,28 +3706,18 @@
     },
     "top": [
       {
-        "id": "olmocr_bench/multi_column-005b7d31#test01",
-        "dataset": "olmocr_bench",
-        "doc": "multi_column-005b7d31",
-        "kind": "test_order_fail",
-        "severity": 3,
-        "detail": "order: kolejność: before=-1, after=2901",
-        "gt": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-        "ocr": "",
-        "test": {
-          "id": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_b792b507",
-          "type": "order",
-          "passed": false,
-          "skipped": false,
-          "reason": "kolejność: before=-1, after=2901",
-          "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-          "missing": false,
-          "tags": []
-        },
+        "id": "omnidocbench/columns-083a6ecb#002",
+        "dataset": "omnidocbench",
+        "doc": "columns-083a6ecb",
+        "kind": "extra_line",
+        "severity": 1,
+        "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.01)",
+        "gt": "",
+        "ocr": "69430",
         "classification": {
-          "category": "column_order",
+          "category": "extra_text",
           "decision": "script",
-          "note": ""
+          "note": "numer strony — usuwany przy krawędzi"
         }
       },
       {
@@ -3782,78 +3746,49 @@
         }
       },
       {
-        "id": "olmocr_bench/old_scans-018b12d7#test02",
-        "dataset": "olmocr_bench",
-        "doc": "old_scans-018b12d7",
-        "kind": "test_present_fail",
-        "severity": 3,
-        "detail": "order: brak obu fragmentów w OCR",
-        "gt": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
-        "ocr": "",
-        "test": {
-          "id": "92_283432",
-          "type": "order",
-          "passed": false,
-          "skipped": false,
-          "reason": "brak obu fragmentów w OCR",
-          "text": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
-          "missing": true,
-          "tags": []
-        },
+        "id": "omnidocbench/columns-083a6ecb#001",
+        "dataset": "omnidocbench",
+        "doc": "columns-083a6ecb",
+        "kind": "char_diff",
+        "severity": 1,
+        "detail": "różnica znakowa (podobieństwo 0.98)",
+        "gt": "Recently. the Service's Alabama Ecological Services Field Office learned that a specimen at the Museum of Comparative Zoology in Boston, Massachusetts, identified by T_A. Conrad as A. melanoides is not the same species that was described by Minton ef al (2003]. Therefore, we cannot with any Certainty determine the status of either the entity that Conrad [1B34] first described as A. melanoides, or ",
+        "ocr": "Recently, the Service's Alabama Ecological Services Field Office learned that a specimen at the Museum of Comparative Zoology in Boston, Massachusetts, identified by T.A. Conrad as A. melanoides is not the same species that was described by Minton et al. (2003). Therefore, we cannot with any certainty determine the status of either the entity that Conrad (1834) first described as A. melanoides , o",
+        "char_kind": "character",
         "classification": {
-          "category": "missing_content",
+          "category": "character_errors",
           "decision": "model",
-          "note": "asercja tekstu nie przeszła — treść nie została odczytana"
+          "note": ""
         }
       },
       {
-        "id": "olmocr_bench/old_scans-018b12d7#test03",
-        "dataset": "olmocr_bench",
-        "doc": "old_scans-018b12d7",
-        "kind": "test_present_fail",
+        "id": "omnidocbench/tables-0147a2fc#059",
+        "dataset": "omnidocbench",
+        "doc": "tables-0147a2fc",
+        "kind": "order_violation",
         "severity": 3,
-        "detail": "present: tekst nie znaleziony",
-        "gt": "dance They must address their letter to Mrs. Nellie Churchill",
-        "ocr": "",
-        "test": {
-          "id": "92_224181",
-          "type": "present",
-          "passed": false,
-          "skipped": false,
-          "reason": "tekst nie znaleziony",
-          "text": "dance They must address their letter to Mrs. Nellie Churchill",
-          "missing": false,
-          "tags": []
-        },
+        "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
+        "gt": "Wolfson tidings spell trouble ahead",
+        "ocr": "Telegraph boss thought sale would go quicker",
         "classification": {
-          "category": "missing_content",
-          "decision": "model",
-          "note": "asercja tekstu nie przeszła — treść nie została odczytana"
+          "category": "column_order",
+          "decision": "redactor",
+          "note": "układ niejednoznaczny: wstawki i podpisy w obrębie kolumn"
         }
       },
       {
-        "id": "olmocr_bench/old_scans-018b12d7#test04",
-        "dataset": "olmocr_bench",
-        "doc": "old_scans-018b12d7",
-        "kind": "test_present_fail",
-        "severity": 3,
-        "detail": "present: tekst nie znaleziony",
-        "gt": "Fairfax Station with a car load of",
+        "id": "omnidocbench/tables-0147a2fc#064",
+        "dataset": "omnidocbench",
+        "doc": "tables-0147a2fc",
+        "kind": "heading_missing",
+        "severity": 2,
+        "detail": "nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)",
+        "gt": "Emma Taggart",
         "ocr": "",
-        "test": {
-          "id": "92_712258",
-          "type": "present",
-          "passed": false,
-          "skipped": false,
-          "reason": "tekst nie znaleziony",
-          "text": "Fairfax Station with a car load of",
-          "missing": false,
-          "tags": []
-        },
         "classification": {
-          "category": "missing_content",
-          "decision": "model",
-          "note": "asercja tekstu nie przeszła — treść nie została odczytana"
+          "category": "wrong_heading_levels",
+          "decision": "redactor",
+          "note": "wymaga decyzji, czy linia jest nagłówkiem, czy akapitem"
         }
       }
     ],
@@ -3909,31 +3844,6 @@
         },
         "classification": {
           "category": "running_header_in_body",
-          "decision": "script",
-          "note": ""
-        }
-      },
-      "column_order": {
-        "id": "olmocr_bench/multi_column-005b7d31#test01",
-        "dataset": "olmocr_bench",
-        "doc": "multi_column-005b7d31",
-        "kind": "test_order_fail",
-        "severity": 3,
-        "detail": "order: kolejność: before=-1, after=2901",
-        "gt": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-        "ocr": "",
-        "test": {
-          "id": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_b792b507",
-          "type": "order",
-          "passed": false,
-          "skipped": false,
-          "reason": "kolejność: before=-1, after=2901",
-          "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-          "missing": false,
-          "tags": []
-        },
-        "classification": {
-          "category": "column_order",
           "decision": "script",
           "note": ""
         }
@@ -4048,6 +3958,21 @@
           "category": "joined_paragraphs",
           "decision": "script",
           "note": ""
+        }
+      },
+      "column_order": {
+        "id": "omnidocbench/tables-0147a2fc#059",
+        "dataset": "omnidocbench",
+        "doc": "tables-0147a2fc",
+        "kind": "order_violation",
+        "severity": 3,
+        "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
+        "gt": "Wolfson tidings spell trouble ahead",
+        "ocr": "Telegraph boss thought sale would go quicker",
+        "classification": {
+          "category": "column_order",
+          "decision": "redactor",
+          "note": "układ niejednoznaczny: wstawki i podpisy w obrębie kolumn"
         }
       },
       "wrong_heading_levels": {

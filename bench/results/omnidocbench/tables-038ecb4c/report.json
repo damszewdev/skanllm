@@ -14,13 +14,13 @@
     "subset": "v1.5"
   },
   "engine": "cli",
-  "elapsed_s": 8.94,
+  "elapsed_s": 7.2,
   "has_reference_text": true,
   "metrics": {
     "cer": 0.0115,
     "wer": 0.0364,
-    "cer_raw": 0.1313,
-    "wer_raw": 0.1648,
+    "cer_raw": 0.1259,
+    "wer_raw": 0.1571,
     "gt_lines": 20,
     "ocr_lines": 22,
     "gt_chars": 2962,

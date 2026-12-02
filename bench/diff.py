@@ -714,29 +714,38 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
                 label = ""
                 if place:
                     x1, y1, x2, y2 = place[0]
+                    width = blocks_data.get("width") or 1
+                    height = blocks_data.get("height") or 1
                     best = None
                     for block in blocks_data["blocks"]:
                         bbox = block.get("bbox") or [0, 0, 0, 0]
-                        width = blocks_data.get("width") or 1
-                        height = blocks_data.get("height") or 1
                         cx = (bbox[0] + bbox[2]) / 2 / width
                         cy = (bbox[1] + bbox[3]) / 2 / height
                         if x1 <= cx <= x2 and y1 <= cy <= y2:
                             best = block
                             break
+                    if best is None:
+                        # punkt nie trafił w środek bloku — bierzemy najbliższy blok
+                        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+                        ranked = []
+                        for block in blocks_data["blocks"]:
+                            bbox = block.get("bbox") or [0, 0, 0, 0]
+                            bx = (bbox[0] + bbox[2]) / 2 / width
+                            by = (bbox[1] + bbox[3]) / 2 / height
+                            ranked.append(((bx - cx) ** 2 + (by - cy) ** 2, block))
+                        if ranked:
+                            best = min(ranked, key=lambda item: item[0])[1]
                     label = (best or {}).get("label", "")
                 normalized = label.lower()
-                present = find_fuzzy(fold, fold_text(snippet), int(content.get("max_diffs") or 0)) >= 0
                 if expected == "heading":
-                    passed = normalized in {"sectionheader", "title"} or (
-                        present and any(similarity(snippet, text) >= 0.8 for _, text in markdown_headings(markdown))
-                    )
+                    passed = normalized in {"sectionheader", "title"}
                 elif expected == "table":
-                    passed = normalized == "table" or any(
-                        line.strip().startswith("|") for line in markdown.splitlines()
-                    )
+                    passed = normalized == "table"
                 else:
-                    passed = normalized in {"text", "textblock", "listgroup", "list"} or present
+                    passed = normalized in {"text", "textblock", "listgroup", "list"} or (
+                        not label
+                        and find_fuzzy(fold, fold_text(_needle(snippet)), int(content.get("max_diffs") or 0)) >= 0
+                    )
                 reason = "" if passed else f"blok {label!r} zamiast {expected!r}"
         elif kind == "table_cell":
             content = args.get("content") or {}

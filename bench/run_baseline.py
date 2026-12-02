@@ -190,6 +190,8 @@ def run_cli(argv: list[str], env: dict[str, str], doc_dir: Path, out_dir: Path, 
     markdown = strip_title(produced.read_text(encoding="utf-8"), produced.stem)
     (out_dir / "ocr.md").write_text(markdown, encoding="utf-8")
     (out_dir / "cli.log").write_text(result.stdout + result.stderr, encoding="utf-8")
+    for leftover in raw.glob("*.dclg"):  # kanoniczny XML z obrazami: 0,5–3,5 MB/stronę, w bench niepotrzebny
+        leftover.unlink()
     return {
         "engine": "cli",
         "engine_label": " ".join(command[:3]),
@@ -280,6 +282,12 @@ def main() -> int:
     parser.add_argument("--url", default=DEFAULT_URL)
     parser.add_argument("--timeout", type=float, default=900.0, help="timeout OCR jednej strony [s]")
     parser.add_argument("--start-server", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument(
+        "--layout-blocks",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="po CLI zrób przebieg direct po same etykiety/bbox bloków (layout_kind, żywa pagina)",
+    )
     parser.add_argument("--ctx-size", type=int, default=32768)
     parser.add_argument("--parallel", type=int, default=2)
     args = parser.parse_args()
@@ -323,6 +331,11 @@ def main() -> int:
         try:
             if cli:
                 info = run_cli(cli[0], cli[1], doc_dir, out_dir, url, args.timeout)
+                if args.layout_blocks:
+                    try:
+                        info.update(capture_blocks(doc_dir, out_dir, url, args.timeout))
+                    except (subprocess.TimeoutExpired, RuntimeError) as exc:
+                        info["blocks_error"] = str(exc)[:300]
             else:
                 info = run_direct(doc_dir, out_dir, url, args.timeout)
         except subprocess.TimeoutExpired:

@@ -22,7 +22,9 @@
     "--parallel",
     "2"
   ],
-  "elapsed_s": 6.3,
+  "elapsed_s": 5.96,
   "raw_dir": "omni_parse_bench/operations-00008-p1-5b7e15/_cli",
-  "blocks": false
+  "blocks": false,
+  "blocks_engine": "direct",
+  "blocks_elapsed_s": 5.82
 }

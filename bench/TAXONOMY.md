@@ -92,6 +92,14 @@ kontekstem; nigdy ślepa reguła.
 Cała linia lub blok GT nie występuje w OCR (przycięta strona, zjedzony fragment,
 odmowa modelu). Decyzja: **model**.
 
+### 13. `extra_text` — nadmiarowa treść
+Treść, której nie ma w GT: żywa pagina wciągnięta do środka strony, numer strony,
+etykieta infografiki, placeholder obrazu, halucynacja. Sygnał: linia OCR bez
+odpowiednika w GT, która nie jest duplikatem ani przesunięciem.
+Decyzja: **script**, gdy to numer strony / powtarzalna żywa pagina / placeholder
+(`[Obraz]`); **redactor**, gdy to etykieta grafiki albo niejasny nadmiar;
+**model**, gdy treść wygląda na wymyśloną.
+
 ## Reguły przypisania
 
 `classify.py` mapuje `kind` z `diff.py` na kategorię, a dla `char_diff` dopina
@@ -102,7 +110,8 @@ się nakładają, wygrywa ten o wyższej wadze:
 2. kolejność (`order_violation`) → `column_order`,
 3. struktura (`heading_*`, `lost_list`, `duplicate_block`, `malformed_table`),
 4. znaki (`char_diff` z podtypem),
-5. artefakty (`special_token_artefact`).
+5. artefakty (`special_token_artefact`),
+6. nadmiar (`extra_line` → `extra_text`, decyzja z treści linii).
 
 Decyzja jest funkcją kategorii i kontekstu (czy strona ma referencyjny tekst, czy
 występuje wielokolumnowość, czy linia jest jedynym wystąpieniem). Nie zależy od

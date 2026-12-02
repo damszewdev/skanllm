@@ -77,6 +77,8 @@ REDACTOR_HINTS = {
 
 def category_for(error: dict) -> str:
     kind = error.get("kind", "")
+    if kind == "test_layout_kind_fail":
+        return "lost_lists_tables" if "table" in str(error.get("detail", "")) else "wrong_heading_levels"
     if kind == "char_diff":
         subtype = error.get("char_kind")
         if subtype == "diacritic":
@@ -195,10 +197,24 @@ def aggregate(data: dict, top: int) -> dict:
         "by_decision": dict(sorted(by_decision.items(), key=lambda item: -item[1])),
         "per_dataset": per_dataset,
         "category_decisions": category_decisions,
-        "top": sorted(all_errors, key=lambda item: (-item["severity"], item["dataset"]))[:top],
+        "top": pick_top(all_errors, top),
         "examples": examples,
     }
     return data
+
+
+def pick_top(errors: list[dict], top: int) -> list[dict]:
+    """Jeden najbardziej reprezentatywny przykład z każdej z najczęstszych kategorii."""
+    counts: dict[str, int] = {}
+    for error in errors:
+        category = error["classification"]["category"]
+        counts[category] = counts.get(category, 0) + 1
+    ordered = sorted(errors, key=lambda item: (-item["severity"], item["dataset"], item["doc"]))
+    picked: list[dict] = []
+    for category, _ in sorted(counts.items(), key=lambda item: -item[1])[:top]:
+        example = next(error for error in ordered if error["classification"]["category"] == category)
+        picked.append(example)
+    return picked
 
 
 def markdown(data: dict) -> str:

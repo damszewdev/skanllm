@@ -7,7 +7,7 @@
     "source": "olmOCR-Bench-English"
   },
   "engine": "cli",
-  "elapsed_s": 9.86,
+  "elapsed_s": 8.7,
   "has_reference_text": false,
   "metrics": {
     "cer": null,
@@ -17,35 +17,14 @@
     "headings_gt": 0,
     "tables_gt": 0,
     "lists_gt": 0,
-    "errors": 1,
-    "error_score": 3
+    "errors": 0,
+    "error_score": 0
   },
   "tests": {
     "total": 3,
-    "passed": 2,
-    "failed": 1,
+    "passed": 3,
+    "failed": 0,
     "skipped": 0
   },
-  "errors": [
-    {
-      "id": "olmocr_bench/multi_column-005b7d31#test01",
-      "dataset": "olmocr_bench",
-      "doc": "multi_column-005b7d31",
-      "kind": "test_order_fail",
-      "severity": 3,
-      "detail": "order: kolejność: before=-1, after=2901",
-      "gt": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-      "ocr": "",
-      "test": {
-        "id": "027c390510b2fd3364f5a382f2bc304af018_page_1.pdf_order_b792b507",
-        "type": "order",
-        "passed": false,
-        "skipped": false,
-        "reason": "kolejność: before=-1, after=2901",
-        "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
-        "missing": false,
-        "tags": []
-      }
-    }
-  ]
+  "errors": []
 }

@@ -10,7 +10,7 @@
     "subset": "v1.5"
   },
   "engine": "cli",
-  "elapsed_s": 13.57,
+  "elapsed_s": 11.99,
   "has_reference_text": true,
   "metrics": {
     "cer": 0.0277,

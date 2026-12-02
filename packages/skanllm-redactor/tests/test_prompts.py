@@ -206,3 +206,9 @@ class TaskPayloadTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class HeadingPromptTests(unittest.TestCase):
+    def test_numbered_lines_are_lists_not_headings(self):
+        prompt = build_heading_prompt([{"id": 1, "text": "1. Intentional Torts"}])
+        self.assertIn("numbered line", prompt)
+        self.assertIn("list", prompt)

@@ -10,7 +10,6 @@ from __future__ import annotations
 import difflib
 import hashlib
 import json
-import os
 import re
 import time
 import unicodedata
@@ -253,17 +252,19 @@ def find_fuzzy(haystack: str, needle: str, max_diffs: int = 0) -> int:
     if not anchors:
         anchors = [blocks[0].b - blocks[0].a]
     best_offset, best_distance = -1, max_diffs + 1
+    lengths = sorted({max(1, len(needle) - max(2, slack)), len(needle) - 2, len(needle) - 1, len(needle), len(needle) + 1, len(needle) + 2})
     for approx in anchors:
         for delta in range(-slack, slack + 1):
             start = max(0, approx + delta)
-            window = haystack[start : start + len(needle)]
-            if len(window) < len(needle) - slack:
-                continue
-            distance = levenshtein(needle, window, limit=max_diffs)
-            if distance < best_distance:
-                best_offset, best_distance = start, distance
-                if distance == 0:
-                    return best_offset
+            for length in lengths:
+                window = haystack[start : start + length]
+                if len(window) < length - 1:
+                    continue
+                distance = levenshtein(needle, window, limit=max_diffs)
+                if distance < best_distance:
+                    best_offset, best_distance = start, distance
+                    if distance == 0:
+                        return best_offset
     return best_offset if best_distance <= max_diffs else -1
 
 
@@ -332,6 +333,8 @@ def markdown_lines(markdown: str) -> list[str]:
     for raw in markdown.splitlines():
         stripped = raw.strip()
         if not stripped or stripped.startswith("![") or stripped.startswith("---"):
+            continue
+        if re.fullmatch(r"\|?[\s:|-]+\|?", stripped) and "-" in stripped:  # separator wiersza tabeli
             continue
         lines.append(normalize_whitespace(stripped))
     return lines

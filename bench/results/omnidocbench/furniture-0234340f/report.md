@@ -1,7 +1,7 @@
 # omnidocbench/furniture-0234340f
 
 - strona: `page-550c6f8b-929c-46c8-a3b6-264be02d2993.png`
-- silnik: **cli**, czas: 5.36 s
+- silnik: **cli**, czas: 4.99 s
 - CER: **0.1012**, WER: **0.1051**, kolejność: **1.0**
 - linie GT/OCR: 11/16
 - nagłówki GT/OCR: 5/5

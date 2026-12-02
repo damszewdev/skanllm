@@ -1,7 +1,7 @@
 # olmocr_bench/old_scans-018b12d7
 
 - strona: `bench_data/pdfs/old_scans/92.pdf`
-- silnik: **cli**, czas: 7.28 s
+- silnik: **cli**, czas: 5.71 s
 - CER: **—**, WER: **—**, kolejność: **—**
 - linie GT/OCR: —/—
 - nagłówki GT/OCR: 0/0

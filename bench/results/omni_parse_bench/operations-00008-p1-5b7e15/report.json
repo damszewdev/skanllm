@@ -7,7 +7,7 @@
     "source": null
   },
   "engine": "cli",
-  "elapsed_s": 6.3,
+  "elapsed_s": 5.96,
   "has_reference_text": false,
   "metrics": {
     "cer": null,

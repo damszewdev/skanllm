@@ -67,8 +67,10 @@ Kolejność:
    --image-min-tokens 1024`) i czeka do 300 s. Log: `results/server.log`.
 
 Wynik: `results/<dataset>/<doc>/ocr.md`, `run.json` (silnik, czas, URL, model).
-Tryb `direct` zapisuje dodatkowo `blocks.json` (etykiety, bbox, kolejność), czego
-CLI nie eksportuje — dzięki temu działają testy `layout_kind`.
+CLI nie eksportuje bloków, więc `run_baseline.py` po udanym CLI robi drugi,
+krótki przebieg `direct` po same etykiety i bbox (`blocks.json`). Tekst w `ocr.md`
+zostaje z CLI, a testy `layout_kind` i położenie żywej paginy mają dane.
+Wyłącz to przez `--no-layout-blocks` (oszczędza czas, traci testy layoutu).
 
 Bez GPU: model Q8_0 idzie na CPU/Vulkan, ~4–15 s na stronę. Każde wywołanie ma
 timeout (`--timeout`, domyślnie 900 s).
@@ -127,13 +129,35 @@ w tym top 5 błędów z przykładem GT/OCR.
 ### 6. Re-run
 
 ```bash
-.venv/bin/python bench/run_baseline.py --overwrite
+.venv/bin/python bench/run_baseline.py
 .venv/bin/python bench/diff.py && .venv/bin/python bench/classify.py
 ```
 
 Porównuj `results/report.json` (CER/WER, `order_score`, `errors_by_kind`) i
 `CLASSIFICATION.md` (czy ubyło `model`, czy przybyło `script`). Zmiana jest
 poprawą tylko wtedy, gdy spada liczba błędów i nie rośnie CER.
+
+## Wyniki baseline (2026-12-02, CPU, model Q8_0)
+
+15 stron: 5 × OmniParseBench, 5 × OmniDocBench, 5 × olmOCR-Bench English.
+Czas: baseline ~4 min (CLI + bloki), diff ~75 s, klasyfikacja natychmiast.
+Szczegóły: `results/report.md`, `results/CLASSIFICATION.md`.
+
+| dataset | strony | CER | WER | testy | błędy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OmniParseBench | 5 | — | — | 19/20 (95%) | 2 |
+| olmOCR-Bench English | 5 | — | — | 11/19 (58%) | 13 |
+| OmniDocBench | 5 | 0,134 (mediana 0,063) | 0,176 (mediana 0,105) | — | 117 |
+
+132 błędy → decyzje: `model` 56, `redactor` 45, `script` 31.
+Kategorie: `extra_text` 41, `missing_content` 30, `character_errors` 23,
+`column_order` 10, `wrong_heading_levels` 6, `special_token_artefacts` 5,
+`lost_lists_tables` 4, `joined_paragraphs` 4, `spacing_in_numbers_hyphens` 3,
+`split_sentences` 3, `duplicated_blocks` 2, `running_header_in_body` 1.
+
+Wysoki CER jednej strony (gazeta, 0,47) to głównie zamieniona kolejność artykułów
+w układzie wielokolumnowym, nie zły odczyt znaków — dlatego raport podaje medianę
+obok średniej.
 
 ## Pliki
 
@@ -150,11 +174,12 @@ poprawą tylko wtedy, gdy spada liczba błędów i nie rośnie CER.
 
 ## Ograniczenia
 
-- Zbiory są celowo małe (5 stron każdy, ~20 MB), nie służą do liczenia
+- Zbiory są celowo małe (5 stron każdy, ~15 MB), nie służą do liczenia
   leaderboardu, tylko do wychwytywania regresji i katalogowania błędów.
 - OmniParseBench i olmOCR-Bench mają **testy asercji**, nie pełny tekst, więc CER/WER
   liczy się tylko dla OmniDocBench. Dla pozostałych raport pokazuje `—` i wynik testów.
-- Testy `layout_kind` wymagają `blocks.json`, czyli trybu `direct`. Przy CLI są
+- Testy `layout_kind` wymagają `blocks.json`. `run_baseline.py` domyślnie robi po CLI
+  dodatkowy przebieg `direct` po same bloki; z `--no-layout-blocks` testy są
   oznaczane jako `skipped`, nie `failed`.
 - Strony > 5 mln pikseli (gazety, skany 300+ DPI) są pomijane w `fetch.py`, a
   renderowane PDF-y przycinane do 2600 px — na CPU inaczej trwa to minuty.

@@ -7,7 +7,7 @@
     "source": null
   },
   "engine": "cli",
-  "elapsed_s": 11.78,
+  "elapsed_s": 11.12,
   "has_reference_text": false,
   "metrics": {
     "cer": null,
@@ -22,9 +22,9 @@
   },
   "tests": {
     "total": 2,
-    "passed": 1,
+    "passed": 2,
     "failed": 0,
-    "skipped": 1
+    "skipped": 0
   },
   "errors": []
 }

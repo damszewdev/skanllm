@@ -1,7 +1,7 @@
 # omnidocbench/tables-0147a2fc
 
 - strona: `newspaper_The Times UK_0801@magazinesclubnew_page_031.png`
-- silnik: **cli**, czas: 22.13 s
+- silnik: **cli**, czas: 20.87 s
 - CER: **0.4684**, WER: **0.4932**, kolejność: **0.8487**
 - linie GT/OCR: 54/62
 - nagłówki GT/OCR: 8/5

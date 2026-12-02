@@ -1,7 +1,7 @@
 # olmocr_bench/headers_footers-008584de
 
 - strona: `bench_data/pdfs/headers_footers/06f8837dfd6ffb7b8b93427f047f0aa456af2e23_page_1_processed.pdf`
-- silnik: **cli**, czas: 6.1 s
+- silnik: **cli**, czas: 4.37 s
 - CER: **—**, WER: **—**, kolejność: **—**
 - linie GT/OCR: —/—
 - nagłówki GT/OCR: 0/10

@@ -68,6 +68,8 @@ Do not rewrite, reorder or re-punctuate the items.
 Task: decide which blocks are headings and assign their level.
 Only text that the document itself uses as a title, chapter or section title is a heading.
 Running headers, footers, page numbers, captions, bylines, epigraphs and body paragraphs are not headings.
+A short numbered line ("1. Intentional Torts", "IV. Evidence") is a list item unless the surrounding
+layout clearly makes it a chapter title; several numbered lines in a row are always a list.
 Heading levels start at 1, only headings get a level, and consecutive levels never jump up by more than 1.
 Keep levels consistent within the document. Do not invent missing headings or titles.
 Return only ids that are headings, with their level; omit body text.

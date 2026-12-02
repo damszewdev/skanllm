@@ -22,7 +22,9 @@
     "--parallel",
     "2"
   ],
-  "elapsed_s": 5.41,
+  "elapsed_s": 8.99,
   "raw_dir": "omni_parse_bench/education-00030-p1-56961e/_cli",
-  "blocks": false
+  "blocks": true,
+  "blocks_engine": "direct",
+  "blocks_elapsed_s": 7.57
 }
