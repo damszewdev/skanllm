@@ -34,7 +34,7 @@
       "kind": "test_present_fail",
       "severity": 3,
       "detail": "present: tekst nie znaleziony",
-      "gt": "92_990110",
+      "gt": "fears they may not be well treated\nThis Mission is transmitted to \nRosa, who will make inquiry",
       "ocr": "",
       "test": {
         "id": "92_990110",
@@ -42,6 +42,7 @@
         "passed": false,
         "skipped": false,
         "reason": "tekst nie znaleziony",
+        "text": "fears they may not be well treated\nThis Mission is transmitted to \nRosa, who will make inquiry",
         "tags": []
       }
     },
@@ -52,7 +53,7 @@
       "kind": "test_order_fail",
       "severity": 3,
       "detail": "order: kolejność: before=-1, after=-1",
-      "gt": "92_283432",
+      "gt": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
       "ocr": "",
       "test": {
         "id": "92_283432",
@@ -60,6 +61,7 @@
         "passed": false,
         "skipped": false,
         "reason": "kolejność: before=-1, after=-1",
+        "text": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
         "tags": []
       }
     },
@@ -70,7 +72,7 @@
       "kind": "test_present_fail",
       "severity": 3,
       "detail": "present: tekst nie znaleziony",
-      "gt": "92_224181",
+      "gt": "dance They must address their letter to Mrs. Nellie Churchill",
       "ocr": "",
       "test": {
         "id": "92_224181",
@@ -78,6 +80,7 @@
         "passed": false,
         "skipped": false,
         "reason": "tekst nie znaleziony",
+        "text": "dance They must address their letter to Mrs. Nellie Churchill",
         "tags": []
       }
     },
@@ -88,7 +91,7 @@
       "kind": "test_present_fail",
       "severity": 3,
       "detail": "present: tekst nie znaleziony",
-      "gt": "92_712258",
+      "gt": "Fairfax Station with a car load of",
       "ocr": "",
       "test": {
         "id": "92_712258",
@@ -96,6 +99,7 @@
         "passed": false,
         "skipped": false,
         "reason": "tekst nie znaleziony",
+        "text": "Fairfax Station with a car load of",
         "tags": []
       }
     },
@@ -106,7 +110,7 @@
       "kind": "test_order_fail",
       "severity": 3,
       "detail": "order: kolejność: before=-1, after=-1",
-      "gt": "92_760981",
+      "gt": "I was the first who reached them → Bull Rn I reach Fairfax Station with",
       "ocr": "",
       "test": {
         "id": "92_760981",
@@ -114,6 +118,7 @@
         "passed": false,
         "skipped": false,
         "reason": "kolejność: before=-1, after=-1",
+        "text": "I was the first who reached them → Bull Rn I reach Fairfax Station with",
         "tags": []
       }
     },
@@ -124,7 +129,7 @@
       "kind": "test_order_fail",
       "severity": 3,
       "detail": "order: kolejność: before=-1, after=-1",
-      "gt": "92_339445",
+      "gt": "Gn Pope At the Battle at Cedar Mountain I was → Bull Rn I reach Fairfax Station with",
       "ocr": "",
       "test": {
         "id": "92_339445",
@@ -132,6 +137,7 @@
         "passed": false,
         "skipped": false,
         "reason": "kolejność: before=-1, after=-1",
+        "text": "Gn Pope At the Battle at Cedar Mountain I was → Bull Rn I reach Fairfax Station with",
         "tags": []
       }
     }

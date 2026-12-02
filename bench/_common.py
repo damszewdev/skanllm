@@ -342,7 +342,7 @@ def markdown_headings(markdown: str) -> list[tuple[int, str]]:
     for raw in markdown.splitlines():
         match = re.match(r"^(#{1,6})\s+(.*\S)\s*$", raw.strip())
         if match:
-            found.append((len(match.group(1)), normalize_whitespace(match.group(2))))
+            found.append((len(match.group(1)), strip_markup(match.group(2))))
     return found
 
 

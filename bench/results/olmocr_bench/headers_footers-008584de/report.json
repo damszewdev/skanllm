@@ -84,7 +84,7 @@
       "kind": "test_absent_fail",
       "severity": 2,
       "detail": "absent: tekst obecny, choć miał być nieobecny (tolerancja 2)",
-      "gt": "06f8837dfd6ffb7b8b93427f047f0aa456af2e23_page_1_processed_pg1_header_00",
+      "gt": "Published on The Embryo Project Encyclopedia (https://embryo.asu.edu)",
       "ocr": "",
       "test": {
         "id": "06f8837dfd6ffb7b8b93427f047f0aa456af2e23_page_1_processed_pg1_header_00",
@@ -92,6 +92,7 @@
         "passed": false,
         "skipped": false,
         "reason": "tekst obecny, choć miał być nieobecny (tolerancja 2)",
+        "text": "Published on The Embryo Project Encyclopedia (https://embryo.asu.edu)",
         "tags": []
       }
     }

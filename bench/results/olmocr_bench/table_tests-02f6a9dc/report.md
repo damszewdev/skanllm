@@ -11,4 +11,4 @@
 ## Błędy
 
 - **test_table_cell_fail** (waga 3): table_cell: komórka nie znaleziona
-  - GT: `53d3f304da5d1943dd4f650937f7cdbfda90_pg3_table_01`
+  - GT: `4`

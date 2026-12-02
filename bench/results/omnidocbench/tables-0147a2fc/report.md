@@ -6,7 +6,7 @@
 - linie GT/OCR: 54/62
 - nagłówki GT/OCR: 8/5
 - testy: 0/0 zaliczone
-- błędy: 75 (waga 136)
+- błędy: 71 (waga 128)
 
 ## Błędy
 
@@ -73,22 +73,10 @@
   - GT: `James Hurley`
 - **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)
   - GT: `BUSINESS COMMENTARY Alistair Osborne`
-- **merged_paragraph** (waga 2): dwie linie GT sklejone w jedną linię OCR
-  - GT: `Source: Next ⏎ In a detailed report, Next also warned of the challenges to the wider UK economy, cautioning that growth was likely to slow as "employer tax increases, and their potential impact on prices and employment, begin to filter through into the company".`
-  - OCR: `In a detailed report, Next also warned of the challenges to the wider UK economy, cautioning that growth was likely to slow as “employer tax increases, and their potential impact on prices and employment, begin to filter through into the company”.`
-- **merged_paragraph** (waga 2): dwie linie GT sklejone w jedną linię OCR
-  - GT: `James Hurley ⏎ The chief executive of Telegraph Media Group has sought to reassure staff after the newspaper's editor warned of an "inevitable sense of drift" over the protracted auction of the business.`
-  - OCR: `The chief executive of Telegraph Media Group has sought to reassure staff after the newspaper's editor warned of an “inevitable sense of drift” over the protracted auction of the business.`
-- **merged_paragraph** (waga 2): dwie linie GT sklejone w jedną linię OCR
-  - GT: `Ministers blocked its attempts to convert its debt into equity ownership amid concerns about foreign powers buying UK media assets. RedBird IMI sold The Spectator to Paul Marshall,the GB News owner, for £100 million but is seeking to recoup a total of £600 ⏎ million. Lord Saatchi said RedBird had "over-paid" when his £350 million offer for The Telegraph was rejected in August.`
-  - OCR: `Ministers blocked its attempts to convert its debt into equity ownership amid concerns about foreign powers buying UK media assets. RedBird IMI sold The Spectator to Paul Marshall, the GB News owner, for £100 million but is seeking to recup a total of £600 million. Lord Saatchi said RedBird had “over-paid” when his £350 million offer for The Telegraph was rejected in August.`
-- **merged_paragraph** (waga 2): dwie linie GT sklejone w jedną linię OCR
-  - GT: `A starter for six ⏎ Being a self-styled "investor", "blackjack card counter" and "chess master" are no obvious qualifications for successfully sacking the entire boards of seven UK investment trusts. But, they should at least give Saba Capital's founder boss Boaz Weinstein a decent appreciation of odds. Hence, one thought: surely even he isn't expecting victory at all of them.`
-  - OCR: `Being a self-styled “investor”, “blackjack card counter” and “chess master” are no obvious qualifications for successfully sacking the entire boards of seven UK investment trusts. But, they should at least give Saba Capital's founder boss Boaz Weinstein a decent appreciation of odds. Hence, one thought: surely even he isn't expecting victory at all of them.`
-- **merged_paragraph** (waga 2): dwie linie GT sklejone w jedną linię OCR
-  - GT: `Reeves in a pickle ⏎ No one's yet hit an iceberg - or any other sort of lettuce. But look at the latest from the gilts market: yields on the 30-year have hit a 27-year high, up 0.07 percentage points to 5.24 per cent. Even the mini-budget of Liz Truss and Kwasi Kwarcrash failed to hit such heady heights.`
-  - OCR: `No one's yet hit an iceberg — or any other sort of lettuce. But look at the latest from the gifts market: yields on the 30-year have hit a 27-year high, up 0.07 percentage points to 5.24 per cent. Even the mini-budget of Liz Truss and Kwasi Kwacrash failed to hit such heady heights.`
-- **table_content_missing** (waga 2): tabela: 0/23 komórek obecnych
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `It leaves Rachel Reeves in a bit of a pickle. With borrowing costs rocketing, she's now tight on fiscal headroom, with all but £1 billion of the £9.9 billion wiped out on Capital Economics estimates. The upshot? She could face, it reckons, the "nasty choice of breaking her fiscal rules or announcing more tax rises and/or spending restraint at a time when the economy is already weak". How wilting w`
+  - OCR: `It leaves Rachel Reeves in a bit of a pickle. With borrowing costs rocketing, she's now tight on fiscal headroom, with all but £1 billion of the £9.9 billion wiped out on Capital Economics estimates. The upshot? She could face, it reckons, the “nasty choice of breaking her fiscal rules or announcing more tax rises and/or spending restraint at a time when the economy is already weak”. How wilting w`
+- **table_content_missing** (waga 2): tabela: 7/23 komórek obecnych
   - GT: ` | Part-time(16 hrs/wk) Annual wage:£9,520 | Full-time (37.5 hrs/wk) Annual wage: £22,310 | Full-time Annual wage: £60,000
 Rate increase of 1.2% | ▲ 0.05% | ▲ 0.7% | ▲ 1%
 Change in threshold | ▲ 6.5% | ▲ 2.8% | ▲ 1%

@@ -26,8 +26,8 @@
     "headings_gt": 5,
     "tables_gt": 0,
     "lists_gt": 0,
-    "errors": 17,
-    "error_score": 20
+    "errors": 15,
+    "error_score": 16
   },
   "tests": {
     "total": 0,
@@ -161,32 +161,12 @@
       "doc": "columns-083a6ecb",
       "kind": "merged_paragraph",
       "severity": 2,
-      "detail": "dwie linie GT sklejone w jedną linię OCR",
-      "gt": "Finding ⏎ The Act only allows listing of \"species\" as defined under Section 16]-that is,recognized species, subspecies, or distinct population segments of vertebrates. Based on our review of the best available scientific and commercial information,and in light of the best available scientific information regarding taxonomic uncertainty described above, we conclude that the black mudalia is not cur",
-      "ocr": "The Act only allows listing of \"species\" as defined under Section 3(16)—that is, recognized species, subspecies, or distinct population segments of vertebrates. Based on our review of the best available scientific and commercial information, and in light of the best available scientific information regarding taxonomic uncertainty described above, we conclude that the black mudalia is not currently"
+      "detail": "dwa akapity GT sklejone w jedną linię OCR",
+      "gt": "As a result of the Service's 2011 multidistrict litigation settlement with the Center for Biological Diversity and WildEarth Guardians, the Service is required to submit a proposed listing rule or a not-warranted 12-month finding to the Federal Register by September 30, 2016 (In re: Endangered Species Act Section 4 Deadline Litigation, No.10-377 (EGS]. MDL Docket No. 2165 (D.D.C. May 10, 2011]l. f",
+      "ocr": "As a result of the Service's 2011 multidistrict litigation settlement with the Center for Biological Diversity and WildEarth Guardians, the Service is required to submit a proposed listing rule or a not-warranted 12-month finding to the Federal Register by September 30, 2016 (In re: Endangered Species Act Section 4 Deadline Litigation, No. 10–377 (EGS), MDL Docket No. 2165 (D.D.C. May 10, 2011)), "
     },
     {
       "id": "omnidocbench/columns-083a6ecb#013",
-      "dataset": "omnidocbench",
-      "doc": "columns-083a6ecb",
-      "kind": "merged_paragraph",
-      "severity": 2,
-      "detail": "dwie linie GT sklejone w jedną linię OCR",
-      "gt": "Background ⏎ The Highlands tiger beetle is elongate with an oval shape and bulging eyes, and is one of the smallest [7.09.5 mm] [0.280.37 in] tiger beetles in the United States. As is typical of other tiger beetles, adult Highlands tiger beetles a reactive diurnal predators that use their keen vision to detect movement of small arthropods and run quickly to capture prey with their well-developed m",
-      "ocr": "The Highlands tiger beetle is elongate with an oval shape and bulging eyes, and is one of the smallest (7.0–9.5 mm) (0.28–0.37 in) tiger beetles in the United States. As is typical of other tiger beetles, adult Highlands tiger beetles are active diurnal predators that use their keen vision to detect movement of small arthropods and run quickly to capture prey with their well-developed mandibles (j"
-    },
-    {
-      "id": "omnidocbench/columns-083a6ecb#014",
-      "dataset": "omnidocbench",
-      "doc": "columns-083a6ecb",
-      "kind": "merged_paragraph",
-      "severity": 2,
-      "detail": "dwie linie GT sklejone w jedną linię OCR",
-      "gt": "Summary of Status Review ⏎ The following summary is based on information contained in our files. The Highlands tiger beetle is narrowly distributed and restricted to areas of bare sand within scrub and sandhill on ancient sand dunes of the Lake Wales Ridge in Polk and Highlands Counlies. Florida. Adult tiger beetles have been found in 56 of the total 71 sites surveyed at the core of the Lake Wales",
-      "ocr": "The following summary is based on information contained in our files. The Highlands tiger beetle is narrowly distributed and restricted to areas of bare sand within scrub and sandhill on ancient sand dunes of the Lake Wales Ridge in Polk and Highlands Counties, Florida. Adult tiger beetles have been found in 56 of the total 71 sites surveyed at the core of the Lake Wales Ridge. In 2004–2005 survey"
-    },
-    {
-      "id": "omnidocbench/columns-083a6ecb#015",
       "dataset": "omnidocbench",
       "doc": "columns-083a6ecb",
       "kind": "split_sentence",
@@ -196,7 +176,7 @@
       "ocr": "Finding ⏎ The Act only allows listing of \"species\" as defined under Section 3(16)—that is, recognized species, subspecies, or distinct population segments of vertebrates. Based on our review of the best available scientific and commercial information, and in light of the best available scientific information regarding taxonomic uncertainty described above, we conclude that the black mudalia is not"
     },
     {
-      "id": "omnidocbench/columns-083a6ecb#016",
+      "id": "omnidocbench/columns-083a6ecb#014",
       "dataset": "omnidocbench",
       "doc": "columns-083a6ecb",
       "kind": "split_sentence",
@@ -206,7 +186,7 @@
       "ocr": "Background ⏎ The Highlands tiger beetle is elongate with an oval shape and bulging eyes, and is one of the smallest (7.0–9.5 mm) (0.28–0.37 in) tiger beetles in the United States. As is typical of other tiger beetles, adult Highlands tiger beetles are active diurnal predators that use their keen vision to detect movement of small arthropods and run quickly to capture prey with their well-developed"
     },
     {
-      "id": "omnidocbench/columns-083a6ecb#017",
+      "id": "omnidocbench/columns-083a6ecb#015",
       "dataset": "omnidocbench",
       "doc": "columns-083a6ecb",
       "kind": "split_sentence",

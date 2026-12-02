@@ -21,4 +21,4 @@
 - **duplicate_block** (waga 2): linia powtórzona 2×
   - OCR: `Tuesday, May 15, 2012 - 13:23`
 - **test_absent_fail** (waga 2): absent: tekst obecny, choć miał być nieobecny (tolerancja 2)
-  - GT: `06f8837dfd6ffb7b8b93427f047f0aa456af2e23_page_1_processed_pg1_header_00`
+  - GT: `Published on The Embryo Project Encyclopedia (https://embryo.asu.edu)`

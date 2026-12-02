@@ -166,6 +166,7 @@ def load_reference(doc_dir: Path, dataset: str, gold: dict) -> dict:
         "has_text": False,
         "lines": [],
         "blocks": [],
+        "paragraphs": [],
         "headings": [],
         "furniture": [],
         "tables": [],
@@ -218,11 +219,13 @@ def load_reference(doc_dir: Path, dataset: str, gold: dict) -> dict:
                         reference["lines"].append(item)
                 continue
             if kind in BODY_TYPES and text.strip():
-                for line in text.splitlines():
-                    line = clean_line(strip_math(line))
-                    if line:
-                        reference["blocks"].append({"kind": kind, "text": line})
-                        reference["lines"].append(line)
+                lines = [clean_line(strip_math(line)) for line in text.splitlines()]
+                lines = [line for line in lines if line]
+                if kind != "list_group" and lines:
+                    reference["paragraphs"].append(" ".join(lines))
+                for line in lines:
+                    reference["blocks"].append({"kind": kind, "text": line})
+                    reference["lines"].append(line)
                 continue
             if latex and kind not in BODY_TYPES:
                 continue
@@ -489,15 +492,16 @@ def diff_reference(doc: dict, reference: dict, markdown: str, blocks_path: Path 
             )
             break
 
-    # --- sklejone akapity (dwie linie GT w jednej linii OCR)
-    folded_ocr = [fold_text(line) for line in ocr_lines]
-    for first, second in zip(gt_lines, gt_lines[1:]):
-        glued = fold_text(normalize_whitespace(f"{first} {second}"))
-        if len(glued) < 20:
+    # --- sklejone akapity (dwa akapity GT w jednej linii OCR)
+    for first, second in zip(reference["paragraphs"], reference["paragraphs"][1:]):
+        glued = normalize_whitespace(f"{first} {second}")
+        if len(first) < 20 or len(second) < 20 or len(glued) < 60:
             continue
-        for line, folded in zip(ocr_lines, folded_ocr):
-            if len(line) > len(first) + 5 and similarity(line, normalize_whitespace(f"{first} {second}")) >= 0.95:
-                add("merged_paragraph", "dwie linie GT sklejone w jedną linię OCR", gt=f"{first} ⏎ {second}", ocr=line)
+        for line in ocr_lines:
+            if abs(len(line) - len(glued)) > max(6, len(glued) * 0.08):
+                continue
+            if similarity(line, glued) >= 0.95:
+                add("merged_paragraph", "dwa akapity GT sklejone w jedną linię OCR", gt=f"{first} ⏎ {second}", ocr=line)
                 break
 
     # --- rozbite zdania (jedna linia GT rozbita na dwie linie OCR)
@@ -660,20 +664,24 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
         passed = False
         skipped = False
         reason = ""
+        subject = ""
         if kind == "present":
             content = args.get("content") or {}
             snippet = content.get("text", "")
+            subject = snippet
             passed = find_fuzzy(fold, fold_text(_needle(snippet)), int(content.get("max_diffs") or 0)) >= 0
             reason = "" if passed else "tekst nie znaleziony"
         elif kind == "absent":
             content = args.get("content") or {}
             snippet = content.get("text", "")
             diff_limit = int(content.get("max_diffs") or 0)
+            subject = snippet
             passed = find_fuzzy(fold, fold_text(_needle(snippet)), diff_limit) < 0
             reason = "" if passed else f"tekst obecny, choć miał być nieobecny (tolerancja {diff_limit})"
         elif kind == "order":
             before = (args.get("before") or {}).get("text", "")
             after = (args.get("after") or {}).get("text", "")
+            subject = f"{before} → {after}"
             before_pos = find_fuzzy(fold, fold_text(_needle(before)), int((args.get("before") or {}).get("max_diffs") or 0))
             after_pos = find_fuzzy(fold, fold_text(_needle(after)), int((args.get("after") or {}).get("max_diffs") or 0))
             passed = before_pos >= 0 and after_pos >= 0 and before_pos < after_pos
@@ -689,6 +697,7 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
             content = args.get("content") or {}
             expected = (test.get("settings") or {}).get("kind", "")
             snippet = content.get("text", "")
+            subject = f"{expected}: {snippet}"
             place = content.get("place") or []
             if not blocks_data.get("blocks"):
                 skipped = True
@@ -724,6 +733,7 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
         elif kind == "table_cell":
             content = args.get("content") or {}
             cell = _needle(content.get("text", ""))
+            subject = content.get("text", "")
             diff_limit = int(content.get("max_diffs") or 0)
             cell_pos = find_fuzzy(fold, fold_text(cell), diff_limit)
             if cell_pos < 0:
@@ -766,6 +776,7 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
                 "passed": passed,
                 "skipped": skipped,
                 "reason": reason,
+                "text": subject,
                 "tags": test.get("tags", []),
             }
         )
@@ -793,7 +804,7 @@ def tests_to_errors(doc: dict, tests: dict) -> list[dict]:
                 "kind": kind,
                 "severity": SEVERITY.get(kind, 2),
                 "detail": f"{detail['type']}: {detail['reason']}",
-                "gt": detail["id"],
+                "gt": (detail.get("text") or detail["id"])[:400],
                 "ocr": "",
                 "test": detail,
             }

@@ -31,10 +31,10 @@
   - OCR: `##### 2. Negligence`
 - **heading_false** (waga 2): nagłówek w OCR (H5) bez odpowiednika w GT i powtórzony
   - OCR: `##### 1. Intentional Torts`
-- **merged_paragraph** (waga 2): dwie linie GT sklejone w jedną linię OCR
-  - GT: `Negligence ⏎ Note that this is an incomplete checklist, and the complete version will look different depending on your professor and class. The idea is that if I have this memorized, I can quickly go through the fact pattern to see if any of the torts show up. Part of your checklist might also be to add in activating facts.What I mean by that is, if you are looking for an assault, or a battery, wh`
-  - OCR: `Note that this is an incomplete checklist, and the complete version will look different depending on your professor and class. The idea is that if I have this memorized, I can quickly go through the fact pattern to see if any of the torts show up. Part of your checklist might also be to add in “activating facts.” What I mean by that is, if you are looking for an assault, or a battery, what are you`
-- **table_content_missing** (waga 2): tabela: 0/12 komórek obecnych
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I'm indicating that in my checklist. I can go through the story and think, "Alright, is anyone touching someone else? If so, could that be a battery?" Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of "activating facts' `
+  - OCR: `For example, for battery, I might know that I need a person in the fact pattern to touch another person, so I’m indicating that in my checklist. I can go through the story and think, “Alright, is anyone touching someone else? If so, could that be a battery?” Similarly, trespass requires land or entering the land of another. Is that showing up in the facts? Adding these types of “activating facts” `
+- **table_content_missing** (waga 2): tabela: 3/12 komórek obecnych
   - GT: `Rule Element | Facts For | Facts Against | Resolution
 Self-propelled | Motor scooters have an engine and can move without “manpower" | Can also move with only manpower, meaning the rider can use their feet to get it to move | Which is the predominant use?
 Not running on rails | No rails on a motor s`

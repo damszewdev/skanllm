@@ -6,22 +6,12 @@
 - linie GT/OCR: 11/16
 - nagłówki GT/OCR: 5/5
 - testy: 0/0 zaliczone
-- błędy: 15 (waga 21)
+- błędy: 11 (waga 13)
 
 ## Błędy
 
 - **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.46)
   - GT: `A beast and rider count as one target for purposes of hit location with melee weapons. The rider may declare himself or his steed as the area to be hit-and he may specify`
-- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)
-  - GT: `Spears`
-- **heading_false** (waga 2): nagłówek w OCR (H2) bez odpowiednika w GT
-  - OCR: `## **Spears**`
-- **merged_paragraph** (waga 2): dwie linie GT sklejone w jedną linię OCR
-  - GT: `The Curved Blade ⏎ Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted.`
-  - OCR: `Swords built with curving blades maximize the height and full swing advantage granted by being mounted. Characters wielding a saber, scimitar or katana gain a +2D bonus to their weapon skill while mounted.`
-- **merged_paragraph** (waga 2): dwie linie GT sklejone w jedną linię OCR
-  - GT: `Spears ⏎ Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are "dropped" after the Strike. They should rightly be lodged in your opponent's chest as you ride past!`
-  - OCR: `Spears are held over the shoulder and thrust into the target as the mount passes by at speed. The first Strike or Great Strike of an engagement gains +1D to skill, +1 Power and a +1 VA bonus. However, spears used in this manner to achieve this bonus are “dropped” after the Strike. They should rightly be lodged in your opponent’s chest as you ride past!`
 - **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.40)
   - OCR: `The Rim of the Wheel`
 - **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.36)

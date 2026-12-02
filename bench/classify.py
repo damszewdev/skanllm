@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -35,6 +36,7 @@ DECISION = {
     "special_token_artefacts": "script",
     "character_errors": "model",
     "missing_content": "model",
+    "extra_text": "script",
 }
 
 KIND_TO_CATEGORY = {
@@ -58,7 +60,7 @@ KIND_TO_CATEGORY = {
     "test_present_fail": "missing_content",
     "test_absent_fail": "running_header_in_body",
     "test_repeat_fail": "missing_content",
-    "extra_line": "joined_paragraphs",
+    "extra_line": "extra_text",
     "ocr_empty": "missing_content",
 }
 
@@ -85,8 +87,42 @@ def category_for(error: dict) -> str:
     return KIND_TO_CATEGORY.get(kind, "character_errors")
 
 
+PAGE_NUMBER = re.compile(r"^[\divxlcIVXLC.\-–—\s]{1,12}$")
+HEADER_HINT = re.compile(
+    r"(?i)\b(vol\.|no\.|issn|isbn|page|seite|strona|©|copyright|"
+    r"january|february|march|april|may|june|july|august|september|october|november|december|"
+    r"poniedziałek|wtorek|środa|czwartek|piątek|sobota|niedziela)\b"
+)
+
+
+def extra_text_decision(text: str) -> tuple[str, str]:
+    stripped = (text or "").strip()
+    if not stripped:
+        return "script", "pusta linia do usunięcia"
+    if PAGE_NUMBER.match(stripped):
+        return "script", "numer strony — usuwany przy krawędzi"
+    if stripped.startswith("[") or stripped.startswith("*["):
+        return "script", "placeholder obrazu"
+    if HEADER_HINT.search(stripped):
+        return "script", "żywa pagina/stopka — usuwana przy krawędzi"
+    return "redactor", "nadmiarowa treść: etykieta grafiki albo halucynacja — potrzebny osąd"
+
+
 def decision_for(category: str, error: dict, page_attributes: dict) -> tuple[str, str]:
     base = DECISION.get(category, "model")
+    if category == "extra_text":
+        return extra_text_decision(error.get("ocr") or error.get("gt") or "")
+    if error.get("kind") in {"test_table_cell_fail", "table_content_missing", "missing_line"}:
+        return "model", "brakującej treści nie odzyska reguła"
+    if error.get("kind") in {"test_present_fail", "test_repeat_fail"}:
+        return "model", "asercja tekstu nie przeszła — treść nie została odczytana"
+    if error.get("kind") == "lost_list":
+        detail = str(error.get("detail", ""))
+        if detail.startswith("lista: 0/"):
+            return "model", "żadna pozycja listy nie została odczytana"
+        return "script", "markery listy da się odbudować z wcięć"
+    if error.get("kind") == "lost_table":
+        return "model", "tabeli nie ma w wyniku — brak treści"
     if base != "script":
         return base, ""
     multi_column = str((page_attributes or {}).get("layout", "")).endswith("column")
