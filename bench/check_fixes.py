@@ -279,6 +279,27 @@ def probe_numbered_words() -> list[dict]:
         [("1. First Topic", "heading"), ("a. Sub Item", "text"), ("2. Second Topic", "heading")]
     )
     list_report, list_html, list_md = run_fix_flow(after_list)
+    indented_blocks = [
+        SimpleNamespace(
+            label="SectionHeader", bbox=[100, 100, 400, 134],
+            polygon=[[100, 100], [400, 100], [400, 134], [100, 134]],
+            html="<h5>1. First Topic</h5>", reading_order=0,
+            page_width=1000, page_height=1400, skipped=False, error=False, description="", width_percent=None,
+        ),
+        SimpleNamespace(
+            label="ListGroup", bbox=[147, 148, 380, 300],
+            polygon=[[147, 148], [380, 148], [380, 300], [147, 300]],
+            html="<p>a. Sub Item One</p><p>b. Sub Item Two</p>", reading_order=1,
+            page_width=1000, page_height=1400, skipped=False, error=False, description="", width_percent=None,
+        ),
+        SimpleNamespace(
+            label="SectionHeader", bbox=[100, 314, 400, 348],
+            polygon=[[100, 314], [400, 314], [400, 348], [100, 348]],
+            html="<h5>2. Second Topic</h5>", reading_order=2,
+            page_width=1000, page_height=1400, skipped=False, error=False, description="", width_percent=None,
+        ),
+    ]
+    indented_report, indented_html, indented_md = run_fix_flow(indented_blocks)
     return [
         {
             "probe": "roman_words_not_demoted",
@@ -298,12 +319,19 @@ def probe_numbered_words() -> list[dict]:
         },
         {
             "probe": "number_after_lettered_list",
-            "input": "1. First Topic + a. Sub Item + 2. Second Topic",
-            "expected": "1 nagłówek: 2. po liście literowej nie jest jeszcze demotowany",
+            "input": "1. First Topic + a. Sub Item + 2. Second Topic (ten sam x0)",
+            "expected": "0 nagłówków — 2. kontynuuje listę literową",
             "actual": f"nagłówki={list_report.headings}, md={markdown_heading_lines(list_md)}",
-            "passed": list_report.headings == 1,
+            "passed": list_report.headings == 0,
+        },
+        {
+            "probe": "number_after_indented_list",
+            "input": "1. First Topic + wcięta lista a. (x0 147 vs 100, Δ47 px) + 2. Second Topic",
+            "expected": "1 nagłówek: 1. demotowany jako introduktor, 2. zostaje (Δx0=47 > 25)",
+            "actual": f"nagłówki={indented_report.headings}, demoted={getattr(indented_report, 'demoted', '?')}",
+            "passed": indented_report.headings == 1,
             "expectation": "known_limit",
-            "note": "lista a. przerywa serię; 2. traktowane jako izolowany tytuł (przypadek 2. Negligence)",
+            "note": "_previous_is_list wymaga |Δx0| <= 25; wcięta podlista (Δ47) nie spełnia warunku, więc 2. zostaje nagłówkiem",
         },
     ]
 

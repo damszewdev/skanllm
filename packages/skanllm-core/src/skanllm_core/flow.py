@@ -581,12 +581,18 @@ def _previous_is_list(blocks: list, index: int, block) -> bool:
     previous = blocks[index - 1]
     label = str(getattr(previous, "label", "")).lower()
     text = re.sub(r"\s+", " ", _block_text(previous)).strip()
-    same_left = abs(_bbox(previous)[0] - _bbox(block)[0]) <= 25
-    if label in {"listgroup", "list"}:
-        return same_left
-    if re.match(r"^[a-zżźćńóęąśl][.)]\s+\S", text):
-        return same_left
-    return False
+    if label not in {"listgroup", "list"} and not re.match(r"^[a-zżźćńóęąśl][.)]\s+\S", text):
+        return False
+    previous_box = _bbox(previous)
+    box = _bbox(block)
+    # List markers sit to the left of their item text, so the list block starts
+    # further right than the numbered heading that follows it.
+    indent = previous_box[0] - box[0]
+    if not 0 <= indent <= 100:
+        return False
+    gap = box[1] - previous_box[3]
+    height = max(1.0, box[3] - box[1])
+    return -5 <= gap <= max(height * 2, 120)
 
 
 def _next_starts_list(blocks: list, index: int) -> bool:

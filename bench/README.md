@@ -162,7 +162,7 @@ w tym top 5 błędów z przykładem GT/OCR.
 `compare.py` przyjmuje listę `label=ścieżka` do `report.json` (pierwszy to baseline)
 i liczy delty względem baseline (ujemne = lepiej dla CER/WER/błędów). Domyślnie
 porównuje `results/report.json` oraz `after-fix`, `after-fix2`, `after-fix3`, `after-fix4`,
-`after-fix5`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
+`after-fix5`, `after-fix6`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
 bbox, pozycja `y` względem krawędzi, pokrycie z figurą GT — czyli czy reguła nie
 zadziałała, czy linia wcale nie jest żywą paginą.
 
@@ -334,6 +334,27 @@ po liście literowej w tej samej kolumnie" (spojrzeć o jeden blok w tył na
 `ListGroup`/`a.`). Oczekiwane: `wrong_heading_levels` 4 → 3, błędy 117 → 116, bez
 nowych regresji. Potem `column_order` (script, bez OCR), na końcu `model` (re-OCR).
 
+### Runda 6 (commit 1230a1c): kontynuacja po liście literowej
+
+Reguła `_previous_is_list` jest poprawna, ale **nie trafia w realny układ**:
+`2. Negligence` ma `x0 = 165`, a poprzedzająca lista `a. Assault…` ma
+`x0 = 212` — `Δx0 = 47 px`, a warunek wymaga `|Δx0| ≤ 25`. Podlista jest po prostu
+wcięta, więc `continuation` = False i `2. Negligence` zostaje nagłówkiem.
+
+Skutek: `wrong_heading_levels` = **4** (nie 3), błędy **117** (nie 116), CER/WER
+i testy bez zmian. Sonda `number_after_lettered_list` (płaska lista, ten sam x0)
+przechodzi; `number_after_indented_list` z realnymi proporcjami (x0 100 vs 147,
+`Δ47 px`) dokumentuje lukę: 1 nagłówek zostaje, `demoted = 1`.
+
+Poprawka na rundę 7 (bez OCR): w `_previous_is_list` zastąpić równość x0
+warunkiem wcięcia (`0 ≤ list_x0 − heading_x0 ≤ 100`) plus kontrola odstępu
+pionowego (`block_y0 − list_y1 ≤ 1,5 × wysokość bloku`). Oczekiwane:
+`wrong_heading_levels` 4 → 3, błędy 117 → 116.
+
+Reszta script-side jest już wysuszona: poza tym wcięciem zostały tylko
+`column_order` (gazeta) i `model` (stare skany). Plan kolejności czytania:
+`bench/COLUMN_ORDER_PLAN.md`.
+
 ## Pliki
 
 | plik | rola |
@@ -346,6 +367,7 @@ nowych regresji. Potem `column_order` (script, bez OCR), na końcu `model` (re-O
 | `compare.py` | delty przed/po → `COMPARISON.md` |
 | `audit.py` | dlaczego `extra_text` przetrwało (etykieta, bbox, krawędź, figura GT) |
 | `audit_headings.py` | które nagłówki zniknęły między przebiegami i czy słusznie (GT + bbox) |
+| `COLUMN_ORDER_PLAN.md` | plan XY-cut dla kolejności artykułów (bbox, oczekiwana kolejność, kryteria) |
 | `check_fixes.py` | sondy funkcji poprawek (`_strip_special_tokens`, żywa pagina, prompt) |
 | `diff.py` | metryki, diff linii, testy jednostkowe, raporty |
 | `classify.py` | kategoria + decyzja dla każdego błędu |
