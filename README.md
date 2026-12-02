@@ -11,6 +11,19 @@ Poza AppImage repo buduje paczki portable na tagach `v*`:
 
 Model OCR (Surya przez Ramalama) nie jest bundlowany — instaluje się go osobno, a aplikacja łączy się z lokalnym serwerem. Szczegóły i znane ograniczenia (podpisywanie, Gatekeeper, SmartScreen) są w README każdego pakietu.
 
+## Jakość OCR i pętla regresji
+
+W repo jest `bench/` — lokalna pętla oceny na OmniParseBench, OmniDocBench i olmOCR-Bench (15 stron, CPU). Zasada: **OCR wykonuje się raz**, a kolejne iteracje to replay zapisanych bloków (`blocks.json`) przez `fix_document_flow` i ponowny diff. Re-OCR tylko przy zmianie modelu, DPI lub limitu tokenów.
+
+Wyniki po pięciu rundach poprawek (te same bloki OCR):
+
+| przebieg | CER | mediana CER | testy | błędy |
+| --- | ---: | ---: | ---: | ---: |
+| surowy OCR | 0,134 | 0,063 | 30/39 | 132 |
+| po poprawkach | **0,119** | **0,048** | **31/39** | **116** |
+
+Największe zyski: usuwanie tokenów specjalnych modelu (5 → 0), żywa pagina z zmieniającą się datą (41 → 26 `extra_text`), numerowane listy przestają być nagłówkami (6 → 3 `wrong_heading_levels`). Szczegóły i taksonomia błędów: `bench/results/COMPARISON.md`, `bench/TAXONOMY.md`.
+
 ## Struktura projektu
 
 ```text
