@@ -229,5 +229,12 @@
   "browser.format_doclang": "DocLang XML",
   "browser.export_title": "Export",
   "browser.export_note": "Format, file name and output mode.",
-  "browser.speed_unit": "pages/s"
+  "browser.speed_unit": "pages/s",
+  "metadata.cover": "Cover",
+  "metadata.cover_page": "First scanned page",
+  "metadata.cover_file": "Image file",
+  "metadata.cover_url": "Image URL",
+  "metadata.cover_browse": "Choose…",
+  "metadata.cover_note": "By default the cover is the first scanned page. A chosen image is limited to 1600 px and compressed with caesiumCLT.",
+  "dialogs.image_filter": "Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)"
 }

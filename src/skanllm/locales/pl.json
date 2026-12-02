@@ -229,5 +229,12 @@
   "browser.format_doclang": "DocLang XML",
   "browser.export_title": "Eksport",
   "browser.export_note": "Format, nazwa pliku i tryb wyjścia.",
-  "browser.speed_unit": "str./s"
+  "browser.speed_unit": "str./s",
+  "metadata.cover": "Okładka",
+  "metadata.cover_page": "Pierwsza strona skanu",
+  "metadata.cover_file": "Plik obrazu",
+  "metadata.cover_url": "Adres URL obrazu",
+  "metadata.cover_browse": "Wybierz…",
+  "metadata.cover_note": "Domyślnie okładką jest pierwsza zeskanowana strona. Wybrany obraz jest przycinany do 1600 px i kompresowany przez caesiumCLT.",
+  "dialogs.image_filter": "Obrazy (*.png *.jpg *.jpeg *.webp *.gif *.bmp)"
 }

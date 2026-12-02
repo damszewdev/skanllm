@@ -137,10 +137,18 @@ dialog.kind.setCurrentIndex(dialog.kind.findData("book"))
 dialog.title.setText("Rumo")
 dialog.author.setText("Walter Moers")
 dialog.year.setText("2008")
+dialog.cover_file.setChecked(True)
+dialog.cover_path.setText("/tmp/okladka.jpg")
 metadata = dialog.metadata()
 assert metadata.kind == "book"
 assert metadata.title == "Rumo"
 assert metadata.author == "Walter Moers"
+assert metadata.cover == "file:/tmp/okladka.jpg"
+dialog.cover_url.setChecked(True)
+dialog.cover_link.setText("https://example.com/cover.jpg")
+assert dialog.metadata().cover == "url:https://example.com/cover.jpg"
+dialog.cover_page.setChecked(True)
+assert dialog.metadata().cover == ""
 
 settings = SettingsDialog(window.settings, window.t, window)
 settings.engine.setCurrentIndex(settings.engine.findData("lighton"))

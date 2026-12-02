@@ -2,6 +2,7 @@ import base64
 import io
 import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -11,9 +12,11 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, _prepare_pandoc_html, _split_html_for_pandoc, convert_html, export_document, import_html_document, merge_html_files, render_html, safe_stem
+from skanllm.export import DocumentMetadata, ExportDocument, TocEntry, _prepare_pandoc_html, _split_html_for_pandoc, convert_html, cover_from_source, document_cover, export_document, import_html_document, merge_html_files, render_html, safe_stem
 from skanllm.flow import fix_document_flow
 from skanllm.ocr import LayoutBlock
+
+_REAL_RUN = subprocess.run
 
 
 def block(label, html="", order=0, polygon=None, skipped=False):
@@ -79,6 +82,8 @@ class ExportTests(unittest.TestCase):
             commands = []
 
             def run(command, **kwargs):
+                if "--output" not in command:
+                    return _REAL_RUN(command, **kwargs)
                 commands.append(command)
                 cover = Path(command[command.index("--epub-cover-image") + 1])
                 self.assertTrue(cover.exists())
@@ -101,6 +106,8 @@ class ExportTests(unittest.TestCase):
             commands = []
 
             def run(command, **kwargs):
+                if "--output" not in command:
+                    return _REAL_RUN(command, **kwargs)
                 commands.append(command)
                 cover = Path(command[command.index("--epub-cover-image") + 1])
                 with Image.open(cover) as opened:
@@ -123,6 +130,8 @@ class ExportTests(unittest.TestCase):
             commands = []
 
             def run(command, **kwargs):
+                if "--output" not in command:
+                    return _REAL_RUN(command, **kwargs)
                 commands.append(command)
                 output = Path(command[command.index("--output") + 1])
                 output.write_bytes(b"epub")
@@ -205,6 +214,8 @@ class ExportTests(unittest.TestCase):
             commands = []
 
             def run(command, **kwargs):
+                if "--output" not in command:
+                    return _REAL_RUN(command, **kwargs)
                 commands.append(command)
                 output = Path(command[command.index("--output") + 1])
                 output.write_bytes(b"epub")
@@ -233,7 +244,7 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(imported.metadata.author, "Autor")
         self.assertEqual(len(imported.pages), 1)
         self.assertEqual([item.label for item in imported.pages[0][1]], ["Picture", "SectionHeader", "Text"])
-        self.assertIsNotNone(imported.cover)
+        self.assertIsNone(imported.cover)
         self.assertIn("Treść rozdziału.", render_html("book", [imported]))
 
     def test_imported_webp_image_keeps_original_data_uri(self):
@@ -263,6 +274,8 @@ class ExportTests(unittest.TestCase):
             commands = []
 
             def run(command, **kwargs):
+                if "--output" not in command:
+                    return _REAL_RUN(command, **kwargs)
                 commands.append(command)
                 output = Path(command[command.index("--output") + 1])
                 output.write_bytes(b"docx")
@@ -517,6 +530,34 @@ class HeadingLevelTests(unittest.TestCase):
         self.assertIn(b'<h1 id="part">Part</h1>', aligned)
         self.assertIn(b'<h2 id="chapter">Chapter</h2>', aligned)
         self.assertIn(b'<h2 id="other">Other</h2>', aligned)
+
+
+class CoverTests(unittest.TestCase):
+    def test_cover_defaults_to_first_scanned_page_not_an_ocr_picture(self):
+        page = Image.new("RGB", (1200, 1700), "white")
+        picture = Image.new("RGB", (200, 200), "red")
+        document = ExportDocument("book.pdf", [(page, [])], cover=picture)
+
+        self.assertIs(document_cover(None, [document]), page)
+        self.assertIs(document_cover(DocumentMetadata(), [document]), page)
+
+    def test_cover_can_be_picked_from_a_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "okladka.png"
+            Image.new("RGB", (300, 420), "blue").save(source)
+            document = ExportDocument("book.pdf", [(Image.new("RGB", (1200, 1700), "white"), [])])
+            metadata = DocumentMetadata(cover=f"file:{source}")
+
+            cover = document_cover(metadata, [document])
+
+            self.assertEqual(cover.size, (300, 420))
+            self.assertEqual(cover_from_source(f"file:{source}").size, (300, 420))
+
+    def test_missing_cover_file_is_reported(self):
+        from skanllm.export import ExportError
+
+        with self.assertRaises(ExportError):
+            cover_from_source("file:/nonexistent/skanllm-cover.png")
 
 
 if __name__ == "__main__":

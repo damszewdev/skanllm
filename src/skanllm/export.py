@@ -13,6 +13,7 @@ from html import escape
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Iterable
+from urllib.request import Request, urlopen
 
 from bs4 import BeautifulSoup, NavigableString
 from PIL import Image, ImageDraw
@@ -37,6 +38,7 @@ class DocumentMetadata:
     year: str = ""
     identifier: str = ""
     language: str = "pl"
+    cover: str = ""
 
     def fields(self) -> dict[str, str]:
         return {
@@ -127,7 +129,6 @@ def import_html_document(name: str, content: bytes | str) -> ExportDocument:
     )
     sections = soup.find_all("section", class_=lambda value: value and "ocr-page" in value)
     pages = []
-    cover = None
     for section in sections or [soup.body or soup]:
         articles = section.find_all("article", class_=lambda value: value and "ocr-block" in value)
         has_toc = section.find("nav", class_="skanllm-toc") is not None
@@ -179,8 +180,6 @@ def import_html_document(name: str, content: bytes | str) -> ExportDocument:
                     crop = _image_from_data_uri(source)
                     if crop is not None:
                         block.crop = crop
-                        if cover is None:
-                            cover = crop
                 width = re.search(r"width:\s*([\d.]+)%", str(article.get("style", "")))
                 if width:
                     block.width_percent = float(width.group(1))
@@ -221,7 +220,7 @@ def import_html_document(name: str, content: bytes | str) -> ExportDocument:
             pdf_toc = assign_anchors(entries) or None
         except (ValueError, TypeError, json.JSONDecodeError):
             pdf_toc = None
-    return ExportDocument(name=name, pages=pages, layout=False, metadata=metadata, cover=cover, pdf_toc=pdf_toc)
+    return ExportDocument(name=name, pages=pages, layout=False, metadata=metadata, pdf_toc=pdf_toc)
 
 
 def _pandoc_metadata_args(metadata: DocumentMetadata | None) -> list[str]:
@@ -572,6 +571,80 @@ def render_html(
     return _html_images_to_webp(html) if webp_images else html
 
 
+COVER_PAGE = ""
+_COVER_MAX_BYTES = 40 * 1024 * 1024
+
+
+def cover_from_source(source: str) -> Image.Image | None:
+    """Load a cover picked by the user: ``file:/path`` or ``url:https://...``."""
+
+    source = str(source or "").strip()
+    if not source:
+        return None
+    try:
+        if source.startswith("url:"):
+            request = Request(source[4:].strip(), headers={"User-Agent": "skanllm"})
+            with urlopen(request, timeout=20) as response:
+                data = response.read(_COVER_MAX_BYTES)
+        elif source.startswith("file:"):
+            data = Path(source[5:].strip()).expanduser().read_bytes()
+        else:
+            return None
+        if not data:
+            return None
+        with Image.open(io.BytesIO(data)) as image:
+            return image.convert("RGB")
+    except (OSError, ValueError) as error:
+        raise ExportError(f"Nie udało się wczytać okładki: {error}") from error
+
+
+def document_cover(metadata: DocumentMetadata | None, documents: Iterable["ExportDocument"]) -> Image.Image | None:
+    """Cover precedence: user choice, first scanned page, then an imported page scan.
+
+    A picture recognised by OCR inside the text is never used as a cover.
+    """
+
+    documents = list(documents)
+    chosen = cover_from_source(str(getattr(metadata, "cover", "") or ""))
+    if chosen is not None:
+        return chosen
+    for document in documents:
+        pages = getattr(document, "pages", None) or []
+        if pages and pages[0][0] is not None:
+            return pages[0][0]
+    for document in documents:
+        if getattr(document, "cover", None) is not None:
+            return document.cover
+    return None
+
+
+def _write_cover(image: Image.Image, root: Path) -> Path:
+    """Compress the cover with caesiumCLT when available, else Pillow."""
+
+    prepared = image.convert("RGB")
+    prepared.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+    source = root / "cover-source.png"
+    target = root / "cover.jpg"
+    prepared.save(source, format="PNG")
+    executable = shutil.which("caesiumclt") or shutil.which("caesiumctl")
+    if executable:
+        result = subprocess.run(
+            [executable, "-q", "82", "--format", "jpeg", "--long-edge", "1600", "--no-upscale", "-o", str(root), str(source)],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            for name in ("cover-source.jpg", "cover-source.jpeg"):
+                produced = root / name
+                if produced.is_file():
+                    produced.replace(target)
+                    source.unlink(missing_ok=True)
+                    return target
+    prepared.save(target, format="JPEG", quality=85, optimize=True)
+    source.unlink(missing_ok=True)
+    return target
+
+
 def _write_html(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
@@ -721,11 +794,7 @@ def convert_html(
                 background = Image.new("RGB", prepared.size, "white")
                 background.paste(prepared, mask=prepared.getchannel("A"))
                 prepared = background
-            else:
-                prepared = prepared.convert("RGB")
-            prepared.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
-            cover_path = root / "cover.jpg"
-            prepared.save(cover_path, format="JPEG", quality=85, optimize=True)
+            cover_path = _write_cover(prepared, root)
         raw_inputs = [
             chunk
             for path in html_paths
@@ -823,9 +892,7 @@ def export_document(
         _write_doclang(document, output_dir, output_stem)
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
-    cover_image = document.cover
-    if cover_image is None and document.pages:
-        cover_image = document.pages[0][0]
+    cover_image = document_cover(document.metadata, [document])
     result = convert_html(
         [html_path],
         output_path,
@@ -897,19 +964,7 @@ def export_documents(
         )
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"
-    cover_image = next(
-        (document.cover for document in documents if document.cover is not None),
-        None,
-    )
-    if cover_image is None:
-        cover_image = next(
-            (
-                document.pages[0][0]
-                for document in documents
-                if document.pages and document.pages[0][0] is not None
-            ),
-            None,
-        )
+    cover_image = document_cover(_metadata_from_documents(documents), documents)
     result = convert_html(
         [html_path],
         output_path,

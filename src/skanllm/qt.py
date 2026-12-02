@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QSpinBox,
     QSizePolicy,
@@ -381,6 +382,43 @@ class MetadataDialog(QDialog):
         form.addRow(self.t("metadata.identifier"), self.identifier)
         form.addRow(self.t("metadata.language"), self.language)
         layout.addLayout(form)
+
+        self.cover_group = QGroupBox(self.t("metadata.cover"))
+        cover_layout = QVBoxLayout(self.cover_group)
+        self.cover_page = QRadioButton(self.t("metadata.cover_page"))
+        self.cover_file = QRadioButton(self.t("metadata.cover_file"))
+        self.cover_url = QRadioButton(self.t("metadata.cover_url"))
+        self.cover_path = QLineEdit()
+        self.cover_browse = QPushButton(self.t("metadata.cover_browse"))
+        path_row = QHBoxLayout()
+        path_row.addWidget(self.cover_path, 1)
+        path_row.addWidget(self.cover_browse)
+        self.cover_link = QLineEdit()
+        self.cover_link.setPlaceholderText("https://...")
+        cover_layout.addWidget(self.cover_page)
+        cover_layout.addWidget(self.cover_file)
+        cover_layout.addLayout(path_row)
+        cover_layout.addWidget(self.cover_url)
+        cover_layout.addWidget(self.cover_link)
+        cover_note = QLabel(self.t("metadata.cover_note"))
+        cover_note.setWordWrap(True)
+        cover_layout.addWidget(cover_note)
+        layout.addWidget(self.cover_group)
+
+        choice = str(metadata.cover or "").strip()
+        if choice.startswith("file:"):
+            self.cover_file.setChecked(True)
+            self.cover_path.setText(choice[5:])
+        elif choice.startswith("url:"):
+            self.cover_url.setChecked(True)
+            self.cover_link.setText(choice[4:])
+        else:
+            self.cover_page.setChecked(True)
+        self.cover_browse.clicked.connect(self.pick_cover)
+        for button in (self.cover_page, self.cover_file, self.cover_url):
+            button.toggled.connect(self.update_cover_fields)
+        self.update_cover_fields()
+
         note = QLabel(self.t("metadata.note"))
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -394,7 +432,29 @@ class MetadataDialog(QDialog):
         save.clicked.connect(self.accept)
         cancel.clicked.connect(self.reject)
 
+    def update_cover_fields(self) -> None:
+        self.cover_path.setEnabled(self.cover_file.isChecked())
+        self.cover_browse.setEnabled(self.cover_file.isChecked())
+        self.cover_link.setEnabled(self.cover_url.isChecked())
+
+    def pick_cover(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            self.t("metadata.cover_file"),
+            self.cover_path.text().strip(),
+            self.t("dialogs.image_filter"),
+        )
+        if path:
+            self.cover_path.setText(path)
+
     def metadata(self) -> DocumentMetadata:
+        cover = ""
+        if self.cover_file.isChecked():
+            path = self.cover_path.text().strip()
+            cover = f"file:{path}" if path else ""
+        elif self.cover_url.isChecked():
+            link = self.cover_link.text().strip()
+            cover = f"url:{link}" if link else ""
         return DocumentMetadata(
             kind=self.kind.currentData(),
             title=self.title.text().strip(),
@@ -403,6 +463,7 @@ class MetadataDialog(QDialog):
             year=self.year.text().strip(),
             identifier=self.identifier.text().strip(),
             language=self.language.text().strip() or "pl",
+            cover=cover,
         )
 
 
