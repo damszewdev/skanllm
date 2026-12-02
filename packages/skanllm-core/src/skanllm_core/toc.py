@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -39,13 +40,25 @@ def _page_number(reader: PdfReader, item: Any) -> int | None:
     return int(number) + 1
 
 
+_FILE_ID = re.compile(
+    r"^(?:\d{2,}[_-]\d{3,}(?:\.\w+)?|\d{2,}[_-]\d+[_-]\d+(?:\.\w+)?|\d{2,}\.(?:jpe?g|png|tiff?|bmp|pdf|djvu?))$",
+    re.IGNORECASE,
+)
+
+
+def looks_like_file_id(title: str) -> bool:
+    """Outline entries named after scan files carry no information for readers."""
+
+    return bool(_FILE_ID.match(str(title or "").strip()))
+
+
 def _walk(items: list[Any], reader: PdfReader, level: int, out: list[PdfTocEntry]) -> None:
     for item in items:
         if isinstance(item, list):
             _walk(item, reader, level + 1, out)
             continue
         title = _clean_title(getattr(item, "title", ""))
-        if not title:
+        if not title or looks_like_file_id(title):
             continue
         out.append(PdfTocEntry(level=level, title=title, page=_page_number(reader, item)))
 
@@ -94,7 +107,7 @@ def toc_from_json(value: str | bytes | None) -> list[PdfTocEntry]:
         if not isinstance(item, dict):
             continue
         title = _clean_title(item.get("title"))
-        if not title:
+        if not title or looks_like_file_id(title):
             continue
         try:
             level = max(1, int(item.get("level", 1)))

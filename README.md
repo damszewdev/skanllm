@@ -34,7 +34,7 @@ Supported inputs: PDF, DjVu, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF and BMP. DjVu 
 
 ## Crash recovery
 
-While OCR runs, the output folder keeps raw, uncorrected HTML and blocks under `.skanllm-session/`, plus a JSONL event log. After a crash the next start offers to resume OCR from the last saved page, load the saved pages as ready OCR, or discard the session. A successful run archives the log to `.skanllm-logs/` and removes the checkpoints; worker failures are appended to `.skanllm-logs/skanllm-errors.log`.
+While OCR runs, the output folder keeps raw, uncorrected HTML and blocks under `.skanllm-session/`, plus a JSONL event log. After a crash the next start offers to resume OCR from the last saved page, load the saved pages as ready OCR, or discard the session. A successful run archives the log to `.skanllm-logs/` and removes the checkpoints; worker failures are appended to `.skanllm-logs/skanllm-errors.log`. Large documents (over 40 pages) keep downscaled page JPEGs in `.skanllm-pages/` so exports and re-exports can show the scans without loading whole PDFs into memory.
 
 ## Formats, DocLang and re-export
 

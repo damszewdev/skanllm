@@ -63,6 +63,9 @@ class ExportDocument:
     pdf_toc: list["TocEntry"] | None = None
     metadata: DocumentMetadata | None = None
     cover: Image.Image | None = None
+    page_images: list[Path] | None = None
+    source: Path | None = None
+    source_dpi: int = 192
 
 
 @dataclass(frozen=True)
@@ -278,6 +281,37 @@ def _crop_block(image: Image.Image, polygon: list[list[float]]) -> Image.Image |
     ImageDraw.Draw(mask).polygon(points, fill=255)
     crop.putalpha(mask)
     return crop
+
+
+def page_bitmap(document: ExportDocument, page_index: int) -> Image.Image | None:
+    """Return a page bitmap, loading it from disk only when needed."""
+
+    pages = getattr(document, "pages", None) or []
+    if 0 <= page_index < len(pages):
+        image = pages[page_index][0]
+        if image is not None:
+            return image
+    paths = getattr(document, "page_images", None) or []
+    if 0 <= page_index < len(paths) and paths[page_index]:
+        try:
+            with Image.open(Path(paths[page_index])) as opened:
+                return opened.convert("RGB")
+        except OSError:
+            pass
+    source = getattr(document, "source", None)
+    if source is not None:
+        try:
+            from .djvu import load_pages
+
+            rendered = load_pages(
+                Path(source),
+                int(getattr(document, "source_dpi", 192) or 192),
+                page_range=[page_index],
+            )
+            return rendered[0] if rendered else None
+        except Exception:
+            return None
+    return None
 
 
 def _image_data(crop: Image.Image | bytes) -> str:
@@ -543,8 +577,11 @@ def render_html(
         if document.markdown_pages is not None:
             parts.append(_markdown_pages_html(document.markdown_pages))
             continue
-        document_layout = layout and document.layout
+        lazy_pages = bool(getattr(document, "page_images", None) or getattr(document, "source", None))
+        document_layout = layout and (document.layout or (include_images and lazy_pages))
         for page_number, (image, blocks) in enumerate(document.pages, start=1):
+            if image is None and include_images and lazy_pages:
+                image = page_bitmap(document, page_number - 1)
             page_class = "ocr-page" if document_layout else "ocr-page reflow"
             style = ""
             if document_layout and image is not None:
@@ -1020,6 +1057,7 @@ def export_documents(
             pages,
             markdown_pages=markdown_pages or None,
             metadata=_metadata_from_documents(documents),
+            page_images=[path for document in documents for path in (document.page_images or [])] or None,
         )
         return _write_doclang(combined, output_dir, stem)
 

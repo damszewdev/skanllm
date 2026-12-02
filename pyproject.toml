@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skanllm"
-version = "0.4.16"
+version = "0.4.17"
 description = "Lokalny OCR PDF-ów i obrazów: desktop, redaktor AI, narzędzia naprawy"
 license = { text = "MIT" }
 readme = "README.md"

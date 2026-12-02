@@ -6,7 +6,7 @@ from pathlib import Path
 from pypdf import PdfWriter
 
 from skanllm_core.export import TocEntry
-from skanllm_core.toc import PdfTocEntry, assign_anchors, extract_pdf_toc, toc_from_json, toc_to_json
+from skanllm_core.toc import PdfTocEntry, assign_anchors, extract_pdf_toc, looks_like_file_id, toc_from_json, toc_to_json
 
 
 def build_pdf(path: Path) -> None:
@@ -21,6 +21,26 @@ def build_pdf(path: Path) -> None:
     writer.add_outline_item("Index", 4)
     with path.open("wb") as handle:
         writer.write(handle)
+
+
+class FileIdTitleTests(unittest.TestCase):
+    def test_scan_file_names_are_not_toc_entries(self):
+        self.assertTrue(looks_like_file_id("001_101756831"))
+        self.assertTrue(looks_like_file_id("001_101756831.jpg"))
+        self.assertFalse(looks_like_file_id("Rozdział I"))
+        self.assertFalse(looks_like_file_id("1922"))
+
+    def test_saved_outline_drops_scan_file_names(self):
+        payload = json.dumps(
+            [
+                {"level": 1, "title": "001_101756831", "page": 1},
+                {"level": 1, "title": "Wstęp", "page": 2},
+            ]
+        )
+
+        entries = toc_from_json(payload)
+
+        self.assertEqual([entry.title for entry in entries], ["Wstęp"])
 
 
 class ExtractPdfTocTests(unittest.TestCase):

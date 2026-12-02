@@ -98,17 +98,22 @@ class PipelineResumeTests(unittest.TestCase):
             patch.object(pipeline, "load_pages", side_effect=fake_load),
             patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
         ):
-            blocks, cover, total = pipeline._surya_batched(
-                Path("big.pdf"),
-                192,
-                object(),
-                4,
-                lambda *args: None,
-                lambda: None,
-                None,
-                0,
-                "big.pdf",
-            )
+            with tempfile.TemporaryDirectory() as directory:
+                pages_dir = Path(directory) / "pages"
+                blocks, cover, total, page_images = pipeline._surya_batched(
+                    Path("big.pdf"),
+                    192,
+                    object(),
+                    4,
+                    lambda *args: None,
+                    lambda: None,
+                    None,
+                    0,
+                    "big.pdf",
+                    pages_dir,
+                )
+                self.assertEqual(len(page_images), 50)
+                self.assertTrue(all(path.is_file() for path in page_images))
 
         self.assertEqual(total, 50)
         self.assertEqual(len(blocks), 50)

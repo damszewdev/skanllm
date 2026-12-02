@@ -71,6 +71,13 @@ def _document_size(document) -> tuple[float, float]:
         if image is not None:
             widths.append(float(image.width))
             heights.append(float(image.height))
+    for path in (getattr(document, "page_images", None) or [])[:1]:
+        try:
+            with Image.open(path) as opened:
+                widths.append(float(opened.width))
+                heights.append(float(opened.height))
+        except OSError:
+            pass
         for block in blocks:
             width = float(getattr(block, "page_width", 0) or 0)
             height = float(getattr(block, "page_height", 0) or 0)
@@ -345,6 +352,12 @@ def export_to_doclang(document, *, include_images: bool = True, include_page_ima
     for page_index, (image, blocks) in enumerate(pages, start=1):
         if page_index > 1:
             ET.SubElement(root, _q("page_break"))
+        if image is None and include_images and (
+            getattr(document, "page_images", None) or getattr(document, "source", None)
+        ):
+            from .export import page_bitmap
+
+            image = page_bitmap(document, page_index - 1)
         page_size = (float(image.width), float(image.height)) if image is not None else document_size
         if include_images and include_page_images and image is not None:
             _append_page_image(root, image, document_size)

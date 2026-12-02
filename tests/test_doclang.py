@@ -38,6 +38,22 @@ class DocLangTests(unittest.TestCase):
         Image.new("RGB", (2, 2), "red").save(buffer, format="WEBP")
         self.image_uri = "data:image/webp;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
+    def test_export_embeds_page_scan_loaded_from_disk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scan = Path(directory) / "page-0001.jpg"
+            Image.new("RGB", (1200, 1700), "white").save(scan, format="JPEG")
+            document = ExportDocument(
+                "big.pdf",
+                [(None, [block("Text", "<p>Treść</p>", 0, [10, 60, 300, 90])])],
+                page_images=[scan],
+            )
+
+            xml = export_to_doclang(document)
+
+        validate_doclang(xml)
+        self.assertIn("data:image/png;base64,", xml)
+        self.assertIn("<text", xml)
+
     def test_export_produces_valid_doclang_and_keeps_image(self):
         blocks = [
             block("SectionHeader", "<h1>Part</h1>", 0, [10, 20, 300, 50]),

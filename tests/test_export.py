@@ -52,6 +52,27 @@ class ExportTests(unittest.TestCase):
         self.assertIn("Tytuł", html)
         self.assertNotIn("<script", html)
 
+    def test_html_crops_pictures_from_page_scan_on_disk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scan = Path(directory) / "page-0001.jpg"
+            Image.new("RGB", (900, 1200), "gray").save(scan, format="JPEG")
+            text = block("Text", "<p>Treść</p>", order=0, polygon=[[90, 120], [810, 120], [810, 240], [90, 240]])
+            picture = block("Picture", order=1, polygon=[[90, 300], [300, 300], [300, 500], [90, 500]])
+            document = ExportDocument(
+                "big.pdf",
+                [(None, [text, picture])],
+                layout=True,
+                page_images=[scan],
+            )
+
+            html = render_html("big", [document])
+
+        self.assertIn("data:image/png;base64,", html)
+        self.assertIn('data-label="Picture"', html)
+        self.assertIn('class="ocr-page"', html)
+        self.assertIn("aspect-ratio:900/1200", html)
+        self.assertIn("left:10.0000%", html)
+
     def test_html_includes_document_metadata(self):
         image = Image.new("RGB", (100, 100), "white")
         metadata = DocumentMetadata(

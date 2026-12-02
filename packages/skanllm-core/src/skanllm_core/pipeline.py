@@ -18,6 +18,8 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
+from PIL import Image
+
 from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocument, export_document, export_documents, import_html_document, safe_stem
 from .flow import DEFAULT_EDITOR_MODEL, FlowEditor, document_markdown, editor_model, fix_document_flow, fix_documents_flow
 from .i18n import available_languages, load_catalog, system_language
@@ -39,6 +41,8 @@ OCR_LOCK = threading.Lock()
 LARGE_DOCUMENT_PAGES = 40
 PAGE_BATCH = 16
 AUTO_BATCH_FILES = 50
+PAGE_IMAGE_SIZE = (1400, 1400)
+PAGE_IMAGE_QUALITY = 80
 DOWNLOAD_DIR = TemporaryDirectory(prefix="skanllm-downloads-")
 DOWNLOAD_ROOT = Path(DOWNLOAD_DIR.name)
 
@@ -130,8 +134,31 @@ def _batch_stems(
     return stems
 
 
-def _surya_batched(path, dpi, recognizer, parallel, report, check_cancel, session, index, name):
-    """OCR a large document page batch by page batch, keeping only blocks in RAM."""
+PAGES_DIR = ".skanllm-pages"
+
+
+def _page_images_dir(output_dir: Path | None, root: Path, index: int, name: str) -> Path:
+    base = Path(output_dir) / PAGES_DIR if output_dir is not None else root / PAGES_DIR
+    return base / f"{index:04d}-{safe_stem(name)}"
+
+
+def _surya_batched(
+    path,
+    dpi,
+    recognizer,
+    parallel,
+    report,
+    check_cancel,
+    session,
+    index,
+    name,
+    pages_dir: Path | None = None,
+):
+    """OCR a large document page batch by page batch, keeping only blocks in RAM.
+
+    Page bitmaps go to ``pages_dir`` as JPEGs so exports can show the scans
+    without holding every page in memory at once.
+    """
 
     total = page_count(path)
     done = session.pages_done(index) if session is not None else 0
@@ -140,6 +167,10 @@ def _surya_batched(path, dpi, recognizer, parallel, report, check_cancel, sessio
     if cover is None and done:
         first_page = load_pages(path, dpi, page_range=[0])
         cover = first_page[0] if first_page else None
+    page_images: list[Path] = []
+    if pages_dir is not None:
+        pages_dir.mkdir(parents=True, exist_ok=True)
+        page_images = sorted(pages_dir.glob("page-*.jpg"))
     started = time.monotonic()
     for offset in range(done, total, PAGE_BATCH):
         check_cancel()
@@ -149,6 +180,13 @@ def _surya_batched(path, dpi, recognizer, parallel, report, check_cancel, sessio
             continue
         if cover is None:
             cover = images[0]
+        if pages_dir is not None:
+            for shift, image in enumerate(images):
+                target = pages_dir / f"page-{offset + shift + 1:04d}.jpg"
+                preview = image.copy()
+                preview.thumbnail(PAGE_IMAGE_SIZE, Image.Resampling.LANCZOS)
+                preview.save(target, "JPEG", quality=PAGE_IMAGE_QUALITY, optimize=True)
+            page_images = sorted(pages_dir.glob("page-*.jpg"))
 
         def checkpoint(_count, pages_so_far):
             if session is None:
@@ -174,7 +212,7 @@ def _surya_batched(path, dpi, recognizer, parallel, report, check_cancel, sessio
         )
         blocks.extend(result.blocks)
         del images
-    return blocks, cover, total
+    return blocks, cover, total, page_images
 
 
 def _ocr_uploads(
@@ -348,16 +386,20 @@ def _ocr_uploads(
                         total_pages = page_count(path)
                         if progress:
                             progress({"type": "file-pages", "index": index, "name": name, "pages": total_pages})
-                        blocks, cover, total_pages = _surya_batched(
-                            path, render_dpi, recognizer, max(1, parallel), report, check_cancel, session, index, name
+                        pages_dir = _page_images_dir(output_dir, root, index, name)
+                        blocks, cover, total_pages, page_images = _surya_batched(
+                            path, render_dpi, recognizer, max(1, parallel), report, check_cancel, session, index, name, pages_dir
                         )
                         markdown = document_to_markdown(name, blocks)
                         export_doc = ExportDocument(
                             name,
                             [(None, page) for page in blocks],
-                            layout=False,
+                            page_images=page_images or None,
+                            layout=True,
                             cover=cover,
                             pdf_toc=_pdf_toc(path),
+                            source=path,
+                            source_dpi=render_dpi,
                         )
                     elif engine in {"lighton", "chrome-lens"} and path.suffix.lower() == ".pdf":
                         total_pages = page_count(path)
@@ -589,7 +631,11 @@ def _ocr_uploads(
         for document, export_doc, stem in zip(documents, export_data, stems):
             name = document["name"]
             try:
-                if document.get("images_stripped") and export_doc.pages:
+                if (
+                    document.get("images_stripped")
+                    and export_doc.pages
+                    and not getattr(export_doc, "page_images", None)
+                ):
                     source = Path(document["path"])
                     render_dpi = 400 if engine == "lighton" else dpi
                     images = load_pages(source, render_dpi)
