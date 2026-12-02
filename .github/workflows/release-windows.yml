@@ -160,7 +160,7 @@ jobs:
           printf '@echo off\r\nif /I "%%1"=="ls" echo hf://datalab-to/surya-ocr-2.5-gguf:Q8_0\r\nif /I "%%1"=="ls" exit /b 0\r\nexit /b 0\r\n' > "$bin_dir/ramalama.bat"
           set +e
           echo "wersja: $(python packaging/run_with_timeout.py 60 -- "$bundle/skanllm.exe" --version 2>&1)"
-          output=$(python packaging/run_with_timeout.py 90 -- "$bundle/skanllm.exe" doctor 2>&1)
+          output=$(python packaging/run_with_timeout.py 60 -- "$bundle/skanllm.exe" doctor 2>&1)
           status=$?
           set -e
           rm -f "$bin_dir/ramalama.bat"

@@ -2,8 +2,7 @@
 
 GitHub runners differ in what `timeout` they ship, and a hung GUI bundle should
 fail the build in minutes rather than sit in the queue until someone cancels it.
-On a timeout the partial output is printed, so the log shows how far the command
-got before it stalled.
+Output is pumped as it arrives, so a timeout still shows the last line reached.
 """
 
 from __future__ import annotations
@@ -11,12 +10,19 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import threading
 
 
-def _text(value: str | bytes | None) -> str:
-    if isinstance(value, bytes):
-        return value.decode("utf-8", "replace")
-    return value or ""
+def _pump(stream, sink, chunks: list[str]) -> None:
+    if stream is None:
+        return
+    try:
+        for line in stream:
+            chunks.append(line)
+            sink.write(line)
+            sink.flush()
+    finally:
+        stream.close()
 
 
 def main(argv: list[str]) -> int:
@@ -30,27 +36,31 @@ def main(argv: list[str]) -> int:
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        bufsize=1,
         env={**os.environ, "PYTHONUNBUFFERED": "1"},
     )
+    chunks: list[str] = []
+    threads = [
+        threading.Thread(target=_pump, args=(process.stdout, sys.stdout, chunks), daemon=True),
+        threading.Thread(target=_pump, args=(process.stderr, sys.stderr, chunks), daemon=True),
+    ]
+    for thread in threads:
+        thread.start()
     try:
-        stdout, stderr = process.communicate(timeout=limit)
-    except subprocess.TimeoutExpired as expired:
-        sys.stdout.write(_text(expired.stdout))
-        sys.stderr.write(_text(expired.stderr))
-        sys.stdout.flush()
-        print(f"command exceeded {limit:.0f}s: {' '.join(command)}", file=sys.stderr)
+        code = process.wait(timeout=limit)
+    except subprocess.TimeoutExpired:
+        print(f"command exceeded {limit:.0f}s: {' '.join(command)}", file=sys.stderr, flush=True)
         process.kill()
         try:
             process.wait(timeout=10)
         except subprocess.TimeoutExpired:
             pass
-        for stream in (process.stdout, process.stderr):
-            if stream is not None:
-                stream.close()
+        for thread in threads:
+            thread.join(timeout=5)
         return 2
-    sys.stdout.write(stdout or "")
-    sys.stderr.write(stderr or "")
-    return process.returncode
+    for thread in threads:
+        thread.join(timeout=5)
+    return code
 
 
 if __name__ == "__main__":
