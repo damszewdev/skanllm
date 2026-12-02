@@ -561,16 +561,32 @@ def _demote_numbered_runs(pages: list[tuple[object, list]]) -> int:
             headingish = numbered and short and label in {"title", "sectionheader", "heading", "section"}
             # A numbered line that introduces a lettered list is a list caption, not a title.
             intro = headingish and _next_starts_list(blocks, index)
+            # ...and a numbered line right after a lettered list continues that list.
+            continuation = headingish and _previous_is_list(blocks, index, block)
             if not headingish:
                 flush(run)
                 continue
             if run and not _same_column(run[-1], block):
                 flush(run)
             run.append(block)
-            if intro and len(run) == 1:
+            if (intro or continuation) and len(run) == 1:
                 flush(run, force=True)
         flush(run)
     return demoted
+
+
+def _previous_is_list(blocks: list, index: int, block) -> bool:
+    if index == 0:
+        return False
+    previous = blocks[index - 1]
+    label = str(getattr(previous, "label", "")).lower()
+    text = re.sub(r"\s+", " ", _block_text(previous)).strip()
+    same_left = abs(_bbox(previous)[0] - _bbox(block)[0]) <= 25
+    if label in {"listgroup", "list"}:
+        return same_left
+    if re.match(r"^[a-zżźćńóęąśl][.)]\s+\S", text):
+        return same_left
+    return False
 
 
 def _next_starts_list(blocks: list, index: int) -> bool:

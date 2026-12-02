@@ -159,6 +159,7 @@ def process_document(doc_dir: Path, out_dir: Path) -> dict:
         "headings": report.headings,
         "scanned_toc_removed": report.scanned_toc_removed,
         "dialogue_unlisted": report.dialogue_unlisted,
+        "demoted": getattr(report, "demoted", 0),
         "model_requests": report.model_requests,
     }
     write_json(out_dir / "replay.flow.json", flow)

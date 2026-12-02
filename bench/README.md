@@ -161,7 +161,8 @@ w tym top 5 błędów z przykładem GT/OCR.
 
 `compare.py` przyjmuje listę `label=ścieżka` do `report.json` (pierwszy to baseline)
 i liczy delty względem baseline (ujemne = lepiej dla CER/WER/błędów). Domyślnie
-porównuje `results/report.json` oraz `after-fix`, `after-fix2`, `after-fix3`, `after-fix4`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
+porównuje `results/report.json` oraz `after-fix`, `after-fix2`, `after-fix3`, `after-fix4`,
+`after-fix5`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
 bbox, pozycja `y` względem krawędzi, pokrycie z figurą GT — czyli czy reguła nie
 zadziałała, czy linia wcale nie jest żywą paginą.
 
@@ -303,6 +304,35 @@ Poprawki na rundę 5 (bez OCR): `run.clear()` w gałęzi `len(run) < 2`, granica
 w `_ROMAN_HEADING` (np. `^(?=[IVXLCDM]+\.)[IVXLCDM]+\.\s` — wymagać kropki), oraz
 zaostrzyć introduktor (np. tylko gdy nagłówek nie jest wersalikami / ma ≤6 słów).
 Oczekiwane: `wrong_heading_levels` = 3 bez regresji.
+
+### Runda 5 (commit 7bfac7a): domknięcie regresji
+
+Regresja z rundy 4 **domknięta**: `audit_headings.py` pokazuje już tylko 2 usunięte
+nagłówki w `tables-038ecb4c`, oba `1. Intentional Torts` z GT `text_block` (słusznie).
+Wróciły wszystkie 4 wcześniej zgubione nagłówki:
+
+| dokument | tekst | status |
+| --- | --- | --- |
+| `olmocr_bench/headers_footers-008584de` | `DC Date Accessioned` | ✓ wrócił jako nagłówek |
+| `olmocr_bench/headers_footers-008584de` | `DC Date Available` | ✓ wrócił |
+| `omni_parse_bench/research-00008-p1-a73dd2` | `D. The Whole Training Process` | ✓ wrócił |
+| `omni_parse_bench/research-00008-p1-a73dd2` | `IV. EXPERIMENTS` | ✓ wrócił |
+
+Metryki: CER/WER bez zmian (0,1188 / 0,1603), testy 31/39, błędy **117** (fix4: 116,
+fix3: 119). `wrong_heading_levels` = **4**, nie 3: został jeden fałszywy nagłówek
+`## 2. Negligence` (`SectionHeader`, `bbox [165,1525,323,1562]`). Przyczyna: między
+`1. Intentional Torts` a `2. Negligence` stoi lista `a. Assault … f. Conversion`,
+więc para nie jest już „kolejna"; `2.` zaczyna nową serię i po nim jest akapit —
+zostaje izolowanym tytułem. `_next_starts_list` patrzy tylko w przód, nie w tył.
+Sonda `number_after_lettered_list` dokumentuje ten przypadek (1 nagłówek zostaje).
+
+Sondy: **16/16 poprawek, 3/3 regresje czyste, 1/1 ograniczenie potwierdzone**.
+`replay.flow.json` raportuje teraz też `demoted` (`FlowReport.demoted`).
+
+Następny krok: rozszerzyć `_demote_numbered_runs` o przypadek „numerowany nagłówek
+po liście literowej w tej samej kolumnie" (spojrzeć o jeden blok w tył na
+`ListGroup`/`a.`). Oczekiwane: `wrong_heading_levels` 4 → 3, błędy 117 → 116, bez
+nowych regresji. Potem `column_order` (script, bez OCR), na końcu `model` (re-OCR).
 
 ## Pliki
 

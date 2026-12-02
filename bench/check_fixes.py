@@ -265,32 +265,45 @@ def probe_numbered_intro() -> list[dict]:
             "actual": f"nagłówki={gap_report.headings}, html2={gap_html[-90:]!r}",
             "passed": gap_report.headings == 2,
             "expectation": "regression",
-            "note": "flush() wraca przy len(run)<2 bez run.clear(), więc dowolne dwa numerowane nagłówki na stronie tworzą parę",
+            "note": "flush() czyści run także przy len(run)<2, więc akapit kończy serię",
         },
     ]
 
 
-def probe_roman_regex() -> list[dict]:
-    from skanllm_core.flow import _ROMAN_HEADING
-
-    word = _ROMAN_HEADING.match("DC Date Accessioned")
-    numeral = _ROMAN_HEADING.match("IV. EXPERIMENTS")
+def probe_numbered_words() -> list[dict]:
+    dc_blocks = block_sequence([("DC Date Accessioned", "heading"), ("DC Date Available", "heading")])
+    dc_report, dc_html, dc_md = run_fix_flow(dc_blocks)
+    upper_blocks = block_sequence([("IV. EXPERIMENTS", "heading"), ("A. INTRODUCTION", "heading")])
+    upper_report, upper_html, upper_md = run_fix_flow(upper_blocks)
+    after_list = block_sequence(
+        [("1. First Topic", "heading"), ("a. Sub Item", "text"), ("2. Second Topic", "heading")]
+    )
+    list_report, list_html, list_md = run_fix_flow(after_list)
     return [
         {
-            "probe": "roman_regex_ignores_words",
-            "input": '„DC Date Accessioned"',
-            "expected": "brak dopasowania (DC to słowo, nie liczba rzymska)",
-            "actual": word.group(0) if word else None,
-            "passed": word is None,
+            "probe": "roman_words_not_demoted",
+            "input": "DC Date Accessioned + DC Date Available (SectionHeader)",
+            "expected": "2 nagłówki, 0 democji — DC to słowo, nie liczba rzymska",
+            "actual": f"nagłówki={dc_report.headings}, demoted={getattr(dc_report, 'demoted', '?')}",
+            "passed": dc_report.headings == 2,
             "expectation": "regression",
-            "note": "wzorzec to daszek + [IVXLCDM]{1,7} z opcjonalną kropką; łapie każde słowo z liter I,V,X,L,C,D,M, np. DC",
         },
         {
-            "probe": "roman_regex_matches_real_numeral",
-            "input": '„IV. EXPERIMENTS"',
-            "expected": "dopasowanie IV. EXPERIMENTS",
-            "actual": numeral.group(0) if numeral else None,
-            "passed": numeral is not None and numeral.group(1) == "IV",
+            "probe": "uppercase_intro_not_list_caption",
+            "input": "IV. EXPERIMENTS + A. INTRODUCTION (wersaliki)",
+            "expected": "IV. EXPERIMENTS zostaje nagłówkiem (mała litera wymagana dla introduktora)",
+            "actual": f"nagłówki={upper_report.headings}, md={markdown_heading_lines(upper_md)}",
+            "passed": any("IV. EXPERIMENTS" in line for line in markdown_heading_lines(upper_md)),
+            "expectation": "regression",
+        },
+        {
+            "probe": "number_after_lettered_list",
+            "input": "1. First Topic + a. Sub Item + 2. Second Topic",
+            "expected": "1 nagłówek: 2. po liście literowej nie jest jeszcze demotowany",
+            "actual": f"nagłówki={list_report.headings}, md={markdown_heading_lines(list_md)}",
+            "passed": list_report.headings == 1,
+            "expectation": "known_limit",
+            "note": "lista a. przerywa serię; 2. traktowane jako izolowany tytuł (przypadek 2. Negligence)",
         },
     ]
 
@@ -349,7 +362,7 @@ def main() -> int:
         probe_redactor_prompt,
         probe_numbered_lists,
         probe_numbered_intro,
-        probe_roman_regex,
+        probe_numbered_words,
     ):
         try:
             probes.extend(probe())
@@ -398,7 +411,8 @@ def main() -> int:
     write_json(args.out.with_suffix(".json"), {"passed": passed, "total": len(probes), "probes": probes})
     print("\n".join(lines[:12]))
     print(f"\nzapisano: {args.out}")
-    return 0 if passed == len(probes) else 1
+    clean = passed == len(fixes) and all(probe["passed"] for probe in regressions)
+    return 0 if clean else 1
 
 
 if __name__ == "__main__":

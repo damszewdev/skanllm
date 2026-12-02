@@ -732,6 +732,20 @@ class FlowTests(unittest.TestCase):
 
         self.assertEqual(len(document.toc_entries), 2)
 
+    def test_numbered_heading_after_lettered_list_is_demoted(self):
+        image = Image.new("RGB", (1000, 2200), "white")
+        document = ExportDocument("outline.pdf", [(image, [
+            block("SectionHeader", "<h5>1. Intentional Torts</h5>", 0, (165, 1186, 376, 1219)),
+            block("ListGroup", "<ol><li>a. Assault</li><li>f. Conversion</li></ol>", 1, (165, 1240, 500, 1450)),
+            block("SectionHeader", "<h5>2. Negligence</h5>", 2, (165, 1525, 323, 1562)),
+            block("Text", "<p>Akapit po liście.</p>", 3, (165, 1600, 700, 1660)),
+        ])])
+
+        fix_document_flow(document)
+
+        self.assertEqual(document.toc_entries, [])
+        self.assertNotIn("## 2. Negligence", document_markdown(document))
+
     def test_isolated_numbered_heading_stays_a_heading(self):
         image = Image.new("RGB", (1000, 2200), "white")
         document = ExportDocument("chapter.pdf", [(image, [

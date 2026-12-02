@@ -166,6 +166,39 @@
         "redactor": 33,
         "script": 22
       }
+    },
+    {
+      "label": "after-fix5",
+      "path": "bench/results/after-fix5/report.json",
+      "generated_at": "2026-12-02T12:09:42",
+      "model": "datalab-to/surya-ocr-2.5-gguf",
+      "totals": {
+        "cer": 0.1188,
+        "cer_median": 0.0482,
+        "wer": 0.1603,
+        "wer_median": 0.0847,
+        "tests": 39,
+        "tests_passed": 31,
+        "tests_rate": 0.7948717948717948,
+        "errors": 117
+      },
+      "categories": {
+        "missing_content": 34,
+        "extra_text": 26,
+        "character_errors": 24,
+        "column_order": 10,
+        "joined_paragraphs": 8,
+        "lost_lists_tables": 4,
+        "wrong_heading_levels": 4,
+        "spacing_in_numbers_hyphens": 3,
+        "duplicated_blocks": 2,
+        "split_sentences": 2
+      },
+      "decisions": {
+        "model": 61,
+        "redactor": 34,
+        "script": 22
+      }
     }
   ],
   "datasets": [
@@ -206,6 +239,14 @@
         },
         {
           "label": "after-fix4",
+          "cer": null,
+          "wer": null,
+          "tests": "12/19",
+          "tests_passed": 12,
+          "errors": 8
+        },
+        {
+          "label": "after-fix5",
           "cer": null,
           "wer": null,
           "tests": "12/19",
@@ -256,6 +297,14 @@
           "tests": "19/20",
           "tests_passed": 19,
           "errors": 1
+        },
+        {
+          "label": "after-fix5",
+          "cer": null,
+          "wer": null,
+          "tests": "19/20",
+          "tests_passed": 19,
+          "errors": 1
         }
       ]
     },
@@ -301,6 +350,14 @@
           "tests": "—",
           "tests_passed": null,
           "errors": 107
+        },
+        {
+          "label": "after-fix5",
+          "cer": 0.1188,
+          "wer": 0.1603,
+          "tests": "—",
+          "tests_passed": null,
+          "errors": 108
         }
       ]
     }
@@ -311,84 +368,96 @@
       "after-fix1": 26,
       "after-fix2": 26,
       "after-fix3": 26,
-      "after-fix4": 26
+      "after-fix4": 26,
+      "after-fix5": 26
     },
     "running_header_in_body": {
       "baseline": 1,
       "after-fix1": 0,
       "after-fix2": 0,
       "after-fix3": 0,
-      "after-fix4": 0
+      "after-fix4": 0,
+      "after-fix5": 0
     },
     "wrong_heading_levels": {
       "baseline": 6,
       "after-fix1": 6,
       "after-fix2": 6,
       "after-fix3": 6,
-      "after-fix4": 3
+      "after-fix4": 3,
+      "after-fix5": 4
     },
     "column_order": {
       "baseline": 10,
       "after-fix1": 10,
       "after-fix2": 10,
       "after-fix3": 10,
-      "after-fix4": 10
+      "after-fix4": 10,
+      "after-fix5": 10
     },
     "joined_paragraphs": {
       "baseline": 4,
       "after-fix1": 8,
       "after-fix2": 8,
       "after-fix3": 8,
-      "after-fix4": 8
+      "after-fix4": 8,
+      "after-fix5": 8
     },
     "missing_content": {
       "baseline": 30,
       "after-fix1": 34,
       "after-fix2": 34,
       "after-fix3": 34,
-      "after-fix4": 34
+      "after-fix4": 34,
+      "after-fix5": 34
     },
     "special_token_artefacts": {
       "baseline": 5,
       "after-fix1": 0,
       "after-fix2": 0,
       "after-fix3": 0,
-      "after-fix4": 0
+      "after-fix4": 0,
+      "after-fix5": 0
     },
     "character_errors": {
       "baseline": 23,
       "after-fix1": 24,
       "after-fix2": 24,
       "after-fix3": 24,
-      "after-fix4": 24
+      "after-fix4": 24,
+      "after-fix5": 24
     },
     "lost_lists_tables": {
       "baseline": 4,
       "after-fix1": 4,
       "after-fix2": 4,
       "after-fix3": 4,
-      "after-fix4": 4
+      "after-fix4": 4,
+      "after-fix5": 4
     },
     "spacing_in_numbers_hyphens": {
       "baseline": 3,
       "after-fix1": 3,
       "after-fix2": 3,
       "after-fix3": 3,
-      "after-fix4": 3
-    },
-    "split_sentences": {
-      "baseline": 3,
-      "after-fix1": 2,
-      "after-fix2": 2,
-      "after-fix3": 2,
-      "after-fix4": 2
+      "after-fix4": 3,
+      "after-fix5": 3
     },
     "duplicated_blocks": {
       "baseline": 2,
       "after-fix1": 2,
       "after-fix2": 2,
       "after-fix3": 2,
-      "after-fix4": 2
+      "after-fix4": 2,
+      "after-fix5": 2
+    },
+    "split_sentences": {
+      "baseline": 3,
+      "after-fix1": 2,
+      "after-fix2": 2,
+      "after-fix3": 2,
+      "after-fix4": 2,
+      "after-fix5": 2
     }
   },
   "category_order": [
@@ -402,8 +471,8 @@
     "character_errors",
     "lost_lists_tables",
     "spacing_in_numbers_hyphens",
-    "split_sentences",
-    "duplicated_blocks"
+    "duplicated_blocks",
+    "split_sentences"
   ],
   "baseline_categories": {
     "extra_text": 41,
@@ -467,7 +536,7 @@
       "cer_before": 0.0115,
       "cer_after": 0.0051,
       "errors_before": 21,
-      "errors_after": 15
+      "errors_after": 16
     }
   ]
 }
