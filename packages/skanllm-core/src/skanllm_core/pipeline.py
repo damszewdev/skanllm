@@ -37,6 +37,8 @@ from .ocr import (
 from .session import raw_html
 
 OCR_LOCK = threading.Lock()
+LARGE_DOCUMENT_PAGES = 40
+PAGE_BATCH = 16
 DOWNLOAD_DIR = TemporaryDirectory(prefix="skanllm-downloads-")
 DOWNLOAD_ROOT = Path(DOWNLOAD_DIR.name)
 
@@ -118,6 +120,53 @@ def _batch_stems(
         used.add(stem.casefold())
         stems.append(stem)
     return stems
+
+
+def _surya_batched(path, dpi, recognizer, parallel, report, check_cancel, session, index, name):
+    """OCR a large document page batch by page batch, keeping only blocks in RAM."""
+
+    total = page_count(path)
+    done = session.pages_done(index) if session is not None else 0
+    blocks = session.load_blocks(index)[:done] if session is not None and done else []
+    cover = session.load_cover(index) if session is not None else None
+    if cover is None and done:
+        first_page = load_pages(path, dpi, page_range=[0])
+        cover = first_page[0] if first_page else None
+    started = time.monotonic()
+    for offset in range(done, total, PAGE_BATCH):
+        check_cancel()
+        batch = list(range(offset, min(offset + PAGE_BATCH, total)))
+        images = load_pages(path, dpi, page_range=batch)
+        if not images:
+            continue
+        if cover is None:
+            cover = images[0]
+
+        def checkpoint(_count, pages_so_far):
+            if session is None:
+                return
+            merged = blocks + pages_so_far
+            partial = ExportDocument(name, [(None, page) for page in merged], layout=False)
+            session.save_blocks(index, name, merged, complete=False, html=raw_html(partial))
+
+        def batch_report(processed, _total, _elapsed, _speed, _eta, offset=offset):
+            overall = offset + processed
+            elapsed = max(time.monotonic() - started, 0.001)
+            speed = max(overall - done, 0) / elapsed
+            eta = (total - overall) / speed if speed else 0
+            report(overall, total, elapsed, speed, eta)
+
+        result = recognize_surya(
+            images,
+            recognizer,
+            parallel,
+            batch_report,
+            on_pages=checkpoint,
+            should_stop=check_cancel,
+        )
+        blocks.extend(result.blocks)
+        del images
+    return blocks, cover, total
 
 
 def _ocr_uploads(
@@ -274,7 +323,27 @@ def _ocr_uploads(
                                 }
                             )
 
-                    if engine in {"lighton", "chrome-lens"} and path.suffix.lower() == ".pdf":
+                    large_surya = (
+                        engine == "surya"
+                        and path.suffix.lower() in {".pdf", ".djvu", ".djv"}
+                        and page_count(path) > LARGE_DOCUMENT_PAGES
+                    )
+                    if large_surya:
+                        total_pages = page_count(path)
+                        if progress:
+                            progress({"type": "file-pages", "index": index, "name": name, "pages": total_pages})
+                        blocks, cover, total_pages = _surya_batched(
+                            path, render_dpi, recognizer, max(1, parallel), report, check_cancel, session, index, name
+                        )
+                        markdown = document_to_markdown(name, blocks)
+                        export_doc = ExportDocument(
+                            name,
+                            [(None, page) for page in blocks],
+                            layout=False,
+                            cover=cover,
+                            pdf_toc=_pdf_toc(path),
+                        )
+                    elif engine in {"lighton", "chrome-lens"} and path.suffix.lower() == ".pdf":
                         total_pages = page_count(path)
                         if not total_pages:
                             raise RuntimeError("Dokument nie zawiera stron.")

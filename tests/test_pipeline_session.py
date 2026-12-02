@@ -47,6 +47,7 @@ class PipelineResumeTests(unittest.TestCase):
             patch("surya.input.load.load_from_file", return_value=(images, None)),
             patch("surya.input.load.SUPPORTED_FILE_EXTENSIONS", {".pdf", ".png"}),
             patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+            patch.object(pipeline, "page_count", return_value=1),
         ):
             return pipeline._ocr_uploads(
                 uploads or [("skan.pdf", b"%PDF-fake")],
@@ -77,6 +78,42 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIn("strona 1", text)
             self.assertIn("strona 2", text)
             self.assertFalse((root / ".skanllm-session").exists())
+
+    def test_large_document_is_loaded_in_page_batches(self):
+        batches = []
+        calls = []
+
+        def fake_load(path, dpi, page_range=None):
+            batches.append(list(page_range or []))
+            return [Image.new("RGB", (100, 150), "white") for _ in page_range]
+
+        def fake_recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+            pages = [[page_block(f"strona {index + 1}")] for index, _ in enumerate(images)]
+            if on_pages is not None:
+                on_pages(len(pages), pages)
+            return SimpleNamespace(blocks=pages)
+
+        with (
+            patch.object(pipeline, "page_count", return_value=50),
+            patch.object(pipeline, "load_pages", side_effect=fake_load),
+            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+        ):
+            blocks, cover, total = pipeline._surya_batched(
+                Path("big.pdf"),
+                192,
+                object(),
+                4,
+                lambda *args: None,
+                lambda: None,
+                None,
+                0,
+                "big.pdf",
+            )
+
+        self.assertEqual(total, 50)
+        self.assertEqual(len(blocks), 50)
+        self.assertEqual([len(batch) for batch in batches], [16, 16, 16, 2])
+        self.assertIsNotNone(cover)
 
     def test_cancellation_keeps_the_checkpoint_for_the_next_start(self):
         with tempfile.TemporaryDirectory() as directory:
