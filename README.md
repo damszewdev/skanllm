@@ -71,7 +71,7 @@ Tests: `.venv/bin/python -m unittest discover -s tests -q`. Repair tools: `skanl
 
   ```bash
   gpg --import skanllm-signing-key.asc
-  gpg --verify skanllm-0.4.6-x86_64.AppImage.asc skanllm-0.4.6-x86_64.AppImage
+  gpg --verify skanllm-<version>-x86_64.AppImage.asc skanllm-<version>-x86_64.AppImage
   ```
 
 - **Windows**: [`packaging/windows/README.md`](packaging/windows/README.md) — portable `.zip` with `skanLLM.exe` (unsigned; SmartScreen warning).
