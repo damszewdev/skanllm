@@ -770,6 +770,29 @@ class FlowTests(unittest.TestCase):
 
         self.assertEqual([entry.text for entry in document.toc_entries], ["1. Chapter One"])
 
+    def test_newspaper_layout_reads_article_by_article(self):
+        image = Image.new("RGB", (1798, 2289), "white")
+        document = ExportDocument("times.pdf", [(image, [
+            block("Table", "<table><tr><td>Budżet</td></tr></table>", 0, (49, 100, 712, 300)),
+            block("Text", "<p>A1</p>", 1, (59, 400, 264, 800)),
+            block("Text", "<p>A2</p>", 2, (282, 400, 491, 800)),
+            block("Text", "<p>A3</p>", 3, (509, 400, 708, 800)),
+            block("SectionHeader", "<h2>B</h2>", 4, (743, 320, 1041, 380)),
+            block("Text", "<p>B1</p>", 5, (743, 400, 1061, 800)),
+            block("Text", "<p>C1</p>", 6, (59, 1000, 1063, 1200)),
+            block("Text", "<p>D1</p>", 7, (1084, 400, 1737, 1400)),
+        ])])
+
+        fix_document_flow(document)
+
+        texts = [BeautifulSoup(item.html, "html.parser").get_text(" ", strip=True) for item in document.pages[0][1]]
+        order = {text: index for index, text in enumerate(texts)}
+        self.assertLess(order["A1"], order["A2"])
+        self.assertLess(order["A2"], order["A3"])
+        self.assertLess(order["A3"], order["B"])
+        self.assertLess(order["B"], order["C1"])
+        self.assertLess(order["A3"], order["C1"])
+
     def test_spatial_order_fixes_two_column_sequence_without_model(self):
         image = Image.new("RGB", (1000, 800), "white")
         blocks = [
@@ -785,7 +808,7 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(report.pages_reordered, 1)
         self.assertEqual(
             [item.html for item in document.pages[0][1]],
-            ["<p>Lewa 1</p>", "<p>Prawa 1</p>", "<p>Lewa 2</p>", "<p>Prawa 2</p>"],
+            ["<p>Lewa 1</p>", "<p>Lewa 2</p>", "<p>Prawa 1</p>", "<p>Prawa 2</p>"],
         )
 
     def test_markdown_starts_with_document_metadata_frontmatter(self):

@@ -162,7 +162,7 @@ w tym top 5 błędów z przykładem GT/OCR.
 `compare.py` przyjmuje listę `label=ścieżka` do `report.json` (pierwszy to baseline)
 i liczy delty względem baseline (ujemne = lepiej dla CER/WER/błędów). Domyślnie
 porównuje `results/report.json` oraz `after-fix`, `after-fix2`, `after-fix3`, `after-fix4`,
-`after-fix5`, `after-fix6`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
+`after-fix5`, `after-fix6`, `after-fix7`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
 bbox, pozycja `y` względem krawędzi, pokrycie z figurą GT — czyli czy reguła nie
 zadziałała, czy linia wcale nie jest żywą paginą.
 
@@ -355,6 +355,36 @@ Reszta script-side jest już wysuszona: poza tym wcięciem zostały tylko
 `column_order` (gazeta) i `model` (stare skany). Plan kolejności czytania:
 `bench/COLUMN_ORDER_PLAN.md`.
 
+### Runda 7 (commit 2aa201f): kontynuacja po wciętej liście — domknięte
+
+Cel osiągnięty: `wrong_heading_levels` **4 → 3**, błędy **117 → 116**, CER/WER
+i testy bez zmian (0,1188 / 0,1603, 31/39). `2. Negligence` (`SectionHeader`,
+`[165,1525,323,1562]`) jest teraz demotowane: poprzedzająca lista
+`[212,1234,462,1511]` ma wcięcie `Δx0 = 47 px` (próg 0–100 px) i odstęp
+`y = 14 px` (próg `max(2×wysokość, 120)`), więc reguła łapie kontynuację.
+
+`audit_headings.py`: 3 usunięte nagłówki, wszystkie `1. Intentional Torts` /
+`2. Negligence` z GT `text_block` — **0 fałszywych**. Nagłówki z rundy 4
+(`DC Date Accessioned`, `DC Date Available`, `D. The Whole…`, `IV. EXPERIMENTS`)
+nadal są nietknięte. Sondy: **18/18 poprawek, 0/0 ograniczeń, 3/3 regresje czyste**
+(`number_after_indented_list` przeszła z ograniczenia na poprawną).
+
+Script-side jest już wysuszony poza `column_order`. Gotowy projekt XY-cut:
+`bench/COLUMN_ORDER_PLAN.md`, implementacja referencyjna
+`bench/xycut_prototype.py`. Zmierzona walidacja prototypu (te same bloki, bez OCR):
+
+| strona | obecna kolejność | prototyp |
+| --- | ---: | ---: |
+| `tables-0147a2fc` (gazeta) | 0,8923 (35 inwersji) | **1,0000 (0)** |
+| `columns-083a6ecb` | 0,8095 | 0,8095 |
+| `furniture-0234340f`, `lists-06bec611`, `tables-038ecb4c` | 1,0 / 1,0 / 0,9286 | bez zmian |
+
+Progi wyprowadzone z danych: `min_gap = max(6 px, 1,5% mediany szerokości bloku)`
+(realne przerwy 8–23 px), `coverage = min(span_lewej, span_prawej)/span_węzła ≥ 0,55`,
+bloki szersze niż 1,25 × mediana są „spanning" (tytuł przez kolumny, tabela, figura).
+Oczekiwane po wdrożeniu: `order_violation` 10 → 0, CER strony 0,465 → ≤0,06,
+`extra_text` 26 → ≤18, błędy 116 → ≤101.
+
 ## Pliki
 
 | plik | rola |
@@ -367,7 +397,8 @@ Reszta script-side jest już wysuszona: poza tym wcięciem zostały tylko
 | `compare.py` | delty przed/po → `COMPARISON.md` |
 | `audit.py` | dlaczego `extra_text` przetrwało (etykieta, bbox, krawędź, figura GT) |
 | `audit_headings.py` | które nagłówki zniknęły między przebiegami i czy słusznie (GT + bbox) |
-| `COLUMN_ORDER_PLAN.md` | plan XY-cut dla kolejności artykułów (bbox, oczekiwana kolejność, kryteria) |
+| `COLUMN_ORDER_PLAN.md` | gotowy projekt XY-cut dla `_spatial_order` (progi, pseudokod, bbox, kryteria) |
+| `xycut_prototype.py` | implementacja referencyjna XY-cut + pomiar order_score vs GT (bench-only) |
 | `check_fixes.py` | sondy funkcji poprawek (`_strip_special_tokens`, żywa pagina, prompt) |
 | `diff.py` | metryki, diff linii, testy jednostkowe, raporty |
 | `classify.py` | kategoria + decyzja dla każdego błędu |

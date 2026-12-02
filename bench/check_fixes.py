@@ -327,11 +327,9 @@ def probe_numbered_words() -> list[dict]:
         {
             "probe": "number_after_indented_list",
             "input": "1. First Topic + wcięta lista a. (x0 147 vs 100, Δ47 px) + 2. Second Topic",
-            "expected": "1 nagłówek: 1. demotowany jako introduktor, 2. zostaje (Δx0=47 > 25)",
+            "expected": "0 nagłówków — wcięcie 0..100 px i odstęp pionowy kwalifikują kontynuację",
             "actual": f"nagłówki={indented_report.headings}, demoted={getattr(indented_report, 'demoted', '?')}",
-            "passed": indented_report.headings == 1,
-            "expectation": "known_limit",
-            "note": "_previous_is_list wymaga |Δx0| <= 25; wcięta podlista (Δ47) nie spełnia warunku, więc 2. zostaje nagłówkiem",
+            "passed": indented_report.headings == 0,
         },
     ]
 

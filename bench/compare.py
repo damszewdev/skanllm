@@ -30,6 +30,7 @@ DEFAULT_RUNS = [
     ("after-fix4", RESULTS / "after-fix4/report.json"),
     ("after-fix5", RESULTS / "after-fix5/report.json"),
     ("after-fix6", RESULTS / "after-fix6/report.json"),
+    ("after-fix7", RESULTS / "after-fix7/report.json"),
 ]
 FOCUS_CATEGORIES = (
     "extra_text",

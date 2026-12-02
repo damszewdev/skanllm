@@ -232,6 +232,39 @@
         "redactor": 34,
         "script": 22
       }
+    },
+    {
+      "label": "after-fix7",
+      "path": "bench/results/after-fix7/report.json",
+      "generated_at": "2026-12-02T12:19:29",
+      "model": "datalab-to/surya-ocr-2.5-gguf",
+      "totals": {
+        "cer": 0.1188,
+        "cer_median": 0.0482,
+        "wer": 0.1603,
+        "wer_median": 0.0847,
+        "tests": 39,
+        "tests_passed": 31,
+        "tests_rate": 0.7948717948717948,
+        "errors": 116
+      },
+      "categories": {
+        "missing_content": 34,
+        "extra_text": 26,
+        "character_errors": 24,
+        "column_order": 10,
+        "joined_paragraphs": 8,
+        "lost_lists_tables": 4,
+        "spacing_in_numbers_hyphens": 3,
+        "wrong_heading_levels": 3,
+        "duplicated_blocks": 2,
+        "split_sentences": 2
+      },
+      "decisions": {
+        "model": 61,
+        "redactor": 33,
+        "script": 22
+      }
     }
   ],
   "datasets": [
@@ -288,6 +321,14 @@
         },
         {
           "label": "after-fix6",
+          "cer": null,
+          "wer": null,
+          "tests": "12/19",
+          "tests_passed": 12,
+          "errors": 8
+        },
+        {
+          "label": "after-fix7",
           "cer": null,
           "wer": null,
           "tests": "12/19",
@@ -354,6 +395,14 @@
           "tests": "19/20",
           "tests_passed": 19,
           "errors": 1
+        },
+        {
+          "label": "after-fix7",
+          "cer": null,
+          "wer": null,
+          "tests": "19/20",
+          "tests_passed": 19,
+          "errors": 1
         }
       ]
     },
@@ -415,6 +464,14 @@
           "tests": "—",
           "tests_passed": null,
           "errors": 108
+        },
+        {
+          "label": "after-fix7",
+          "cer": 0.1188,
+          "wer": 0.1603,
+          "tests": "—",
+          "tests_passed": null,
+          "errors": 107
         }
       ]
     }
@@ -427,7 +484,8 @@
       "after-fix3": 26,
       "after-fix4": 26,
       "after-fix5": 26,
-      "after-fix6": 26
+      "after-fix6": 26,
+      "after-fix7": 26
     },
     "running_header_in_body": {
       "baseline": 1,
@@ -436,7 +494,8 @@
       "after-fix3": 0,
       "after-fix4": 0,
       "after-fix5": 0,
-      "after-fix6": 0
+      "after-fix6": 0,
+      "after-fix7": 0
     },
     "wrong_heading_levels": {
       "baseline": 6,
@@ -445,7 +504,8 @@
       "after-fix3": 6,
       "after-fix4": 3,
       "after-fix5": 4,
-      "after-fix6": 4
+      "after-fix6": 4,
+      "after-fix7": 3
     },
     "column_order": {
       "baseline": 10,
@@ -454,7 +514,8 @@
       "after-fix3": 10,
       "after-fix4": 10,
       "after-fix5": 10,
-      "after-fix6": 10
+      "after-fix6": 10,
+      "after-fix7": 10
     },
     "joined_paragraphs": {
       "baseline": 4,
@@ -463,7 +524,8 @@
       "after-fix3": 8,
       "after-fix4": 8,
       "after-fix5": 8,
-      "after-fix6": 8
+      "after-fix6": 8,
+      "after-fix7": 8
     },
     "missing_content": {
       "baseline": 30,
@@ -472,7 +534,8 @@
       "after-fix3": 34,
       "after-fix4": 34,
       "after-fix5": 34,
-      "after-fix6": 34
+      "after-fix6": 34,
+      "after-fix7": 34
     },
     "special_token_artefacts": {
       "baseline": 5,
@@ -481,7 +544,8 @@
       "after-fix3": 0,
       "after-fix4": 0,
       "after-fix5": 0,
-      "after-fix6": 0
+      "after-fix6": 0,
+      "after-fix7": 0
     },
     "character_errors": {
       "baseline": 23,
@@ -490,7 +554,8 @@
       "after-fix3": 24,
       "after-fix4": 24,
       "after-fix5": 24,
-      "after-fix6": 24
+      "after-fix6": 24,
+      "after-fix7": 24
     },
     "lost_lists_tables": {
       "baseline": 4,
@@ -499,7 +564,8 @@
       "after-fix3": 4,
       "after-fix4": 4,
       "after-fix5": 4,
-      "after-fix6": 4
+      "after-fix6": 4,
+      "after-fix7": 4
     },
     "spacing_in_numbers_hyphens": {
       "baseline": 3,
@@ -508,16 +574,8 @@
       "after-fix3": 3,
       "after-fix4": 3,
       "after-fix5": 3,
-      "after-fix6": 3
-    },
-    "duplicated_blocks": {
-      "baseline": 2,
-      "after-fix1": 2,
-      "after-fix2": 2,
-      "after-fix3": 2,
-      "after-fix4": 2,
-      "after-fix5": 2,
-      "after-fix6": 2
+      "after-fix6": 3,
+      "after-fix7": 3
     },
     "split_sentences": {
       "baseline": 3,
@@ -526,7 +584,18 @@
       "after-fix3": 2,
       "after-fix4": 2,
       "after-fix5": 2,
-      "after-fix6": 2
+      "after-fix6": 2,
+      "after-fix7": 2
+    },
+    "duplicated_blocks": {
+      "baseline": 2,
+      "after-fix1": 2,
+      "after-fix2": 2,
+      "after-fix3": 2,
+      "after-fix4": 2,
+      "after-fix5": 2,
+      "after-fix6": 2,
+      "after-fix7": 2
     }
   },
   "category_order": [
@@ -540,8 +609,8 @@
     "character_errors",
     "lost_lists_tables",
     "spacing_in_numbers_hyphens",
-    "duplicated_blocks",
-    "split_sentences"
+    "split_sentences",
+    "duplicated_blocks"
   ],
   "baseline_categories": {
     "extra_text": 41,
@@ -605,7 +674,7 @@
       "cer_before": 0.0115,
       "cer_after": 0.0051,
       "errors_before": 21,
-      "errors_after": 16
+      "errors_after": 15
     }
   ]
 }

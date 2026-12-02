@@ -1724,35 +1724,140 @@ def _process_markdown_headings(pages: list[str], anchor_prefix: str = "") -> lis
     return entries
 
 
+_XY_GAP_RATIO = 0.015
+_XY_MIN_GAP = 6.0
+_XY_MIN_COVERAGE = 0.55
+_XY_SPANNING_WIDTH = 1.25
+_XY_MAX_DEPTH = 12
+
+
+def _xy_gaps(intervals: list[tuple[float, float]]) -> list[tuple[float, float, float]]:
+    merged: list[list[float]] = []
+    for start, stop in sorted(intervals):
+        if merged and start <= merged[-1][1] + 0.5:
+            merged[-1][1] = max(merged[-1][1], stop)
+        else:
+            merged.append([start, stop])
+    return [
+        (merged[index][1], merged[index + 1][0], merged[index + 1][0] - merged[index][1])
+        for index in range(len(merged) - 1)
+    ]
+
+
+def _xy_cuts(items: list[int], boxes: list[list[float]], median_width: float) -> list[tuple]:
+    min_gap = max(_XY_MIN_GAP, _XY_GAP_RATIO * median_width)
+    top = min(boxes[index][1] for index in items)
+    bottom = max(boxes[index][3] for index in items)
+    left = min(boxes[index][0] for index in items)
+    right = max(boxes[index][2] for index in items)
+    height = max(1.0, bottom - top)
+    width = max(1.0, right - left)
+    found = []
+    for start, stop, gap in _xy_gaps([(boxes[index][0], boxes[index][2]) for index in items]):
+        if gap < min_gap:
+            continue
+        first = [index for index in items if boxes[index][2] <= start + 0.5]
+        second = [index for index in items if boxes[index][0] >= stop - 0.5]
+        if not first or not second:
+            continue
+        span_first = max(boxes[index][3] for index in first) - min(boxes[index][1] for index in first)
+        span_second = max(boxes[index][3] for index in second) - min(boxes[index][1] for index in second)
+        share = min(1.0, min(span_first, span_second) / height)
+        if share >= _XY_MIN_COVERAGE:
+            found.append((gap * share, "x", start, stop, first, second))
+    for start, stop, gap in _xy_gaps([(boxes[index][1], boxes[index][3]) for index in items]):
+        if gap < min_gap:
+            continue
+        first = [index for index in items if boxes[index][3] <= start + 0.5]
+        second = [index for index in items if boxes[index][1] >= stop - 0.5]
+        if not first or not second:
+            continue
+        span_first = max(boxes[index][2] for index in first) - min(boxes[index][0] for index in first)
+        span_second = max(boxes[index][2] for index in second) - min(boxes[index][0] for index in second)
+        share = min(1.0, min(span_first, span_second) / width)
+        if share >= _XY_MIN_COVERAGE:
+            found.append((gap * share, "y", start, stop, first, second))
+    return found
+
+
 def _spatial_order(blocks: list, size: tuple[int, int] | None) -> list[int] | None:
+    """Recursive XY-cut: newspapers and multi-column pages read region by region."""
+
     if not size or len(blocks) < 4:
         return None
-    width, height = size
-    boxes = [(index, _bbox(block)) for index, block in enumerate(blocks)]
-    intervals = sorted((box[0], box[2]) for _, box in boxes)
-    right = intervals[0][1]
-    has_gutter = False
-    for left, end in intervals[1:]:
-        if left - right > width * 0.04:
-            has_gutter = True
-            break
-        right = max(right, end)
-    if not has_gutter:
+    boxes = [_bbox(block) for block in blocks]
+    texts = [_block_text(block).strip() for block in blocks]
+    labels = [str(getattr(block, "label", "")).lower() for block in blocks]
+    widths = sorted(
+        box[2] - box[0]
+        for index, box in enumerate(boxes)
+        if texts[index] and labels[index] not in _FURNITURE_LABELS
+    )
+    if len(widths) < 3:
         return None
-    bands: list[list[tuple[int, list[float]]]] = []
-    for item in sorted(boxes, key=lambda value: (value[1][1], value[1][0])):
-        _, box = item
-        center = (box[1] + box[3]) / 2
-        for band in bands:
-            band_top = min(value[1][1] for value in band)
-            band_bottom = max(value[1][3] for value in band)
-            band_center = (band_top + band_bottom) / 2
-            if (box[1] <= band_bottom and box[3] >= band_top) or abs(center - band_center) < height * 0.04:
-                band.append(item)
-                break
-        else:
-            bands.append([item])
-    return [index for band in bands for index, _ in sorted(band, key=lambda value: (value[1][0], value[1][1]))]
+    median_width = widths[len(widths) // 2]
+
+    def by_position(items: list[int]) -> list[int]:
+        return sorted(items, key=lambda index: (boxes[index][1], boxes[index][0]))
+
+    def cut(items: list[int], depth: int) -> list[int]:
+        if len(items) <= 1 or depth > _XY_MAX_DEPTH:
+            return by_position(items)
+        content = [
+            index
+            for index in items
+            if texts[index] and labels[index] not in _FURNITURE_LABELS
+        ]
+        cuttable = [
+            index for index in content if boxes[index][2] - boxes[index][0] <= _XY_SPANNING_WIDTH * median_width
+        ]
+        spanning = [index for index in items if index not in cuttable]
+        if len(cuttable) < 2:
+            return by_position(items)
+        candidates = _xy_cuts(cuttable, boxes, median_width)
+        if not candidates:
+            return by_position(items)
+        candidates.sort(key=lambda item: (-item[0], item[1] != "x"))
+        _, axis, start, stop, first, second = candidates[0]
+        glue: list[int] = []
+        for index in spanning:
+            box = boxes[index]
+            if axis == "x":
+                if box[2] <= start + 0.5:
+                    first.append(index)
+                elif box[0] >= stop - 0.5:
+                    second.append(index)
+                else:
+                    glue.append(index)
+            else:
+                if box[3] <= start + 0.5:
+                    first.append(index)
+                elif box[1] >= stop - 0.5:
+                    second.append(index)
+                else:
+                    glue.append(index)
+        first_order = cut(first, depth + 1)
+        second_order = cut(second, depth + 1)
+        pending = by_position(glue)
+        result: list[int] = []
+        for order in (first_order, second_order):
+            if not order:
+                continue
+            top = min(boxes[index][1] for index in order)
+            while pending and boxes[pending[0]][1] <= top:
+                result.append(pending.pop(0))
+            result.extend(order)
+        result.extend(pending)
+        return result
+
+    root_items = list(range(len(blocks)))
+    content = [index for index in root_items if texts[index] and labels[index] not in _FURNITURE_LABELS]
+    cuttable = [
+        index for index in content if boxes[index][2] - boxes[index][0] <= _XY_SPANNING_WIDTH * median_width
+    ]
+    if len(cuttable) < 2 or not _xy_cuts(cuttable, boxes, median_width):
+        return None
+    return cut(root_items, 0)
 
 
 def _order_is_uncertain(blocks: list, size: tuple[int, int] | None) -> bool:

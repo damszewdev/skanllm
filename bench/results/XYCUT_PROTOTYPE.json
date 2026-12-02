@@ -1,0 +1,1182 @@
+[
+  {
+    "doc": "columns-083a6ecb",
+    "blocks": 16,
+    "median_text_width": 462.4,
+    "min_gap_px": 6.9,
+    "current": {
+      "matched": 7,
+      "order_score": 0.8095,
+      "inversions": 4
+    },
+    "proposed": {
+      "matched": 7,
+      "order_score": 0.8095,
+      "inversions": 4
+    },
+    "proposed_sequence": [
+      [
+        "text",
+        [
+          116,
+          156,
+          590,
+          717
+        ],
+        "Recently, the Service's Alabama Ecological Service"
+      ],
+      [
+        "sectionheader",
+        [
+          116,
+          724,
+          216,
+          761
+        ],
+        "Finding"
+      ],
+      [
+        "text",
+        [
+          116,
+          763,
+          573,
+          1184
+        ],
+        "The Act only allows listing of \"species\" as define"
+      ],
+      [
+        "text",
+        [
+          116,
+          1179,
+          588,
+          1879
+        ],
+        "As a result of the Service's 2011 multidistrict li"
+      ],
+      [
+        "sectionheader",
+        [
+          116,
+          1883,
+          530,
+          1947
+        ],
+        "Highlands Tiger Beetle ( Cicindela highlandensis )"
+      ],
+      [
+        "sectionheader",
+        [
+          116,
+          1956,
+          413,
+          1991
+        ],
+        "Previous Federal Actions"
+      ],
+      [
+        "text",
+        [
+          116,
+          1991,
+          556,
+          2055
+        ],
+        "The Highlands tiger beetle was first recognized as"
+      ],
+      [
+        "text",
+        [
+          604,
+          156,
+          1083,
+          959
+        ],
+        "November 21, 1991 (56 FR 58804), when we assigned "
+      ],
+      [
+        "sectionheader",
+        [
+          604,
+          964,
+          755,
+          1001
+        ],
+        "Background"
+      ],
+      [
+        "text",
+        [
+          604,
+          1001,
+          1083,
+          1639
+        ],
+        "The Highlands tiger beetle is elongate with an ova"
+      ],
+      [
+        "text",
+        [
+          604,
+          1635,
+          1066,
+          2055
+        ],
+        "The Highlands tiger beetle occurs primarily in ope"
+      ],
+      [
+        "text",
+        [
+          1091,
+          156,
+          1574,
+          550
+        ],
+        "High-quality habitat for the species is primarily "
+      ],
+      [
+        "sectionheader",
+        [
+          1091,
+          557,
+          1418,
+          592
+        ],
+        "Summary of Status Review"
+      ],
+      [
+        "text",
+        [
+          1091,
+          603,
+          1574,
+          2055
+        ],
+        "The following summary is based on information cont"
+      ]
+    ]
+  },
+  {
+    "doc": "furniture-0234340f",
+    "blocks": 16,
+    "median_text_width": 475.2,
+    "min_gap_px": 7.1,
+    "current": {
+      "matched": 8,
+      "order_score": 1.0,
+      "inversions": 0
+    },
+    "proposed": {
+      "matched": 8,
+      "order_score": 1.0,
+      "inversions": 0
+    },
+    "proposed_sequence": [
+      [
+        "sectionheader",
+        [
+          169,
+          144,
+          463,
+          184
+        ],
+        "The Weight of Cavalry"
+      ],
+      [
+        "text",
+        [
+          169,
+          182,
+          926,
+          280
+        ],
+        "Downward-stroke hacking, slashing and crushing wea"
+      ],
+      [
+        "sectionheader",
+        [
+          169,
+          303,
+          414,
+          340
+        ],
+        "The Curved Blade"
+      ],
+      [
+        "text",
+        [
+          169,
+          342,
+          926,
+          440
+        ],
+        "Swords built with curving blades maximize the heig"
+      ],
+      [
+        "sectionheader",
+        [
+          169,
+          462,
+          267,
+          503
+        ],
+        "Spears"
+      ],
+      [
+        "text",
+        [
+          169,
+          503,
+          926,
+          668
+        ],
+        "Spears are held over the shoulder and thrust into "
+      ],
+      [
+        "sectionheader",
+        [
+          169,
+          687,
+          536,
+          729
+        ],
+        "It’s Good to be King!"
+      ],
+      [
+        "text",
+        [
+          169,
+          729,
+          926,
+          860
+        ],
+        "Attacks from horseback are directed at the head, s"
+      ],
+      [
+        "sectionheader",
+        [
+          169,
+          882,
+          653,
+          921
+        ],
+        "Beating the Horse and Horseman"
+      ],
+      [
+        "text",
+        [
+          169,
+          921,
+          926,
+          986
+        ],
+        "A beast and rider count with melee weapons."
+      ],
+      [
+        "text",
+        [
+          451,
+          921,
+          926,
+          1353
+        ],
+        "As one target for purposes of hit location the rid"
+      ]
+    ]
+  },
+  {
+    "doc": "lists-06bec611",
+    "blocks": 12,
+    "median_text_width": 1069.3,
+    "min_gap_px": 16.0,
+    "current": {
+      "matched": 3,
+      "order_score": 1.0,
+      "inversions": 0
+    },
+    "proposed": {
+      "matched": 3,
+      "order_score": 1.0,
+      "inversions": 0
+    },
+    "proposed_sequence": [
+      [
+        "sectionheader",
+        [
+          189,
+          191,
+          672,
+          235
+        ],
+        "4 Numerical result"
+      ],
+      [
+        "text",
+        [
+          189,
+          273,
+          1511,
+          510
+        ],
+        "In this section, we undertake a numerical verifica"
+      ],
+      [
+        "text",
+        [
+          238,
+          513,
+          918,
+          552
+        ],
+        "We consider Ornstein-Uhlenbeck (OU) process:"
+      ],
+      [
+        "equation",
+        [
+          513,
+          572,
+          1510,
+          618
+        ],
+        "dX t = -\\mu X t dt + \\varepsilon \\sigma dW t + \\va"
+      ],
+      [
+        "text",
+        [
+          189,
+          649,
+          1511,
+          777
+        ],
+        "where J t^\\lambda = \\sum {k=1}^{N t^\\lambda} V {\\t"
+      ],
+      [
+        "equation",
+        [
+          502,
+          796,
+          1171,
+          906
+        ],
+        "f \\alpha(y) = \\begin{cases} \\sqrt{\\frac{\\alpha 2}{"
+      ],
+      [
+        "text",
+        [
+          189,
+          933,
+          1511,
+          1234
+        ],
+        "Let us denote the jump parameter \\alpha := (\\alpha"
+      ],
+      [
+        "text",
+        [
+          189,
+          1232,
+          1511,
+          1313
+        ],
+        "We computed the estimator using the MpCN method pr"
+      ],
+      [
+        "listgroup",
+        [
+          238,
+          1335,
+          1511,
+          1588
+        ],
+        "Choose \\mathbf{z} \\in \\mathbb{R}^{d i} for i = 0, "
+      ],
+      [
+        "text",
+        [
+          189,
+          1610,
+          734,
+          1650
+        ],
+        "Here, the target density p i is given by"
+      ],
+      [
+        "equation",
+        [
+          311,
+          1672,
+          1380,
+          1960
+        ],
+        "\\begin{aligned} \\rho 0(\\mu) &amp;:= \\left( \\exp\\{\\"
+      ]
+    ]
+  },
+  {
+    "doc": "tables-0147a2fc",
+    "blocks": 59,
+    "median_text_width": 321.8,
+    "min_gap_px": 6.0,
+    "current": {
+      "matched": 26,
+      "order_score": 0.8923,
+      "inversions": 35
+    },
+    "proposed": {
+      "matched": 26,
+      "order_score": 1.0,
+      "inversions": 0
+    },
+    "proposed_sequence": [
+      [
+        "table",
+        [
+          49,
+          163,
+          712,
+          510
+        ],
+        "How budget will affect labour costs Part-time (16 "
+      ],
+      [
+        "text",
+        [
+          151,
+          588,
+          306,
+          662
+        ],
+        "£26m Total impact of national insurance changes (▲"
+      ],
+      [
+        "text",
+        [
+          151,
+          863,
+          306,
+          1009
+        ],
+        "£18m Effect of normal inflation at 2 per cent on t"
+      ],
+      [
+        "text",
+        [
+          629,
+          513,
+          708,
+          533
+        ],
+        "Source: Next"
+      ],
+      [
+        "text",
+        [
+          450,
+          678,
+          606,
+          801
+        ],
+        "£21m Total effect of national living wage (▲ 2.3%)"
+      ],
+      [
+        "text",
+        [
+          444,
+          950,
+          601,
+          1071
+        ],
+        "£65m Total wage cost increase (▲ 7.2%)"
+      ],
+      [
+        "text",
+        [
+          59,
+          1135,
+          264,
+          1405
+        ],
+        "In a detailed report, Next also warned of the chal"
+      ],
+      [
+        "text",
+        [
+          59,
+          1396,
+          264,
+          1602
+        ],
+        "Next said the rise in national insurance for emplo"
+      ],
+      [
+        "text",
+        [
+          282,
+          1135,
+          491,
+          1481
+        ],
+        "industry. To highlight the point, Next included a "
+      ],
+      [
+        "text",
+        [
+          282,
+          1476,
+          491,
+          1602
+        ],
+        "Higher costs of employing low-paid, part-time work"
+      ],
+      [
+        "text",
+        [
+          509,
+          1135,
+          708,
+          1280
+        ],
+        "seeking flexible roles to re-enter the workforce. "
+      ],
+      [
+        "text",
+        [
+          509,
+          1275,
+          714,
+          1602
+        ],
+        "The high street leader has added to a growing numb"
+      ],
+      [
+        "sectionheader",
+        [
+          743,
+          149,
+          1041,
+          327
+        ],
+        "Asda trails the pack for festive sales"
+      ],
+      [
+        "text",
+        [
+          735,
+          357,
+          865,
+          385
+        ],
+        "Emma Taggart"
+      ],
+      [
+        "text",
+        [
+          735,
+          394,
+          1061,
+          462
+        ],
+        "Debt-laden Asda was the worst-performing supermark"
+      ],
+      [
+        "text",
+        [
+          735,
+          456,
+          1061,
+          579
+        ],
+        "The private equity-controlled group suffered a 5.8"
+      ],
+      [
+        "text",
+        [
+          735,
+          577,
+          1061,
+          659
+        ],
+        "Asda said it had seen improvements to its sales an"
+      ],
+      [
+        "text",
+        [
+          735,
+          657,
+          1061,
+          840
+        ],
+        "The Leeds-based grocer has struggled with slowing "
+      ],
+      [
+        "text",
+        [
+          735,
+          835,
+          1061,
+          961
+        ],
+        "In November Lord Rose of Moneweden, then chairman "
+      ],
+      [
+        "text",
+        [
+          735,
+          957,
+          1061,
+          1083
+        ],
+        "The fall in Asda's market share comes as inflation"
+      ],
+      [
+        "text",
+        [
+          735,
+          1076,
+          1061,
+          1163
+        ],
+        "Overall grocery sales climbed 2.1 per cent in the "
+      ],
+      [
+        "text",
+        [
+          735,
+          1158,
+          1061,
+          1280
+        ],
+        "Fraser McKevitt, the head of retail and consumer i"
+      ],
+      [
+        "text",
+        [
+          735,
+          1275,
+          1061,
+          1403
+        ],
+        "Tesco continued to solidify its position as Britai"
+      ],
+      [
+        "text",
+        [
+          735,
+          1399,
+          1061,
+          1520
+        ],
+        "Sainsbury's reported its largest market share sinc"
+      ],
+      [
+        "text",
+        [
+          735,
+          1515,
+          1061,
+          1602
+        ],
+        "The German discount chains Aldi and Lidl both reco"
+      ],
+      [
+        "text",
+        [
+          59,
+          1634,
+          381,
+          1902
+        ],
+        "Telegraph boss thought sale would go quicker"
+      ],
+      [
+        "text",
+        [
+          59,
+          1923,
+          180,
+          1950
+        ],
+        "James Hurley"
+      ],
+      [
+        "text",
+        [
+          59,
+          1955,
+          381,
+          2065
+        ],
+        "The chief executive of Telegraph Media Group has s"
+      ],
+      [
+        "text",
+        [
+          59,
+          2060,
+          381,
+          2184
+        ],
+        "Anna Jones, who took over last year amid a potenti"
+      ],
+      [
+        "text",
+        [
+          59,
+          2177,
+          381,
+          2220
+        ],
+        "She said that there was “lots of pressure” on the "
+      ],
+      [
+        "text",
+        [
+          397,
+          1637,
+          719,
+          1721
+        ],
+        "process, which was called “the newspaper auction f"
+      ],
+      [
+        "text",
+        [
+          397,
+          1717,
+          719,
+          1925
+        ],
+        "Jones's intervention followed a new year message t"
+      ],
+      [
+        "text",
+        [
+          397,
+          1923,
+          719,
+          2019
+        ],
+        "He added: “There's obviously a limit to what we ca"
+      ],
+      [
+        "text",
+        [
+          397,
+          2014,
+          719,
+          2220
+        ],
+        "RedBird IMI, a venture part-funded by an Emirati r"
+      ],
+      [
+        "text",
+        [
+          735,
+          1637,
+          1061,
+          1845
+        ],
+        "Ministers blocked its attempts to convert its debt"
+      ],
+      [
+        "text",
+        [
+          735,
+          1840,
+          1061,
+          1904
+        ],
+        "The Telegraph has reported calls from senior polit"
+      ],
+      [
+        "text",
+        [
+          735,
+          1900,
+          1061,
+          2021
+        ],
+        "Yesterday Jones wrote on LinkedIn: “The Telegraph "
+      ],
+      [
+        "text",
+        [
+          735,
+          2017,
+          1061,
+          2220
+        ],
+        "Jones, a former chief executive of Hearst Magazine"
+      ],
+      [
+        "sectionheader",
+        [
+          1084,
+          169,
+          1737,
+          323
+        ],
+        "Wolfson tidings spell trouble ahead"
+      ],
+      [
+        "text",
+        [
+          1084,
+          364,
+          1528,
+          394
+        ],
+        "BUSINESS COMMENTARY Alistair Osborne"
+      ],
+      [
+        "text",
+        [
+          1084,
+          414,
+          1397,
+          618
+        ],
+        "Christmas traditions aren't always fair. Take the "
+      ],
+      [
+        "text",
+        [
+          1084,
+          613,
+          1397,
+          801
+        ],
+        "Typically, Santa delivered for Next: full-price sa"
+      ],
+      [
+        "text",
+        [
+          1084,
+          797,
+          1397,
+          1144
+        ],
+        "So, all's well with the world? Not exactly. Wolfso"
+      ],
+      [
+        "text",
+        [
+          1084,
+          1140,
+          1397,
+          1362
+        ],
+        "The chancellor's budget raised staff costs in two "
+      ],
+      [
+        "text",
+        [
+          1084,
+          1360,
+          1397,
+          1543
+        ],
+        "Most employees in Next's 458 UK shops are part-tim"
+      ],
+      [
+        "text",
+        [
+          1084,
+          1538,
+          1397,
+          1758
+        ],
+        "As Wolfson shows, the impact of the higher living "
+      ],
+      [
+        "text",
+        [
+          1084,
+          1753,
+          1397,
+          2065
+        ],
+        "In short, Reeve's budget has the biggest impact on"
+      ],
+      [
+        "text",
+        [
+          1084,
+          2060,
+          1397,
+          2202
+        ],
+        "Next can cope. Wolfson will offset higher staff co"
+      ],
+      [
+        "text",
+        [
+          1411,
+          414,
+          1737,
+          602
+        ],
+        "cent versus 2024-25's 5.5 per cent and 10 per cent"
+      ],
+      [
+        "sectionheader",
+        [
+          1411,
+          613,
+          1683,
+          655
+        ],
+        "A starter for six"
+      ],
+      [
+        "text",
+        [
+          1411,
+          673,
+          1737,
+          902
+        ],
+        "Being a self-styled “investor”, “blackjack card co"
+      ],
+      [
+        "text",
+        [
+          1411,
+          897,
+          1737,
+          1261
+        ],
+        "The biggest clue? That he's nominated one of his s"
+      ],
+      [
+        "text",
+        [
+          1411,
+          1259,
+          1737,
+          1644
+        ],
+        "They would. Lob in Kazarian's existing director or"
+      ],
+      [
+        "sectionheader",
+        [
+          1411,
+          1655,
+          1712,
+          1696
+        ],
+        "Reeves in a pickle"
+      ],
+      [
+        "text",
+        [
+          1411,
+          1714,
+          1737,
+          1902
+        ],
+        "No one's yet hit an iceberg — or any other sort of"
+      ],
+      [
+        "text",
+        [
+          1411,
+          1898,
+          1737,
+          2165
+        ],
+        "It leaves Rachel Reeves in a bit of a pickle. With"
+      ],
+      [
+        "text",
+        [
+          1411,
+          2170,
+          1715,
+          2202
+        ],
+        "alistair.osborne@thetimes.co.uk"
+      ]
+    ]
+  },
+  {
+    "doc": "tables-038ecb4c",
+    "blocks": 19,
+    "median_text_width": 1166.2,
+    "min_gap_px": 17.5,
+    "current": {
+      "matched": 8,
+      "order_score": 0.9286,
+      "inversions": 2
+    },
+    "proposed": {
+      "matched": 8,
+      "order_score": 0.9286,
+      "inversions": 2
+    },
+    "proposed_sequence": [
+      [
+        "text",
+        [
+          139,
+          145,
+          1562,
+          218
+        ],
+        "NOT outline. Think about how you want to organize "
+      ],
+      [
+        "text",
+        [
+          139,
+          229,
+          1306,
+          266
+        ],
+        "A good way to outline is to organize your facts as"
+      ],
+      [
+        "table",
+        [
+          167,
+          277,
+          1522,
+          537
+        ],
+        "Rule Element Facts For Facts Against Resolution Se"
+      ],
+      [
+        "text",
+        [
+          139,
+          559,
+          1562,
+          667
+        ],
+        "You might notice that there isn’t much to talk abo"
+      ],
+      [
+        "text",
+        [
+          139,
+          682,
+          1329,
+          717
+        ],
+        "If there are multiple issues, you can also use thi"
+      ],
+      [
+        "text",
+        [
+          139,
+          726,
+          1562,
+          906
+        ],
+        "Speaking of issues, outlining will help you issue "
+      ],
+      [
+        "text",
+        [
+          139,
+          917,
+          1562,
+          988
+        ],
+        "This means that a large part of earning points on "
+      ],
+      [
+        "sectionheader",
+        [
+          151,
+          1012,
+          668,
+          1052
+        ],
+        "Issue Spotting Method 1: The Checklist"
+      ],
+      [
+        "text",
+        [
+          165,
+          1065,
+          1542,
+          1173
+        ],
+        "In doing the outlining that I mentioned above, you"
+      ],
+      [
+        "sectionheader",
+        [
+          165,
+          1186,
+          376,
+          1219
+        ],
+        "Intentional Torts"
+      ],
+      [
+        "listgroup",
+        [
+          212,
+          1234,
+          462,
+          1511
+        ],
+        "Assault b. Battery c. False Imprisonment d. Trespa"
+      ],
+      [
+        "sectionheader",
+        [
+          165,
+          1525,
+          323,
+          1562
+        ],
+        "Negligence"
+      ],
+      [
+        "text",
+        [
+          165,
+          1575,
+          1542,
+          1716
+        ],
+        "Note that this is an incomplete checklist, and the"
+      ],
+      [
+        "text",
+        [
+          165,
+          1727,
+          1542,
+          1872
+        ],
+        "For example, for battery, I might know that I need"
+      ],
+      [
+        "sectionheader",
+        [
+          165,
+          1881,
+          376,
+          1916
+        ],
+        "Intentional Torts"
+      ],
+      [
+        "listgroup",
+        [
+          212,
+          1932,
+          330,
+          1967
+        ],
+        "Assault"
+      ]
+    ]
+  }
+]
