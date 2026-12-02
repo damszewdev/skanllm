@@ -1,0 +1,175 @@
+{
+  "width": 1653,
+  "height": 2245,
+  "blocks": [
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        147.117,
+        307.565,
+        1378.6019999999999,
+        426.55
+      ],
+      "reading_order": 2,
+      "html": "<h1 id=\"flow-0\">Impact of Hypertension on Type 2 Diabetes in Mysore Population of South India<sup>*</sup></h1>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        147.117,
+        471.45,
+        1452.987,
+        550.025
+      ],
+      "reading_order": 3,
+      "html": "<p><b>Mohammed Salman<sup>1,2#</sup>, Shruti Dasgupta<sup>1,3</sup>, Cletus J. M. D'Souza<sup>1,2</sup>, D. Xaviour<sup>1</sup>, B. V. Raviprasad<sup>1</sup>, Jayashankar Rao<sup>1</sup>, G. L. Lakshmi<sup>1</sup></b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        147.117,
+        561.25,
+        1499.271,
+        655.54
+      ],
+      "reading_order": 4,
+      "html": "<p><sup>1</sup>Anthropological Survey of India, Southern Regional Centre, Mysore, India; <sup>2</sup>Department of Studies in Biochemistry, University of Mysore, Mysore, India; <sup>3</sup>Department of Studies in Biotechnology, University of Mysore, Mysore, India. Email: #Salman.biochem@gmail.com</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        147.117,
+        675.745,
+        1051.308,
+        716.155
+      ],
+      "reading_order": 5,
+      "html": "<p>Received October 24<sup>th</sup>, 2013; revised November 20<sup>th</sup>, 2013; accepted December 5<sup>th</sup>, 2013</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        147.117,
+        734.115,
+        1495.9650000000001,
+        799.2199999999999
+      ],
+      "reading_order": 6,
+      "html": "<p>Copyright © 2013 Mohammed Salman <i>et al.</i> This is an open access article distributed under the Creative Commons Attribution License, which permits unrestricted use, distribution, and reproduction in any medium, provided the original work is properly cited.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        147.117,
+        844.12,
+        338.86499999999995,
+        884.5300000000001
+      ],
+      "reading_order": 7,
+      "html": "<h2 id=\"flow-1\">ABSTRACT</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        147.117,
+        898.0,
+        1502.577,
+        1317.8149999999998
+      ],
+      "reading_order": 8,
+      "html": "<p><b>Objective:</b> The study aims to explore the prevalence of hypertension and its impact on Type 2 diabetes in a Mysore population of the Indian subcontinent. <b>Methods:</b> 636 participants volunteered for the study. Anthropometric measurements and blood pressure were recorded while plasma was analyzed for biochemical markers. The IDF and JNC 7 diagnostic criteria were followed to define diabetes and hypertension. <b>Statistical Analyses:</b> One-way analysis of variance, <math>\\chi^2</math>-test and Logistic regression analysis were performed to assess differences of the mean, proportion and the independent effect of hypertension on the development of type 2 diabetes. <b>Results:</b> Hypertension was observed to be prevalent in 37.1% of the studied population with an insignificant gender difference. Rate of occurrence of hypertensives was found to be significantly higher in type 2 diabetes (51.9%), obese subjects (45.2%), long-term smokers (49%) and alcohol addicts (48%) than control groups. The risk of development of diabetes was significantly higher in hypertensives than normotensive. However, when creatinine and blood urea nitrogen were included in the model, the significance was nullified. <b>Conclusions:</b> The prevalence of type 2 diabetes and hypertension is increasing at an alarming rate. This study reveals that the significance of hypertension as a parameter in predicting the risk of type 2 diabetes was influenced by the renal function and lipid profile.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        147.117,
+        1347.0,
+        1438.11,
+        1385.165
+      ],
+      "reading_order": 9,
+      "html": "<p><b>Keywords:</b> Hypertension; Type 2 Diabetes; Prevalence; Kidney Dysfunction; Mortality; Mysore Population; India</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        147.117,
+        1425.575,
+        373.57800000000003,
+        1463.74
+      ],
+      "reading_order": 10,
+      "html": "<h2 id=\"flow-2\">1. Introduction</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        147.117,
+        1474.9650000000001,
+        809.97,
+        1946.415
+      ],
+      "reading_order": 11,
+      "html": "<p>The incidence of Type 2 Diabetes (T2D) is increasing globally from 2.8% in 2000 to 4.4% in 2030 [1]. The prevalence of T2D in Asian Indians ranges from 2.7% in rural India to 14% in urban India. India has the highest number of diabetes in the world [2,3]. The National Urban Diabetes Survey reported 12.1% of diabetes and 14% of impaired glucose tolerance [4]. The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025. Approximately 70% of diabetics are hypertensives, as diabetics are prone to HTN twice more likely than normoglycemic individuals [5]. Similarly, the presence of HTN precedes the onset of diabetes mellitus (DM) [6,7]; and among diabetics, HTN develops into diabetes nephropathy and retinopathy. The co-occurrence of HTN and T2D affects up to 60% of patients leading to higher risk of developing cardiovascular morbidity and mortality [8]. Though cardiovascular risks are common in both, in conjunction they accelerate cardiac, cerebral and renal dysfunctions [9]. The United Kingdom Prospective Diabetes Study (UKPDS) revealed that blood pressure control helps to avoid cardiovascular complications in patients with T2D [10]. The decrease in mean systolic blood pressure by 10 mm/Hg reduces the risks of developing complications in diabetes by 12%, mortality by 15%, myocardial infraction by 11% and microvascular complications by 13% among diabetics respectively [11].</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        843.03,
+        1870.0849999999998,
+        1499.271,
+        2045.1950000000002
+      ],
+      "reading_order": 13,
+      "html": "<p>The prevalence varies across different ethnic and religious groups in Asia; the co-occurrence of diabetes with HTN shows an increasing trend and has become an epidemic of a great concern [12]. About 50% of diabetes cases in India show the co-occurrence of HTN [13,14].</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Footnote",
+      "bbox": [
+        147.117,
+        1957.64,
+        798.399,
+        2018.255
+      ],
+      "reading_order": 14,
+      "html": "<p><sup>*</sup>Competing Interests: the author(s) declare that they have no competing interests.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Footnote",
+      "bbox": [
+        147.117,
+        2009.275,
+        363.66,
+        2047.44
+      ],
+      "reading_order": 15,
+      "html": "<p><sup>#</sup>Corresponding author.</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

@@ -1,0 +1,279 @@
+{
+  "width": 1275,
+  "height": 1650,
+  "blocks": [
+    {
+      "label": "Text",
+      "bbox": [
+        98.175,
+        112.2,
+        628.575,
+        288.75
+      ],
+      "reading_order": 2,
+      "html": "<p>not only makes the IDs Present in the current batch Updated (PU) but also makes the IDs Absent in the current batch Updated (AU). And the effects of structure-aligned strategy on the feature space are shown in Fig. 5. It maintains the relative structural position of all IDs during training, making the memory elements effectively in representing global prior information. And this strategy can be formulated as follows:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        95.625,
+        316.8,
+        624.75,
+        412.5
+      ],
+      "reading_order": 3,
+      "html": "<math display=\"block\">\\mathcal{M}[i]^t = \\begin{cases} \\frac{(1-\\alpha)}{|\\mathcal{B}|} \\sum_{b \\in \\mathcal{B}, y_b = i} F(b) + \\alpha \\mathcal{M}[i]^{t-1} &amp; \\text{if } i \\in y_{\\mathcal{B}} \\\\ (1-\\beta) \\left( \\frac{1}{|\\mathcal{B}|} \\sum_{b \\in \\mathcal{B}} F(b) - \\mathcal{M}[i]^{t-1} \\right) + \\beta \\mathcal{M}[i]^{t-1} &amp; \\text{otherwise.} \\end{cases} \\quad (9)</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        98.175,
+        433.95000000000005,
+        628.575,
+        660.0
+      ],
+      "reading_order": 4,
+      "html": "<p>Eq. (9) shows the memory update strategy for the ID <math>i</math>. And the label set <math>y_{\\mathcal{B}}</math> is composed of the IDs present in the current batch <math>\\mathcal{B}</math> under the iteration <math>t</math>. <math>|\\mathcal{B}|</math> is the batch size. For the IDs present in the current batch, the corresponding elements in GSAM are updated under the momentum update strategy with the parameter <math>\\alpha</math>. Meanwhile, for the IDs absent in the current batch, the corresponding elements are updated towards the alignment direction of averaged movement of the IDs in the current batch with momentum <math>\\beta</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        98.175,
+        660.0,
+        628.575,
+        836.55
+      ],
+      "reading_order": 5,
+      "html": "<ol start=\"3\"> <li><em>The Supervision under GSAM:</em> In this part, we show how to utilize GSAM during training. GSAM can be used as global prior information to supervise the training process through a typical Cross-Entropy loss. Besides, to further ensure the compactness in the feature space, GSAM can also be used to constrain the intra-class variance. The loss function that corresponds to GSAM is defined as:</li> </ol>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        123.675,
+        876.1500000000001,
+        627.3,
+        905.85
+      ],
+      "reading_order": 6,
+      "html": "<math display=\"block\">\\mathcal{L}_{GSAM} = \\mathcal{L}_{CE}(F(X)\\mathcal{M}^T/\\tau, Y) + (F(X) - \\overline{F(X)})^2, \\quad (10)</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        98.175,
+        919.0500000000001,
+        628.575,
+        1024.65
+      ],
+      "reading_order": 7,
+      "html": "<p>where the operation between <math>F(x)</math> and <math>\\mathcal{M}</math> is matrix multiplication. <math>\\tau</math> denotes the temperature to balance the feature distribution, and <math>F(x)</math> denotes the averaged feature along batch dimension.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        98.175,
+        1023.0,
+        628.575,
+        1125.3000000000002
+      ],
+      "reading_order": 8,
+      "html": "<p>To emphasize, in the training phase, the parameter and computation cost introduced by GSAM increases linearly with the number of IDs. In the inference phase, GSAM is not involved, thus it does not introduce any extra cost.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        98.175,
+        1163.25,
+        376.125,
+        1189.6499999999999
+      ],
+      "reading_order": 9,
+      "html": "<h4 id=\"flow-0\">D. The Whole Training Process</h4>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        98.175,
+        1196.25,
+        628.575,
+        1397.55
+      ],
+      "reading_order": 10,
+      "html": "<p>Since the feature extractor is not reliable at the early training stages, the memory elements at the early stages may be unstable to represent the global prior information. Therefore, the weight for <math>\\mathcal{L}_{GSAM}</math> should be smaller at the early training stages to stabilize the training process, which requires that the fusion factor <math>\\gamma_t</math> should be monotonically increasing with the increase of training iterations. The total loss function of our method is formulated as:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        225.67499999999998,
+        1410.75,
+        627.3,
+        1438.8
+      ],
+      "reading_order": 11,
+      "html": "<math display=\"block\">\\mathcal{L}_{total} = \\mathcal{L}_{DRPL} + \\gamma_t \\mathcal{L}_{GSAM}, \\quad (11)</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        98.175,
+        1453.65,
+        628.575,
+        1555.9499999999998
+      ],
+      "reading_order": 12,
+      "html": "<p>where <math>\\gamma_t = \\sin\\left(\\frac{\\pi t}{2T}\\right)</math> is a fusion factor and it focuses on smoothing the training process. <math>t</math> is the current iteration and <math>T</math> is the total iterations. And the optimization process of GaitMPL is summarized in Alg. 1.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        651.525,
+        112.2,
+        1036.5749999999998,
+        141.89999999999998
+      ],
+      "reading_order": 13,
+      "html": "<h4 id=\"flow-1\">Algorithm 1: Training Process of GaitMPL</h4>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        663.0,
+        146.85,
+        1129.65,
+        219.45000000000002
+      ],
+      "reading_order": 14,
+      "html": "<p><b>Input:</b> Training data <math>X = \\{x_1, x_2, \\dots, x_N\\}</math>, ID set <math>\\mathcal{I}</math>, feature extractor <math>F</math>, memory bank <math>\\mathcal{M}</math>, max iteration number <math>T</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        663.0,
+        219.45000000000002,
+        986.85,
+        244.2
+      ],
+      "reading_order": 15,
+      "html": "<p><b>Output:</b> Trained feature extractor <math>F</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        643.875,
+        242.54999999999998,
+        1134.75,
+        678.15
+      ],
+      "reading_order": 16,
+      "html": "<pre>\n1 for <math>i</math> in <math>\\mathcal{I}</math> do\n2    // Initialize memory bank\n3    <math>\\mathcal{M}[i] \\leftarrow \\frac{1}{N_s} \\sum_{b \\in X, y_b = i} F(b) ;</math>\n4 for <math>iter = 1, \\dots, T</math> do\n5    // Calculate the features <math>f = (f_i)|_{\\mathcal{B}}</math> of samples in current batch <math>\\mathcal{B}</math>\n6    <math>f_i \\leftarrow F(x_i)</math> s.t. <math>x_i \\in \\mathcal{B} ;</math>\n7    Update <math>\\mathcal{M}</math> based on Eq. (9);\n8    // Calculate the distance matrix <math>D = (D_{ij})|_{\\mathcal{B} \\times |\\mathcal{B}|}</math>\n9    <math>D_{ij} \\leftarrow d(f_i, f_j) ;</math>\n10  Reweight <math>D</math> into <math>D'</math> based on Eq. (4);\n11 Compute the <math>\\mathcal{L}_{DRPL}</math> with <math>D'</math> based on Eq. (7);\n12 Compute the <math>\\mathcal{L}_{GSAM}</math> with <math>\\mathcal{M}</math> based on Eq. (10);\n13 Compute the <math>\\mathcal{L}_{Total}</math> based on Eq. (11);\n14 Backpropagation and update feature extractor <math>F</math>;\n15 Return <math>F</math>;\n</pre>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        814.725,
+        734.25,
+        994.5,
+        759.0
+      ],
+      "reading_order": 17,
+      "html": "<h4 id=\"flow-2\">IV. EXPERIMENTS</h4>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        643.875,
+        763.95,
+        974.1,
+        790.35
+      ],
+      "reading_order": 18,
+      "html": "<h5 id=\"flow-3\">A. Datasets and Evaluation Protocols</h5>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        643.875,
+        795.3,
+        1181.925,
+        1093.95
+      ],
+      "reading_order": 19,
+      "html": "<ol> <li><em>CASIA-B [8]:</em> This dataset is the most commonly used dataset, which is composed of 124 IDs. Each ID contains 11 viewpoints uniformly distributed in [0^\\circ, 180^\\circ], and each viewpoint contains 10 sequences, i.e., 6 NM (Normal), 2 BG (with Bag), and 2 CL (Clothing). Thus, this dataset contains 124 \\times 11 \\times (6+2+2) = 13640 sequences. For dataset partition, there are several mainstream protocols [65]. For justification, our experiments use the popular protocol proposed by [66]. We take the first 74 IDs for training and the rest 50 IDs for testing. For evaluation, in each ID, the first 4 sequences of NM condition (NM #1-4) are regarded as the gallery, and the remaining 6 sequences are regarded as the probe.</li> </ol><ol start=\"2\"> <li><em>OU-MVLP [9]:</em> This dataset is the largest public gait dataset, which is composed of 10307 IDs (5153 IDs for training and 5154 IDs for testing). Besides, all instances are regarded as NM. Each ID has 14 viewpoints, which are more diverse than the viewpoints in CASIA-B, and they are uniformly distributed between [0^\\circ, 90^\\circ] and [180^\\circ, 270^\\circ] at an interval of 15^\\circ. For evaluation, the first sequence of each ID is treated as the gallery while the rest is the probe.</li> </ol>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        643.875,
+        1324.95,
+        875.9250000000001,
+        1353.0
+      ],
+      "reading_order": 21,
+      "html": "<h5 id=\"flow-4\">B. Implementation Details</h5>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        643.875,
+        1354.6499999999999,
+        1181.925,
+        1508.1000000000001
+      ],
+      "reading_order": 22,
+      "html": "<p>We adopt MT3D [36] and GaitGL [67] as the feature extractor of GaitMPL(M) and GaitMPL(G) respectively. Since DRPL and GSAM are model-agnostic to be applied to any method, thus all network configuration of GaitMPL is the same as the selected feature extractor, such as architecture, feature dimension, resolution, optimizer, and batch size.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        643.875,
+        1504.8,
+        1181.925,
+        1555.9499999999998
+      ],
+      "reading_order": 23,
+      "html": "<p>We adopt the same hyperparameters on all methods and datasets. In DRPL, <math>\\delta_{min}</math> is set to 0.1 and <math>\\epsilon</math> is set to 1.4. The</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

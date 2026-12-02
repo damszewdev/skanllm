@@ -1,0 +1,78 @@
+# omnidocbench/columns-08bb6768
+
+- strona: `exam_paper_en-file-putnam-archive_1991_Problems_1991_page_001.png`
+- silnik: **?**, czas: None s
+- CER: **0.0918**, WER: **0.1618**, kolejność: **1.0**
+- linie GT/OCR: 33/26
+- nagłówki GT/OCR: 2/1
+- testy: 0/0 zaliczone
+- błędy: 28 (waga 53)
+
+## Błędy
+
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.48)
+  - GT: `Saturday, December 7, 1991`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.71)
+  - GT: `A-3 Find all real polynomials p(x) of degree for which`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.58)
+  - GT: `there exist real numbers such that`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.25)
+  - GT: `, , and`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.29)
+  - GT: `2.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.78)
+  - GT: `add up to , with`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.29)
+  - GT: `1.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.64)
+  - GT: `each is in the sequence 1, 2, 4, ..., , ... defined by , , and , and`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.73)
+  - GT: `if then every element in appears at least once as a .`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.68)
+  - GT: `B-1 For each integer , let , where is the greatest integer with . Define a sequence`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.65)
+  - GT: `by and for . For what positive integers is this sequence eventually constant?`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `The 52nd William Lowell Putnam Mathematical Competition`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Saturday, December 7, 1991`
+- **heading_false** (waga 2): nagłówek w OCR (H2) bez odpowiednika w GT
+  - OCR: `## The 52nd William Lowell Putnam Mathematical Competition Saturday, December 7, 1991`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.98)
+  - GT: `A-2 Let and be different matrices with real entries. If and , can be invertible?`
+  - OCR: `A-2 Let A and B be different matrices with real entries. If and , can be invertible?`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.93)
+  - GT: `A-1 A rectangle has vertices as (0,0), (2,0), (0,3), and (2,3). It rotates clockwise about the point (2,0). It then rotates clockwise about the point (5,0), then clockwise about the point (7,0), and finally, clockwise about the point (10,0). (The side originally on the x-axis is now back on the x-axis.) Find the area of the region above the x-axis and below the curve traced out by the point whose `
+  - OCR: `A-1 A rectangle has vertices as and . It rotates clockwise about the point . It then rotates clockwise about the point , then clockwise about the point , and finally, clockwise about the point . (The side originally on the -axis is now back on the -axis.) Find the area of the region above the -axis and below the curve traced out by the point whose initial position is .`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.80)
+  - GT: `The 52nd William Lowell Putnam Mathematical Competition`
+  - OCR: `The 52nd William Lowell Putnam Mathematical Competition Saturday, December 7, 1991`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.71)
+  - OCR: `A-3 Find all real polynomials of degree for which there exist real numbers such that`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 0.98)
+  - GT: `A-5 Find the maximumvalue of`
+  - OCR: `A-5 Find the maximum value of`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.97)
+  - GT: `every line in the plane intersects at least one of the ?`
+  - OCR: `every line in the plane intersects at least one of the D\ i?`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.95)
+  - GT: `the have no limit point in the finite plane,`
+  - OCR: `the c\ i have no limit point in the finite plane,`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.94)
+  - GT: `the sum of the areas of the is finite, and`
+  - OCR: `the sum of the areas of the D\ i is finite, and`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.78)
+  - GT: `Let denote the number of which`
+  - OCR: `Let denote the number of which add up to , with`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.64)
+  - OCR: `each b\ i is in the sequence 1, 2, 4, \dots, g\ j, \dots defined by g\ 1 = 1, g\ 2 = 2, and g\ j = g\ {j-1} + g\ {j-2} + 1, and`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.73)
+  - OCR: `if b\ 1 = g\ k then every element in {1, 2, 4, \dots, g\ k} appears at least once as a b\ i.`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `B-2 Suppose and are non-constant, differentiable, realvalued functions defined on . Furthermore, suppose that for each pair of real numbers and ,`
+  - OCR: `B-2 Suppose and are non-constant, differentiable, real-valued functions defined on . Furthermore, suppose that for each pair of real numbers and ,`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.68)
+  - OCR: `B-1 For each integer , let , where is the greatest integer with . Define a sequence by and for . For what positive integers is this sequence eventually constant?`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.97)
+  - GT: `for all with and for all . (Note: .)`
+  - OCR: `for all with and for all , . (Note: .)`

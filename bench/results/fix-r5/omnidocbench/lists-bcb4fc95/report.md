@@ -1,0 +1,125 @@
+# omnidocbench/lists-bcb4fc95
+
+- strona: `page-bd9166d9-2c1a-4e3c-87f3-717e2474c77e.png`
+- silnik: **?**, czas: None s
+- CER: **0.1453**, WER: **0.1524**, kolejność: **1.0**
+- linie GT/OCR: 37/26
+- nagłówki GT/OCR: 16/1
+- testy: 0/0 zaliczone
+- błędy: 47 (waga 91)
+
+## Błędy
+
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `search-based conclusions that confront you in everyday life.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.44)
+  - GT: `Watch the Video The Big Picture: How to Answer Psychological Questions? on MyPsychLab`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.41)
+  - GT: `theory** An organized set of concepts that explains a phenomenon or set of phenomena.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.63)
+  - GT: `determinism The doctrine that all events-physical, behavioral, and mental-are determined by specific causal factors that are potentially knowable.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.34)
+  - GT: `Step 1`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.40)
+  - GT: `Step 2`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.41)
+  - GT: `Step 3`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.49)
+  - GT: `Three months later, couples indicated whether they were still dating.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.34)
+  - GT: `Step 4`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `Step 5`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.34)
+  - GT: `Step 6`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.35)
+  - GT: `Step 7`
+- **running_header_in_body** (waga 2): tekst żywej paginy/numeru strony trafił do treści
+  - GT: `The Process of Research`
+  - OCR: `THE PROCESS OF RESEARCH`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Step 1`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Initial observation or question`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Step 2`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Form a hypothesis`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Step 3`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Design the study`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Step 4`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Analyze the data and draw conclusions`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Step 5`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Report the findings`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Step 6`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Consider open questions`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Step 7`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `Act on open questions`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)
+  - GT: `FIGURE 2.1 Steps in the Process of Conducting and Reporting Research`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `Is it okay to put kids in day care? ⏎ In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the com`
+  - OCR: `In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps`
+  - OCR: `In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `search-based conclusions that confront you in everyday life. ⏎ The research process in psychology can be divided into several steps that usually occur in sequence (see Figure 2.1). The process typically begins with Step 1, in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researcher`
+  - OCR: `The research process in psychology can be divided into several steps that usually occur in sequence (see Figure 2.1 ). The process typically begins with Step 1 , in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researchers’ questions originate? Some come from direct observations of`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `Couples' instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of language style matching. ⏎ Three months later, couples indicated whether they were still dating.`
+  - OCR: `Couples’ instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of language style matching. Three months later, couples indicated whether they were still dating.`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `You may recall that in Chapter 1 I asked you to compose a list of questions that you would like to have answered by the end of Psychology and Life. Students who have used the book in the past responded to this request with a range of interesting concerns. Here are some of their questions:`
+  - OCR: `Y ou may recall that in Chapter 1 I asked you to compose a list of questions that you would like to have answered by the end of Psychology and Life . Students who have used the book in the past responded to this request with a range of interesting concerns. Here are some of their questions:`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.97)
+  - GT: `In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps`
+  - OCR: `In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `The research process in psychology can be divided into several steps that usually occur in sequence (see Figure 2.1). The process typically begins with Step 1, in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researchers' questions originate? Some come from direct observations of e`
+  - OCR: `The research process in psychology can be divided into several steps that usually occur in sequence (see Figure 2.1 ). The process typically begins with Step 1 , in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researchers’ questions originate? Some come from direct observations of`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `As psychologists accumulate information about phenomena, they create theories that become an important context to formulate research questions. A theory is an organized set of concepts that explains a phenomenon or set of phenomena. At the common core of most psychological theories is the assumption of determinism, the idea that all events-physical, mental,`
+  - OCR: `As psychologists accumulate information about phenomena, they create theories that become an important context to formulate research questions. A theory is an organized set of concepts that explains a phenomenon or set of phenomena. At the common core of most psychological theories is the assumption of determinism , the idea that all events—physical, mental,`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.90)
+  - GT: `Initial observation or question`
+  - OCR: `Step 1 Initial observation or question`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.83)
+  - GT: `Form a hypothesis`
+  - OCR: `Step 2 Form a hypothesis`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.91)
+  - GT: `Analyze the data and draw conclusions`
+  - OCR: `Step 4 Analyze the data and draw conclusions`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.82)
+  - GT: `Design the study`
+  - OCR: `Step 3 Design the study`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.80)
+  - GT: `Couples' instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of language style matching.`
+  - OCR: `Couples’ instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of language style matching. Three months later, couples indicated whether they were still dating.`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 0.99)
+  - GT: `The article appeared in the prestigious journal Psychological Science.`
+  - OCR: `The article appeared in the prestigious journal Psychological Science .`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.87)
+  - GT: `Consider open questions`
+  - OCR: `Step 6 Consider open questions`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.84)
+  - GT: `Report the findings`
+  - OCR: `Step 5 Report the findings`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.86)
+  - GT: `Act on open questions`
+  - OCR: `Step 7 Act on open questions`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.63)
+  - OCR: `Watch the Video The Big Picture: How to Answer Psychological Questions? on MyPsychLab theory An organized set of concepts that explains a phenomenon or set of phenomena. determinism The doctrine that all events—physical, behavioral, and mental—are determined by specific causal factors that are potentially knowable.`
+- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
+  - GT: `In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps`
+  - OCR: `Is it okay to put kids in day care? ⏎ In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the com`

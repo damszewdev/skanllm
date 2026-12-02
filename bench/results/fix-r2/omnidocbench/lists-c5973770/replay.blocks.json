@@ -1,0 +1,188 @@
+{
+  "width": 1100,
+  "height": 1700,
+  "blocks": [
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        144.5,
+        466.4,
+        185.3
+      ],
+      "reading_order": 0,
+      "html": "<h3 id=\"flow-0\"><b>Extreme Range (Ob 3)</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        183.6,
+        926.1999999999999,
+        280.5
+      ],
+      "reading_order": 1,
+      "html": "<p>Each weapon has an extreme range at which missiles start to lose power and thus become inaccurate. Extreme range for a weapon is always one step closer than being out of range. Shots at extreme range are base Ob 3.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        302.59999999999997,
+        462.0,
+        345.1
+      ],
+      "reading_order": 2,
+      "html": "<h3 id=\"flow-1\"><b>Optimal Range (Ob 2)</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        343.40000000000003,
+        926.1999999999999,
+        508.29999999999995
+      ],
+      "reading_order": 3,
+      "html": "<p>Without benefit of sighting mechanisms or precision mechanical devices, archers, crossbowmen and fusilliers are forced to rely on their own eyesight, depth perception, good judgment and the power of their weapon. Your target is easiest to hit when you're in optimal range. Shots from optimal range are base Ob 2.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        528.7,
+        420.2,
+        566.1
+      ],
+      "reading_order": 4,
+      "html": "<h3 id=\"flow-2\"><b>Too Close to Shoot</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        567.8000000000001,
+        926.1999999999999,
+        703.8
+      ],
+      "reading_order": 5,
+      "html": "<p>If you are at optimal range and you close with your opponent, you are too close to shoot—now you're in a melee. Range and Cover is over. Same goes for your opponent: If he is in optimal range for his weapon and he closes in with you, he's drawn you into a fight.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        722.5,
+        926.1999999999999,
+        787.1
+      ],
+      "reading_order": 6,
+      "html": "<p>Once a fight moves into the <i>too close to shoot</i> range, Range and Cover volleys end and players switch to melee using the Fight rules.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        809.1999999999999,
+        323.4,
+        850.0
+      ],
+      "reading_order": 7,
+      "html": "<h3 id=\"flow-3\"><b>Max Range</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        850.0,
+        926.1999999999999,
+        946.9000000000001
+      ],
+      "reading_order": 8,
+      "html": "<p>All missile weapons have a maximum range listed in paces to help give players a sense of their effectiveness and to allow GMs to better narrate space and distance in the game.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Picture",
+      "bbox": [
+        60.5,
+        882.3000000000001,
+        569.8000000000001,
+        1650.7
+      ],
+      "reading_order": 9,
+      "html": "",
+      "skipped": true,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        480.7,
+        984.3,
+        611.6,
+        1033.6
+      ],
+      "reading_order": 10,
+      "html": "<h2 id=\"flow-4\"><b>Cover</b></h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        169.4,
+        1042.1,
+        926.1999999999999,
+        1174.6999999999998
+      ],
+      "reading_order": 11,
+      "html": "<p>Terrain, cover and shields raise your obstacle to shoot your opponent. They don't interfere with maneuvering per se. The GM sets the terrain and cover when he sets up the Range and Cover conflict unless the players use skill tests like Fortifications or wises to make or find cover.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        169.4,
+        1196.8,
+        503.8,
+        1234.2
+      ],
+      "reading_order": 12,
+      "html": "<h3 id=\"flow-5\"><b>Cover Obstacle Penalties</b></h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        195.79999999999998,
+        1235.8999999999999,
+        926.1999999999999,
+        1392.3
+      ],
+      "reading_order": 13,
+      "html": "<ul><li>Trees, wall, barricade, hedge: +1 Ob</li><li>Fortification, forest, or other dense cover: +2 Ob</li><li>Shields: +1 Ob (see also Shields vs Missiles in the Armor and Shields chapter)</li></ul>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

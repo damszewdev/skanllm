@@ -1,0 +1,138 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "furniture-02bb42e4",
+  "page": "yanbaor2_ey-financial-sustainability-whitepaper.pdf_17.jpg",
+  "attributes": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "double_column",
+    "special_issue": [
+      "None"
+    ],
+    "subset": "v1.5"
+  },
+  "engine": "?",
+  "elapsed_s": null,
+  "has_reference_text": true,
+  "metrics": {
+    "cer": 0.0022,
+    "wer": 0.0278,
+    "cer_raw": 0.0022,
+    "wer_raw": 0.0278,
+    "gt_lines": 13,
+    "ocr_lines": 13,
+    "gt_chars": 3151,
+    "ocr_chars": 3158,
+    "order_score": 1.0,
+    "headings_ocr": 2,
+    "headings_gt": 2,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 9,
+    "error_score": 11
+  },
+  "tests": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omnidocbench/furniture-02bb42e4#001",
+      "dataset": "omnidocbench",
+      "doc": "furniture-02bb42e4",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 1.00)",
+      "gt": "Getting visibility into key cost drivers is a challenge,leading many institutions to engage in tactical cost-cutting exercises rather than working to transform their cost structures. Some of these tactical initiatives include cutting travel budgets, reducing energy bills and tightening spend on consumables by revisiting procurement processes, switching suppliers or renegotiating contracts.",
+      "ocr": "Getting visibility into key cost drivers is a challenge, leading many institutions to engage in tactical cost-cutting exercises rather than working to transform their cost structures. Some of these tactical initiatives include cutting travel budgets, reducing energy bills and tightening spend on consumables by revisiting procurement processes, switching suppliers or renegotiating contracts.",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/furniture-02bb42e4#002",
+      "dataset": "omnidocbench",
+      "doc": "furniture-02bb42e4",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 1.00)",
+      "gt": "When considering the best cost reduction strategies, most universities will need to improve their visibility of cost drivers,and in particular to understand which costs are fixed, and which are variable. To streamline cost structures,institutions require access to more granular and up-to-date data on the true costs of running each course and maintaining each center.",
+      "ocr": "When considering the best cost reduction strategies, most universities will need to improve their visibility of cost drivers, and in particular to understand which costs are fixed, and which are variable. To streamline cost structures, institutions require access to more granular and up-to-date data on the true costs of running each course and maintaining each center.",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/furniture-02bb42e4#003",
+      "dataset": "omnidocbench",
+      "doc": "furniture-02bb42e4",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.78)",
+      "gt": "tenured status and salary costs to lower expenditure. Other approaches to reducing payroll include cutting non-teaching staff through hiring freezes, replacing leavers with more junior staff and merging roles.",
+      "ocr": "Leaders are reluctant to include job reductions in cost-cutting measures, but some have been forced to reduce headcount, tenured status and salary costs to lower expenditure. Other approaches to reducing payroll include cutting non-teaching staff through hiring freezes, replacing leavers with more junior staff and merging roles.",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/furniture-02bb42e4#004",
+      "dataset": "omnidocbench",
+      "doc": "furniture-02bb42e4",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.53)",
+      "gt": "Leaders are reluctant to include job reductions in cost-cutting measures, but some have been forced to reduce headcount,",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/furniture-02bb42e4#005",
+      "dataset": "omnidocbench",
+      "doc": "furniture-02bb42e4",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 1.00)",
+      "gt": "While headcount reductions save money in the short term, leaders are apprehensive about the longer-term costs associated with these measures. Some noted the cultural cost of redundancies, with a loss of morale as remaining staff fear for the safety of their jobs. One Vice Chancellor in Australia said that reducing staff numbers inevitably removed staff who had just been trained or upskilled, creat",
+      "ocr": "While headcount reductions save money in the short term, leaders are apprehensive about the longer-term costs associated with these measures. Some noted the cultural cost of redundancies, with a loss of morale as remaining staff fear for the safety of their jobs. One Vice Chancellor in Australia said that reducing staff numbers inevitably removed staff who had just been trained or upskilled, creat",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/furniture-02bb42e4#006",
+      "dataset": "omnidocbench",
+      "doc": "furniture-02bb42e4",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.93)",
+      "gt": "Our biggest balance sheet risk is using our reserves for current operational expenses... and with our revenue going down, not generating enough profit to add to our reserves. CFO,Public University,US",
+      "ocr": "Our biggest balance sheet risk is using our reserves for current operational expenses... and with our revenue going down, not generating enough profit to add to our reserves.",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/furniture-02bb42e4#007",
+      "dataset": "omnidocbench",
+      "doc": "furniture-02bb42e4",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.33)",
+      "gt": "",
+      "ocr": "CFO, Public University, US"
+    },
+    {
+      "id": "omnidocbench/furniture-02bb42e4#008",
+      "dataset": "omnidocbench",
+      "doc": "furniture-02bb42e4",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 1.00)",
+      "gt": "Professor Patricia M.Davidson Vice Chancellor and President of the University of Wollongong, Australia",
+      "ocr": "Professor Patricia M. Davidson Vice Chancellor and President of the University of Wollongong, Australia",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/furniture-02bb42e4#009",
+      "dataset": "omnidocbench",
+      "doc": "furniture-02bb42e4",
+      "kind": "split_sentence",
+      "severity": 1,
+      "detail": "zdanie GT rozbite na dwie linie OCR",
+      "gt": "Our biggest balance sheet risk is using our reserves for current operational expenses... and with our revenue going down, not generating enough profit to add to our reserves. CFO,Public University,US",
+      "ocr": "Our biggest balance sheet risk is using our reserves for current operational expenses... and with our revenue going down, not generating enough profit to add to our reserves. ⏎ CFO, Public University, US"
+    }
+  ]
+}
