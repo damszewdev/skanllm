@@ -129,6 +129,7 @@ def _ocr_uploads(
     retain_exports: Callable[[list[ExportDocument]], None] | None = None,
     progress: Callable[[dict], None] | None = None,
     keep_ocr_formats: bool = True,
+    fixes: dict | None = None,
 ) -> dict:
     from .server import _configure_surya, _natural_key, _server_info
 
@@ -323,6 +324,7 @@ def _ocr_uploads(
             reports = fix_documents_flow(
                 export_data,
                 validator=validator,
+                fixes=fixes,
                 progress=lambda stage, current, total: progress(
                     {"type": "flow-progress", "stage": stage, "current": current, "total": total}
                 ) if progress else None,
@@ -486,6 +488,7 @@ def _import_doclang(
     retain_exports: Callable[[list[ExportDocument]], None] | None = None,
     progress: Callable[[dict], None] | None = None,
     keep_ocr_formats: bool = True,
+    fixes: dict | None = None,
 ) -> dict:
     from .doclang import doclang_to_export, validate_doclang
     from .doclang_rules import derive_toc, normalize_doclang
@@ -499,7 +502,7 @@ def _import_doclang(
     ]
     if progress:
         progress({"type": "file-start", "index": 0, "name": name})
-    fix_documents_flow([document], validate_order=False)
+    fix_documents_flow([document], validate_order=False, fixes=fixes)
     if retain_exports:
         retain_exports([document])
     markdown = document_markdown(document)
@@ -590,6 +593,7 @@ def _import_html(
     retain_exports: Callable[[list[ExportDocument]], None] | None = None,
     progress: Callable[[dict], None] | None = None,
     keep_ocr_formats: bool = True,
+    fixes: dict | None = None,
 ) -> dict:
     document = import_html_document(name, content)
     if metadata is not None:
@@ -619,6 +623,7 @@ def _import_html(
             reports = fix_documents_flow(
                 [document],
                 validator=validator,
+                fixes=fixes,
                 validate_order=False,
                 progress=lambda stage, current, total: progress(
                     {"type": "flow-progress", "stage": stage, "current": current, "total": total}
@@ -860,6 +865,7 @@ def _import_ready(
     retain_exports: Callable[[list[ExportDocument]], None] | None = None,
     progress: Callable[[dict], None] | None = None,
     keep_ocr_formats: bool = True,
+    fixes: dict | None = None,
 ) -> dict:
     """Import several ready HTML/DocLang files as one document and export it."""
 
@@ -875,7 +881,7 @@ def _import_ready(
             progress({"type": "file-start", "index": index, "name": path.name})
         try:
             document = _load_ready_document(path)
-            fix_document_flow(document)
+            fix_document_flow(document, fixes=fixes)
             if metadata is not None:
                 document.metadata = metadata
             documents.append(document)

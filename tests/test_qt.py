@@ -277,7 +277,7 @@ app.processEvents()
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_ready_tab_autofills_from_single_html(self):
-        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """
 from pathlib import Path
 from tempfile import TemporaryDirectory

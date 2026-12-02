@@ -717,6 +717,14 @@ def _join_paragraph(text: str) -> str:
     return "\n\n".join(part for part in joined if part)
 
 
+def _enabled(fixes: dict | None, key: str) -> bool:
+    """Every correction is on unless the settings explicitly disable it."""
+
+    if not fixes:
+        return True
+    return bool(fixes.get(key, True))
+
+
 def _strip_special_tokens(value: str) -> str:
     """Drop model control tokens such as ``<|Section-Header|>`` or ``<|71|>``."""
 
@@ -725,8 +733,9 @@ def _strip_special_tokens(value: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", _SPECIAL_TOKEN.sub("", value)).strip()
 
 
-def _normalize_block_html(html: str) -> str:
-    html = _strip_special_tokens(html)
+def _normalize_block_html(html: str, *, strip_tokens: bool = True) -> str:
+    if strip_tokens:
+        html = _strip_special_tokens(html)
     soup = BeautifulSoup(html, "html.parser")
     for br in soup.find_all("br"):
         if br.find_parent("table") is not None:
@@ -745,8 +754,9 @@ def _normalize_block_html(html: str) -> str:
     return str(soup)
 
 
-def _normalize_markdown(text: str) -> str:
-    text = _strip_special_tokens(text)
+def _normalize_markdown(text: str, *, strip_tokens: bool = True) -> str:
+    if strip_tokens:
+        text = _strip_special_tokens(text)
     text = normalize_bullet_markers(text)
     output: list[str] = []
     paragraph: list[str] = []
@@ -1640,7 +1650,9 @@ def _apply_pdf_toc(
         if document.markdown_pages is not None:
             headings = _process_markdown_headings(document.markdown_pages, anchor_prefix)
         else:
-            headings = _collect_block_headings(document.pages, anchor_prefix, validator)
+            headings = _collect_block_headings(
+        document.pages, anchor_prefix, validator if _enabled(fixes, "llm_headings") else None
+    )
     used: set[str] = set()
     result: list[TocEntry] = []
     for position, entry in enumerate(entries):
@@ -2408,6 +2420,7 @@ def fix_document_flow(
     progress: FlowProgress | None = None,
     anchor_prefix: str = "",
     validate_order: bool = True,
+    fixes: dict | None = None,
 ) -> FlowReport:
     report = FlowReport()
     early_profile = (
@@ -2417,10 +2430,16 @@ def fix_document_flow(
     )
     if document.markdown_pages is not None:
         report.scanned_toc_removed = _strip_scanned_toc_markdown(document.markdown_pages)
-        report.repeated_removed += _remove_repeated_markdown(document.markdown_pages)
+        if _enabled(fixes, "page_furniture"):
+            report.repeated_removed += _remove_repeated_markdown(document.markdown_pages)
         report.blocks_merged += _merge_continued_markdown_tables(document.markdown_pages)
-        _resolve_markdown_lists(document.markdown_pages, validator, report)
-        document.markdown_pages = [_normalize_markdown(page) for page in document.markdown_pages]
+        _resolve_markdown_lists(
+            document.markdown_pages, validator if _enabled(fixes, "llm_list_levels") else None, report
+        )
+        document.markdown_pages = [
+            _normalize_markdown(page, strip_tokens=_enabled(fixes, "strip_tokens"))
+            for page in document.markdown_pages
+        ]
         report.blocks_merged += _merge_markdown_pages(document.markdown_pages)
         entries = _process_markdown_headings(document.markdown_pages, anchor_prefix)
         if document.pdf_toc is not None:
@@ -2433,27 +2452,36 @@ def fix_document_flow(
         report.headings = len(document.toc_entries)
         return report
     report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
-    report.repeated_removed += _remove_repeated_blocks(document.pages)
-    report.demoted = _demote_numbered_runs(document.pages)
-    report.dialogue_unlisted = _unlist_dialogue_blocks(document.pages)
-    if validate_order:
-        _reorder_pages(document.pages, validator, report, progress)
-    report.blocks_merged += _merge_continued_table_blocks(document.pages)
-    _resolve_block_lists(document.pages, validator, report)
+    if _enabled(fixes, "page_furniture"):
+        report.repeated_removed += _remove_repeated_blocks(document.pages)
+    if _enabled(fixes, "numbered_runs"):
+        report.demoted = _demote_numbered_runs(document.pages)
+    if _enabled(fixes, "dialogue_lists"):
+        report.dialogue_unlisted = _unlist_dialogue_blocks(document.pages)
+    if validate_order and _enabled(fixes, "reorder_blocks"):
+        _reorder_pages(document.pages, validator if _enabled(fixes, "llm_order") else None, report, progress)
+    if _enabled(fixes, "merge_lines"):
+        report.blocks_merged += _merge_continued_table_blocks(document.pages)
+    _resolve_block_lists(document.pages, validator if _enabled(fixes, "llm_list_levels") else None, report)
     for _, blocks in document.pages:
         for block in blocks:
             if not _is_image(block) and getattr(block, "html", ""):
                 block.html = normalize_list_html(block.html)
-                block.html = _normalize_block_html(block.html)
-    _merge_blocks(document.pages, validator, report, progress)
-    _resolve_image_breaks(document.pages, validator, report, progress)
+                block.html = _normalize_block_html(block.html, strip_tokens=_enabled(fixes, "strip_tokens"))
+    if _enabled(fixes, "merge_lines"):
+        _merge_blocks(document.pages, validator if _enabled(fixes, "llm_merge") else None, report, progress)
+        _resolve_image_breaks(
+            document.pages, validator if _enabled(fixes, "llm_image_breaks") else None, report, progress
+        )
     document.pages = [
         (image, normalize_block_lists(blocks))
         for image, blocks in document.pages
         if blocks
     ]
     document.layout = False
-    headings = _collect_block_headings(document.pages, anchor_prefix, validator)
+    headings = _collect_block_headings(
+        document.pages, anchor_prefix, validator if _enabled(fixes, "llm_headings") else None
+    )
     entries = _dedupe_headings(headings)
     if document.pdf_toc is not None:
         document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, headings)
@@ -2476,6 +2504,7 @@ def fix_documents_flow(
     validator=None,
     progress: FlowProgress | None = None,
     validate_order: bool = True,
+    fixes: dict | None = None,
 ) -> list[FlowReport]:
     return [
         fix_document_flow(
@@ -2484,6 +2513,7 @@ def fix_documents_flow(
             progress=progress,
             anchor_prefix=f"doc{index}-" if index else "",
             validate_order=validate_order,
+            fixes=fixes,
         )
         for index, document in enumerate(documents)
     ]

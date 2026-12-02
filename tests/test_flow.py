@@ -112,6 +112,27 @@ class FlowTests(unittest.TestCase):
         self.assertIn("To jest zdanie które trwa.", document.pages[0][1][2].html)
         self.assertEqual([entry.text for entry in document.toc_entries], ["Rozdział 1"])
 
+    def test_fixes_dict_disables_individual_corrections(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = []
+        for number in range(4):
+            pages.append(
+                (
+                    image,
+                    [
+                        block("PageHeader", "<p>Powtarzany nagłówek</p>", 0, (100, 20, 900, 60)),
+                        block("Text", "<p>Treść.</p>", 1),
+                        block("PageFooter", f"<p>Strona {number + 1}</p>", 2, (100, 1340, 900, 1380)),
+                    ],
+                )
+            )
+        document = ExportDocument("test.pdf", pages)
+
+        report = fix_document_flow(document, fixes={"page_furniture": False})
+
+        self.assertEqual(report.repeated_removed, 0)
+        self.assertEqual(len(document.pages[0][1]), 3)
+
     def test_dialogue_in_list_is_rendered_as_paragraphs(self):
         image = Image.new("RGB", (1000, 1400), "white")
         dialogue = (

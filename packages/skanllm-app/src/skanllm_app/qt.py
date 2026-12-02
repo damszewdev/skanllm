@@ -3,7 +3,8 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
-from dataclasses import asdict, dataclass
+import json
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -82,6 +83,51 @@ def default_model(engine: str, current: str = SURYA_MODEL) -> str:
 
 
 @dataclass
+class Fixes:
+    """Which post-OCR corrections run; everything is on by default."""
+
+    strip_tokens: bool = True
+    page_furniture: bool = True
+    numbered_runs: bool = True
+    dialogue_lists: bool = True
+    merge_lines: bool = True
+    reorder_blocks: bool = True
+    llm_order: bool = True
+    llm_image_breaks: bool = True
+    llm_list_levels: bool = True
+    llm_merge: bool = True
+    llm_headings: bool = True
+
+    def as_dict(self) -> dict[str, bool]:
+        return asdict(self)
+
+
+FIX_GROUPS = (
+    (
+        "fixes.scripts",
+        (
+            ("strip_tokens", "fixes.strip_tokens", "fixes.strip_tokens_help"),
+            ("page_furniture", "fixes.page_furniture", "fixes.page_furniture_help"),
+            ("numbered_runs", "fixes.numbered_runs", "fixes.numbered_runs_help"),
+            ("dialogue_lists", "fixes.dialogue_lists", "fixes.dialogue_lists_help"),
+            ("merge_lines", "fixes.merge_lines", "fixes.merge_lines_help"),
+            ("reorder_blocks", "fixes.reorder_blocks", "fixes.reorder_blocks_help"),
+        ),
+    ),
+    (
+        "fixes.llm",
+        (
+            ("llm_order", "fixes.llm_order", "fixes.llm_order_help"),
+            ("llm_image_breaks", "fixes.llm_image_breaks", "fixes.llm_image_breaks_help"),
+            ("llm_list_levels", "fixes.llm_list_levels", "fixes.llm_list_levels_help"),
+            ("llm_merge", "fixes.llm_merge", "fixes.llm_merge_help"),
+            ("llm_headings", "fixes.llm_headings", "fixes.llm_headings_help"),
+        ),
+    ),
+)
+
+
+@dataclass
 class Settings:
     engine: str = "surya"
     model: str = SURYA_MODEL
@@ -96,6 +142,7 @@ class Settings:
     webp_images: bool = True
     export_ocr_formats: bool = True
     language: str = "system"
+    fixes: Fixes = field(default_factory=Fixes)
 
 
 def as_bool(value) -> bool:
@@ -105,13 +152,24 @@ def as_bool(value) -> bool:
 def load_settings() -> Settings:
     store = QSettings("skanllm", "desktop")
     values = asdict(Settings())
+    values.pop("fixes", None)
     for key in values:
         stored = store.value(key)
         if stored is not None:
             values[key] = stored
     if store.value("flow_qwen") is None and store.contains("flow_gemma"):
         values["flow_qwen"] = store.value("flow_gemma")
-    settings = Settings(**values)
+    fixes = Fixes()
+    stored_fixes = store.value("fixes")
+    if stored_fixes:
+        try:
+            data = json.loads(stored_fixes)
+        except (TypeError, ValueError):
+            data = {}
+        for key in asdict(fixes):
+            if key in data:
+                setattr(fixes, key, as_bool(data[key]))
+    settings = Settings(**values, fixes=fixes)
     if settings.engine not in {"surya", "lighton", "chrome-lens"}:
         settings.engine = "surya"
     if settings.language != "system" and settings.language not in {language.code for language in available_languages()}:
@@ -132,7 +190,10 @@ def load_settings() -> Settings:
 def save_settings(settings: Settings) -> None:
     store = QSettings("skanllm", "desktop")
     for key, value in asdict(settings).items():
+        if key == "fixes":
+            continue
         store.setValue(key, value)
+    store.setValue("fixes", json.dumps(settings.fixes.as_dict(), ensure_ascii=False))
     store.sync()
 
 
@@ -385,6 +446,7 @@ class OcrWorker(QThread):
                     retain_exports=lambda documents: setattr(self, "exports", documents),
                     progress=self.progress.emit,
                     keep_ocr_formats=self.settings.export_ocr_formats,
+                    fixes=self.settings.fixes.as_dict(),
                 )
         except Exception as error:
             self.failed.emit(str(error))
@@ -421,6 +483,7 @@ class HtmlWorker(QThread):
                     retain_exports=lambda documents: setattr(self, "exports", documents),
                     progress=self.progress.emit,
                     keep_ocr_formats=self.settings.export_ocr_formats,
+                    fixes=self.settings.fixes.as_dict(),
                 )
             else:
                 payload = _import_html(
@@ -439,6 +502,7 @@ class HtmlWorker(QThread):
                     retain_exports=lambda documents: setattr(self, "exports", documents),
                     progress=self.progress.emit,
                     keep_ocr_formats=self.settings.export_ocr_formats,
+                    fixes=self.settings.fixes.as_dict(),
                 )
         except Exception as error:
             self.failed.emit(str(error))
@@ -484,13 +548,52 @@ class ReadyWorker(QThread):
             self.result.emit(payload)
 
 
+def _scroll_body(dialog: QDialog, min_width: int = 560) -> tuple[QWidget, QVBoxLayout, QHBoxLayout]:
+    """Give a dialog a scrollable body and a pinned button row.
+
+    Dialogs that grow with content (a wrapped note, an eleventh checkbox) used to
+    squeeze their own widgets below the size the layout needs, which clipped labels.
+    Scrolling keeps every row readable and keeps the buttons reachable on small screens.
+    """
+
+    outer = QVBoxLayout(dialog)
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.NoFrame)
+    content = QWidget()
+    body = QVBoxLayout(content)
+    body.setContentsMargins(0, 0, 0, 0)
+    scroll.setWidget(content)
+    outer.addWidget(scroll, 1)
+    buttons = QHBoxLayout()
+    outer.addLayout(buttons)
+    dialog.setMinimumWidth(min_width)
+    dialog.setMinimumHeight(320)
+    dialog.content = content  # type: ignore[attr-defined]
+    return content, body, buttons
+
+
+def _fit_dialog(dialog: QDialog, content: QWidget, extra: int = 96) -> None:
+    """Open at the height the content actually needs, capped by the screen."""
+
+    width = dialog.width()
+    needed = content.layout().heightForWidth(width - 24) if content.layout() else -1
+    height = (needed if needed > 0 else content.sizeHint().height()) + extra
+    screen = dialog.screen()
+    if screen:
+        available = screen.availableGeometry()
+        width = min(width, available.width() - 40)
+        height = min(height, available.height() - 60)
+    dialog.resize(width, max(height, dialog.minimumHeight()))
+
+
 class MetadataDialog(QDialog):
     def __init__(self, metadata: DocumentMetadata, translator: Translator, parent: QWidget | None = None, default_title: str = ""):
         super().__init__(parent)
         self.t = translator
         self.setWindowTitle(self.t("metadata.title"))
-        self.setMinimumWidth(560)
-        layout = QVBoxLayout(self)
+        self.resize(620, 680)
+        content, layout, buttons = _scroll_body(self)
         form = QFormLayout()
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         self.kind = QComboBox()
@@ -552,15 +655,14 @@ class MetadataDialog(QDialog):
         note = QLabel(self.t("metadata.note"))
         note.setWordWrap(True)
         layout.addWidget(note)
-        buttons = QHBoxLayout()
         save = QPushButton(self.t("common.apply"))
         cancel = QPushButton(self.t("common.cancel"))
         buttons.addStretch(1)
         buttons.addWidget(cancel)
         buttons.addWidget(save)
-        layout.addLayout(buttons)
         save.clicked.connect(self.accept)
         cancel.clicked.connect(self.reject)
+        _fit_dialog(self, content)
 
     def update_cover_fields(self) -> None:
         self.cover_path.setEnabled(self.cover_file.isChecked())
@@ -590,6 +692,58 @@ class MetadataDialog(QDialog):
             language=self.language.text().strip() or "pl",
             cover=cover,
         )
+
+
+class FixesDialog(QDialog):
+    """Fine-grained toggles for post-OCR scripts and the LLM redactor."""
+
+    def __init__(self, fixes: Fixes, translator: Translator, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.t = translator
+        self.setWindowTitle(self.t("fixes.title"))
+        self.resize(660, 640)
+        content, layout, buttons = _scroll_body(self, 620)
+        self.boxes: dict[str, QCheckBox] = {}
+        for group_key, items in FIX_GROUPS:
+            group = QGroupBox(self.t(group_key))
+            group_layout = QVBoxLayout(group)
+            for key, label_key, help_key in items:
+                checkbox = QCheckBox(self.t(label_key))
+                checkbox.setChecked(bool(getattr(fixes, key)))
+                checkbox.setToolTip(self.t(help_key))
+                self.boxes[key] = checkbox
+                group_layout.addWidget(checkbox)
+            layout.addWidget(group)
+        for label_key, value in (
+            ("fixes.enable_all", True),
+            ("fixes.disable_all", False),
+        ):
+            button = QPushButton(self.t(label_key))
+            button.clicked.connect(lambda _checked=False, state=value: self.set_all(state))
+            buttons.addWidget(button)
+        defaults = QPushButton(self.t("settings.restore_defaults"))
+        defaults.clicked.connect(lambda: self.apply(Fixes()))
+        buttons.addWidget(defaults)
+        buttons.addStretch(1)
+        cancel = QPushButton(self.t("common.cancel"))
+        save = QPushButton(self.t("common.apply"))
+        cancel.clicked.connect(self.reject)
+        save.clicked.connect(self.accept)
+        buttons.addWidget(cancel)
+        buttons.addWidget(save)
+        layout.addStretch(1)
+        _fit_dialog(self, content)
+
+    def set_all(self, state: bool) -> None:
+        for checkbox in self.boxes.values():
+            checkbox.setChecked(state)
+
+    def apply(self, fixes: Fixes) -> None:
+        for key, checkbox in self.boxes.items():
+            checkbox.setChecked(bool(getattr(fixes, key)))
+
+    def values(self) -> Fixes:
+        return Fixes(**{key: checkbox.isChecked() for key, checkbox in self.boxes.items()})
 
 
 class SettingsDialog(QDialog):
@@ -645,6 +799,7 @@ class SettingsDialog(QDialog):
         self.fix_flow.setChecked(settings.fix_flow)
         self.export_ocr = QCheckBox(self.t("settings.export_ocr"))
         self.export_ocr.setChecked(settings.export_ocr_formats)
+        self.fixes = settings.fixes
         self.editor_active = QCheckBox(self.t("settings.editor_active"))
         self.editor_active.setChecked(settings.flow_qwen)
         self.editor_model = QComboBox()
@@ -658,8 +813,12 @@ class SettingsDialog(QDialog):
         form.addRow(label("settings.pandoc_pages"), self.pandoc)
         self.restore_defaults = QPushButton(self.t("settings.restore_defaults"))
         form.addRow(self.restore_defaults)
+        self.fixes_button = QPushButton(self.t("settings.fixes"))
+        self.fixes_button.setToolTip(self.t("settings.fixes_help"))
+        self.fixes_button.clicked.connect(self.edit_fixes)
         form.addRow(self.grounding)
         form.addRow(self.fix_flow)
+        form.addRow(self.fixes_button)
         form.addRow(self.export_ocr)
         form.addRow(self.editor_active)
         form.addRow(label("settings.editor_model"), self.editor_model)
@@ -696,6 +855,11 @@ class SettingsDialog(QDialog):
         self.pandoc.setValue(defaults.pandoc_chunk_pages)
         self.update_fields()
 
+    def edit_fixes(self) -> None:
+        dialog = FixesDialog(self.fixes, self.t, self)
+        if dialog.exec():
+            self.fixes = dialog.values()
+
     def values(self) -> Settings:
         engine = self.engine.currentData()
         return Settings(
@@ -712,6 +876,7 @@ class SettingsDialog(QDialog):
             webp_images=True,
             export_ocr_formats=self.export_ocr.isChecked(),
             language=self.language.currentData(),
+            fixes=self.fixes,
         )
 
     def update_fields(self) -> None:
