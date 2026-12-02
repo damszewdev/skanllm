@@ -19,10 +19,10 @@ Wyniki po pięciu rundach poprawek (te same bloki OCR):
 
 | przebieg | CER | mediana CER | testy | błędy |
 | --- | ---: | ---: | ---: | ---: |
-| surowy OCR | 0,134 | 0,063 | 30/39 | 132 |
-| po poprawkach | **0,119** | **0,048** | **31/39** | **116** |
+| surowy OCR | 0,134 | 0,063 | 30/39 | 127 |
+| po poprawkach | **0,030** | **0,019** | **31/39** | **79** |
 
-Największe zyski: usuwanie tokenów specjalnych modelu (5 → 0), żywa pagina z zmieniającą się datą (41 → 26 `extra_text`), numerowane listy przestają być nagłówkami (6 → 3 `wrong_heading_levels`). Szczegóły i taksonomia błędów: `bench/results/COMPARISON.md`, `bench/TAXONOMY.md`.
+Największe zyski: kolejność czytania w układzie wielokolumnowym (XY-cut; CER strony gazetowej 0,465 → 0,019, `column_order` 10 → 0), usuwanie tokenów specjalnych modelu (5 → 0), żywa pagina ze zmieniającą się datą (41 → 9 `extra_text`), numerowane listy przestają być nagłówkami (6 → 3 `wrong_heading_levels`). Szczegóły i taksonomia błędów: `bench/results/COMPARISON.md`, `bench/TAXONOMY.md`.
 
 ## Struktura projektu
 
