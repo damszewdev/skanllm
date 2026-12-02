@@ -1,0 +1,17 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "furniture-02bb42e4",
+  "page_file": "page.png",
+  "source_path": "yanbaor2_ey-financial-sustainability-whitepaper.pdf_17.jpg",
+  "page_attribute": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "double_column",
+    "special_issue": [
+      "None"
+    ],
+    "subset": "v1.5"
+  },
+  "reference_text": true,
+  "license": "patrz README datasetu"
+}

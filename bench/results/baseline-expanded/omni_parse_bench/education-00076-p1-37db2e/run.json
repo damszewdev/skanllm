@@ -1,0 +1,25 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "education-00076-p1-37db2e",
+  "page": "omni_parse_bench/education-00076-p1-37db2e/page.png",
+  "url": "http://127.0.0.1:18080/v1",
+  "model": "datalab-to/surya-ocr-2.5-gguf",
+  "chars": 1242,
+  "lines": 32,
+  "engine": "direct",
+  "engine_label": "surya RecognitionPredictor → ramalama",
+  "command": [
+    "/tmp/skanllm-bench/.venv/bin/python",
+    "/tmp/skanllm-bench/bench/_surya_direct.py",
+    "/tmp/skanllm-bench/bench/corpus/omni_parse_bench/education-00076-p1-37db2e/page.png",
+    "--out",
+    "/tmp/skanllm-bench/bench/results/omni_parse_bench/education-00076-p1-37db2e",
+    "--url",
+    "http://127.0.0.1:18080/v1",
+    "--parallel",
+    "2"
+  ],
+  "elapsed_s": 4.08,
+  "blocks": true,
+  "model_elapsed_s": 3.62
+}

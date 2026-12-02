@@ -1,0 +1,97 @@
+{
+  "width": 1700,
+  "height": 2200,
+  "blocks": [
+    {
+      "label": "PageHeader",
+      "bbox": [
+        103.7,
+        99.0,
+        419.9,
+        136.4
+      ],
+      "reading_order": 0,
+      "html": "<p>Morgan Stanley | RESEARCH</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageHeader",
+      "bbox": [
+        1530.0,
+        103.4,
+        1586.1000000000001,
+        134.2
+      ],
+      "reading_order": 1,
+      "html": "<p>IDEA</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        103.7,
+        244.20000000000002,
+        571.2,
+        310.2
+      ],
+      "reading_order": 2,
+      "html": "<h1>Financial Summary</h1>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        610.3,
+        345.4,
+        1018.3,
+        382.79999999999995
+      ],
+      "reading_order": 3,
+      "html": "<h2>Exhibit 28: JDL: Financial Summary</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Table",
+      "bbox": [
+        610.3,
+        387.2,
+        1586.1000000000001,
+        1238.6
+      ],
+      "reading_order": 4,
+      "html": "<table><tr><th>Profit &amp; Loss (Rmb mn)</th><th>2023</th><th>2024</th><th>2025E</th><th>2026E</th><th>2027E</th><th>Ratio Analysis</th><th>Growth (%)</th></tr><tr><td><b>Total revenue</b></td><td><b>166,625</b></td><td><b>182,838</b></td><td><b>203,476</b></td><td><b>220,760</b></td><td><b>237,593</b></td><td><b>Growth (%)</b></td><td><b>7.7</b></td></tr><tr><td>From integrated supply chain customers</td><td>81,470</td><td>87,355</td><td>96,856</td><td>102,933</td><td>107,472</td><td><b>Total revenue</b></td><td>21.3 9.7 11.3 8.5 7.7</td></tr><tr><td>From other customers</td><td>48,875</td><td>55,103</td><td>61,800</td><td>68,525</td><td>75,989</td><td>From integrated supply chain customers</td><td>5.2 7.2 10.9 6.3 4.4</td></tr><tr><td><b>Cost of Revenue</b></td><td><b>(153,978)</b></td><td><b>(164,000)</b></td><td><b>(183,390)</b></td><td><b>(199,040)</b></td><td><b>(214,580)</b></td><td>From other customers</td><td>7.2 12.7 12.2 10.9 10.9</td></tr><tr><td>Employee benefit expenses</td><td>(55,328)</td><td>(61,500)</td><td>(69,771)</td><td>(76,175)</td><td>(83,694)</td><td><b>Cost of Revenue</b></td><td><b>20.9 6.5 11.8 8.5 7.8</b></td></tr><tr><td>Outsourcing cost</td><td>(60,293)</td><td>(63,300)</td><td>(72,175)</td><td>(77,423)</td><td>(82,886)</td><td>Employee benefit expenses</td><td>23.9 11.2 13.4 9.2 9.9</td></tr><tr><td>Rental cost</td><td>(12,842)</td><td>(12,800)</td><td>(12,726)</td><td>(13,363)</td><td>(14,031)</td><td>Outsourcing cost</td><td>16.9 5.0 14.0 7.3 7.1</td></tr><tr><td>Depreciation and amortization</td><td>(3,913)</td><td>(4,200)</td><td>(4,688)</td><td>(5,588)</td><td>(6,635)</td><td>Rental cost</td><td>14.7 -0.3 -0.6 5.0 5.0</td></tr><tr><td>Others</td><td>(21,603)</td><td>(22,200)</td><td>(24,031)</td><td>(26,491)</td><td>(27,355)</td><td><b>Gross Profit</b></td><td><b>25.7 49.0 6.6 8.1 6.4</b></td></tr><tr><td><b>Gross Profit</b></td><td><b>12,647</b></td><td><b>18,838</b></td><td><b>20,086</b></td><td><b>21,720</b></td><td><b>23,113</b></td><td>SGBA</td><td>15.3 5.6 6.3 7.2 7.7</td></tr><tr><td>Selling and marketing expense</td><td>(4,999)</td><td>(5,686)</td><td>(5,860)</td><td>(6,292)</td><td>(6,774)</td><td><b>Operating Profit</b></td><td><b>-358.0 762.9 7.3 10.1 4.0</b></td></tr><tr><td>R&amp;D expense</td><td>(3,571)</td><td>(3,571)</td><td>(3,866)</td><td>(4,194)</td><td>(4,516)</td><td><b>Profit Before Tax</b></td><td><b>-199.4 686.1 11.1 11.9 7.7</b></td></tr><tr><td>General and admin expense</td><td>(3,353)</td><td>(3,335)</td><td>(3,663)</td><td>(3,863)</td><td>(4,160)</td><td><b>Net Profit, Reported</b></td><td><b>-135.5 1,410.2 5.4 7.5 7.7</b></td></tr><tr><td><b>Operating Profit</b></td><td><b>724</b></td><td><b>6,244</b></td><td><b>6,697</b></td><td><b>7,371</b></td><td><b>7,663</b></td><td><b>Net Profit, Non-IFRS</b></td><td><b>418.5 245.9 15.1 11.9 6.9</b></td></tr><tr><td>Other income</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td><b>Adj.EBIT</b></td><td><b>39.3 193.0 6.6 10.5 3.7</b></td></tr><tr><td>Finance income</td><td>1,404</td><td>1,462</td><td>1,683</td><td>1,878</td><td>2,163</td><td><b>Adj.EBITDA</b></td><td><b>25.4 35.4 4.0 6.7 5.3</b></td></tr><tr><td>Finance expense</td><td>(1,037)</td><td>(1,030)</td><td>(959)</td><td>(940)</td><td>(877)</td><td><b>Diluted EPS (Rmb)</b></td><td><b>-155.7 901.3 16.0 11.6 7.5</b></td></tr><tr><td>Other non-operating expense (income)</td><td>(236)</td><td>47</td><td>52</td><td>55</td><td>59</td><td><b>Adjusted EPS (Rmb)</b></td><td><b>418.5 244.3 14.8 11.9 6.9</b></td></tr><tr><td><b>Profit Before Tax</b></td><td><b>855</b></td><td><b>6,724</b></td><td><b>7,472</b></td><td><b>8,364</b></td><td><b>9,007</b></td><td><b>Margins (%)</b></td><td></td></tr><tr><td>Taxation Expense (credit)</td><td>(452)</td><td>(628)</td><td>(1,048)</td><td>(1,459)</td><td>(1,572)</td><td>Gross profit margin</td><td>7.6 10.3 9.9 9.8 9.7</td></tr><tr><td><b>Net Profit, Reported</b></td><td><b>404</b></td><td><b>6,096</b></td><td><b>6,425</b></td><td><b>6,904</b></td><td><b>7,436</b></td><td>EBITDA margin</td><td>8.5 10.5 9.8 9.6 9.4</td></tr><tr><td>() Minority interest</td><td>551</td><td>890</td><td>476</td><td>229</td><td>262</td><td>Operating margin</td><td>0.4 3.4 3.3 3.3 3.2</td></tr><tr><td><b>Net Profit Attributable to Owners of the Company</b></td><td><b>(147)</b></td><td><b>5,206</b></td><td><b>5,948</b></td><td><b>6,675</b></td><td><b>7,373</b></td><td><b>Return (%)</b></td><td></td></tr><tr><td><b>Net Profit to Owners, Non-IFRS</b></td><td><b>1,985</b></td><td><b>6,867</b></td><td><b>7,904</b></td><td><b>8,844</b></td><td><b>9,454</b></td><td>ROE</td><td>4.3 14.3 14.3 14.1 13.3</td></tr><tr><td><b>Adj.EBIT</b></td><td><b>2,370</b></td><td><b>6,944</b></td><td><b>7,403</b></td><td><b>8,184</b></td><td><b>8,483</b></td><td>ROA</td><td>1.8 6.0 6.4 6.6 6.6</td></tr><tr><td><b>Adj.EBITDA</b></td><td><b>14,130</b></td><td><b>19,129</b></td><td><b>19,896</b></td><td><b>21,238</b></td><td><b>22,353</b></td><td><b>Gearing (%)</b></td><td></td></tr><tr><td>Diluted EPS (Rmb)</td><td>0.09</td><td>0.94</td><td>1.08</td><td>1.21</td><td>1.30</td><td>Net debt/equity</td><td>NA NA NA NA NA</td></tr><tr><td><b>Adjusted EPS (Rmb)</b></td><td><b>0.30</b></td><td><b>1.04</b></td><td><b>1.19</b></td><td><b>1.33</b></td><td><b>1.42</b></td><td>Long-term debt/equity</td><td>28.0 19.4 20.8 17.9 15.4</td></tr><tr><td><b>Balance Sheet (Rmb mn)</b></td><td><b>2023</b></td><td><b>2024</b></td><td><b>2025E</b></td><td><b>2026E</b></td><td><b>2027E</b></td><td><b>Total debt/equity</b></td><td>49.2 36.8 36.1 31.1 26.8</td></tr><tr><td>Net fixed assets</td><td>16,060</td><td>16,002</td><td>18,274</td><td>20,285</td><td>21,816</td><td>Net interest coverage (x)</td><td>2.3 6.7 7.7 8.7 9.7</td></tr><tr><td>Others</td><td>40,183</td><td>34,126</td><td>32,515</td><td>30,881</td><td>29,298</td><td><b>Operating Data</b></td><td><b>2023 2024 2025E 2026E 2027E</b></td></tr><tr><td><b>Total non-current assets</b></td><td><b>56,243</b></td><td><b>50,128</b></td><td><b>50,789</b></td><td><b>51,165</b></td><td><b>51,114</b></td><td>No. of external integrated supply chain custs</td><td>74,714 80,703 92,808 101,161 110,266</td></tr><tr><td>Cash &amp; other liquid assets</td><td>33,267</td><td>39,657</td><td>47,481</td><td>54,634</td><td>63,007</td><td>ARPC (in Rmb)</td><td>420 400 388 377 365</td></tr><tr><td>Non-cash assets</td><td>23,392</td><td>28,083</td><td>30,358</td><td>32,254</td><td>34,116</td><td><b>Growth (%)</b></td><td></td></tr><tr><td><b>Total current assets</b></td><td><b>56,658</b></td><td><b>67,740</b></td><td><b>77,839</b></td><td><b>86,888</b></td><td><b>97,323</b></td><td>No. of external integrated supply chain custs</td><td><b>(6.5) 8.0 15.0 9.0 9.0</b></td></tr><tr><td>Short-term debt</td><td>11,727</td><td>10,978</td><td>10,465</td><td>9,973</td><td>9,502</td><td>ARPC (in Rmb)</td><td>15.2 (4.8) (3.0) (3.0) (3.0)</td></tr><tr><td>Other current liabilities</td><td>27,605</td><td>28,735</td><td>32,312</td><td>35,773</td><td>39,298</td><td><b>Modelware Valuation (x)</b></td><td><b>2023 2024E 2025E 2026E 2027E</b></td></tr><tr><td><b>Total current liabilities</b></td><td><b>39,331</b></td><td><b>39,712</b></td><td><b>42,776</b></td><td><b>45,746</b></td><td><b>48,800</b></td><td>P/E</td><td>25.5 11.6 9.6e 8.6e 8.0e 8.0 e</td></tr><tr><td>Long-term debt</td><td>15,526</td><td>12,192</td><td>14,289</td><td>13,576</td><td>12,895</td><td>P/BV</td><td>1.2 1.4 1.2e 1.1e 0.9e 0.9 e</td></tr><tr><td>Other long-term liabilities</td><td>2,671</td><td>2,997</td><td>2,997</td><td>2,997</td><td>2,997</td><td>EV/Sales</td><td>0.4 0.4 0.3e 0.2e 0.2e 0.2 e</td></tr><tr><td><b>Total non-current liabilities</b></td><td><b>18,197</b></td><td><b>15,189</b></td><td><b>17,286</b></td><td><b>16,573</b></td><td><b>15,891</b></td><td><b>EV/EBIT</b></td><td>25.3 10.3 8.0e 6.1e 4.6e 4.6 e</td></tr><tr><td><b>Net Assets</b></td><td><b>55,374</b></td><td><b>62,967</b></td><td><b>68,566</b></td><td><b>75,735</b></td><td><b>83,545</b></td><td><b>MW ROE (%)</b></td><td>15.2 (4.8) (3.0) (3.0) (3.0)</td></tr><tr><td>Shareholders equity</td><td>48,158</td><td>55,320</td><td>62,757</td><td>71,034</td><td>79,920</td><td></td><td></td></tr><tr><td>Minority Interests</td><td>7,216</td><td>7,647</td><td>5,809</td><td>4,701</td><td>3,625</td><td></td><td></td></tr><tr><td><b>Capital Employed</b></td><td><b>55,374</b></td><td><b>62,967</b></td><td><b>68,566</b></td><td><b>75,735</b></td><td><b>83,545</b></td><td></td><td></td></tr></table><br/><table><tr><th>Cash Flow Statement (Rmb mn)</th><th>2023</th><th>2024</th><th>2025E</th><th>2026E</th><th>2027E</th><th></th></tr><tr><td>Net profit/ (loss)</td><td>1,167</td><td>7,088</td><td>7,683</td><td>8,270</td><td>8,906</td><td></td></tr><tr><td>Depreciation and amortisation</td><td>12,328</td><td>12,664</td><td>12,960</td><td>13,621</td><td>14,438</td><td></td></tr><tr><td>Fair value change</td><td>63</td><td>(353)</td><td>-</td><td>-</td><td>-</td><td></td></tr><tr><td>Share-based payments</td><td>787</td><td>468</td><td>230</td><td>237</td><td>242</td><td></td></tr><tr><td>Other non-cash items</td><td>1,244</td><td>835</td><td>1,244</td><td>1,567</td><td>1,564</td><td></td></tr><tr><td><b>Operating cash flow before movement in working capital</b></td><td><b>15,590</b></td><td><b>20,701</b></td><td><b>22,117</b></td><td><b>23,694</b></td><td><b>25,150</b></td><td></td></tr><tr><td>Capex</td><td>(5,436)</td><td>(5,592)</td><td>(9,186)</td><td>(8,921)</td><td>(9,570)</td><td></td></tr><tr><td>(Payment)/ maturity of restricted cash, deposits and financial a:</td><td>(1,600)</td><td>3,849</td><td>-</td><td>-</td><td>-</td><td></td></tr><tr><td>Change in working capital</td><td>762</td><td>90</td><td>625</td><td>621</td><td>659</td><td></td></tr><tr><td>Sale of fixed assets/investments</td><td>395</td><td>956</td><td>(418)</td><td>(410)</td><td>(401)</td><td></td></tr><tr><td><b>Net cash used in operating and investing activities</b></td><td><b>9,710</b></td><td><b>20,004</b></td><td><b>13,138</b></td><td><b>14,984</b></td><td><b>15,838</b></td><td></td></tr><tr><td>Shares issuance</td><td>-</td><td>-</td><td>0</td><td>0</td><td>0</td><td></td></tr><tr><td>Dividend and interests paid</td><td>(1,056)</td><td>(1,006)</td><td>(959)</td><td>(940)</td><td>(877)</td><td></td></tr><tr><td>Net borrowing/repayment</td><td>3,460</td><td>(2,354)</td><td>2,840</td><td>-</td><td>-</td><td></td></tr><tr><td>Principal portion of lease payments</td><td>(7,391)</td><td>(7,200)</td><td>(7,337)</td><td>(7,034)</td><td>(6,730)</td><td></td></tr><tr><td>JD Group</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td></tr><tr><td>Others</td><td>20</td><td>(386)</td><td>142</td><td>142</td><td>142</td><td></td></tr><tr><td><b>Net cash flow</b></td><td><b>4,744</b></td><td><b>9,058</b></td><td><b>7,824</b></td><td><b>7,153</b></td><td><b>8,373</b></td><td></td></tr><tr><td>Beginning cash</td><td>21,495</td><td>17,207</td><td>25,812</td><td>33,636</td><td>40,789</td><td></td></tr><tr><td><b>Ending cash</b></td><td><b>17,207</b></td><td><b>25,812</b></td><td><b>33,636</b></td><td><b>40,789</b></td><td><b>49,162</b></td><td></td></tr></table>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        610.3,
+        1242.9999999999998,
+        1025.1,
+        1271.6
+      ],
+      "reading_order": 5,
+      "html": "<p>Source: Company data, Morgan Stanley Research Estimates</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        103.7,
+        2118.6,
+        142.8,
+        2149.4
+      ],
+      "reading_order": 6,
+      "html": "<p>14</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

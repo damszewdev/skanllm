@@ -1,0 +1,12 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "research-00097-p1-d8c524",
+  "page_file": "page.png",
+  "source_path": "pages/docparsing_images-images_c2b24bac_images_research_academic_paper_00097-p1.png",
+  "gold_tests": 6,
+  "tags": [
+    "Latn",
+    "eng"
+  ],
+  "license": "per-source, patrz licenses/README.md w repo"
+}

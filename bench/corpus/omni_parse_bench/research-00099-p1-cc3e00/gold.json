@@ -1,0 +1,46 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_d68e17de_p1_orderq_0",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Hani",
+        "Latn",
+        "cmn",
+        "eng",
+        "multi_column"
+      ],
+      "args": {
+        "before": {
+          "text": "Key words: international logistics hub; SWOT analysis; devel",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "从 2010 年 43.39%降到 2019 年的 34%，而第三产业从 2010 年 52.29%增加到 2019 年的 63%。西安市生产总值持续增加及三大",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_d68e17de_p1_panelq_3",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "multi_column"
+      ],
+      "args": {
+        "content": {
+          "text": "Key words: international logistics hub; SWOT analysis; devel",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

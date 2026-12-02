@@ -1,0 +1,162 @@
+{
+  "width": 1700,
+  "height": 2200,
+  "blocks": [
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        243.09999999999997,
+        264.0,
+        1317.5,
+        290.40000000000003
+      ],
+      "reading_order": 1,
+      "html": "<h3 id=\"flow-0\">G.1.3. BOUNDS ON THE SECOND MOMENT ALONG THE FINITE-PARTICLE SYSTEMS</h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        243.09999999999997,
+        314.59999999999997,
+        1455.2,
+        385.0
+      ],
+      "reading_order": 2,
+      "html": "<p>In this section, we show that along the finite-particle dynamics (16) and algorithm (20), the distributions remain in <math>\\mathcal{P}(\\mathbb{R}^{2dN})</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        243.09999999999997,
+        389.4,
+        1473.9,
+        499.40000000000003
+      ],
+      "reading_order": 3,
+      "html": "<p>Under Assumption 1, recall from Theorem 35 (in Section H) that there exists a unique equilibrium point <math>z^* = (x^*, y^*) \\in \\mathbb{R}^{2d}</math> which satisfies <math>\\nabla V(z^*) = 0</math>. Define <math>\\mathbf{z}^* = (x^*, \\dots, x^*, y^*, \\dots, y^*) \\in \\mathbb{R}^{2dN}</math>. Then by construction, <math>b^{\\mathbf{Z}}(\\mathbf{z}^*) = 0</math>, where <math>b^{\\mathbf{Z}}</math> is the vector field defined in (17).</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        243.09999999999997,
+        532.4,
+        1455.2,
+        607.2
+      ],
+      "reading_order": 4,
+      "html": "<p><b>Lemma 31</b> <i>Assume Assumption 1. Suppose <math>\\mathbf{Z}_t \\sim \\rho_t^{\\mathbf{Z}}</math> evolves following the finite-particle dynamics (16) in <math>\\mathbb{R}^{2dN}</math> from <math>\\mathbf{Z}_0 \\sim \\rho_0^{\\mathbf{Z}} \\in \\mathcal{P}(\\mathbb{R}^{2dN})</math>. Then <math>\\rho_t^{\\mathbf{Z}} \\in \\mathcal{P}(\\mathbb{R}^{2dN})</math> for all <math>t \\geq 0</math>.</i></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        243.09999999999997,
+        638.0,
+        1455.2,
+        792.0
+      ],
+      "reading_order": 5,
+      "html": "<p><b>Proof</b> We note that <math>\\rho_t^{\\mathbf{Z}}</math> is absolutely continuous with respect to the Lebesgue measure on <math>\\mathbb{R}^{2dN}</math> by virtue of the Brownian motion component in the dynamics (16). We now show that the second moment of <math>\\rho_t^{\\mathbf{Z}}</math> remains finite for all <math>t \\geq 0</math>. Since <math>\\mathbf{Z}_t</math> evolves following the dynamics (16), its density <math>\\rho_t^{\\mathbf{Z}}</math> evolves following the Fokker-Planck equation:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        640.9,
+        818.4,
+        1045.5,
+        893.2
+      ],
+      "reading_order": 6,
+      "html": "<math display=\"block\">\\frac{\\partial \\rho_t^{\\mathbf{Z}}}{\\partial t} = -\\nabla \\cdot (\\rho_t^{\\mathbf{Z}} b^{\\mathbf{Z}}) + \\tau \\Delta \\rho_t^{\\mathbf{Z}}.</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        243.09999999999997,
+        917.4,
+        907.8000000000001,
+        952.6
+      ],
+      "reading_order": 7,
+      "html": "<p>From this, we can compute, using integration by parts:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        241.39999999999998,
+        981.2,
+        1497.7,
+        1517.9999999999998
+      ],
+      "reading_order": 8,
+      "html": "<math display=\"block\">\\begin{aligned} \\frac{d}{dt} \\mathbb{E}_{\\rho_t^{\\mathbf{Z}}} [\\|\\mathbf{Z}_t - \\mathbf{z}^*\\|^2] &amp;= \\int_{\\mathbb{R}^{2dN}} \\frac{\\partial \\rho_t^{\\mathbf{Z}}(\\mathbf{z})}{\\partial t} \\|\\mathbf{z} - \\mathbf{z}^*\\|^2 d\\mathbf{z} \\\\ &amp;= \\int_{\\mathbb{R}^{2dN}} (-\\nabla \\cdot (\\rho_t^{\\mathbf{Z}} b^{\\mathbf{Z}})(\\mathbf{z}) + \\tau \\Delta \\rho_t^{\\mathbf{Z}}(\\mathbf{z})) \\|\\mathbf{z} - \\mathbf{z}^*\\|^2 d\\mathbf{z} \\\\ &amp;= \\int_{\\mathbb{R}^{2dN}} \\rho_t^{\\mathbf{Z}}(\\mathbf{z}) \\langle b^{\\mathbf{Z}}(\\mathbf{z}), \\nabla (\\|\\mathbf{z} - \\mathbf{z}^*\\|^2) \\rangle d\\mathbf{z} + \\tau \\int_{\\mathbb{R}^{2dN}} \\rho_t^{\\mathbf{Z}}(\\mathbf{z}) \\Delta (\\|\\mathbf{z} - \\mathbf{z}^*\\|^2) d\\mathbf{z} \\\\ &amp;= 2 \\int_{\\mathbb{R}^{2dN}} \\rho_t^{\\mathbf{Z}}(\\mathbf{z}) \\langle b^{\\mathbf{Z}}(\\mathbf{z}), \\mathbf{z} - \\mathbf{z}^* \\rangle d\\mathbf{z} + \\tau \\int_{\\mathbb{R}^{2dN}} \\rho_t^{\\mathbf{Z}}(\\mathbf{z}) (4dN) d\\mathbf{z} \\\\ &amp;= 2 \\int_{\\mathbb{R}^{2dN}} \\rho_t^{\\mathbf{Z}}(\\mathbf{z}) \\langle b^{\\mathbf{Z}}(\\mathbf{z}) - b^{\\mathbf{Z}}(\\mathbf{z}^*), \\mathbf{z} - \\mathbf{z}^* \\rangle d\\mathbf{z} + 4\\tau dN \\\\ &amp;\\leq -2\\alpha \\int_{\\mathbb{R}^{2dN}} \\rho_t^{\\mathbf{Z}}(\\mathbf{z}) \\|\\mathbf{z} - \\mathbf{z}^*\\|^2 d\\mathbf{z} + 4\\tau dN \\\\ &amp;= -2\\alpha \\mathbb{E}_{\\rho_t^{\\mathbf{Z}}} [\\|\\mathbf{Z}_t - \\mathbf{z}^*\\|^2] + 4\\tau dN \\end{aligned}</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        243.09999999999997,
+        1548.8,
+        1455.2,
+        1628.0
+      ],
+      "reading_order": 9,
+      "html": "<p>where the inequality above uses the property that <math>-b^{\\mathbf{Z}}</math> is <math>\\alpha</math>-strongly monotone, from Lemma 12. We can write the differential inequality above equivalently as:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        572.9000000000001,
+        1654.4,
+        1115.2,
+        1718.2
+      ],
+      "reading_order": 10,
+      "html": "<math display=\"block\">\\frac{d}{dt} \\left( e^{2\\alpha t} \\mathbb{E}_{\\rho_t^{\\mathbf{Z}}} [\\|\\mathbf{Z}_t - \\mathbf{z}^*\\|^2] \\right) \\leq e^{2\\alpha t} 4\\tau dN.</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        243.09999999999997,
+        1746.8000000000002,
+        918.0000000000001,
+        1782.0000000000002
+      ],
+      "reading_order": 11,
+      "html": "<p>Integrating from 0 to <math>t</math> and rearranging the result gives:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        419.9,
+        1808.3999999999999,
+        1266.5,
+        1951.4
+      ],
+      "reading_order": 12,
+      "html": "<math display=\"block\">\\begin{aligned} \\mathbb{E}_{\\rho_t^{\\mathbf{Z}}} [\\|\\mathbf{Z}_t - \\mathbf{z}^*\\|^2] &amp;\\leq e^{-2\\alpha t} \\mathbb{E}_{\\rho_0^{\\mathbf{Z}}} [\\|\\mathbf{Z}_0 - \\mathbf{z}^*\\|^2] + \\frac{(1 - e^{-2\\alpha t})}{\\alpha} 2\\tau dN \\\\ &amp;\\leq \\mathbb{E}_{\\rho_0^{\\mathbf{Z}}} [\\|\\mathbf{Z}_0 - \\mathbf{z}^*\\|^2] + \\frac{2\\tau dN}{\\alpha}. \\end{aligned}</math>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "operations-00056-p1-9f3c5d",
+  "page_file": "page.png",
+  "source_path": "pages/docparsing_images-images_a41017cc_images_manufacturing_operation_sop_00056-p1.png",
+  "gold_tests": 5,
+  "tags": [
+    "Latn",
+    "eng",
+    "heading",
+    "list",
+    "table"
+  ],
+  "license": "per-source, patrz licenses/README.md w repo"
+}

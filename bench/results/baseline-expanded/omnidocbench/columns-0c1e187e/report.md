@@ -1,0 +1,257 @@
+# omnidocbench/columns-0c1e187e
+
+- strona: `newspaper_baa51a22898f0d534a6c404ba8f12fb1_1.jpg`
+- silnik: **direct**, czas: 12.78 s
+- CER: **0.1187**, WER: **0.2121**, kolejność: **0.9565**
+- linie GT/OCR: 64/70
+- nagłówki GT/OCR: 17/13
+- testy: 0/0 zaliczone
+- błędy: 97 (waga 148)
+
+## Błędy
+
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.74)
+  - GT: `FOR FURTHER INFORMATION CONTACT: David A, Trissell, General Counsel at 202-789-6820.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.74)
+  - GT: `FOR FURTHER INFORMATION CONTACT: David A, Trissell, General Counsel, at 202-789-6820`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.97)
+  - GT: `Reguest of the United States Postal Service to Add Priority Mail & First-Class Package Service Contract 6 to Competitive Product List and Notice of Filing (Under Seal) of Unredacted Governces' Decision, Contract, and Suppoeting Data, July 2, 2015 [Request].`
+- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
+  - GT: `BILLING CODE 7710-FW-P`
+  - OCR: `POSTAL REGULATORY COMMISSION`
+- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
+  - GT: `BILLING CODE 7710-FW-P`
+  - OCR: `New Postal Product`
+- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
+  - GT: `BILLING CODE 7710-FW-P`
+  - OCR: `SUPPLEMENTARY INFORMATION:`
+- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
+  - GT: `BILLING CODE 7710-FW-P`
+  - OCR: `Table of Contents`
+- **order_violation** (waga 3): linia z dalszej części strony pojawia się przed wcześniejszą
+  - GT: `BILLING CODE 7710-FW-P`
+  - OCR: `To support its Request, the Postal Service filed a copy of the contract, a copy of the Governors' Decision authorizing the product, proposed changes to the Mail Classification Schedule, a Statement of Supporting Justification, a certification of compliance with 39 U.S.C. 3633(a), and an application for non-public treatment of certain materials. It also filed supporting financial workpapers.`
+- **duplicate_block** (waga 2): linia powtórzona 4× (GT: 0×)
+  - OCR: `III. Ordering Paragraphs`
+- **duplicate_block** (waga 2): linia powtórzona 2× (GT: 0×)
+  - OCR: `The Secretary shall arrange for publication of this order in the Federal Register .`
+- **duplicate_block** (waga 2): linia powtórzona 2× (GT: 1×)
+  - OCR: `BILLING CODE 7710–FW–P`
+- **duplicate_block** (waga 2): linia powtórzona 2× (GT: 0×)
+  - OCR: `AGENCY: Postal Regulatory Commission.`
+- **duplicate_block** (waga 2): linia powtórzona 2× (GT: 0×)
+  - OCR: `ACTION: Notice.`
+- **duplicate_block** (waga 2): linia powtórzona 2× (GT: 0×)
+  - OCR: `ADDRESSES: Submit comments electronically via the Commission's Filing Online system at http://www.prc.gov . Those who cannot submit comments electronically should contact the person identified in the FOR FURTHER INFORMATION CONTACT section by telephone for advice on filing alternatives.`
+- **duplicate_block** (waga 2): linia powtórzona 2× (GT: 0×)
+  - OCR: `FOR FURTHER INFORMATION CONTACT:`
+- **duplicate_block** (waga 2): linia powtórzona 2× (GT: 0×)
+  - OCR: `David A. Trissell, General Counsel, at 202–789–6820.`
+- **duplicate_block** (waga 2): linia powtórzona 2× (GT: 1×)
+  - OCR: `SUPPLEMENTARY INFORMATION:`
+- **duplicate_block** (waga 2): linia powtórzona 4× (GT: 0×)
+  - OCR: `Introduction`
+- **duplicate_block** (waga 2): linia powtórzona 3× (GT: 0×)
+  - OCR: `II. Notice of Commission Action`
+- **duplicate_block** (waga 2): linia powtórzona 2× (GT: 0×)
+  - OCR: `The Postal Service contemporaneously filed a redacted contract related to the proposed new product under 39 U.S.C. 3632(b)(3) and 39 CFR 3015.5. Id. Attachment B.`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `[Docket Nos. MC 2015-63 and CP 2015-94; Order No. 2567]`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `AGENCY: Postal Regulatory Commission. ACTION: Notice.`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `[Docket Nos. MC 2015-61 and CP 2015-92; Order No. 2564]`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `AGENCY: Postal Regulatory Commission. ACTION: Notice.`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `BILLING CODE 7710-FM-P ⏎ SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail & First Class Package Service Contract 6 to the competitive product list. This notice informs the public of the filing, invites public comment, and takes other administrative steps.`
+  - OCR: `SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail & First-Class Package Service Contract 6 to the competitive product list. This notice informs the public of the filing, invites public comment, and takes other administrative steps.`
+- **duplicate_block** (waga 2): linia powtórzona 4×
+  - OCR: `III. Ordering Paragraphs`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `It is ordered:`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `The Secretary shall arrange for publication of this order in the Federal Register .`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `By the Commission.`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `Shoshana M. Grove,`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `BILLING CODE 7710–FW–P`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `POSTAL REGULATORY COMMISSION`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `New Postal Product`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `AGENCY: Postal Regulatory Commission.`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `ACTION: Notice.`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `ADDRESSES: Submit comments electronically via the Commission's Filing Online system at http://www.prc.gov . Those who cannot submit comments electronically should contact the person identified in the FOR FURTHER INFORMATION CONTACT section by telephone for advice on filing alternatives.`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `FOR FURTHER INFORMATION CONTACT:`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `David A. Trissell, General Counsel, at 202–789–6820.`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `SUPPLEMENTARY INFORMATION:`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `Table of Contents`
+- **duplicate_block** (waga 2): linia powtórzona 4×
+  - OCR: `I. Introduction`
+- **duplicate_block** (waga 2): linia powtórzona 3×
+  - OCR: `II. Notice of Commission Action`
+- **duplicate_block** (waga 2): linia powtórzona 2×
+  - OCR: `The Postal Service contemporaneously filed a redacted contract related to the proposed new product under 39 U.S.C. 3632(b)(3) and 39 CFR 3015.5. Id. Attachment B.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.39)
+  - OCR: `Federal Register / Vol. 80, No. 132 / Friday, July 10, 2015 / Notices`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.13)
+  - OCR: `39809`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.88)
+  - GT: `Ordering Paragraphs`
+  - OCR: `III. Ordering Paragraphs`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `The Commission reopens Docket No. CP 2014-63 for consideration of matters raised by the Postal Service's Notice.`
+  - OCR: `The Commission reopens Docket No. CP2014–63 for consideration of matters raised by the Postal Service's Notice.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.99)
+  - GT: `Pursuant to 39 U.S.C. 505, the Commission appoints Curtis E. Kidd to serve as an officer of the Commission [Public Representative) to represent the interests of the general public in this proceeding.`
+  - OCR: `Pursuant to 39 U.S.C. 505, the Commission appoints Curtis E. Kidd to serve as an officer of the Commission (Public Representative) to represent the interests of the general public in this proceeding.`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 0.99)
+  - GT: `The Secretary shall arrange for publication of this order in the Federal Register.`
+  - OCR: `The Secretary shall arrange for publication of this order in the Federal Register .`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.98)
+  - GT: `[FR Doc. 2015-16832 filed 7-9-15, 8:45 am]`
+  - OCR: `[FR Doc. 2015–16832 Filed 7–9–15; 8:45 am]`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.95)
+  - GT: `BILLING CODE 7710-FM-P`
+  - OCR: `BILLING CODE 7710–FW–P`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 0.98)
+  - GT: `[Docket Nos. MC 2015-63 and CP 2015-94; Order No. 2567]`
+  - OCR: `[Docket Nos. MC2015–63 and CP2015–94; Order No. 2567]`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail & First Class Package Service Contract 6 to the competitive product list. This notice informs the public of the filing, invites public comment, and takes other administrative steps.`
+  - OCR: `SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail & First-Class Package Service Contract 6 to the competitive product list. This notice informs the public of the filing, invites public comment, and takes other administrative steps.`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `ADDRESSES: Submit comments electronically via the Commission's Filing Online system at http:// www.prc.gov. Those who cannot submit comments electronically should contact the person identified in the FOR FURTHER INFORMATION CONTACT section by telephone for advice on filing alternatives.`
+  - OCR: `ADDRESSES: Submit comments electronically via the Commission's Filing Online system at http://www.prc.gov . Those who cannot submit comments electronically should contact the person identified in the FOR FURTHER INFORMATION CONTACT section by telephone for advice on filing alternatives.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.97)
+  - GT: `DATES: Comments are due: July 14. 2015.`
+  - OCR: `DATES: Comments are due: July 14, 2015.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.82)
+  - GT: `AGENCY: Postal Regulatory Commission. ACTION: Notice.`
+  - OCR: `AGENCY: Postal Regulatory Commission.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.44)
+  - OCR: `ACTION: Notice.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.55)
+  - OCR: `FOR FURTHER INFORMATION CONTACT:`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.74)
+  - OCR: `David A. Trissell, General Counsel, at 202–789–6820.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
+  - GT: `Service filed a formal request and associated supporting information to add Priority Mail & First-Class Package Service Contract 6 to the competitive product list.`
+  - OCR: `Service filed a formal request and associated supporting information to add Priority Mail & First-Class Package Service Contract 6 to the competitive product list.1`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.98)
+  - GT: `The Postal Service contemporaneously filed a redacted contract related to the proposed new product under 39 U.S.C. 3632[b][3] and 39 CFR 3015.5. Id. Attachment B.`
+  - OCR: `The Postal Service contemporaneously filed a redacted contract related to the proposed new product under 39 U.S.C. 3632(b)(3) and 39 CFR 3015.5. Id. Attachment B.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.97)
+  - GT: `. Notice of Commission Action`
+  - OCR: `II. Notice of Commission Action`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.95)
+  - GT: `In accordance with 39 U.S.C. 3642 and 39 CFR 3020.30 ef seg-, the Postal`
+  - OCR: `In accordance with 39 U.S.C. 3642 and 39 CFR 3020.30 et seq. , the Postal`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.93)
+  - GT: `. Ordering Paragraphs`
+  - OCR: `III. Ordering Paragraphs`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.92)
+  - GT: `. Introduction`
+  - OCR: `Introduction`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.92)
+  - GT: `. Introduction`
+  - OCR: `Introduction`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.99)
+  - GT: `The Commission invites comments on whether the Postal Service's filings in the captioned dockets are consistent with the policies of 39 U.S.C. 3632, 3633,or 3642,39 CFR part 3015,and 39 CFR part 3020, subpart B. Comments are due no later than july 14, 2015, The public portions of these filings can be accessed via the Commission's Web site (http://www.prc.gov).`
+  - OCR: `The Commission invites comments on whether the Postal Service's filings in the captioned dockets are consistent with the policies of 39 U.S.C. 3632, 3633, or 3642, 39 CFR part 3015, and 39 CFR part 3020, subpart B. Comments are due no later than July 14, 2015. The public portions of these filings can be accessed via the Commission's Web site ( http://www.prc.gov ).`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.99)
+  - GT: `The Commission establishes Docket Nos. MC 2015一63 and CP 2015一94 to consider the Request pertaining to the proposed Priority Mail & First-Class Package Service Contract 6 product and the related contract, respectively.`
+  - OCR: `The Commission establishes Docket Nos. MC2015–63 and CP2015–94 to consider the Request pertaining to the proposed Priority Mail & First-Class Package Service Contract 6 product and the related contract, respectively.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.97)
+  - GT: `. Notice of Commission Action`
+  - OCR: `II. Notice of Commission Action`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.93)
+  - GT: `. Ordering Paragraphs`
+  - OCR: `III. Ordering Paragraphs`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 0.99)
+  - GT: `The Secretary shall arrange for publication of this order in the Federal Register.`
+  - OCR: `The Secretary shall arrange for publication of this order in the Federal Register .`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 0.99)
+  - GT: `The Commission establishes Docket Nos. MC 2015-63 and CP 2015-94 to consider the matters raised in each docket.`
+  - OCR: `The Commission establishes Docket Nos. MC2015–63 and CP2015–94 to consider the matters raised in each docket.`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 0.99)
+  - GT: `Comments are due no later than July 14,2015.`
+  - OCR: `Comments are due no later than July 14, 2015.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.98)
+  - GT: `Pursuant to 39 U.S.C.505 Lyudmila Y. Bzhilyanskaya is appointed to serve as an officer of the Commission to represent the interests of the general public in these proceedings [Public Representative].`
+  - OCR: `Pursuant to 39 U.S.C. 505, Lyudmila Y. Bzhilyanskaya is appointed to serve as an officer of the Commission to represent the interests of the general public in these proceedings (Public Representative).`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.97)
+  - OCR: `1 Request of the United States Postal Service to Add Priority Mail & First-Class Package Service Contract 6 to Competitive Product List and Notice of Filing (Under Seal) of Unredacted Governors' Decision, Contract, and Supporting Data, July 2, 2015 (Request).`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 0.98)
+  - GT: `[Docket Nos. MC 2015-61 and CP 2015-92; Order No. 2564]`
+  - OCR: `[Docket Nos. MC2015–61 and CP2015–92; Order No. 2564]`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
+  - GT: `SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail Contract 128 to the competitive product list. This notice informs the public of the filing. invites public comment, and takes other administrative steps.`
+  - OCR: `SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail Contract 128 to the competitive product list. This notice informs the public of the filing, invites public comment, and takes other administrative steps.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.82)
+  - GT: `AGENCY: Postal Regulatory Commission. ACTION: Notice.`
+  - OCR: `AGENCY: Postal Regulatory Commission.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.44)
+  - OCR: `ACTION: Notice.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.99)
+  - GT: `ADDRESSES: Submit comment electronically via the Commission's Filing Online system at http:// www.prc.gov. Those who cannot submit comments electronically should contact the person identified in the FOR FURTHER INFORMATION CONTACT section by telephone for advice on filing alternatives.`
+  - OCR: `ADDRESSES: Submit comments electronically via the Commission's Filing Online system at http://www.prc.gov . Those who cannot submit comments electronically should contact the person identified in the FOR FURTHER INFORMATION CONTACT section by telephone for advice on filing alternatives.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.98)
+  - GT: `SUPPLEMENTARY INFORMATION`
+  - OCR: `SUPPLEMENTARY INFORMATION:`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.55)
+  - OCR: `FOR FURTHER INFORMATION CONTACT:`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.74)
+  - OCR: `David A. Trissell, General Counsel, at 202–789–6820.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
+  - GT: `In accordance with 39 U.S.C. 3642 and 39 CFR 3020.30 et seq., the Postal Service filed a formal request and associated supporting information to add Priority Mail Contract 128 to the competitive product list.`
+  - OCR: `In accordance with 39 U.S.C. 3642 and 39 CFR 3020.30 et seq. , the Postal Service filed a formal request and associated supporting information to add Priority Mail Contract 128 to the competitive product list.1`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.97)
+  - GT: `. Notice of Commission Action`
+  - OCR: `II. Notice of Commission Action`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.95)
+  - GT: `The Postal Service contemporaneous y filed a redacted contract related to the proposed new product under 39 U.S.C. 3632 (b]H[3} and 39 CFR 3015.5.Id.AttachmenlB.`
+  - OCR: `The Postal Service contemporaneously filed a redacted contract related to the proposed new product under 39 U.S.C. 3632(b)(3) and 39 CFR 3015.5. Id. Attachment B.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.93)
+  - GT: `. Ordering Paragraphs`
+  - OCR: `III. Ordering Paragraphs`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.92)
+  - GT: `. Introduction`
+  - OCR: `Introduction`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.92)
+  - GT: `. Introduction`
+  - OCR: `Introduction`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.98)
+  - GT: `Request of the United States Postal Service tc Add Priority Mail Contract 128 to Competitive Product List and Notice of Filing (Under Seal of Unredacted Govrnors' Decision, Contract, and Suppoeting Data, July 2, 2015 (Request)`
+  - OCR: `1 Request of the United States Postal Service to Add Priority Mail Contract 128 to Competitive Product List and Notice of Filing (Under Seal) of Unredacted Governors' Decision, Contract, and Supporting Data, July 2, 2015 (Request).`
+- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
+  - GT: `AGENCY: Postal Regulatory Commission. ACTION: Notice.`
+  - OCR: `AGENCY: Postal Regulatory Commission. ⏎ ACTION: Notice.`
+- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
+  - GT: `SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail & First Class Package Service Contract 6 to the competitive product list. This notice informs the public of the filing, invites public comment, and takes other administrative steps.`
+  - OCR: `ACTION: Notice. ⏎ SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail & First-Class Package Service Contract 6 to the competitive product list. This notice informs the public of the filing, invites public comment, and takes other administrative steps.`
+- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
+  - GT: `FOR FURTHER INFORMATION CONTACT: David A, Trissell, General Counsel at 202-789-6820.`
+  - OCR: `FOR FURTHER INFORMATION CONTACT: ⏎ David A. Trissell, General Counsel, at 202–789–6820.`
+- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
+  - GT: `AGENCY: Postal Regulatory Commission. ACTION: Notice.`
+  - OCR: `AGENCY: Postal Regulatory Commission. ⏎ ACTION: Notice.`
+- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
+  - GT: `SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail Contract 128 to the competitive product list. This notice informs the public of the filing. invites public comment, and takes other administrative steps.`
+  - OCR: `ACTION: Notice. ⏎ SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail Contract 128 to the competitive product list. This notice informs the public of the filing, invites public comment, and takes other administrative steps.`
+- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
+  - GT: `FOR FURTHER INFORMATION CONTACT: David A, Trissell, General Counsel at 202-789-6820.`
+  - OCR: `FOR FURTHER INFORMATION CONTACT: ⏎ David A. Trissell, General Counsel, at 202–789–6820.`
+- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
+  - GT: `In accordance with 39 U.S.C. 3642 and 39 CFR 3020.30 et seq., the Postal Service filed a formal request and associated supporting information to add Priority Mail Contract 128 to the competitive product list.`
+  - OCR: `Introduction ⏎ In accordance with 39 U.S.C. 3642 and 39 CFR 3020.30 et seq. , the Postal Service filed a formal request and associated supporting information to add Priority Mail Contract 128 to the competitive product list.1`

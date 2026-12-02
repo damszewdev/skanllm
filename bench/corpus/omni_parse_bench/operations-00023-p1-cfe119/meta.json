@@ -1,0 +1,18 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "operations-00023-p1-cfe119",
+  "page_file": "page.png",
+  "source_path": "pages/docparsing_images-images_71f5a804_images_manufacturing_operation_sop_00023-p1.png",
+  "gold_tests": 6,
+  "tags": [
+    "Hira",
+    "Kana",
+    "Latn",
+    "eng",
+    "footnote",
+    "jpn",
+    "multi_column",
+    "tiny"
+  ],
+  "license": "per-source, patrz licenses/README.md w repo"
+}

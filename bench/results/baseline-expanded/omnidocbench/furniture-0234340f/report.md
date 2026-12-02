@@ -1,0 +1,32 @@
+# omnidocbench/furniture-0234340f
+
+- strona: `page-550c6f8b-929c-46c8-a3b6-264be02d2993.png`
+- silnik: **cli**, czas: 4.99 s
+- CER: **0.1012**, WER: **0.1051**, kolejność: **1.0**
+- linie GT/OCR: 11/16
+- nagłówki GT/OCR: 5/5
+- testy: 0/0 zaliczone
+- błędy: 9 (waga 11)
+
+## Błędy
+
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.46)
+  - GT: `A beast and rider count as one target for purposes of hit location with melee weapons. The rider may declare himself or his steed as the area to be hit-and he may specify`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.40)
+  - OCR: `The Rim of the Wheel`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.36)
+  - OCR: `Riding and Mounted Combat`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.95)
+  - GT: `Attacks from horseback are directed at the head, shoulders, chest and arms of opponents on the ground. The legs cannot be chosen by the target as an available location against a mounted adversary. Choose arms, torso or head.`
+  - OCR: `Attacks from horseback are directed at the head, shoulders, chest and arms of opponents on the ground. The legs cannot be chosen by the location against a mounted adversary. Choose arms, torso or head.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.79)
+  - GT: `which location. It costs the attacker one success to move from rider to mount. Moving a blow to the head of a mounted rider costs two successes. Moving a blow along the length of the mount costs two successes (from head to haunches, for example).`
+  - OCR: `As one target for purposes of hit location the rider may declare himself or his steed as the area to be hit—and he may specify which location. It costs the attacker one success to move from rider to mount. Moving a blow to the head of a mounted rider costs two successes. Moving a blow along the length of the mount costs two successes (from head to haunches, for example).`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.40)
+  - OCR: `A beast and rider count with melee weapons.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.17)
+  - OCR: `[Obraz]`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.00)
+  - OCR: `535`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.29)
+  - OCR: `Edward Ze (Order 44483214)`

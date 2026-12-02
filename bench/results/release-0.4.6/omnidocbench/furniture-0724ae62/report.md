@@ -1,0 +1,305 @@
+# omnidocbench/furniture-0724ae62
+
+- strona: `newspaper_NY Daily News_August 1@magazinesclubnew_page_007.png`
+- silnik: **?**, czas: None s
+- CER: **0.0041**, WER: **0.0073**, kolejność: **1.0**
+- linie GT/OCR: 115/33
+- nagłówki GT/OCR: 4/2
+- testy: 0/0 zaliczone
+- błędy: 143 (waga 364)
+
+## Błędy
+
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.58)
+  - GT: `BY JOHN ANNESE`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.72)
+  - GT: `NEW YORK DAILY NEWS`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.39)
+  - GT: `Sebastian Zapeta, the migrant accused`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.36)
+  - GT: `of fatally setting homeless woman Debrina`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `Kawam on fire on a Coney Island subway`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.33)
+  - GT: `train, pleaded not guilty Tuesday - even as`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `court papers revealed he said, "Oh, damn,`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `that's me," when shown the horrific video`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.36)
+  - GT: `of the attack that shocked the city.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.45)
+  - GT: `Zapeta, a 33-year-old Guatemalan migrant living in a Brooklyn men's shelter,`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.32)
+  - GT: `was arraigned before Brooklyn Supreme`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.34)
+  - GT: `Court Justice Danny Chun on first-degree`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.36)
+  - GT: `murder and arson charges. Chun ordered`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.32)
+  - GT: `he remain held without bail until his next`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.28)
+  - GT: `court appearance March 12.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.36)
+  - GT: `Until recently, 57-year-old Kawam was`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `listed as a "Jane Doe" on the indictment`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.39)
+  - GT: `against Zapeta. Authorities identified her`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.32)
+  - GT: `last week and Assistant District Attorney`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.46)
+  - GT: `Matthew Perry on Tuesday had the document amended to include her name.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.42)
+  - GT: `After Zapeta's arrest, he told a trio of`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.50)
+  - GT: `NYPD detectives - one of whom translated from Spanish - that he had no memory`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.39)
+  - GT: `of what he'd done and that he often drank`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.35)
+  - GT: `so much he would "erase the memory" of`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `what happened and wake up at home.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.36)
+  - GT: `The detectives confronted him with`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.39)
+  - GT: `the video, with one telling him, "The best`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.32)
+  - GT: `thing for us here, we want to know why`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.37)
+  - GT: `you went to that woman in front of you`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.40)
+  - GT: `and set fire to her. Why did you do it?"`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.70)
+  - GT: `"To tell you the truth, to be honest, I`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.73)
+  - GT: `don't remember," Zapeta replied.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.44)
+  - GT: `When the detectives showed Zapeta`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.47)
+  - GT: `video of himself as he lit Kawam ablaze,`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.47)
+  - GT: `he responded with surprise, according to`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.44)
+  - GT: `court documents.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.48)
+  - GT: `responds, "Oh, damn, that's me."`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.73)
+  - GT: `"That's you, right?," the cop continues,`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.57)
+  - GT: `and Zapeta responds, "Yes."`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.36)
+  - GT: `"Do you see what's happening now?`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.40)
+  - GT: `Do you see what you're doing? You are`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.68)
+  - GT: `setting that woman on fire. Do you remember that or not?" the detective asks.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.32)
+  - GT: `responds.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.25)
+  - GT: `asks.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.44)
+  - GT: `court documents.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.60)
+  - GT: `When asked again why he did it, Zapeta responds, "I am very sorry. I didn't`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.50)
+  - GT: `mean to. But I really don't know. I don't`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.46)
+  - GT: `know what happened, but I'm very sorry`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.31)
+  - GT: `for that woman."`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.35)
+  - GT: `Zapeta approached Kawam as she`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.35)
+  - GT: `slept in an F train stopped at the end`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.34)
+  - GT: `of the line at Coney Island-Stillwell`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.32)
+  - GT: `Ave. station at about 7:30 a.m. Dec. 22,`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.40)
+  - GT: `according to cops. They appeared to be`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.33)
+  - GT: `strangers, police said.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.39)
+  - GT: `He said nothing to her as he set her`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `clothing ablaze with a lighter, then`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.42)
+  - GT: `fanned the fire with a shirt as the flames`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.53)
+  - GT: `engulfed her, according to prosecutors.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.40)
+  - GT: `Chilling video shows Zapeta sitting on`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.40)
+  - GT: `a bench on the train platform as Kawam`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.41)
+  - GT: `burned to death as she stood helplessly`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.51)
+  - GT: `near the subway car's open door.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.29)
+  - GT: `Surveillance video later recovered by`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.37)
+  - GT: `cops shows Zapeta inside the subway`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.29)
+  - GT: `car and a police officer's body cam got`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.33)
+  - GT: `a clear shot of his face, cops said. The`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.37)
+  - GT: `NYPD quickly released images of the`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.42)
+  - GT: `suspect to the media and a trio of high`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.37)
+  - GT: `schoolers spotted him on another train`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.35)
+  - GT: `later in the day and called 911, the commissioner said.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.36)
+  - GT: `Zapeta was arrested by Customs and`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.30)
+  - GT: `Border Patrol in Arizona on June 2, 2018,`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.49)
+  - GT: `sources said, then removed by Immigration and Customs Enforcement officials`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.34)
+  - GT: `and returned to Guatemala. But he made`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.43)
+  - GT: `his way back to the U.S. sometime after.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.48)
+  - GT: `Zapeta told the detectives he came back`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.42)
+  - GT: `to the U.S. illegally about five years ago,`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.54)
+  - GT: `arriving in Queens with his wife's nephew. Relatives took him in but that living`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `situation fell apart during the COVID-19`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.23)
+  - GT: `pandemic.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.42)
+  - GT: `"I stayed with them, but in the`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.32)
+  - GT: `pandemic, they threw me out because of`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.40)
+  - GT: `my brother-in-law. Okay, after the pandemic I went out to work and my brother-`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `in-law called them and told him that... my`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `brother-in-law was working with us, and`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.36)
+  - GT: `he said that all the guys that worked there`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.41)
+  - GT: `were infected with coronavirus."`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.61)
+  - GT: `Up until his arrest, he was doing construction work in Queens, meeting his`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.64)
+  - GT: `employer, who he refers to as "the Mexican," outside the boss' house in Jamaica`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.23)
+  - GT: `before a job.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.52)
+  - GT: `"He has a lot of work. He takes us to`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.58)
+  - GT: `Brooklyn, or in Queens ... or Wall Street,"`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.57)
+  - GT: `he told the detectives.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.43)
+  - GT: `He finished work the day before the`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.57)
+  - GT: `attack about 5:30 p.m., then after his employer picked him up and drove him back`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.35)
+  - GT: `to Queens, he went to a bar in Jamaica to`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.48)
+  - GT: `buy beer and get drunk, he told detectives.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.52)
+  - GT: `Zapeta had \$178.80 on him when police`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.56)
+  - GT: `arrested him and told the cops processing`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.43)
+  - GT: `him, "That's all I have."`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `He had to hand over his sweater and`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.38)
+  - GT: `a bracelet and when the officers noted`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.65)
+  - GT: `he was wearing two pairs of pants he explained, "I have two because of the cold`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.29)
+  - GT: `weather."`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.52)
+  - GT: `His lawyer, Andrew Friedman, once`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.62)
+  - GT: `again reserved the right to apply for bail`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.36)
+  - GT: `at a later date.`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `BY JOHN ANNESE`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)
+  - GT: `NEW YORK DAILY NEWS`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `The detectives confronted him with the video, with one telling him, "The best thing for us here, we want to know why ⏎ you went to that woman in front of you and set fire to her. Why did you do it?"`
+  - OCR: `The detectives confronted him with the video, with one telling him, “The best thing for us here, we want to know why you went to that woman in front of you and set fire to her. Why did you do it?”`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `Zapeta approached Kawam as she slept in an F train stopped at the end of the line at Coney Island-Stillwell Ave. station at about 7:30 a.m. Dec. 22, ⏎ according to cops. They appeared to be strangers, police said.`
+  - OCR: `Zapeta approached Kawam as she slept in an F train stopped at the end of the line at Coney Island-Stillwell Ave. station at about 7:30 a.m. Dec. 22, according to cops. They appeared to be strangers, police said.`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `"I stayed with them, but in the ⏎ pandemic, they threw me out because of my brother-in-law. Okay, after the pandemic I went out to work and my brother- in-law called them and told him that... my brother-in-law was working with us, and he said that all the guys that worked there were infected with coronavirus."`
+  - OCR: `“I stayed with them, but in the pandemic, they threw me out because of my brother-in-law. Okay, after the pandemic I went out to work and my brother-in-law called them and told him that... my brother-in-law was working with us, and he said that all the guys that worked there were infected with coronavirus.”`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.26)
+  - OCR: `[Obraz]`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.93)
+  - GT: `"But that's you, right?" the detective`
+  - OCR: `“But that’s you, right?” the detective asks.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.88)
+  - GT: `"No, I really don't remember," Zapeta`
+  - OCR: `“No, I really don’t remember,” Zapeta responds.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.82)
+  - GT: `"Yes," Zapeta replies, according to the`
+  - OCR: `“Yes,” Zapeta replies, according to the court documents.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.81)
+  - GT: `"Who is that person?" the Spanish-speaking detective asks, and Zapeta`
+  - OCR: `“Who is that person?” the Spanish-speaking detective asks, and Zapeta responds, “Oh, damn, that’s me.”`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.72)
+  - OCR: `BY JOHN ANNESE NEW YORK DAILY NEWS`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.28)
+  - OCR: `Sebastian Zapeta, the migrant accused of fatally setting homeless woman Debrina Kawam on fire on a Coney Island subway train, pleaded not guilty Tuesday – even as court papers revealed he said, “Oh, damn, that’s me,” when shown the horrific video of the attack that shocked the city.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.45)
+  - OCR: `Zapeta, a 33-year-old Guatemalan migrant living in a Brooklyn men’s shelter, was arraigned before Brooklyn Supreme Court Justice Danny Chun on first-degree murder and arson charges. Chun ordered he remain held without bail until his next court appearance March 12.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.46)
+  - OCR: `Until recently, 57-year-old Kawam was listed as a “Jane Doe” on the indictment against Zapeta. Authorities identified her last week and Assistant District Attorney Matthew Perry on Tuesday had the document amended to include her name.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.50)
+  - OCR: `After Zapeta’s arrest, he told a trio of NYPD detectives – one of whom translated from Spanish – that he had no memory of what he’d done and that he often drank so much he would “erase the memory” of what happened and wake up at home.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.35)
+  - OCR: `The detectives confronted him with the video, with one telling him, “The best thing for us here, we want to know why you went to that woman in front of you and set fire to her. Why did you do it?”`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.70)
+  - OCR: `“To tell you the truth, to be honest, I don’t remember,” Zapeta replied.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.47)
+  - OCR: `When the detectives showed Zapeta video of himself as he lit Kawam ablaze, he responded with surprise, according to court documents.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.73)
+  - OCR: `“That’s you, right?” the cop continues, and Zapeta responds, “Yes.”`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.68)
+  - OCR: `“Do you see what’s happening now? Do you see what you’re doing? You are setting that woman on fire. Do you remember that or not?” the detective asks.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.60)
+  - OCR: `When asked again why he did it, Zapeta responds, “I am very sorry. I didn’t mean to. But I really don’t know. I don’t know what happened, but I’m very sorry for that woman.”`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.32)
+  - OCR: `Zapeta approached Kawam as she slept in an F train stopped at the end of the line at Coney Island-Stillwell Ave. station at about 7:30 a.m. Dec. 22, according to cops. They appeared to be strangers, police said.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.26)
+  - OCR: `[Obraz]`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.42)
+  - OCR: `He said nothing to her as he set her clothing ablaze with a lighter, then fanned the fire with a shirt as the flames engulfed her, according to prosecutors.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.41)
+  - OCR: `Chilling video shows Zapeta sitting on a bench on the train platform as Kawam burned to death as she stood helplessly near the subway car’s open door.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.29)
+  - OCR: `Surveillance video later recovered by cops shows Zapeta inside the subway car and a police officer’s body cam got a clear shot of his face, cops said. The NYPD quickly released images of the suspect to the media and a trio of high schoolers spotted him on another train later in the day and called 911, the commissioner said.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.49)
+  - OCR: `Zapeta was arrested by Customs and Border Patrol in Arizona on June 2, 2018, sources said, then removed by Immigration and Customs Enforcement officials and returned to Guatemala. But he made his way back to the U.S. sometime after.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.54)
+  - OCR: `Zapeta told the detectives he came back to the U.S. illegally about five years ago, arriving in Queens with his wife’s nephew. Relatives took him in but that living situation fell apart during the COVID-19 pandemic.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.40)
+  - OCR: `“I stayed with them, but in the pandemic, they threw me out because of my brother-in-law. Okay, after the pandemic I went out to work and my brother-in-law called them and told him that... my brother-in-law was working with us, and he said that all the guys that worked there were infected with coronavirus.”`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.64)
+  - OCR: `Up until his arrest, he was doing construction work in Queens, meeting his employer, who he refers to as “the Mexican,” outside the boss’ house in Jamaica before a job.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.58)
+  - OCR: `“He has a lot of work. He takes us to Brooklyn, or in Queens ... or Wall Street,” he told the detectives.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.57)
+  - OCR: `He finished work the day before the attack about 5:30 p.m., then after his employer picked him up and drove him back to Queens, he went to a bar in Jamaica to buy beer and get drunk, he told detectives.`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.56)
+  - OCR: `Zapeta had $178.80 on him when police arrested him and told the cops processing him, “That’s all I have.”`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.65)
+  - OCR: `He had to hand over his sweater and a bracelet and when the officers noted he was wearing two pairs of pants he explained, “I have two because of the cold weather.”`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.62)
+  - OCR: `His lawyer, Andrew Friedman, once again reserved the right to apply for bail at a later date.`

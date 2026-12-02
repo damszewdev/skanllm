@@ -1,0 +1,71 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "furniture-04a6f4d4",
+  "page": "page-9477c155-19b3-4f2d-ac18-ee3f8997d2f8.png",
+  "attributes": {
+    "data_source": "academic_literature",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [],
+    "subset": "equation_hard"
+  },
+  "engine": "direct",
+  "elapsed_s": 9.49,
+  "has_reference_text": true,
+  "metrics": {
+    "cer": 0.0251,
+    "wer": 0.0287,
+    "cer_raw": 1.0,
+    "wer_raw": 1.0,
+    "gt_lines": 8,
+    "ocr_lines": 10,
+    "gt_chars": 1076,
+    "ocr_chars": 1103,
+    "order_score": 1.0,
+    "headings_ocr": 1,
+    "headings_gt": 1,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 3,
+    "error_score": 4
+  },
+  "tests": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omnidocbench/furniture-04a6f4d4#001",
+      "dataset": "omnidocbench",
+      "doc": "furniture-04a6f4d4",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.28)",
+      "gt": "",
+      "ocr": "CAI MITRA WANG WIBISONO"
+    },
+    {
+      "id": "omnidocbench/furniture-04a6f4d4#002",
+      "dataset": "omnidocbench",
+      "doc": "furniture-04a6f4d4",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.03)",
+      "gt": "",
+      "ocr": "62"
+    },
+    {
+      "id": "omnidocbench/furniture-04a6f4d4#003",
+      "dataset": "omnidocbench",
+      "doc": "furniture-04a6f4d4",
+      "kind": "running_header_in_body",
+      "severity": 2,
+      "detail": "tekst żywej paginy/numeru strony trafił do treści",
+      "gt": "62",
+      "ocr": "62",
+      "line_index": 9
+    }
+  ]
+}

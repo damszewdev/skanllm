@@ -1,0 +1,118 @@
+# omnidocbench/tables-0147a2fc
+
+- strona: `newspaper_The Times UK_0801@magazinesclubnew_page_031.png`
+- silnik: **?**, czas: None s
+- CER: **0.0192**, WER: **0.0428**, kolejność: **1.0**
+- linie GT/OCR: 54/52
+- nagłówki GT/OCR: 8/5
+- testy: 0/0 zaliczone
+- błędy: 40 (waga 65)
+
+## Błędy
+
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.34)
+  - GT: `How budget will affect labour costs`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.53)
+  - GT: `Next said the rise in national insurance for employers "creates a disproportionate increase in the cost of part-time work in stores", which makes up a significant proportion of employment across the`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.64)
+  - GT: `Higher costs of employing low-paid, part-time workers could deter retailers from hiring, reducing opportunities for those`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.69)
+  - GT: `seeking flexible roles to re-enter the workforce. This risks undermining social mobility and getting more people back into the workplace.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.52)
+  - GT: `She said that there was "lots of pressure" on the business as a result of a sale`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.48)
+  - GT: `million. Lord Saatchi said RedBird had "over-paid" when his £350 million offer for The Telegraph was rejected in August.`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.61)
+  - GT: `Next can cope.Wolfson will offset higher staff costs with productivity savings and a 1 per cent rise in prices. But, with consumer spending under pressure, he still sees lower growth this year - full-price sales up 3.5 per cent and profits 3.6 per`
+- **missing_line** (waga 3): linia GT nie występuje w OCR (najbliższa podobna 0.71)
+  - GT: `cent versus 2024-25's 5.5 per cent and 10 percent. True, he's renowned for downplaying his forecasts, even if he says: "It's better than the alternative". Yet, if a retailer as well-run and financed as Next sees trouble ahead, what does that mean for the rest of the sector? Probably not the happiest new year.`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)
+  - GT: `Emma Taggart`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)
+  - GT: `James Hurley`
+- **heading_missing** (waga 2): nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)
+  - GT: `BUSINESS COMMENTARY Alistair Osborne`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `Next said the rise in national insurance for employers "creates a disproportionate increase in the cost of part-time work in stores", which makes up a significant proportion of employment across the ⏎ industry. To highlight the point, Next included a table in its trading update which showed the national insurance changes on three levels of salaries. The graph showed that a £9,520 part-time nationa`
+  - OCR: `Next said the rise in national insurance for employers “creates a disproportionate increase in the cost of part-time work in stores”, which makes up a significant proportion of employment across the industry. To highlight the point, Next included a table in its trading update which showed the national insurance changes on three levels of salaries. The graph showed that a £9,520 part-time national `
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `Higher costs of employing low-paid, part-time workers could deter retailers from hiring, reducing opportunities for those ⏎ seeking flexible roles to re-enter the workforce. This risks undermining social mobility and getting more people back into the workplace.`
+  - OCR: `Higher costs of employing low-paid, part-time workers could deter retailers from hiring, reducing opportunities for those seeking flexible roles to re-enter the workforce. This risks undermining social mobility and getting more people back into the workplace.`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `She said that there was "lots of pressure" on the business as a result of a sale ⏎ process, which was called "the newspaper auction from hell" by the Columbia Journalism Review, but said staff were able to "shut out the noise".`
+  - OCR: `She said that there was “lots of pressure” on the business as a result of a sale process, which was called “the newspaper auction from hell” by the Columbia Journalism Review, but said staff were able to “shut out the noise.”`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `Next can cope.Wolfson will offset higher staff costs with productivity savings and a 1 per cent rise in prices. But, with consumer spending under pressure, he still sees lower growth this year - full-price sales up 3.5 per cent and profits 3.6 per ⏎ cent versus 2024-25's 5.5 per cent and 10 percent. True, he's renowned for downplaying his forecasts, even if he says: "It's better than the alternati`
+  - OCR: `Next can cope. Wolfson will offset higher staff costs with productivity savings and a 1 per cent rise in prices. But, with consumer spending under pressure, he still sees lower growth this year — full-price sales up 3.5 per cent and profits 3.6 per cent versus 2024-25's 5.5 per cent and 10 per cent. True, he's renowned for downplaying his forecasts, even if he says: “It's better than the alternati`
+- **merged_paragraph** (waga 2): dwa akapity GT sklejone w jedną linię OCR
+  - GT: `It leaves Rachel Reeves in a bit of a pickle. With borrowing costs rocketing, she's now tight on fiscal headroom, with all but £1 billion of the £9.9 billion wiped out on Capital Economics estimates. The upshot? She could face, it reckons, the "nasty choice of breaking her fiscal rules or announcing more tax rises and/or spending restraint at a time when the economy is already weak". How wilting w`
+  - OCR: `It leaves Rachel Reeves in a bit of a pickle. With borrowing costs rocketing, she's now tight on fiscal headroom, with all but £1 billion of the £9.9 billion wiped out on Capital Economics estimates. The upshot? She could face, it reckons, the “nasty choice of breaking her fiscal rules or announcing more tax rises and/or spending restraint at a time when the economy is already weak”. How wilting w`
+- **table_content_missing** (waga 2): tabela: 7/23 komórek obecnych
+  - GT: ` | Part-time(16 hrs/wk) Annual wage:£9,520 | Full-time (37.5 hrs/wk) Annual wage: £22,310 | Full-time Annual wage: £60,000
+Rate increase of 1.2% | ▲ 0.05% | ▲ 0.7% | ▲ 1%
+Change in threshold | ▲ 6.5% | ▲ 2.8% | ▲ 1%
+Impact from ENI changes | ▲ 6.5% | ▲ 3.5% | ▲ 2%
+NLW increase and general wage infla`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.34)
+  - OCR: `£26m Total impact of national insurance changes (▲ 2.9%)`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.31)
+  - OCR: `£18m Effect of normal inflation at 2 per cent on total wages (▲ 2%)`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.31)
+  - OCR: `£21m Total effect of national living wage (▲ 2.3%)`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.33)
+  - OCR: `£65m Total wage cost increase (▲ 7.2%)`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.78)
+  - GT: `industry. To highlight the point, Next included a table in its trading update which showed the national insurance changes on three levels of salaries. The graph showed that a £9,520 part-time national living wage salary will increase by 6.5 per cent, while a full-time wage of £22,310 would increase by 3.5 per cent and a £60,000 salary by 2 per cent.`
+  - OCR: `Next said the rise in national insurance for employers “creates a disproportionate increase in the cost of part-time work in stores”, which makes up a significant proportion of employment across the industry. To highlight the point, Next included a table in its trading update which showed the national insurance changes on three levels of salaries. The graph showed that a £9,520 part-time national `
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.69)
+  - OCR: `Higher costs of employing low-paid, part-time workers could deter retailers from hiring, reducing opportunities for those seeking flexible roles to re-enter the workforce. This risks undermining social mobility and getting more people back into the workplace.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.99)
+  - GT: `The private equity-controlled group suffered a 5.8 per cent fall in sales in the 12 weeks to December 29, driving its market share down from 13.5 per cent to 12.5 per cent, data from the market research group Kantar showed.`
+  - OCR: `The private equity-controlled group suffered a 5.8 per cent fall in sales in the I2 weeks to December 29, driving its market share down from I3.5 per cent to I2.5 per cent, data from the market research group Kantar showed.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.99)
+  - GT: `In November Lord Rose of Monewden, then chairman of Asda, admitted that the group had "not been as sharp on our trading stance as we should have been... we have lost a bit of market share and a bit of momentum".`
+  - OCR: `In November Lord Rose of Moneweden, then chairman of Asda, admitted that the group had “not been as sharp on our trading stance as we should have been... we have lost a bit of market share and a bit of momentum.”`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
+  - GT: `Sainsbury's reported its largest market share since December 2019 at 16 per cent. Sales at Britain's second biggest supermarket group outpaced the wider market to rise 3.5 per cent in the 12 weeks to December 29.`
+  - OCR: `Sainsbury's reported its largest market share since December 2019 at 16 per cent. Sales at Britain's second biggest supermarket group outpaced the wider market to rise 3.5 per cent in the I2 weeks to December 29.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.99)
+  - GT: `Tesco continued to solidify its position as Britain's biggest supermarket chain as it grew its market share by 0.8 percentage points to 28.5 percent in 12 weeks to December 29.Sales rose 5 per cent in the festive period.`
+  - OCR: `Tesco continued to solidify its position as Britain's biggest supermarket chain as it grew its market share by 0.8 percentage points to 28.5 per cent in I2 weeks to December 29. Sales rose 5 per cent in the festive period.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
+  - GT: `Jones's intervention followed a new year message to staff from Chris Evans, The Telegraph's editor-in-chief, in which he described the situation as unsatisfactory. "Last year was supposed to be the year when The Telegraph was sold. We were told we would be sold by the summer, then by autumn and, at the latest,by Christmas," he wrote. "But.. we don't know when it might be sold."`
+  - OCR: `Jones's intervention followed a new year message to staff from Chris Evans, The Telegraph's editor-in-chief, in which he described the situation as unsatisfactory. “Last year was supposed to be the year when The Telegraph was sold. We were told we would be sold by the summer, then by autumn and, at the latest, by Christmas,” he wrote. “But ... we don't know when it might be sold.”`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.78)
+  - GT: `process, which was called "the newspaper auction from hell" by the Columbia Journalism Review, but said staff were able to "shut out the noise".`
+  - OCR: `She said that there was “lots of pressure” on the business as a result of a sale process, which was called “the newspaper auction from hell” by the Columbia Journalism Review, but said staff were able to “shut out the noise.”`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.81)
+  - GT: `Ministers blocked its attempts to convert its debt into equity ownership amid concerns about foreign powers buying UK media assets. RedBird IMI sold The Spectator to Paul Marshall,the GB News owner, for £100 million but is seeking to recoup a total of £600`
+  - OCR: `Ministers blocked its attempts to convert its debt into equity ownership amid concerns about foreign powers buying UK media assets. RedBird IMI sold The Spectator to Paul Marshall, the GB News owner, for £100 million but is seeking to recup a total of £600 million. Lord Saatchi said RedBird had “over-paid” when his £350 million offer for The Telegraph was rejected in August.`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `Jones, a former chief executive of Hearst Magazines, added: "As someone who's been through these processes before and understands how challenging it can be... I remind everyone that yes there's lots of pressure but not all of it is real ... Listening to too many outside voices can become exhausting so we've been mindful to shut out the noise and focus on creating our own destiny."`
+  - OCR: `Jones, a former chief executive of Hearst Magazines, added: “As someone who's been through these processes before and understands how challenging it can be... I remind everyone that yes there's lots of pressure but not all of it is real... Listening to too many outside voices can become exhausting so we've been mindful to shut out the noise and focus on creating our own destiny.”`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `Most employees in Next's 458 UK shops are part-timers, working when the stores are busiest. They span mothers with school-age kids, student sand people between jobs. And when the tax changes take effect in April it's those people who'll be pricier to employ - £20 million more a year in Next's case.`
+  - OCR: `Most employees in Next's 458 UK shops are part-timers, working when the stores are busiest. They span mothers with school-age kids, students and people between jobs. And when the tax changes take effect in April it's those people who'll be pricier to employ — £20 million more a year in Next's case.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
+  - GT: `So, all's well with the world? Not exactly. Wolfson's seasonal update was crowned in thorns: a looming £67 million jump in wage costs, mainly due to Rachel Reeves's budget, and a warning that the UK economy is in for a"lacklustre" year. As he put it: "We believe that UK growth is likely to slow, as employer tax increases, and their potential impact on prices and employment, begin to filter through`
+  - OCR: `So, all's well with the world? Not exactly. Wolfson's seasonal update was crowned in thorns: a looming £67 million jump in wage costs, mainly due to Rachel Reeves' budget, and a warning that the UK economy is in for a “lacklustre” year. As he put it: “We believe that UK growth is likely to slow, as employer tax increases, and their potential impact on prices and employment, begin to filter through`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
+  - GT: `The chancellor's budget raised staff costs in two ways. First by upping the national living wage. Then by lifting the main rate of employers' national insurance contributions (NICs) to 15 percent from 13.8 per cent and also lowering the threshold at which the tax kicks in to £5,000 from £9,100. And it's over the threshold that Wolfson's analysis is particularly telling.`
+  - OCR: `The chancellor's budget raised staff costs in two ways. First by upping the national living wage. Then by lifting the main rate of employers' national insurance contributions (NICs) to 15 per cent from I3.8 per cent and also lowering the threshold at which the tax kicks in to £5,000 from £9,100. And it's over the threshold that Wolfson's analysis is particularly telling.`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
+  - GT: `As Wolfson shows, the impact of the higher living wage and the NIC changes on a part-time worker earning £9,520 a year for a 16-hour week tots up to 13.2 per cent of their wage packet. Contrast a full-time staffer on £60,000 a year: just 4 per cent.As he points out, the lower threshold "creates a disproportionate increase in the cost of part-time work in stores".`
+  - OCR: `As Wolfson shows, the impact of the higher living wage and the NIC changes on a part-time worker earning £9,520 a year for a 16-hour week tots up to 13.2 per cent of their wage packet. Contrast a full-time staffer on £60,000 a year: just 4 per cent. As he points out, the lower threshold “creates a disproportionate increase in the cost of part-time work in stores.”`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 1.00)
+  - GT: `In short, Reeves's budget has the biggest impact on poorer workers, Labour's typical constituency. As Wolfson explains: "I don't object to it [the lower threshold] in principle. It's just the speed and scale at which these changes are coming in that is damaging. I don't think they were well thought through. It would have been more sensible to phase them in." Worse, they will "exacerbate" a labour `
+  - OCR: `In short, Reeve's budget has the biggest impact on poorer workers, Labour's typical constituency. As Wolfson explains: “I don't object to it [the lower threshold] in principle. It's just the speed and scale at which these changes are coming in that is damaging. I don't think they were well thought through. It would have been more sensible to phase them in.” Worse, they will “exacerbate” a labour m`
+- **extra_line** (waga 1): linia OCR bez odpowiednika w GT (najbliższa 0.71)
+  - OCR: `Next can cope. Wolfson will offset higher staff costs with productivity savings and a 1 per cent rise in prices. But, with consumer spending under pressure, he still sees lower growth this year — full-price sales up 3.5 per cent and profits 3.6 per cent versus 2024-25's 5.5 per cent and 10 per cent. True, he's renowned for downplaying his forecasts, even if he says: “It's better than the alternati`
+- **char_diff** (waga 1): różnica tylko w spacjach/łącznikach (podobieństwo 1.00)
+  - GT: `They would. Lob in Kazarian's existing director or trusteeships at three US-listed companies and he would be quite a busy bee,flitting around to endless board meetings. And that's before you consider just how conflicted he'd be, doing all that while still managing Saba portfolios . As CQS also notes: "Saba's materials state that Paul Kazarian has extensive experience as an investment trust directo`
+  - OCR: `They would. Lob in Kazarian's existing director or trusteeships at three US-listed companies and he would be quite a busy bee, flitting around to endless board meetings. And that's before you consider just how conflicted he'd be, doing all that while still managing Saba portfolios. As CQS also notes: “Saba's materials state that Paul Kazarian has extensive experience as an investment trust directo`
+- **char_diff** (waga 1): różnica znakowa (podobieństwo 0.99)
+  - GT: `No one's yet hit an iceberg - or any other sort of lettuce. But look at the latest from the gilts market: yields on the 30-year have hit a 27-year high, up 0.07 percentage points to 5.24 per cent. Even the mini-budget of Liz Truss and Kwasi Kwarcrash failed to hit such heady heights.`
+  - OCR: `No one's yet hit an iceberg — or any other sort of lettuce. But look at the latest from the gifts market: yields on the 30-year have hit a 27-year high, up 0.07 percentage points to 5.24 per cent. Even the mini-budget of Liz Truss and Kwasi Kwacrash failed to hit such heady heights.`
+- **split_sentence** (waga 1): zdanie GT rozbite na dwie linie OCR
+  - GT: `The chief executive of Telegraph Media Group has sought to reassure staff after the newspaper's editor warned of an "inevitable sense of drift" over the protracted auction of the business.`
+  - OCR: `James Hurley ⏎ The chief executive of Telegraph Media Group has sought to reassure staff after the newspaper's editor warned of an “inevitable sense of drift” over the protracted auction of the business.`

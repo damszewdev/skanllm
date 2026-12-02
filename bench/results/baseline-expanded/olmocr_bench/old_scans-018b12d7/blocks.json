@@ -1,0 +1,175 @@
+{
+  "width": 2600,
+  "height": 2207,
+  "blocks": [
+    {
+      "label": "Text",
+      "bbox": [
+        104.0,
+        494.368,
+        1365.0,
+        761.415
+      ],
+      "reading_order": 0,
+      "html": "<p>Louisville and get their two children who<br/>rende now with Was. Alexander as she<br/>years they may not be well treated.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        278.2,
+        752.5870000000001,
+        1245.3999999999999,
+        942.389
+      ],
+      "reading_order": 1,
+      "html": "<p>This Minier is transmitted to<br/>Rosa. who will make enginery</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        88.4,
+        988.736,
+        730.6,
+        1105.707
+      ],
+      "reading_order": 2,
+      "html": "<p>St. Nicholas 10 1/2 c. c. c.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        93.6,
+        1121.156,
+        774.8,
+        1213.8500000000001
+      ],
+      "reading_order": 3,
+      "html": "<p>Aug. 21. most of a day</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        174.20000000000002,
+        1269.0249999999999,
+        1372.8,
+        1721.46
+      ],
+      "reading_order": 4,
+      "html": "<p>They must address their letter to<br/>Mr. Wellie Churchill (mather daughter) -<br/>Keineinnate, O. Water St. - Bet. Elm and plum<br/>No. 178. - to whom the Mother is on the<br/>way now -</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1638.0,
+        88.28,
+        1793.9999999999998,
+        176.56
+      ],
+      "reading_order": 5,
+      "html": "<p>34 CB</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        2210.0,
+        66.21,
+        2470.0,
+        154.49
+      ],
+      "reading_order": 6,
+      "html": "<p>1862 Rosa</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1716.0,
+        220.70000000000002,
+        2522.0,
+        540.715
+      ],
+      "reading_order": 7,
+      "html": "<p>Letter directly Rosa<br/>home to hunt up -<br/>Wesley &amp; Louise Williams<br/>formers at Soldiers Home West</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1586.0,
+        651.0649999999999,
+        1793.9999999999998,
+        750.3800000000001
+      ],
+      "reading_order": 8,
+      "html": "<p>(7</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1885.0,
+        673.135,
+        2249.0,
+        783.485
+      ],
+      "reading_order": 9,
+      "html": "<p>Part <sup>and</sup> 62.<br/><u>Rayal</u></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1534.0,
+        783.485,
+        1937.0,
+        949.01
+      ],
+      "reading_order": 10,
+      "html": "<p>P.H. Waterly<br/>Asst. S. of War</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1911.0,
+        937.975,
+        2041.0,
+        1004.1850000000001
+      ],
+      "reading_order": 11,
+      "html": "<p>Sir.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1508.0,
+        1015.22,
+        2379.0,
+        2063.545
+      ],
+      "reading_order": 12,
+      "html": "<p>as prefer<br/>to a request what I desire to make<br/>at your hands. allow one without charge<br/>of exception to relate a per <sup>cercumstic</sup> <del>creatures</del><br/>connect with they just gas life -<br/>While an first rest of twop <del>and the city</del> <sup>cabe to the</sup><br/>dean of the science<br/>I command to look up the wants and<br/>helier I am the first. lested of part<br/>which we are to be - Mr. Soldier in the<br/>City, for this-day I cared for the <u>hour</u><br/>until our revenues commenced and Go up<br/>at the Botter &amp; Carr. Matton. Leave the first<br/>who went to the with supplies. <del>and removed</del><br/>at the Botter of 2<sup>d</sup>. well near Ircole<br/>Tierper Station with a car load of</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

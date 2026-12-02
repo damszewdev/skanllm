@@ -1,0 +1,15 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "research-00099-p1-cc3e00",
+  "page_file": "page.png",
+  "source_path": "pages/docparsing_images-images_7d82f5cd_images_research_academic_paper_00099-p1.png",
+  "gold_tests": 2,
+  "tags": [
+    "Hani",
+    "Latn",
+    "cmn",
+    "eng",
+    "multi_column"
+  ],
+  "license": "per-source, patrz licenses/README.md w repo"
+}

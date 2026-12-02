@@ -1,0 +1,240 @@
+{
+  "width": 596,
+  "height": 842,
+  "blocks": [
+    {
+      "label": "Picture",
+      "bbox": [
+        32.78,
+        19.366,
+        105.49199999999999,
+        78.306
+      ],
+      "reading_order": 0,
+      "html": "",
+      "skipped": true,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        429.716,
+        21.05,
+        570.372,
+        46.31
+      ],
+      "reading_order": 1,
+      "html": "<h1>F1A thru F7A</h1>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        248.53199999999998,
+        46.31,
+        570.372,
+        79.99
+      ],
+      "reading_order": 2,
+      "html": "<p>Surface Mount Glass Passivated Standard Rectifier<br/><u>Reverse Voltage 50~1000V  Forward Current 1A</u></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        36.356,
+        117.88000000000001,
+        117.412,
+        135.562
+      ],
+      "reading_order": 3,
+      "html": "<h2>Features</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        36.356,
+        143.982,
+        364.156,
+        265.23
+      ],
+      "reading_order": 4,
+      "html": "<ul><li>• Glass passivated Standard Rectifiers</li><li>• Very low profile - typical height of 1.0 mm</li><li>• Low forward voltage drop</li><li>• Low leakage current</li><li>• Moisture sensitivity: level 1, per J-STD-020</li><li>• AEC-Q101 qualified</li><li>• High temperature soldering guaranteed: 260°C/10 seconds</li><li>• Halogen-free according to IEC 61249-2-21 definition</li></ul>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Picture",
+      "bbox": [
+        397.53200000000004,
+        157.454,
+        429.716,
+        224.81400000000002
+      ],
+      "reading_order": 5,
+      "html": "",
+      "skipped": true,
+      "error": false
+    },
+    {
+      "label": "Picture",
+      "bbox": [
+        451.76800000000003,
+        147.35,
+        511.964,
+        203.76399999999998
+      ],
+      "reading_order": 6,
+      "html": "",
+      "skipped": true,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        453.556,
+        226.49800000000002,
+        512.56,
+        252.6
+      ],
+      "reading_order": 7,
+      "html": "<p>eSGA<br/>(SOD-123FL)</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        36.356,
+        274.492,
+        218.732,
+        295.542
+      ],
+      "reading_order": 8,
+      "html": "<h2>Typical Applications</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        36.356,
+        303.12,
+        474.416,
+        334.274
+      ],
+      "reading_order": 9,
+      "html": "<p>For use of general purpose rectification in lighting, cellular phone, portable device, power supplies and other consumer applications.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        36.356,
+        350.272,
+        363.56,
+        369.638
+      ],
+      "reading_order": 10,
+      "html": "<h3>Maximum Ratings (TA = 25 °C unless otherwise noted)</h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Table",
+      "bbox": [
+        32.78,
+        371.322,
+        566.1999999999999,
+        515.304
+      ],
+      "reading_order": 11,
+      "html": "<table><tr><th>Parameter</th><th>Symbol</th><th>F1A</th><th>F2A</th><th>F3A</th><th>F4A</th><th>F5A</th><th>F6A</th><th>F7A</th><th>Unit</th></tr><tr><td>Maximum repetitive peak reverse voltage</td><td>VRRM</td><td>50</td><td>100</td><td>200</td><td>400</td><td>600</td><td>800</td><td>1000</td><td>V</td></tr><tr><td>Maximum RMS voltage</td><td>VRMS</td><td>35</td><td>70</td><td>140</td><td>280</td><td>420</td><td>560</td><td>700</td><td>V</td></tr><tr><td>Maximum DC blocking voltage</td><td>VDC</td><td>50</td><td>100</td><td>200</td><td>400</td><td>600</td><td>800</td><td>1000</td><td>V</td></tr><tr><td>Maximum average forward rectified current at TL (See Fig.1)</td><td>IF(AV)</td><td colspan=\"4\">1.0</td><td></td><td></td><td></td><td>A</td></tr><tr><td>Peak forward surge current 8.3 ms single half sine-wave superimposed on rated load</td><td>IFSM</td><td colspan=\"4\">40</td><td></td><td></td><td></td><td>A</td></tr><tr><td>Operating junction and storage temperature range</td><td>TJ, TSTG</td><td colspan=\"4\">- 55 to + 150</td><td></td><td></td><td></td><td>°C</td></tr></table>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        36.356,
+        532.144,
+        432.09999999999997,
+        551.51
+      ],
+      "reading_order": 12,
+      "html": "<h3>Electrical Characteristics (TA = 25 °C unless otherwise noted)</h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Table",
+      "bbox": [
+        32.78,
+        553.1940000000001,
+        566.1999999999999,
+        730.014
+      ],
+      "reading_order": 13,
+      "html": "<table><tr><th>Parameter</th><th>Test Conditions</th><th>Symbol</th><th>F1A</th><th>F2A</th><th>F3A</th><th>F4A</th><th>F5A</th><th>F6A</th><th>F7A</th><th>Unit</th></tr><tr><td>Maximum instantaneous forward voltage</td><td>1 A</td><td><math>V_F</math></td><td colspan=\"4\">1.0</td><td></td><td></td><td></td><td>Volts</td></tr><tr><td>Maximum DC reverse current at rated DC blocking voltage</td><td>TA=25°C<br/>TA=125°C</td><td><math>I_R</math></td><td colspan=\"4\">5<br/>50</td><td></td><td></td><td></td><td><math>\\mu A</math></td></tr><tr><td>Typical reverse recovery time</td><td><math>I_p=0.5A, I_r=1.0A, I_m=0.25A</math></td><td><math>t_r</math></td><td colspan=\"4\">1.8</td><td></td><td></td><td></td><td>uS</td></tr><tr><td>Typical junction capacitance</td><td>4.0 V, 1 MHz</td><td><math>C_j</math></td><td colspan=\"4\">6</td><td></td><td></td><td></td><td>pF</td></tr><tr><td rowspan=\"3\">Typical thermal resistance<sup>1)</sup></td><td>juntion to ambient</td><td><math>R_{b,A}</math></td><td colspan=\"4\">63</td><td></td><td></td><td></td><td rowspan=\"3\">°C/W</td></tr><tr><td>juntion to case</td><td><math>R_{b,C}</math></td><td colspan=\"4\">22</td><td></td><td></td><td></td></tr><tr><td>juntion to mount</td><td><math>R_{b,M}</math></td><td colspan=\"4\">2</td><td></td><td></td><td></td></tr></table>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        33.972,
+        737.592,
+        502.428,
+        750.222
+      ],
+      "reading_order": 14,
+      "html": "<p>Note:1) The thermal resistance from junction to ambient, case or mount, mounted on P.C.B with 5×5mm copper pads.2 OZ,FR4 PCB</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        32.78,
+        799.058,
+        135.292,
+        815.0559999999999
+      ],
+      "reading_order": 15,
+      "html": "<p>www.goodark.com</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        292.04,
+        799.058,
+        311.708,
+        814.2139999999999
+      ],
+      "reading_order": 16,
+      "html": "<p>1/4</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        485.73999999999995,
+        799.058,
+        570.372,
+        814.2139999999999
+      ],
+      "reading_order": 17,
+      "html": "<p>2013.12-Rev.A</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

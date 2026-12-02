@@ -1,0 +1,712 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "newspaper_NY Daily News_August 1@magazinesclubnew_page_007.png",
+  "width": 1950,
+  "height": 2500,
+  "page_attribute": {
+    "data_source": "newspaper",
+    "language": "english",
+    "layout": "other_layout",
+    "special_issue": [
+      "None"
+    ],
+    "subset": "v1.5"
+  },
+  "blocks": [
+    {
+      "category_type": "figure",
+      "poly": [
+        103.65521673702659,
+        95.84770924339068,
+        1851.9709941878575,
+        95.84770924339068,
+        1851.9709941878575,
+        1192.7312411122646,
+        103.65521673702659,
+        1192.7312411122646
+      ],
+      "order": 1,
+      "ignore": false,
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        128.114594192347,
+        1197.175521053139,
+        1806.2958579277183,
+        1197.175521053139,
+        1806.2958579277183,
+        1394.421470534831,
+        128.114594192347,
+        1394.421470534831
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "NOW HE SAYS 'SORRY'",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        124.93320791038427,
+        1421.4632539315155,
+        1817.4307099145883,
+        1421.4632539315155,
+        1817.4307099145883,
+        1505.769990403529,
+        124.93320791038427,
+        1505.769990403529
+      ],
+      "order": 3,
+      "ignore": false,
+      "text": "Suspect stunned to see video of himself torching woman: documents",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        223.97997843570607,
+        1536.0249836964658,
+        428.4329033993192,
+        1536.0249836964658,
+        428.4329033993192,
+        1562.6927565178069,
+        223.97997843570607,
+        1562.6927565178069
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "BY JOHN ANNESE",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        217.55736180747598,
+        1563.3962389630476,
+        434.24182806318794,
+        1563.3962389630476,
+        434.24182806318794,
+        1583.432131390802,
+        217.55736180747598,
+        1583.432131390802
+      ],
+      "order": 5,
+      "ignore": false,
+      "text": "NEW YORK DAILY NEWS",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        122.66666666666667,
+        1606.6666666666667,
+        525.3333333333334,
+        1606.6666666666667,
+        525.3333333333334,
+        1792,
+        122.66666666666667,
+        1792
+      ],
+      "order": 6,
+      "ignore": false,
+      "text": "Sebastian Zapeta, the migrant accused\nof fatally setting homeless woman Debrina\nKawam on fire on a Coney Island subway\ntrain, pleaded not guilty Tuesday — even as\ncourt papers revealed he said, “Oh, damn,\nthat’s me,” when shown the horrific video\nof the attack that shocked the city.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        122.66666666666667,
+        1793.3333333333333,
+        525.3333333333334,
+        1793.3333333333333,
+        525.3333333333334,
+        1976,
+        122.66666666666667,
+        1976
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "Zapeta, a 33-year-old Guatemalan migrant living in a Brooklyn men's shelter,\nwas arraigned before Brooklyn Supreme\nCourt Justice Danny Chun on first-degree\nmurder and arson charges. Chun ordered\nhe remain held without bail until his next\ncourt appearance March 12.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        122.66666666666667,
+        1978.6666666666667,
+        525.3333333333334,
+        1978.6666666666667,
+        525.3333333333334,
+        2136,
+        122.66666666666667,
+        2136
+      ],
+      "order": 8,
+      "ignore": false,
+      "text": "Until recently, 57-year-old Kawam was\nlisted as a “Jane Doe” on the indictment\nagainst Zapeta. Authorities identified her\nlast week and Assistant District Attorney\nMatthew Perry on Tuesday had the document amended to include her name.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        122.66666666666667,
+        2136,
+        526.6666666666666,
+        2136,
+        526.6666666666666,
+        2293.3333333333335,
+        122.66666666666667,
+        2293.3333333333335
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "After Zapeta’s arrest, he told a trio of\nNYPD detectives – one of whom translated from Spanish – that he had no memory\nof what he’d done and that he often drank\nso much he would “erase the memory” of\nwhat happened and wake up at home.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        124,
+        2294.6666666666665,
+        526.6666666666666,
+        2294.6666666666665,
+        526.6666666666666,
+        2373.3333333333335,
+        124,
+        2373.3333333333335
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "The detectives confronted him with\nthe video, with one telling him, “The best\nthing for us here, we want to know why",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        556.3569422214802,
+        1531.4152188582375,
+        959.3986204940178,
+        1531.4152188582375,
+        959.3986204940178,
+        1580.361456826819,
+        556.3569422214802,
+        1580.361456826819
+      ],
+      "order": 11,
+      "ignore": false,
+      "text": "you went to that woman in front of you\nand set fire to her. Why did you do it?”",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        556.3569422214802,
+        1584.1853816681141,
+        960.163405462277,
+        1584.1853816681141,
+        960.163405462277,
+        1632.3668346684367,
+        556.3569422214802,
+        1632.3668346684367
+      ],
+      "order": 12,
+      "ignore": false,
+      "text": "\"To tell you the truth, to be honest, I\ndon't remember,\" Zapeta replied.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        556,
+        1636,
+        958.6666666666666,
+        1636,
+        958.6666666666666,
+        1738.6666666666667,
+        556,
+        1738.6666666666667
+      ],
+      "order": 13,
+      "ignore": false,
+      "text": "When the detectives showed Zapeta\nvideo of himself as he lit Kawam ablaze,\nhe responded with surprise, according to\ncourt documents.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        557.3333333333334,
+        1740,
+        958.6666666666666,
+        1740,
+        958.6666666666666,
+        1818.6666666666667,
+        557.3333333333334,
+        1818.6666666666667
+      ],
+      "order": 14,
+      "ignore": false,
+      "text": "\"Who is that person?\" the Spanish-speaking detective asks, and Zapeta\nresponds, \"Oh, damn, that's me.\"",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        557.3333333333334,
+        1820,
+        958.6666666666666,
+        1820,
+        958.6666666666666,
+        1872,
+        557.3333333333334,
+        1872
+      ],
+      "order": 15,
+      "ignore": false,
+      "text": "\"That's you, right?,\" the cop continues,\nand Zapeta responds, \"Yes.\"",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        556,
+        1873.3333333333333,
+        958.6666666666666,
+        1873.3333333333333,
+        958.6666666666666,
+        1976,
+        556,
+        1976
+      ],
+      "order": 16,
+      "ignore": false,
+      "text": "\"Do you see what's happening now?\nDo you see what you're doing? You are\nsetting that woman on fire. Do you remember that or not?\" the detective asks.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        557.3333333333334,
+        1978.6666666666667,
+        960,
+        1978.6666666666667,
+        960,
+        2028,
+        557.3333333333334,
+        2028
+      ],
+      "order": 17,
+      "ignore": false,
+      "text": "\"No, I really don't remember,\" Zapeta\nresponds.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        558.6666666666666,
+        2030.6666666666667,
+        960,
+        2030.6666666666667,
+        960,
+        2082.6666666666665,
+        558.6666666666666,
+        2082.6666666666665
+      ],
+      "order": 18,
+      "ignore": false,
+      "text": "“But that's you, right?” the detective\nasks.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        558.6666666666666,
+        2084,
+        960,
+        2084,
+        960,
+        2134.6666666666665,
+        558.6666666666666,
+        2134.6666666666665
+      ],
+      "order": 19,
+      "ignore": false,
+      "text": "“Yes,”  Zapeta replies, according to the\ncourt documents.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        556,
+        2136,
+        958.6666666666666,
+        2136,
+        958.6666666666666,
+        2266.6666666666665,
+        556,
+        2266.6666666666665
+      ],
+      "order": 20,
+      "ignore": false,
+      "text": "When asked again why he did it, Zapeta responds, “I am very sorry. I didn’t\nmean to. But I really don’t know. I don’t\nknow what happened, but I’m very sorry\nfor that woman.”",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        556,
+        2269.3333333333335,
+        960,
+        2269.3333333333335,
+        960,
+        2373.3333333333335,
+        556,
+        2373.3333333333335
+      ],
+      "order": 21,
+      "ignore": false,
+      "text": "Zapeta approached Kawam as she\nslept in an F train stopped at the end\nof the line at Coney Island-Stillwell\nAve. station at about 7:30 a.m. Dec. 22,",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        987.767996125197,
+        1530.8271298171903,
+        1393.6869232636275,
+        1530.8271298171903,
+        1393.6869232636275,
+        1580.6891433584162,
+        987.767996125197,
+        1580.6891433584162
+      ],
+      "order": 22,
+      "ignore": false,
+      "text": "according to cops. They appeared to be\nstrangers, police said.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        989.3333333333334,
+        1582.6666666666667,
+        1392,
+        1582.6666666666667,
+        1392,
+        1686.6666666666667,
+        989.3333333333334,
+        1686.6666666666667
+      ],
+      "order": 23,
+      "ignore": false,
+      "text": "He said nothing to her as he set her\nclothing ablaze with a lighter, then\nfanned the fire with a shirt as the flames\nengulfed her, according to prosecutors.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        989.3333333333334,
+        1688,
+        1392,
+        1688,
+        1392,
+        1792,
+        989.3333333333334,
+        1792
+      ],
+      "order": 24,
+      "ignore": false,
+      "text": "Chilling video shows Zapeta sitting on\na bench on the train platform as Kawam\nburned to death as she stood helplessly\nnear the subway car's open door.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        988,
+        1793.3333333333333,
+        1392,
+        1793.3333333333333,
+        1392,
+        2028,
+        988,
+        2028
+      ],
+      "order": 25,
+      "ignore": false,
+      "text": "Surveillance video later recovered by\ncops shows Zapeta inside the subway\ncar and a police officer's body cam got\na clear shot of his face, cops said. The\nNYPD quickly released images of the\nsuspect to the media and a trio of high\nschoolers spotted him on another train\nlater in the day and called 911, the commissioner said.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        989.3333333333334,
+        2030.6666666666667,
+        1392,
+        2030.6666666666667,
+        1392,
+        2188,
+        989.3333333333334,
+        2188
+      ],
+      "order": 26,
+      "ignore": false,
+      "text": "Zapeta was arrested by Customs and\nBorder Patrol in Arizona on June 2, 2018,\nsources said, then removed by Immigration and Customs Enforcement officials\nand returned to Guatemala. But he made\nhis way back to the U.S. sometime after.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        989.3333333333334,
+        2189.3333333333335,
+        1392,
+        2189.3333333333335,
+        1392,
+        2345.3333333333335,
+        989.3333333333334,
+        2345.3333333333335
+      ],
+      "order": 27,
+      "ignore": false,
+      "text": "Zapeta told the detectives he came back\nto the U.S. illegally about five years ago,\narriving in Queens with his wife's nephew. Relatives took him in but that living\nsituation fell apart during the COVID-19\npandemic.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1016.6410738555223,
+        2346.6666666666665,
+        1393.3333333333335,
+        2346.6666666666665,
+        1393.3333333333335,
+        2372.6310514524707,
+        1016.6410738555223,
+        2372.6310514524707
+      ],
+      "order": 28,
+      "ignore": false,
+      "text": "“I stayed with them, but in the",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1422.6666666666667,
+        1528,
+        1825.3333333333333,
+        1528,
+        1825.3333333333333,
+        1712,
+        1422.6666666666667,
+        1712
+      ],
+      "order": 29,
+      "ignore": false,
+      "text": "pandemic, they threw me out because of\nmy brother-in-law. Okay, after the pandemic I went out to work and my brother-\nin-law called them and told him that... my\nbrother-in-law was working with us, and\nhe said that all the guys that worked there\nwere infected with coronavirus.”",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1422.6666666666667,
+        1713.3333333333333,
+        1825.3333333333333,
+        1713.3333333333333,
+        1825.3333333333333,
+        1845.3333333333333,
+        1422.6666666666667,
+        1845.3333333333333
+      ],
+      "order": 30,
+      "ignore": false,
+      "text": "Up until his arrest, he was doing construction work in Queens, meeting his\nemployer, who he refers to as “the Mexican,” outside the boss’ house in Jamaica\nbefore a job.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1424,
+        1846.6666666666667,
+        1826.6666666666667,
+        1846.6666666666667,
+        1826.6666666666667,
+        1922.6666666666667,
+        1424,
+        1922.6666666666667
+      ],
+      "order": 31,
+      "ignore": false,
+      "text": "“He has a lot of work. He takes us to\nBrooklyn, or in Queens ... or Wall Street,”\nhe told the detectives.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1422.6666666666667,
+        1925.3333333333333,
+        1826.6666666666667,
+        1925.3333333333333,
+        1826.6666666666667,
+        2056,
+        1422.6666666666667,
+        2056
+      ],
+      "order": 32,
+      "ignore": false,
+      "text": "He finished work the day before the\nattack about 5:30 p.m., then after his employer picked him up and drove him back\nto Queens, he went to a bar in Jamaica to\nbuy beer and get drunk, he told detectives.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1424,
+        2057.3333333333335,
+        1825.3333333333333,
+        2057.3333333333335,
+        1825.3333333333333,
+        2134.6666666666665,
+        1424,
+        2134.6666666666665
+      ],
+      "order": 33,
+      "ignore": false,
+      "text": "Zapeta had \\$178.80 on him when police\narrested him and told the cops processing\nhim, “That’s all I have.”",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1421.3333333333333,
+        2136,
+        1826.6666666666667,
+        2136,
+        1826.6666666666667,
+        2266.6666666666665,
+        1421.3333333333333,
+        2266.6666666666665
+      ],
+      "order": 34,
+      "ignore": false,
+      "text": "He had to hand over his sweater and\na bracelet and when the officers noted\nhe was wearing two pairs of pants he explained, “I have two because of the cold\nweather.”",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1424,
+        2269.3333333333335,
+        1825.3333333333333,
+        2269.3333333333335,
+        1825.3333333333333,
+        2345.3333333333335,
+        1424,
+        2345.3333333333335
+      ],
+      "order": 35,
+      "ignore": false,
+      "text": "His lawyer, Andrew Friedman, once\nagain reserved the right to apply for bail\nat a later date.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1630.6666666666667,
+        2346.6666666666665,
+        1826.6666666666667,
+        2346.6666666666665,
+        1826.6666666666667,
+        2372,
+        1630.6666666666667,
+        2372
+      ],
+      "order": 36,
+      "ignore": false,
+      "text": "With Emma Seiwell",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_number",
+      "poly": [
+        1835.8215898867236,
+        61.674452544457836,
+        1852.8696742163722,
+        61.674452544457836,
+        1852.8696742163722,
+        87.8148485165857,
+        1835.8215898867236,
+        87.8148485165857
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "7",
+      "attribute": {}
+    },
+    {
+      "category_type": "header",
+      "poly": [
+        1509.6349097127802,
+        68.49368627631702,
+        1821.0465834676945,
+        68.49368627631702,
+        1821.0465834676945,
+        94.45613475012601,
+        1509.6349097127802,
+        94.45613475012601
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "Wednesday, January 8,2025",
+      "attribute": {}
+    },
+    {
+      "category_type": "header",
+      "poly": [
+        96.28083444898397,
+        69.818705533404,
+        487.2502350755916,
+        69.818705533404,
+        487.2502350755916,
+        92.54948463960204,
+        96.28083444898397,
+        92.54948463960204
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "DAILY NEWS NYDailyNews.com",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_mask",
+      "poly": [
+        1162.9916381472126,
+        1005.502037348487,
+        1790.7419058750797,
+        1005.502037348487,
+        1790.7419058750797,
+        1085.4239464342104,
+        1162.9916381472126,
+        1085.4239464342104
+      ],
+      "order": null,
+      "ignore": false,
+      "attribute": {}
+    },
+    {
+      "category_type": "footer",
+      "poly": [
+        1854.36821671963,
+        1782.0850424699456,
+        1876.3015194774332,
+        1782.0850424699456,
+        1876.3015194774332,
+        2374.2842169306377,
+        1854.36821671963,
+        2374.2842169306377
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "WARNING: PRELIMINARY FOR NEW YORK DAILY NEWS. OBTAINED BY DAILY NEWS",
+      "attribute": {}
+    }
+  ]
+}

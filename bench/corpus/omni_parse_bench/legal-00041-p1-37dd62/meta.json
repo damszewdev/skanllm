@@ -1,0 +1,15 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "legal-00041-p1-37dd62",
+  "page_file": "page.png",
+  "source_path": "pages/docparsing_images-images_6332fb94_images_legal_legal_provision_00041-p1.png",
+  "gold_tests": 10,
+  "tags": [
+    "Latn",
+    "eng",
+    "heading",
+    "list",
+    "table"
+  ],
+  "license": "per-source, patrz licenses/README.md w repo"
+}

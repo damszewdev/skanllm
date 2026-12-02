@@ -1,0 +1,56 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "education-00076-p1-37db2e",
+  "page": "pages/docparsing_images-images_3957bda5_images_education_english_00076-p1.png",
+  "attributes": {
+    "category": null,
+    "source": null
+  },
+  "engine": "direct",
+  "elapsed_s": 4.08,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 4,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 1,
+    "error_score": 3
+  },
+  "tests": {
+    "total": 6,
+    "passed": 5,
+    "failed": 1,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omni_parse_bench/education-00076-p1-37db2e#test01",
+      "dataset": "omni_parse_bench",
+      "doc": "education-00076-p1-37db2e",
+      "kind": "test_order_fail",
+      "severity": 3,
+      "detail": "order: kolejność: before=238, after=-1",
+      "gt": "(6) He spent much time working in a garage workshop. → ( ) — ( ) — ( ) — ( ) — ( ) — ( ) — ( )",
+      "ocr": "",
+      "test": {
+        "id": "docparsing_images_57c6253a_p1_orderq_0",
+        "type": "order",
+        "passed": false,
+        "skipped": false,
+        "reason": "kolejność: before=238, after=-1",
+        "text": "(6) He spent much time working in a garage workshop. → ( ) — ( ) — ( ) — ( ) — ( ) — ( ) — ( )",
+        "missing": false,
+        "tags": [
+          "Latn",
+          "eng",
+          "form",
+          "list"
+        ]
+      }
+    }
+  ]
+}

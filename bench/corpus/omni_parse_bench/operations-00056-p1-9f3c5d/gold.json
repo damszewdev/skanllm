@@ -1,0 +1,105 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_bf0085c2_p1_panelq_1",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "table"
+      ],
+      "args": {
+        "content": {
+          "text": "Maximum average forward rectified current at TL",
+          "max_diffs": 0
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_bf0085c2_p1_panelq_2",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "heading",
+        "table"
+      ],
+      "args": {
+        "content": {
+          "text": "Maximum Ratings (TA = 25 °C unless otherwise noted)",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_bf0085c2_p1_panelq_3",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "list"
+      ],
+      "args": {
+        "content": {
+          "text": "• Halogen-free according to IEC 61249-2-21 definition",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_bf0085c2_p1_orderq_0",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "heading",
+        "list",
+        "table"
+      ],
+      "args": {
+        "before": {
+          "text": "• High temperature soldering guaranteed: 260°C/10 seconds",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "Electrical Characteristics (TA = 25 °C unless otherwise noted)",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_bf0085c2_p1_orderq_1",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "list"
+      ],
+      "args": {
+        "before": {
+          "text": "• Glass passivated Standard Rectifiers",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "• High temperature soldering guaranteed: 260°C/10 seconds",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "furniture-02bb42e4",
+  "page": "omnidocbench/furniture-02bb42e4/page.png",
+  "url": "http://127.0.0.1:18080/v1",
+  "model": "datalab-to/surya-ocr-2.5-gguf",
+  "chars": 3247,
+  "lines": 18,
+  "engine": "direct",
+  "engine_label": "surya RecognitionPredictor → ramalama",
+  "command": [
+    "/tmp/skanllm-bench/.venv/bin/python",
+    "/tmp/skanllm-bench/bench/_surya_direct.py",
+    "/tmp/skanllm-bench/bench/corpus/omnidocbench/furniture-02bb42e4/page.png",
+    "--out",
+    "/tmp/skanllm-bench/bench/results/omnidocbench/furniture-02bb42e4",
+    "--url",
+    "http://127.0.0.1:18080/v1",
+    "--parallel",
+    "2"
+  ],
+  "elapsed_s": 7.22,
+  "blocks": true,
+  "model_elapsed_s": 6.77
+}

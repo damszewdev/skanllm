@@ -1,0 +1,15 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "tables-0a7ddeaf",
+  "page_file": "page.png",
+  "source_path": "newspaper_2a6b4fa088699701a6fa9ccecfb5c25d_18.jpg",
+  "page_attribute": {
+    "data_source": "newspaper",
+    "language": "english",
+    "layout": "other_layout",
+    "special_issue": [],
+    "subset": "v1.5"
+  },
+  "reference_text": true,
+  "license": "patrz README datasetu"
+}

@@ -1,0 +1,729 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "page-bd9166d9-2c1a-4e3c-87f3-717e2474c77e.png",
+  "width": 1514,
+  "height": 2065,
+  "page_attribute": {
+    "data_source": "academic_literature",
+    "language": "english",
+    "layout": "double_column",
+    "special_issue": [],
+    "subset": "layout_hard"
+  },
+  "blocks": [
+    {
+      "category_type": "text_block",
+      "poly": [
+        95.9876,
+        96.0225,
+        730.9592,
+        96.0225,
+        730.9592,
+        270.928,
+        95.9876,
+        270.928
+      ],
+      "order": 0,
+      "ignore": false,
+      "text": "You may recall that in Chapter 1 I asked you to compose a list of questions that you would like to have answered by the end of Psychology and Life. Students who have used the book in the past responded to this request with a range of interesting concerns. Here are some of their questions:",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        115.9724,
+        285.5829162597656,
+        564.8588256835938,
+        285.5829162597656,
+        564.8588256835938,
+        314.27490234375,
+        115.9724,
+        314.27490234375
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "- Should I use my cell phone while I drive?",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        115.6596450805664,
+        314.27490234375,
+        629.0301513671875,
+        314.27490234375,
+        629.0301513671875,
+        340.6015930175781,
+        115.6596450805664,
+        340.6015930175781
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "- Can memory research help me study for exams?",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        112.36880493164062,
+        345.537841796875,
+        487.524169921875,
+        345.537841796875,
+        487.524169921875,
+        370.2191162109375,
+        112.36880493164062,
+        370.2191162109375
+      ],
+      "order": 3,
+      "ignore": false,
+      "text": "- How can I become more creative?",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        115.6596450805664,
+        375.1553649902344,
+        479.2970886230469,
+        375.1553649902344,
+        479.2970886230469,
+        404.7729187011719,
+        115.6596450805664,
+        404.7729187011719
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "- Is it okay to put kids in day care?",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        96.02393407315338,
+        416.0975000000001,
+        727.9675340731535,
+        416.0975000000001,
+        727.9675340731535,
+        877.5435679716938,
+        96.02393407315338,
+        877.5435679716938
+      ],
+      "order": 5,
+      "ignore": false,
+      "text": "In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that psychologists study-how people think, feel, and behave? Even if you never do any scientific research in your life, mastering the information in this section will be useful. The underlying purpose here is to help improve your critical thinking skills by teaching you how to ask the right questions and evaluate the answers about the causes, consequences, and correlates of psychological phenomena. The mass media constantly release stories that begin with, \"Research shows that....\" By sharpening your intelligent skepticism, this chapter will help you become a more sophisticated consumer of the re",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        95.11494018149187,
+        879.202252765811,
+        680.2913581624944,
+        879.202252765811,
+        680.2913581624944,
+        904.8229497024647,
+        95.11494018149187,
+        904.8229497024647
+      ],
+      "order": 6,
+      "ignore": false,
+      "text": "search-based conclusions that confront you in everyday life.",
+      "attribute": {}
+    },
+    {
+      "category_type": "abandon",
+      "poly": [
+        687.8560829222672,
+        878.5683808152307,
+        723.7250335770339,
+        878.5683808152307,
+        723.7250335770339,
+        897.0152625643825,
+        687.8560829222672,
+        897.0152625643825
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        100.07540000000002,
+        983.9725,
+        682.9654,
+        983.9725,
+        682.9654,
+        1030.022,
+        100.07540000000002,
+        1030.022
+      ],
+      "order": 8,
+      "ignore": false,
+      "text": "## THE PROCESS OF RESEARCH",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        99.0156,
+        1057.8995,
+        730.9592,
+        1057.8995,
+        730.9592,
+        1458.9225000000001,
+        99.0156,
+        1458.9225000000001
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "The research process in psychology can be divided into several steps that usually occur in sequence (see Figure 2.1). The process typically begins with Step 1, in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researchers' questions originate? Some come from direct observations of events, humans, and nonhumans in the environment. Other research addresses traditional parts of the field: Some issues are considered to be \"great unanswered questions\" that have been passed down from earlier scholars. Researchers often combine old ideas in unique ways that offer an original perspective. The hallmark of the truly creative thinker is the discovery of a new truth that moves science and society in a better direction.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        99.0156,
+        1463.0525,
+        730.9592,
+        1463.0525,
+        730.9592,
+        1635.0669999999998,
+        99.0156,
+        1635.0669999999998
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "As psychologists accumulate information about phenomena, they create theories that become an important context to formulate research questions. A theory is an organized set of concepts that explains a phenomenon or set of phenomena. At the common core of most psychological theories is the assumption of determinism, the idea that all events-physical, mental,",
+      "attribute": {}
+    },
+    {
+      "category_type": "abandon",
+      "poly": [
+        93.6164737417678,
+        1695.4879543840393,
+        131.6922723439114,
+        1695.4879543840393,
+        131.6922723439114,
+        1722.6850182399278,
+        93.6164737417678,
+        1722.6850182399278
+      ],
+      "order": 11,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_footnote",
+      "poly": [
+        133.05212049247802,
+        1700.9273469783059,
+        672.9124912230436,
+        1700.9273469783059,
+        672.9124912230436,
+        1751.2418041386882,
+        133.05212049247802,
+        1751.2418041386882
+      ],
+      "order": 12,
+      "ignore": false,
+      "text": "Watch the Video The Big Picture: How to Answer Psychological Questions? on MyPsychLab",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_footnote",
+      "poly": [
+        94.97632819561917,
+        1755.321373805527,
+        723.2269483834258,
+        1755.321373805527,
+        723.2269483834258,
+        1802.916084226498,
+        94.97632819561917,
+        1802.916084226498
+      ],
+      "order": 13,
+      "ignore": false,
+      "text": "**theory** An organized set of concepts that explains a phenomenon or set of phenomena.",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_footnote",
+      "poly": [
+        97.04739999999998,
+        1811.6055908203125,
+        678.3927001953125,
+        1811.6055908203125,
+        678.3927001953125,
+        1882.3585205078125,
+        97.04739999999998,
+        1882.3585205078125
+      ],
+      "order": 14,
+      "ignore": false,
+      "text": "determinism The doctrine that all events-physical, behavioral, and mental-are determined by specific causal factors that are potentially knowable.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        799.9975999999999,
+        116.053,
+        882.0564,
+        116.053,
+        882.0564,
+        206.91299999999998,
+        799.9975999999999,
+        206.91299999999998
+      ],
+      "order": 15,
+      "ignore": false,
+      "text": "Step 1",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        887.961,
+        148.0605,
+        1046.0226,
+        148.0605,
+        1046.0226,
+        195.9685,
+        887.961,
+        195.9685
+      ],
+      "order": 16,
+      "ignore": false,
+      "text": "Initial observation or question",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1069.0354,
+        113.988,
+        1375.0148,
+        113.988,
+        1375.0148,
+        227.976,
+        1069.0354,
+        227.976
+      ],
+      "order": 17,
+      "ignore": false,
+      "text": "Similarity plays a large role in relationships, as does conversation. Perhaps conversation provides a context for couples to gauge similarity.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        799.9975999999999,
+        290.9585,
+        882.0564,
+        290.9585,
+        882.0564,
+        380.9925,
+        799.9975999999999,
+        380.9925
+      ],
+      "order": 18,
+      "ignore": false,
+      "text": "Step 2",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        889.0208000000001,
+        320.075,
+        1044.9628,
+        320.075,
+        1044.9628,
+        345.0615,
+        889.0208000000001,
+        345.0615
+      ],
+      "order": 19,
+      "ignore": false,
+      "text": "Form a hypothesis",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1071.0036,
+        301.903,
+        1343.9778000000001,
+        301.903,
+        1343.9778000000001,
+        384.916,
+        1071.0036,
+        384.916
+      ],
+      "order": 20,
+      "ignore": false,
+      "text": "Couples whose style of language use is more similar will show more stability in their relationships.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        799.9975999999999,
+        531.944,
+        882.0564,
+        531.944,
+        882.0564,
+        623.0105000000001,
+        799.9975999999999,
+        623.0105000000001
+      ],
+      "order": 21,
+      "ignore": false,
+      "text": "Step 3",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        887.961,
+        562.093,
+        1031.9424,
+        562.093,
+        1031.9424,
+        587.9055000000001,
+        887.961,
+        587.9055000000001
+      ],
+      "order": 22,
+      "ignore": false,
+      "text": "Design the study",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1069.9438,
+        484.036,
+        1320.9650000000001,
+        484.036,
+        1320.9650000000001,
+        623.0105000000001,
+        1069.9438,
+        623.0105000000001
+      ],
+      "order": 23,
+      "ignore": false,
+      "text": "Couples' instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of language style matching.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1072.0634,
+        631.064,
+        1366.9906,
+        631.064,
+        1366.9906,
+        685.9929999999999,
+        1072.0634,
+        685.9929999999999
+      ],
+      "order": 24,
+      "ignore": false,
+      "text": "Three months later, couples indicated whether they were still dating.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        799.9975999999999,
+        790.069,
+        880.9966,
+        790.069,
+        880.9966,
+        880.1030000000001,
+        799.9975999999999,
+        880.1030000000001
+      ],
+      "order": 25,
+      "ignore": false,
+      "text": "Step 4",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        887.0526,
+        810.0994999999999,
+        1033.0022000000001,
+        810.0994999999999,
+        1033.0022000000001,
+        880.1030000000001,
+        887.0526,
+        880.1030000000001
+      ],
+      "order": 26,
+      "ignore": false,
+      "text": "Analyze the data and draw conclusions",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1071.0036,
+        803.9045,
+        1348.0656,
+        803.9045,
+        1348.0656,
+        887.9499999999999,
+        1071.0036,
+        887.9499999999999
+      ],
+      "order": 27,
+      "ignore": false,
+      "text": "The data revealed that couples with more language style matching were more likely to still be dating.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        799.9975999999999,
+        980.0490000000001,
+        882.0564,
+        980.0490000000001,
+        882.0564,
+        1070.9089999999999,
+        799.9975999999999,
+        1070.9089999999999
+      ],
+      "order": 28,
+      "ignore": false,
+      "text": "Step 5",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        887.961,
+        1011.024,
+        983.9486,
+        1011.024,
+        983.9486,
+        1057.0735,
+        887.961,
+        1057.0735
+      ],
+      "order": 29,
+      "ignore": false,
+      "text": "Report the findings",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1069.9438,
+        990.9935,
+        1333.9854,
+        990.9935,
+        1333.9854,
+        1074.0065,
+        1069.9438,
+        1074.0065
+      ],
+      "order": 30,
+      "ignore": false,
+      "text": "The article appeared in the prestigious journal Psychological Science.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        799.9975999999999,
+        1164.0405,
+        882.0564,
+        1164.0405,
+        882.0564,
+        1255.933,
+        799.9975999999999,
+        1255.933
+      ],
+      "order": 31,
+      "ignore": false,
+      "text": "Step 6",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        889.0208000000001,
+        1186.962,
+        1013.0174000000001,
+        1186.962,
+        1013.0174000000001,
+        1233.0114999999998,
+        889.0208000000001,
+        1233.0114999999998
+      ],
+      "order": 32,
+      "ignore": false,
+      "text": "Consider open questions",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1069.9438,
+        1148.9660000000001,
+        1333.9854,
+        1148.9660000000001,
+        1333.9854,
+        1346.9995,
+        1069.9438,
+        1346.9995
+      ],
+      "order": 33,
+      "ignore": false,
+      "text": "The discussion in the article acknowledges that the direction of the effect remains open: More language style matching might lead to better relationships or might lead to more language style matching.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        799.9975999999999,
+        1413.0795,
+        882.0564,
+        1413.0795,
+        882.0564,
+        1502.907,
+        799.9975999999999,
+        1502.907
+      ],
+      "order": 34,
+      "ignore": false,
+      "text": "Step 7",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        887.961,
+        1444.0545,
+        993.0326,
+        1444.0545,
+        993.0326,
+        1489.0715,
+        887.961,
+        1489.0715
+      ],
+      "order": 35,
+      "ignore": false,
+      "text": "Act on open questions",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1071.0036,
+        1424.024,
+        1340.9498,
+        1424.024,
+        1340.9498,
+        1507.037,
+        1071.0036,
+        1507.037
+      ],
+      "order": 36,
+      "ignore": false,
+      "text": "These or other researchers can undertake new research to answer the open questions.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        780.0128,
+        1559.9009999999998,
+        1363.0542,
+        1559.9009999999998,
+        1363.0542,
+        1623.0900000000001,
+        780.0128,
+        1623.0900000000001
+      ],
+      "order": 37,
+      "ignore": false,
+      "text": "FIGURE 2.1 Steps in the Process of Conducting and Reporting Research",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        780.0128,
+        1629.9045,
+        1345.946,
+        1629.9045,
+        1345.946,
+        1742.034,
+        780.0128,
+        1742.034
+      ],
+      "order": 38,
+      "ignore": false,
+      "text": "To illustrate the steps in the scientific process, consider a study that examined the relationship between couples' language styles and the stability of their relationships (Ireland et al., 2011).",
+      "attribute": {}
+    },
+    {
+      "category_type": "footer",
+      "poly": [
+        1041.9348,
+        1966.0865,
+        1295.9957250169487,
+        1966.0865,
+        1295.9957250169487,
+        1992.9315,
+        1041.9348,
+        1992.9315
+      ],
+      "order": 39,
+      "ignore": false,
+      "text": "The Process of Research",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_number",
+      "poly": [
+        1379.7624819416644,
+        1965.2822482526797,
+        1411.1750574033122,
+        1965.2822482526797,
+        1411.1750574033122,
+        1993.7031023009752,
+        1379.7624819416644,
+        1993.7031023009752
+      ],
+      "order": 40,
+      "ignore": false,
+      "text": "21",
+      "attribute": {}
+    },
+    {
+      "category_type": "list_group",
+      "poly": [
+        106.41762765793435,
+        279.7704831216362,
+        632.5023003658945,
+        279.7704831216362,
+        632.5023003658945,
+        406.50235666643994,
+        106.41762765793435,
+        406.50235666643994
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    }
+  ]
+}

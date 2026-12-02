@@ -1,0 +1,623 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "lists-bcb4fc95",
+  "page": "page-bd9166d9-2c1a-4e3c-87f3-717e2474c77e.png",
+  "attributes": {
+    "data_source": "academic_literature",
+    "language": "english",
+    "layout": "double_column",
+    "special_issue": [],
+    "subset": "layout_hard"
+  },
+  "engine": "direct",
+  "elapsed_s": 8.41,
+  "has_reference_text": true,
+  "metrics": {
+    "cer": 0.1514,
+    "wer": 0.1595,
+    "cer_raw": 0.1514,
+    "wer_raw": 0.1595,
+    "gt_lines": 37,
+    "ocr_lines": 30,
+    "gt_chars": 4439,
+    "ocr_chars": 4471,
+    "order_score": 0.8462,
+    "headings_ocr": 1,
+    "headings_gt": 16,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 57,
+    "error_score": 112
+  },
+  "tests": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omnidocbench/lists-bcb4fc95#001",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 1.00)",
+      "gt": "You may recall that in Chapter 1 I asked you to compose a list of questions that you would like to have answered by the end of Psychology and Life. Students who have used the book in the past responded to this request with a range of interesting concerns. Here are some of their questions:",
+      "ocr": "Y ou may recall that in Chapter 1 I asked you to compose a list of questions that you would like to have answered by the end of Psychology and Life . Students who have used the book in the past responded to this request with a range of interesting concerns. Here are some of their questions:",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#002",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.97)",
+      "gt": "In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps",
+      "ocr": "In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#003",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.38)",
+      "gt": "search-based conclusions that confront you in everyday life.",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#004",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 1.00)",
+      "gt": "The research process in psychology can be divided into several steps that usually occur in sequence (see Figure 2.1). The process typically begins with Step 1, in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researchers' questions originate? Some come from direct observations of e",
+      "ocr": "The research process in psychology can be divided into several steps that usually occur in sequence (see Figure 2.1 ). The process typically begins with Step 1 , in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researchers’ questions originate? Some come from direct observations of",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#005",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 1.00)",
+      "gt": "As psychologists accumulate information about phenomena, they create theories that become an important context to formulate research questions. A theory is an organized set of concepts that explains a phenomenon or set of phenomena. At the common core of most psychological theories is the assumption of determinism, the idea that all events-physical, mental,",
+      "ocr": "As psychologists accumulate information about phenomena, they create theories that become an important context to formulate research questions. A theory is an organized set of concepts that explains a phenomenon or set of phenomena. At the common core of most psychological theories is the assumption of determinism , the idea that all events—physical, mental,",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#006",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.90)",
+      "gt": "Initial observation or question",
+      "ocr": "Step 1 Initial observation or question",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#007",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 1.00)",
+      "gt": "Watch the Video The Big Picture: How to Answer Psychological Questions? on MyPsychLab",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#008",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.99)",
+      "gt": "theory** An organized set of concepts that explains a phenomenon or set of phenomena.",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#009",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 1.00)",
+      "gt": "determinism The doctrine that all events-physical, behavioral, and mental-are determined by specific causal factors that are potentially knowable.",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#010",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.34)",
+      "gt": "Step 1",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#011",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.83)",
+      "gt": "Form a hypothesis",
+      "ocr": "Step 2 Form a hypothesis",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#012",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.40)",
+      "gt": "Step 2",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#013",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.91)",
+      "gt": "Analyze the data and draw conclusions",
+      "ocr": "Step 4 Analyze the data and draw conclusions",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#014",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.82)",
+      "gt": "Design the study",
+      "ocr": "Step 3 Design the study",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#015",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.80)",
+      "gt": "Couples' instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of language style matching.",
+      "ocr": "Couples’ instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of language style matching. Three months later, couples indicated whether they were still dating.",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#016",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.41)",
+      "gt": "Step 3",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#017",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.49)",
+      "gt": "Three months later, couples indicated whether they were still dating.",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#018",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.34)",
+      "gt": "Step 4",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#019",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 0.99)",
+      "gt": "The article appeared in the prestigious journal Psychological Science.",
+      "ocr": "The article appeared in the prestigious journal Psychological Science .",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#020",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.87)",
+      "gt": "Consider open questions",
+      "ocr": "Step 6 Consider open questions",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#021",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.84)",
+      "gt": "Report the findings",
+      "ocr": "Step 5 Report the findings",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#022",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.38)",
+      "gt": "Step 5",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#023",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.34)",
+      "gt": "Step 6",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#024",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.86)",
+      "gt": "Act on open questions",
+      "ocr": "Step 7 Act on open questions",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#025",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.35)",
+      "gt": "Step 7",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#026",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 1.00)",
+      "gt": "",
+      "ocr": "Watch the Video The Big Picture: How to Answer Psychological Questions? on MyPsychLab"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#027",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.99)",
+      "gt": "",
+      "ocr": "theory An organized set of concepts that explains a phenomenon or set of phenomena."
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#028",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 1.00)",
+      "gt": "",
+      "ocr": "determinism The doctrine that all events—physical, behavioral, and mental—are determined by specific causal factors that are potentially knowable."
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#029",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 1.00)",
+      "gt": "",
+      "ocr": "The Process of Research"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#030",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.25)",
+      "gt": "",
+      "ocr": "21"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#031",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "duplicate_block",
+      "severity": 2,
+      "detail": "linia powtórzona 2× (GT: 1×)",
+      "gt": "",
+      "ocr": "THE PROCESS OF RESEARCH"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#032",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "order_violation",
+      "severity": 3,
+      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
+      "gt": "Similarity plays a large role in relationships, as does conversation. Perhaps conversation provides a context for couples to gauge similarity.",
+      "ocr": "Watch the Video The Big Picture: How to Answer Psychological Questions? on MyPsychLab"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#033",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "order_violation",
+      "severity": 3,
+      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
+      "gt": "Similarity plays a large role in relationships, as does conversation. Perhaps conversation provides a context for couples to gauge similarity.",
+      "ocr": "determinism The doctrine that all events-physical, behavioral, and mental-are determined by specific causal factors that are potentially knowable."
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#034",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "order_violation",
+      "severity": 3,
+      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
+      "gt": "Couples whose style of language use is more similar will show more stability in their relationships.",
+      "ocr": "Watch the Video The Big Picture: How to Answer Psychological Questions? on MyPsychLab"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#035",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "order_violation",
+      "severity": 3,
+      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
+      "gt": "Couples whose style of language use is more similar will show more stability in their relationships.",
+      "ocr": "determinism The doctrine that all events-physical, behavioral, and mental-are determined by specific causal factors that are potentially knowable."
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#036",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "order_violation",
+      "severity": 3,
+      "detail": "linia z dalszej części strony pojawia się przed wcześniejszą",
+      "gt": "The data revealed that couples with more language style matching were more likely to still be dating.",
+      "ocr": "Watch the Video The Big Picture: How to Answer Psychological Questions? on MyPsychLab"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#037",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Step 1",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#038",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Initial observation or question",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#039",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Step 2",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#040",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Form a hypothesis",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#041",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Step 3",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#042",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Design the study",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#043",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Step 4",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#044",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Analyze the data and draw conclusions",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#045",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Step 5",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#046",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Report the findings",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#047",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Step 6",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#048",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Consider open questions",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#049",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Step 7",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#050",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Act on open questions",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#051",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (jest jako zwykły tekst)",
+      "gt": "FIGURE 2.1 Steps in the Process of Conducting and Reporting Research",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#052",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "merged_paragraph",
+      "severity": 2,
+      "detail": "dwa akapity GT sklejone w jedną linię OCR",
+      "gt": "Is it okay to put kids in day care? ⏎ In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the com",
+      "ocr": "In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#053",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "merged_paragraph",
+      "severity": 2,
+      "detail": "dwa akapity GT sklejone w jedną linię OCR",
+      "gt": "In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps",
+      "ocr": "In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#054",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "merged_paragraph",
+      "severity": 2,
+      "detail": "dwa akapity GT sklejone w jedną linię OCR",
+      "gt": "search-based conclusions that confront you in everyday life. ⏎ The research process in psychology can be divided into several steps that usually occur in sequence (see Figure 2.1). The process typically begins with Step 1, in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researcher",
+      "ocr": "The research process in psychology can be divided into several steps that usually occur in sequence (see Figure 2.1 ). The process typically begins with Step 1 , in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researchers’ questions originate? Some come from direct observations of"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#055",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "merged_paragraph",
+      "severity": 2,
+      "detail": "dwa akapity GT sklejone w jedną linię OCR",
+      "gt": "Couples' instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of language style matching. ⏎ Three months later, couples indicated whether they were still dating.",
+      "ocr": "Couples’ instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of language style matching. Three months later, couples indicated whether they were still dating."
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#056",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "split_sentence",
+      "severity": 1,
+      "detail": "zdanie GT rozbite na dwie linie OCR",
+      "gt": "In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that ps",
+      "ocr": "Is it okay to put kids in day care? ⏎ In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the com"
+    },
+    {
+      "id": "omnidocbench/lists-bcb4fc95#duplikat",
+      "dataset": "omnidocbench",
+      "doc": "lists-bcb4fc95",
+      "kind": "duplicate_block",
+      "severity": 2,
+      "detail": "linia powtórzona 2×",
+      "gt": "",
+      "ocr": "THE PROCESS OF RESEARCH"
+    }
+  ]
+}

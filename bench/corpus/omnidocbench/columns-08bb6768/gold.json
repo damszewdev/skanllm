@@ -1,0 +1,578 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "exam_paper_en-file-putnam-archive_1991_Problems_1991_page_001.png",
+  "width": 1700,
+  "height": 2200,
+  "page_attribute": {
+    "data_source": "exam_paper",
+    "language": "english",
+    "layout": "1andmore_column",
+    "special_issue": [
+      "None"
+    ],
+    "subset": "v1.5"
+  },
+  "blocks": [
+    {
+      "category_type": "title",
+      "poly": [
+        414.66666666666646,
+        140,
+        1300.082477023699,
+        140,
+        1300.082477023699,
+        180.28405738176127,
+        414.66666666666646,
+        180.28405738176127
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "The 52nd William Lowell Putnam Mathematical Competition",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        635.354618519679,
+        181.87831166217381,
+        1069.6872173897311,
+        181.87831166217381,
+        1069.6872173897311,
+        224.4234377731932,
+        635.354618519679,
+        224.4234377731932
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "Saturday, December 7, 1991",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        158.66666666666643,
+        292.58634538152637,
+        834.6666666666665,
+        292.58634538152637,
+        834.6666666666665,
+        551.2530120481927,
+        158.66666666666643,
+        551.2530120481927
+      ],
+      "order": 3,
+      "ignore": false,
+      "text": "A-1 A $2 \\times 3$ rectangle has vertices as (0,0), (2,0), (0,3), and (2,3). It rotates $90^{\\circ}$ clockwise about the point (2,0). It then rotates $90^{\\circ}$ clockwise about the point (5,0), then $90^{\\circ}$ clockwise about the point (7,0), and finally, $90^{\\circ}$ clockwise about the point (10,0). (The side originally on the x-axis is now back on the x-axis.) Find the area of the region above the x-axis and below the curve traced out by the point whose initial position is (1,1).",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        157.33333333333334,
+        574.6666666666666,
+        833.3333333333334,
+        574.6666666666666,
+        833.3333333333334,
+        640,
+        157.33333333333334,
+        640
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "A-2 Let $\\mathbf{A}$ and $\\mathbf{B}$ be different $n \\times n$ matrices with real entries. If $\\mathbf{A}^3 = \\mathbf{B}^3$ and $\\mathbf{A}^2\\mathbf{B} = \\mathbf{B}^2\\mathbf{A}$, can $\\mathbf{A}^2 + \\mathbf{B}^2$ be invertible?",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        157.33333333333334,
+        660,
+        833.3333333333334,
+        660,
+        833.3333333333334,
+        725.3333333333334,
+        157.33333333333334,
+        725.3333333333334
+      ],
+      "order": 5,
+      "ignore": false,
+      "text": "A-3 Find all real polynomials p(x) of degree $n \\geq 2$ for which\nthere exist real numbers $r_1 < r_2 < \\cdots < r_n$ such that",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        235.0753483091004,
+        743.1127626186055,
+        712.9093706131496,
+        743.1127626186055,
+        712.9093706131496,
+        844.4239627201837,
+        235.0753483091004,
+        844.4239627201837
+      ],
+      "order": 6,
+      "ignore": false,
+      "text": "1. $p(r_i) = 0$, $i = 1, 2, \\dots, n$, and\n2. $p'\\left(\\frac{r_i + r_{i+1}}{2}\\right) = 0 \\quad i=1,2,\\ldots,n-1,$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        217.33333333333334,
+        862.6666666666666,
+        692,
+        862.6666666666666,
+        692,
+        897.3333333333334,
+        217.33333333333334,
+        897.3333333333334
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "where $p^ { \\prime } ( x )$ denotes the derivative of $p ( x ) $.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        158.66666666666666,
+        916,
+        834.6666666666666,
+        916,
+        834.6666666666666,
+        1014.6666666666666,
+        158.66666666666666,
+        1014.6666666666666
+      ],
+      "order": 8,
+      "ignore": false,
+      "text": "A-4 Does there exist an infinite sequence of closed discs $D_1,D_2,D_3,\\ldots$ in the plane, with centers $c_1,c_2,c_3,\\ldots$, respectively, such that",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        241.33333333333334,
+        1033.3333333333333,
+        833.3333333333334,
+        1033.3333333333333,
+        833.3333333333334,
+        1184,
+        241.33333333333334,
+        1184
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "1. the $c_i$ have no limit point in the finite plane,\n2. the sum of the areas of the $D _ { i }$ is finite, and \n3. every line in the plane intersects at least one of the $D _ { i }$ ？",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        158.66666666666666,
+        1205.3333333333333,
+        532,
+        1205.3333333333333,
+        532,
+        1238.6666666666667,
+        158.66666666666666,
+        1238.6666666666667
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "A-5 Find the maximumvalue of",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        360,
+        1254.6666666666667,
+        620,
+        1254.6666666666667,
+        620,
+        1324,
+        360,
+        1324
+      ],
+      "order": 11,
+      "ignore": false,
+      "latex": "$$ \\int_{0}^{y} \\sqrt{x^{4} + (y-y^{2})^{2}} dx $$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        214.66666666666666,
+        1344,
+        373.3333333333333,
+        1344,
+        373.3333333333333,
+        1377.3333333333333,
+        214.66666666666666,
+        1377.3333333333333
+      ],
+      "order": 12,
+      "ignore": false,
+      "text": "for $0 \\leq y \\leq 1$.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        157.33333333333334,
+        1397.3333333333333,
+        834.6666666666666,
+        1397.3333333333333,
+        834.6666666666666,
+        1432,
+        157.33333333333334,
+        1432
+      ],
+      "order": 13,
+      "ignore": false,
+      "text": "A-6 Let $A (n)$ denote the number of sums of positive integers",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        392,
+        1458.6666666666667,
+        589.3333333333334,
+        1458.6666666666667,
+        589.3333333333334,
+        1490.6666666666667,
+        392,
+        1490.6666666666667
+      ],
+      "order": 14,
+      "ignore": false,
+      "latex": "$$\na_{1} + a_{2} + \\cdots + a_{r}\n$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        217.33333333333334,
+        1517.3333333333333,
+        477.3333333333333,
+        1517.3333333333333,
+        477.3333333333333,
+        1549.3333333333333,
+        217.33333333333334,
+        1549.3333333333333
+      ],
+      "order": 15,
+      "ignore": false,
+      "text": "which add up to $n$ with",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        317.3333333333333,
+        1573.3333333333333,
+        661.3333333333334,
+        1573.3333333333333,
+        661.3333333333334,
+        1658.6666666666667,
+        317.3333333333333,
+        1658.6666666666667
+      ],
+      "order": 16,
+      "ignore": false,
+      "latex": "$$\n\\begin{array} { c } { { a _ { 1 } > a _ { 2 } + a _ { 3 } , a _ { 2 } > a _ { 3 } + a _ { 4 } , \\ldots , } } \\\\ { { a _ { r - 2 } > a _ { r - 1 } + a _ { r } , a _ { r - 1 } > a _ { r } . } } \\end{array}\n$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        214.66666666666666,
+        1676,
+        833.3333333333334,
+        1676,
+        833.3333333333334,
+        1741.3333333333333,
+        214.66666666666666,
+        1741.3333333333333
+      ],
+      "order": 17,
+      "ignore": false,
+      "text": "Let $B(n)$ denote the number of $b_1+b_2+\\cdots+b_s$ which\nadd up to $n$, with",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        242.66666666666666,
+        1761.3333333333333,
+        833.3333333333334,
+        1761.3333333333333,
+        833.3333333333334,
+        1873.3333333333333,
+        242.66666666666666,
+        1873.3333333333333
+      ],
+      "order": 18,
+      "ignore": false,
+      "text": "1. $b_1 \\geq b_2 \\geq \\cdots \\geq b_s,$\n2. each $b_i$ is in the sequence 1, 2, 4, ..., $g_j$, ... defined by $g_1=1$, $g_2=2$, and $g_j = g_{j-1} + g_{j-2} + 1$, and",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        972,
+        297.3333333333333,
+        1562.6666666666667,
+        297.3333333333333,
+        1562.6666666666667,
+        361.3333333333333,
+        972,
+        361.3333333333333
+      ],
+      "order": 19,
+      "ignore": false,
+      "text": "3. if $b_1 = g_k$ then every element in $\\{1, 2, 4, \\dots, g_k\\}$ appears at least once as a $b_i$.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        948,
+        362.6666666666667,
+        1378.6666666666667,
+        362.6666666666667,
+        1378.6666666666667,
+        394.6666666666667,
+        948,
+        394.6666666666667
+      ],
+      "order": 20,
+      "ignore": false,
+      "text": "Prove that $A(n) = B(n)$ for each $n \\geq 1$.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        945.3333333333333,
+        404,
+        1562.6666666666665,
+        404,
+        1562.6666666666665,
+        534.6666666666664,
+        945.3333333333333,
+        534.6666666666664
+      ],
+      "order": 21,
+      "ignore": false,
+      "text": "(For example, $A(7) = 5$ because the relevant sums are $7, 6+1, 5+2, 4+3, 4+2+1$, and $B(7) = 5$ because the relevant sums are $4+2+1, 2+2+2+1, 2+2+1+1+1, 2+1+1+1+1+1, 1+1+1+1+1+1+1$.)",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        892.7046951045993,
+        550.7677037352032,
+        1564.7046951045995,
+        550.7677037352032,
+        1564.7046951045995,
+        681.4343704018696,
+        892.7046951045993,
+        681.4343704018696
+      ],
+      "order": 22,
+      "ignore": false,
+      "text": "B-1 For each integer $n \\geq 0$, let $S(n) = n - m^2$, where $m$ is the greatest integer with $m^2 \\leq n$. Define a sequence $(a_k)_{k=0}^{\\infty}$\nby $a_0 = A$ and $a_{k+1} = a_k + S(a_k)$ for $k \\geq 0$. For what positive integers $A$ is this sequence eventually constant?",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        889.3333333333334,
+        702.6666666666666,
+        1562.6666666666667,
+        702.6666666666666,
+        1562.6666666666667,
+        801.3333333333334,
+        889.3333333333334,
+        801.3333333333334
+      ],
+      "order": 23,
+      "ignore": false,
+      "text": "B-2 Suppose $f$ and $g$ are non-constant, differentiable, realvalued functions defined on $(-\\infty, \\infty)$. Furthermore, suppose that for each pair of real numbers $x$ and $y$,",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        1038.6666666666667,
+        820,
+        1401.3333333333333,
+        820,
+        1401.3333333333333,
+        910.6666666666666,
+        1038.6666666666667,
+        910.6666666666666
+      ],
+      "order": 24,
+      "ignore": false,
+      "latex": "$$\n\\begin{array}{c}\nf(x+y)=f(x)f(y)-g(x)g(y), \\\\\ng(x+y)=f(x)g(y)+g(x)f(y).\n\\end{array}\n$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        945.3333333333334,
+        926.6666666666666,
+        1554.6666666666667,
+        926.6666666666666,
+        1554.6666666666667,
+        965.3333333333334,
+        945.3333333333334,
+        965.3333333333334
+      ],
+      "order": 25,
+      "ignore": false,
+      "text": "If $f'(0) = 0$, prove that $(f(x))^{2} + (g(x))^{2} = 1$ for all $x$.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        888.1944476657958,
+        977.0696859496812,
+        1565.5177121304214,
+        977.0696859496812,
+        1565.5177121304214,
+        1118.1101735577072,
+        888.1944476657958,
+        1118.1101735577072
+      ],
+      "order": 26,
+      "ignore": false,
+      "text": "B-3 Does there exist a real number $L$ such that, if $m$ and $n$ are integers greater than $L$, then an $m \\times n$ rectangle may be expressed as a union of $4 \\times 6$ and $5 \\times 7$ rectangles, any two of which intersect at most along their boundaries?",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        889.3333333333334,
+        1133.3333333333333,
+        1376,
+        1133.3333333333333,
+        1376,
+        1168,
+        889.3333333333334,
+        1168
+      ],
+      "order": 27,
+      "ignore": false,
+      "text": "B-4 Suppose $p$ is an odd prime. Prove that",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        993.3333333333334,
+        1188,
+        1444,
+        1188,
+        1444,
+        1277.3333333333333,
+        993.3333333333334,
+        1277.3333333333333
+      ],
+      "order": 28,
+      "ignore": false,
+      "latex": "$$\n\\sum_{j=0}^{p} \\binom{p}{j} \\binom{p+j}{j} \\equiv 2^{p} + 1 \\pmod{p^2}.\n$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        888,
+        1309.3333333333333,
+        1562.6666666666667,
+        1309.3333333333333,
+        1562.6666666666667,
+        1374.6666666666667,
+        888,
+        1374.6666666666667
+      ],
+      "order": 29,
+      "ignore": false,
+      "text": "B-5 Let $p$ be an odd prime and let $\\mathbb{Z}_p$ denote (the field of) integers modulo $p$. How many elements are in the set",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        1033.647439257434,
+        1393.2337268725369,
+        1412.3141059241004,
+        1393.2337268725369,
+        1412.3141059241004,
+        1438.5670602058701,
+        1033.647439257434,
+        1438.5670602058701
+      ],
+      "order": 30,
+      "ignore": false,
+      "latex": "$$\n\\{x^2 : x \\in \\mathbb{Z}_p\\} \\cap \\{y^2 + 1 : y \\in \\mathbb{Z}_p\\}?\n$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        889.3333333333334,
+        1470.6666666666667,
+        1561.3333333333333,
+        1470.6666666666667,
+        1561.3333333333333,
+        1536,
+        889.3333333333334,
+        1536
+      ],
+      "order": 31,
+      "ignore": false,
+      "text": "B-6 Let $a$ and$ b$ be positive numbers. Find the largest number $c$, in terms of $a$ and $b$, such that",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        1020.0000000000001,
+        1553.514965868125,
+        1420.0000000000002,
+        1553.514965868125,
+        1420.0000000000002,
+        1624.1816325347916,
+        1020.0000000000001,
+        1624.1816325347916
+      ],
+      "order": 32,
+      "ignore": false,
+      "latex": "$$\na^ { x } b ^ { 1 - x } \\leq a \\frac { \\sinh u x } { \\sinh u } + b \\frac { \\sinh u ( 1 - x ) } { \\sinh u }\n$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        944,
+        1646.6666666666667,
+        1562.6666666666667,
+        1646.6666666666667,
+        1562.6666666666667,
+        1713.3333333333333,
+        944,
+        1713.3333333333333
+      ],
+      "order": 33,
+      "ignore": false,
+      "text": "for all $u$ with $0 < |u| \\leq c$ and for all $x, 0 < x < 1$. (Note: $\\sinh u = (e^u - e^{-u})/2$.)",
+      "attribute": {}
+    }
+  ]
+}

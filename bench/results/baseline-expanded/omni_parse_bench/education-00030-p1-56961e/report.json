@@ -1,0 +1,41 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "education-00030-p1-56961e",
+  "page": "pages/docparsing_images-images_2d860a13_images_education_english_00030-p1.png",
+  "attributes": {
+    "category": null,
+    "source": null
+  },
+  "engine": "cli",
+  "elapsed_s": 8.99,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 3,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 1,
+    "error_score": 2
+  },
+  "tests": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omni_parse_bench/education-00030-p1-56961e#artefakt",
+      "dataset": "omni_parse_bench",
+      "doc": "education-00030-p1-56961e",
+      "kind": "special_token_artefact",
+      "severity": 2,
+      "detail": "w treści został token specjalny modelu",
+      "gt": "",
+      "ocr": "<|890|>"
+    }
+  ]
+}

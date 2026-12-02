@@ -1,0 +1,137 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_fcf5e967_p1_panelq_0",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "footnote",
+        "multi_column",
+        "tiny"
+      ],
+      "args": {
+        "content": {
+          "text": "(3) Maximum allowable DC current is that which causes a 35%",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_fcf5e967_p1_panelq_1",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "footnote",
+        "multi_column",
+        "tiny"
+      ],
+      "args": {
+        "content": {
+          "text": "rise by 40°C, whichever is smaller. (Reference ambient",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_fcf5e967_p1_panelq_2",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Hira",
+        "Kana",
+        "Latn",
+        "footnote",
+        "jpn",
+        "multi_column",
+        "tiny"
+      ],
+      "args": {
+        "content": {
+          "text": "(1) インダクタンスはLCRメータ4284A (Agilent Technologies) また",
+          "max_diffs": 0
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_fcf5e967_p1_panelq_3",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "footnote",
+        "multi_column",
+        "tiny"
+      ],
+      "args": {
+        "content": {
+          "text": "(1) Inductance is measured with a LCR meter 4284A (Agilent",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_fcf5e967_p1_orderq_0",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Hira",
+        "Kana",
+        "Latn",
+        "eng",
+        "footnote",
+        "jpn",
+        "multi_column",
+        "tiny"
+      ],
+      "args": {
+        "before": {
+          "text": "(1) Inductance is measured with a LCR meter 4284A (Agilent",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "(1) インダクタンスはLCRメータ4284A (Agilent Technologies) また",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_fcf5e967_p1_orderq_1",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "footnote",
+        "multi_column",
+        "tiny"
+      ],
+      "args": {
+        "before": {
+          "text": "(1) Inductance is measured with a LCR meter 4284A (Agilent",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "rise by 40°C, whichever is smaller. (Reference ambient",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    }
+  ]
+}
