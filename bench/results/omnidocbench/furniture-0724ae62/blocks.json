@@ -1,0 +1,513 @@
+{
+  "width": 1950,
+  "height": 2500,
+  "blocks": [
+    {
+      "label": "PageHeader",
+      "bbox": [
+        91.65,
+        62.5,
+        487.5,
+        95.0
+      ],
+      "reading_order": 0,
+      "html": "DAILY NEWS NYDailyNews.com",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageHeader",
+      "bbox": [
+        1495.65,
+        62.5,
+        1864.1999999999998,
+        95.0
+      ],
+      "reading_order": 1,
+      "html": "Wednesday, January 8, 2025 7",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Picture",
+      "bbox": [
+        97.5,
+        100.0,
+        975.0,
+        1200.0
+      ],
+      "reading_order": 2,
+      "html": "",
+      "skipped": true,
+      "error": false
+    },
+    {
+      "label": "Picture",
+      "bbox": [
+        1166.1,
+        125.0,
+        1833.0,
+        802.5
+      ],
+      "reading_order": 3,
+      "html": "",
+      "skipped": true,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        118.95,
+        1185.0,
+        1817.4,
+        1392.5000000000002
+      ],
+      "reading_order": 4,
+      "html": "<h1>NOW HE SAYS 'SORRY'</h1>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        118.95,
+        1407.4999999999998,
+        1833.0,
+        1505.0
+      ],
+      "reading_order": 5,
+      "html": "<h2>Suspect stunned to see video of himself torching woman: documents</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        210.6,
+        1527.5,
+        432.9,
+        1585.0
+      ],
+      "reading_order": 6,
+      "html": "<p><b>BY JOHN ANNESE</b><br/>NEW YORK DAILY NEWS</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        118.95,
+        1602.5,
+        528.45,
+        1792.5
+      ],
+      "reading_order": 7,
+      "html": "<p>Sebastian Zapeta, the migrant accused of fatally setting homeless woman Debrina Kawam on fire on a Coney Island subway train, pleaded not guilty Tuesday – even as court papers revealed he said, “Oh, damn, that’s me,” when shown the horrific video of the attack that shocked the city.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        118.95,
+        1787.5,
+        528.45,
+        1975.0
+      ],
+      "reading_order": 8,
+      "html": "<p>Zapeta, a 33-year-old Guatemalan migrant living in a Brooklyn men’s shelter, was arraigned before Brooklyn Supreme Court Justice Danny Chun on first-degree murder and arson charges. Chun ordered he remain held without bail until his next court appearance March 12.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        118.95,
+        1970.0,
+        528.45,
+        2132.5
+      ],
+      "reading_order": 9,
+      "html": "<p>Until recently, 57-year-old Kawam was listed as a “Jane Doe” on the indictment against Zapeta. Authorities identified her last week and Assistant District Attorney Matthew Perry on Tuesday had the document amended to include her name.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        118.95,
+        2130.0,
+        528.45,
+        2292.5
+      ],
+      "reading_order": 10,
+      "html": "<p>After Zapeta’s arrest, he told a trio of NYPD detectives – one of whom translated from Spanish – that he had no memory of what he’d done and that he often drank so much he would “erase the memory” of what happened and wake up at home.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        118.95,
+        2285.0,
+        528.45,
+        2370.0
+      ],
+      "reading_order": 11,
+      "html": "<p>The detectives confronted him with the video, with one telling him, “The best thing for us here, we want to know why</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        1522.5,
+        961.35,
+        1580.0
+      ],
+      "reading_order": 12,
+      "html": "<p>you went to that woman in front of you and set fire to her. Why did you do it?”</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        1575.0,
+        961.35,
+        1635.0
+      ],
+      "reading_order": 13,
+      "html": "<p>“To tell you the truth, to be honest, I don’t remember,” Zapeta replied.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        1630.0,
+        961.35,
+        1737.4999999999998
+      ],
+      "reading_order": 14,
+      "html": "<p>When the detectives showed Zapeta video of himself as he lit Kawam ablaze, he responded with surprise, according to court documents.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        1734.9999999999998,
+        961.35,
+        1817.5
+      ],
+      "reading_order": 15,
+      "html": "<p>“Who is that person?” the Spanish-speaking detective asks, and Zapeta responds, “Oh, damn, that’s me.”</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        1812.5,
+        961.35,
+        1870.0
+      ],
+      "reading_order": 16,
+      "html": "<p>“That’s you, right?” the cop continues, and Zapeta responds, “Yes.”</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        1865.0,
+        961.35,
+        1975.0
+      ],
+      "reading_order": 17,
+      "html": "<p>“Do you see what’s happening now? Do you see what you’re doing? You are setting that woman on fire. Do you remember that or not?” the detective asks.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        1970.0,
+        961.35,
+        2030.0000000000002
+      ],
+      "reading_order": 18,
+      "html": "<p>“No, I really don’t remember,” Zapeta responds.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        2027.5000000000002,
+        961.35,
+        2080.0
+      ],
+      "reading_order": 19,
+      "html": "<p>“But that’s you, right?” the detective asks.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        2077.5,
+        961.35,
+        2132.5
+      ],
+      "reading_order": 20,
+      "html": "<p>“Yes,” Zapeta replies, according to the court documents.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        2130.0,
+        961.35,
+        2267.5
+      ],
+      "reading_order": 21,
+      "html": "<p>When asked again why he did it, Zapeta responds, “I am very sorry. I didn’t mean to. But I really don’t know. I don’t know what happened, but I’m very sorry for that woman.”</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        547.95,
+        2262.5,
+        961.35,
+        2370.0
+      ],
+      "reading_order": 22,
+      "html": "<p>Zapeta approached Kawam as she slept in an F train stopped at the end of the line at Coney Island-Stillwell Ave. station at about 7:30 a.m. Dec. 22,</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        980.85,
+        1522.5,
+        1392.3,
+        1580.0
+      ],
+      "reading_order": 23,
+      "html": "<p>according to cops. They appeared to be strangers, police said.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        980.85,
+        1575.0,
+        1392.3,
+        1685.0
+      ],
+      "reading_order": 24,
+      "html": "<p>He said nothing to her as he set her clothing ablaze with a lighter, then fanned the fire with a shirt as the flames engulfed her, according to prosecutors.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        980.85,
+        1680.0,
+        1392.3,
+        1792.5
+      ],
+      "reading_order": 25,
+      "html": "<p>Chilling video shows Zapeta sitting on a bench on the train platform as Kawam burned to death as she stood helplessly near the subway car’s open door.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        980.85,
+        1787.5,
+        1392.3,
+        2030.0000000000002
+      ],
+      "reading_order": 26,
+      "html": "<p>Surveillance video later recovered by cops shows Zapeta inside the subway car and a police officer’s body cam got a clear shot of his face, cops said. The NYPD quickly released images of the suspect to the media and a trio of high schoolers spotted him on another train later in the day and called 911, the commissioner said.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        980.85,
+        2027.5000000000002,
+        1392.3,
+        2185.0
+      ],
+      "reading_order": 27,
+      "html": "<p>Zapeta was arrested by Customs and Border Patrol in Arizona on June 2, 2018, sources said, then removed by Immigration and Customs Enforcement officials and returned to Guatemala. But he made his way back to the U.S. sometime after.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        980.85,
+        2180.0,
+        1392.3,
+        2345.0
+      ],
+      "reading_order": 28,
+      "html": "<p>Zapeta told the detectives he came back to the U.S. illegally about five years ago, arriving in Queens with his wife’s nephew. Relatives took him in but that living situation fell apart during the COVID-19 pandemic.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1000.35,
+        2340.0,
+        1392.3,
+        2370.0
+      ],
+      "reading_order": 29,
+      "html": "<p>“I stayed with them, but in the</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1405.95,
+        1522.5,
+        1840.8,
+        1710.0000000000002
+      ],
+      "reading_order": 30,
+      "html": "<p>pandemic, they threw me out because of my brother-in-law. Okay, after the pandemic I went out to work and my brother-in-law called them and told him that... my brother-in-law was working with us, and he said that all the guys that worked there were infected with coronavirus.”</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1405.95,
+        1707.5000000000002,
+        1840.8,
+        1842.5
+      ],
+      "reading_order": 31,
+      "html": "<p>Up until his arrest, he was doing construction work in Queens, meeting his employer, who he refers to as “the Mexican,” outside the boss’ house in Jamaica before a job.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1405.95,
+        1837.5,
+        1840.8,
+        1917.5
+      ],
+      "reading_order": 32,
+      "html": "<p>“He has a lot of work. He takes us to Brooklyn, or in Queens ... or Wall Street,” he told the detectives.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1405.95,
+        1915.0,
+        1840.8,
+        2052.5
+      ],
+      "reading_order": 33,
+      "html": "<p>He finished work the day before the attack about 5:30 p.m., then after his employer picked him up and drove him back to Queens, he went to a bar in Jamaica to buy beer and get drunk, he told detectives.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1405.95,
+        2050.0,
+        1840.8,
+        2132.5
+      ],
+      "reading_order": 34,
+      "html": "<p>Zapeta had $178.80 on him when police arrested him and told the cops processing him, “That’s all I have.”</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1405.95,
+        2130.0,
+        1840.8,
+        2267.5
+      ],
+      "reading_order": 35,
+      "html": "<p>He had to hand over his sweater and a bracelet and when the officers noted he was wearing two pairs of pants he explained, “I have two because of the cold weather.”</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1405.95,
+        2262.5,
+        1840.8,
+        2342.5
+      ],
+      "reading_order": 36,
+      "html": "<p>His lawyer, Andrew Friedman, once again reserved the right to apply for bail at a later date.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1616.55,
+        2335.0,
+        1840.8,
+        2367.5
+      ],
+      "reading_order": 37,
+      "html": "<p><b>With Emma Seiwell</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        1852.5,
+        1777.5,
+        1885.6499999999999,
+        2367.5
+      ],
+      "reading_order": 38,
+      "html": "<p>SHAWN INGLIMA FOR NEW YORK DAILY NEWS; OBTAINED BY DAILY NEWS</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

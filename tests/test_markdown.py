@@ -9,7 +9,9 @@ from skanllm_core.markdown import (
     index_to_markdown,
     list_hierarchy_is_ambiguous,
     normalize_bullet_markers,
+    normalize_block_lists,
     normalize_list_html,
+    normalize_list_markers,
 )
 
 
@@ -113,6 +115,54 @@ class MarkdownTests(unittest.TestCase):
         self.assertIn("<ul>", result)
         self.assertIn("<li>pierwszy punkt</li>", result)
         self.assertNotIn("•", result)
+
+    def test_list_rewrite_keeps_inline_math(self):
+        result = normalize_list_html(
+            "<p>1. the <math>c_i</math> have no limit point,</p>"
+            "<p>2. the sum of the areas of the <math>D_i</math> is finite.</p>"
+        )
+
+        self.assertIn("<ol", result)
+        self.assertIn("<math>c_i</math>", result)
+        self.assertIn("<math>D_i</math>", result)
+        self.assertNotIn("c_i have no limit", result)
+
+    def test_explicit_numbered_list_keeps_markers_out_but_stays_grouped(self):
+        result = normalize_list_markers(
+            '<ol style="list-style-type: none;">'
+            "<li>1. the <math>c_i</math> have no limit point,</li>"
+            "<li>2. the sum of the areas of the <math>D_i</math> is finite.</li>"
+            "</ol>"
+        )
+
+        self.assertIn("<ol>", result)
+        self.assertNotIn("list-style-type", result)
+        self.assertNotIn("1. the", result)
+        self.assertEqual(result.count("<li>"), 2)
+        self.assertIn("<math>c_i</math>", result)
+
+    def test_lists_in_separate_columns_are_not_merged(self):
+        first = SimpleNamespace(
+            label="ListGroup",
+            html="<ol><li>1. left item</li></ol>",
+            bbox=[100, 100, 400, 200],
+            page_width=1000,
+            page_height=2000,
+        )
+        second = SimpleNamespace(
+            label="Text",
+            html="<p>2. right item</p>",
+            bbox=[800, 100, 950, 200],
+            page_width=1000,
+            page_height=2000,
+        )
+
+        result = normalize_block_lists([first, second])
+
+        self.assertEqual(len(result), 2)
+        self.assertIn("left item", result[0].html)
+        self.assertIn("right item", result[1].html)
+        self.assertNotIn("right item", result[0].html)
 
     def test_math_and_picture_placeholder(self):
         result = blocks_to_markdown(

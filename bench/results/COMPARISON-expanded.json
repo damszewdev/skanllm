@@ -1,0 +1,540 @@
+{
+  "runs": [
+    {
+      "label": "baseline",
+      "path": "bench/results/baseline-expanded/report.json",
+      "generated_at": "2026-12-02T14:45:19",
+      "model": "datalab-to/surya-ocr-2.5-gguf",
+      "totals": {
+        "cer": 0.0917,
+        "cer_median": 0.0553,
+        "wer": 0.1426,
+        "wer_median": 0.1069,
+        "tests": 91,
+        "tests_passed": 77,
+        "tests_rate": 0.8461538461538461,
+        "errors": 512
+      },
+      "categories": {
+        "missing_content": 163,
+        "extra_text": 107,
+        "character_errors": 92,
+        "duplicated_blocks": 40,
+        "wrong_heading_levels": 32,
+        "spacing_in_numbers_hyphens": 24,
+        "column_order": 17,
+        "split_sentences": 13,
+        "joined_paragraphs": 9,
+        "lost_lists_tables": 8,
+        "special_token_artefacts": 5,
+        "running_header_in_body": 2
+      },
+      "decisions": {
+        "model": 261,
+        "script": 126,
+        "redactor": 125
+      }
+    },
+    {
+      "label": "release-0.4.6",
+      "path": "bench/results/release-0.4.6/report.json",
+      "generated_at": "2026-12-02T14:47:09",
+      "model": "datalab-to/surya-ocr-2.5-gguf",
+      "totals": {
+        "cer": 0.0786,
+        "cer_median": 0.0504,
+        "wer": 0.1317,
+        "wer_median": 0.1128,
+        "tests": 91,
+        "tests_passed": 76,
+        "tests_rate": 0.8351648351648352,
+        "errors": 457
+      },
+      "categories": {
+        "missing_content": 177,
+        "character_errors": 83,
+        "extra_text": 65,
+        "duplicated_blocks": 31,
+        "wrong_heading_levels": 31,
+        "spacing_in_numbers_hyphens": 23,
+        "joined_paragraphs": 17,
+        "column_order": 14,
+        "lost_lists_tables": 8,
+        "split_sentences": 7,
+        "running_header_in_body": 1
+      },
+      "decisions": {
+        "model": 266,
+        "script": 102,
+        "redactor": 89
+      }
+    },
+    {
+      "label": "fix-r1",
+      "path": "bench/results/fix-r1/report.json",
+      "generated_at": "2026-12-02T15:01:10",
+      "model": "datalab-to/surya-ocr-2.5-gguf",
+      "totals": {
+        "cer": 0.0445,
+        "cer_median": 0.0203,
+        "wer": 0.096,
+        "wer_median": 0.0677,
+        "tests": 91,
+        "tests_passed": 78,
+        "tests_rate": 0.8571428571428571,
+        "errors": 434
+      },
+      "categories": {
+        "missing_content": 162,
+        "character_errors": 94,
+        "extra_text": 50,
+        "duplicated_blocks": 33,
+        "wrong_heading_levels": 31,
+        "spacing_in_numbers_hyphens": 25,
+        "joined_paragraphs": 18,
+        "lost_lists_tables": 8,
+        "column_order": 7,
+        "split_sentences": 5,
+        "running_header_in_body": 1
+      },
+      "decisions": {
+        "model": 262,
+        "script": 97,
+        "redactor": 75
+      }
+    },
+    {
+      "label": "fix-r3",
+      "path": "bench/results/fix-r3/report.json",
+      "generated_at": "2026-12-02T15:08:08",
+      "model": "datalab-to/surya-ocr-2.5-gguf",
+      "totals": {
+        "cer": 0.0438,
+        "cer_median": 0.0203,
+        "wer": 0.0941,
+        "wer_median": 0.0677,
+        "tests": 91,
+        "tests_passed": 78,
+        "tests_rate": 0.8571428571428571,
+        "errors": 431
+      },
+      "categories": {
+        "missing_content": 161,
+        "character_errors": 92,
+        "extra_text": 50,
+        "duplicated_blocks": 33,
+        "wrong_heading_levels": 31,
+        "spacing_in_numbers_hyphens": 25,
+        "joined_paragraphs": 18,
+        "lost_lists_tables": 8,
+        "column_order": 7,
+        "split_sentences": 5,
+        "running_header_in_body": 1
+      },
+      "decisions": {
+        "model": 259,
+        "script": 97,
+        "redactor": 75
+      }
+    },
+    {
+      "label": "fix-r5",
+      "path": "bench/results/fix-r5/report.json",
+      "generated_at": "2026-12-02T15:13:10",
+      "model": "datalab-to/surya-ocr-2.5-gguf",
+      "totals": {
+        "cer": 0.0414,
+        "cer_median": 0.0203,
+        "wer": 0.0899,
+        "wer_median": 0.0639,
+        "tests": 91,
+        "tests_passed": 78,
+        "tests_rate": 0.8571428571428571,
+        "errors": 429
+      },
+      "categories": {
+        "missing_content": 160,
+        "character_errors": 92,
+        "extra_text": 49,
+        "duplicated_blocks": 33,
+        "wrong_heading_levels": 31,
+        "spacing_in_numbers_hyphens": 25,
+        "joined_paragraphs": 18,
+        "lost_lists_tables": 8,
+        "column_order": 7,
+        "split_sentences": 5,
+        "running_header_in_body": 1
+      },
+      "decisions": {
+        "model": 258,
+        "script": 97,
+        "redactor": 74
+      }
+    }
+  ],
+  "datasets": [
+    {
+      "dataset": "olmocr_bench",
+      "runs": [
+        {
+          "label": "baseline",
+          "cer": null,
+          "wer": null,
+          "tests": "11/19",
+          "tests_passed": 11,
+          "errors": 13
+        },
+        {
+          "label": "release-0.4.6",
+          "cer": null,
+          "wer": null,
+          "tests": "12/19",
+          "tests_passed": 12,
+          "errors": 8
+        },
+        {
+          "label": "fix-r1",
+          "cer": null,
+          "wer": null,
+          "tests": "12/19",
+          "tests_passed": 12,
+          "errors": 8
+        },
+        {
+          "label": "fix-r3",
+          "cer": null,
+          "wer": null,
+          "tests": "12/19",
+          "tests_passed": 12,
+          "errors": 8
+        },
+        {
+          "label": "fix-r5",
+          "cer": null,
+          "wer": null,
+          "tests": "12/19",
+          "tests_passed": 12,
+          "errors": 8
+        }
+      ]
+    },
+    {
+      "dataset": "omni_parse_bench",
+      "runs": [
+        {
+          "label": "baseline",
+          "cer": null,
+          "wer": null,
+          "tests": "66/72",
+          "tests_passed": 66,
+          "errors": 11
+        },
+        {
+          "label": "release-0.4.6",
+          "cer": null,
+          "wer": null,
+          "tests": "64/72",
+          "tests_passed": 64,
+          "errors": 12
+        },
+        {
+          "label": "fix-r1",
+          "cer": null,
+          "wer": null,
+          "tests": "66/72",
+          "tests_passed": 66,
+          "errors": 10
+        },
+        {
+          "label": "fix-r3",
+          "cer": null,
+          "wer": null,
+          "tests": "66/72",
+          "tests_passed": 66,
+          "errors": 10
+        },
+        {
+          "label": "fix-r5",
+          "cer": null,
+          "wer": null,
+          "tests": "66/72",
+          "tests_passed": 66,
+          "errors": 10
+        }
+      ]
+    },
+    {
+      "dataset": "omnidocbench",
+      "runs": [
+        {
+          "label": "baseline",
+          "cer": 0.0917,
+          "wer": 0.1426,
+          "tests": "—",
+          "tests_passed": null,
+          "errors": 488
+        },
+        {
+          "label": "release-0.4.6",
+          "cer": 0.0786,
+          "wer": 0.1317,
+          "tests": "—",
+          "tests_passed": null,
+          "errors": 437
+        },
+        {
+          "label": "fix-r1",
+          "cer": 0.0445,
+          "wer": 0.096,
+          "tests": "—",
+          "tests_passed": null,
+          "errors": 416
+        },
+        {
+          "label": "fix-r3",
+          "cer": 0.0438,
+          "wer": 0.0941,
+          "tests": "—",
+          "tests_passed": null,
+          "errors": 413
+        },
+        {
+          "label": "fix-r5",
+          "cer": 0.0414,
+          "wer": 0.0899,
+          "tests": "—",
+          "tests_passed": null,
+          "errors": 411
+        }
+      ]
+    }
+  ],
+  "categories": {
+    "extra_text": {
+      "baseline": 107,
+      "release-0.4.6": 65,
+      "fix-r1": 50,
+      "fix-r3": 50,
+      "fix-r5": 49
+    },
+    "running_header_in_body": {
+      "baseline": 2,
+      "release-0.4.6": 1,
+      "fix-r1": 1,
+      "fix-r3": 1,
+      "fix-r5": 1
+    },
+    "wrong_heading_levels": {
+      "baseline": 32,
+      "release-0.4.6": 31,
+      "fix-r1": 31,
+      "fix-r3": 31,
+      "fix-r5": 31
+    },
+    "column_order": {
+      "baseline": 17,
+      "release-0.4.6": 14,
+      "fix-r1": 7,
+      "fix-r3": 7,
+      "fix-r5": 7
+    },
+    "joined_paragraphs": {
+      "baseline": 9,
+      "release-0.4.6": 17,
+      "fix-r1": 18,
+      "fix-r3": 18,
+      "fix-r5": 18
+    },
+    "missing_content": {
+      "baseline": 163,
+      "release-0.4.6": 177,
+      "fix-r1": 162,
+      "fix-r3": 161,
+      "fix-r5": 160
+    },
+    "special_token_artefacts": {
+      "baseline": 5,
+      "release-0.4.6": 0,
+      "fix-r1": 0,
+      "fix-r3": 0,
+      "fix-r5": 0
+    },
+    "character_errors": {
+      "baseline": 92,
+      "release-0.4.6": 83,
+      "fix-r1": 94,
+      "fix-r3": 92,
+      "fix-r5": 92
+    },
+    "duplicated_blocks": {
+      "baseline": 40,
+      "release-0.4.6": 31,
+      "fix-r1": 33,
+      "fix-r3": 33,
+      "fix-r5": 33
+    },
+    "spacing_in_numbers_hyphens": {
+      "baseline": 24,
+      "release-0.4.6": 23,
+      "fix-r1": 25,
+      "fix-r3": 25,
+      "fix-r5": 25
+    },
+    "lost_lists_tables": {
+      "baseline": 8,
+      "release-0.4.6": 8,
+      "fix-r1": 8,
+      "fix-r3": 8,
+      "fix-r5": 8
+    },
+    "split_sentences": {
+      "baseline": 13,
+      "release-0.4.6": 7,
+      "fix-r1": 5,
+      "fix-r3": 5,
+      "fix-r5": 5
+    }
+  },
+  "category_order": [
+    "extra_text",
+    "running_header_in_body",
+    "wrong_heading_levels",
+    "column_order",
+    "joined_paragraphs",
+    "missing_content",
+    "special_token_artefacts",
+    "character_errors",
+    "duplicated_blocks",
+    "spacing_in_numbers_hyphens",
+    "lost_lists_tables",
+    "split_sentences"
+  ],
+  "baseline_categories": {
+    "missing_content": 163,
+    "extra_text": 107,
+    "character_errors": 92,
+    "duplicated_blocks": 40,
+    "wrong_heading_levels": 32,
+    "spacing_in_numbers_hyphens": 24,
+    "column_order": 17,
+    "split_sentences": 13,
+    "joined_paragraphs": 9,
+    "lost_lists_tables": 8,
+    "special_token_artefacts": 5,
+    "running_header_in_body": 2
+  },
+  "doc_changes_baseline_vs_last": [
+    {
+      "doc": "olmocr_bench/headers_footers-008584de",
+      "cer_before": null,
+      "cer_after": null,
+      "errors_before": 6,
+      "errors_after": 1
+    },
+    {
+      "doc": "omni_parse_bench/education-00030-p1-56961e",
+      "cer_before": null,
+      "cer_after": null,
+      "errors_before": 1,
+      "errors_after": 0
+    },
+    {
+      "doc": "omnidocbench/columns-083a6ecb",
+      "cer_before": 0.0277,
+      "cer_after": 0.0148,
+      "errors_before": 12,
+      "errors_after": 10
+    },
+    {
+      "doc": "omnidocbench/columns-08bb6768",
+      "cer_before": 0.0656,
+      "cer_after": 0.0482,
+      "errors_before": 21,
+      "errors_after": 23
+    },
+    {
+      "doc": "omnidocbench/columns-0c1e187e",
+      "cer_before": 0.1187,
+      "cer_after": 0.1056,
+      "errors_before": 97,
+      "errors_after": 78
+    },
+    {
+      "doc": "omnidocbench/furniture-0234340f",
+      "cer_before": 0.1012,
+      "cer_after": 0.0482,
+      "errors_before": 9,
+      "errors_after": 5
+    },
+    {
+      "doc": "omnidocbench/furniture-02bb42e4",
+      "cer_before": 0.0203,
+      "cer_after": 0.0022,
+      "errors_before": 15,
+      "errors_after": 9
+    },
+    {
+      "doc": "omnidocbench/furniture-04a6f4d4",
+      "cer_before": 0.0251,
+      "cer_after": 0.0,
+      "errors_before": 3,
+      "errors_after": 0
+    },
+    {
+      "doc": "omnidocbench/furniture-0724ae62",
+      "cer_before": 0.026,
+      "cer_after": 0.0041,
+      "errors_before": 138,
+      "errors_after": 143
+    },
+    {
+      "doc": "omnidocbench/lists-06bec611",
+      "cer_before": 0.0633,
+      "cer_after": 0.0613,
+      "errors_before": 6,
+      "errors_after": 5
+    },
+    {
+      "doc": "omnidocbench/lists-bcb4fc95",
+      "cer_before": 0.1514,
+      "cer_after": 0.1453,
+      "errors_before": 57,
+      "errors_after": 47
+    },
+    {
+      "doc": "omnidocbench/lists-c5973770",
+      "cer_before": 0.0309,
+      "cer_after": 0.0061,
+      "errors_before": 5,
+      "errors_after": 3
+    },
+    {
+      "doc": "omnidocbench/tables-0147a2fc",
+      "cer_before": 0.4684,
+      "cer_after": 0.0196,
+      "errors_before": 69,
+      "errors_after": 40
+    },
+    {
+      "doc": "omnidocbench/tables-038ecb4c",
+      "cer_before": 0.0115,
+      "cer_after": 0.0051,
+      "errors_before": 16,
+      "errors_after": 10
+    },
+    {
+      "doc": "omnidocbench/tables-04c10e83",
+      "cer_before": 0.1259,
+      "cer_after": 0.0975,
+      "errors_before": 10,
+      "errors_after": 10
+    },
+    {
+      "doc": "omnidocbench/tables-0a7ddeaf",
+      "cer_before": 0.0474,
+      "cer_after": 0.021,
+      "errors_before": 30,
+      "errors_after": 28
+    }
+  ]
+}

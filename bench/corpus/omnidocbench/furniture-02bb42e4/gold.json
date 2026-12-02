@@ -1,0 +1,287 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "yanbaor2_ey-financial-sustainability-whitepaper.pdf_17.jpg",
+  "width": 1654,
+  "height": 2339,
+  "page_attribute": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "double_column",
+    "special_issue": [
+      "None"
+    ],
+    "subset": "v1.5"
+  },
+  "blocks": [
+    {
+      "category_type": "title",
+      "poly": [
+        77.44106952714128,
+        224.44684219274131,
+        841.2503183755717,
+        224.44684219274131,
+        841.2503183755717,
+        279.80584442573286,
+        77.44106952714128,
+        279.80584442573286
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "Strategies to manage rising costs",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        72.82275390625,
+        320.52069091796875,
+        943.8046875,
+        320.52069091796875,
+        943.8046875,
+        497.8568115234375,
+        72.82275390625,
+        497.8568115234375
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "In the face of declining revenues and rising input prices, many universities are looking at ways to reduce operating costs. The two biggest cost items for universities are payroll (and pensions liability) and the cost of maintaining and operating campus buildings. Struggling universities need to address how to make cost savings in these two areas.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        73.12175750732422,
+        526.1599731445312,
+        957.657470703125,
+        526.1599731445312,
+        957.657470703125,
+        737.1934814453125,
+        73.12175750732422,
+        737.1934814453125
+      ],
+      "order": 3,
+      "ignore": false,
+      "text": "Getting visibility into key cost drivers is a challenge,leading many institutions to engage in tactical cost-cutting exercises rather than working to transform their cost structures. Some of these tactical initiatives include cutting travel budgets, reducing energy bills and tightening spend on consumables by revisiting procurement processes, switching suppliers or renegotiating contracts.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        73.86486053466797,
+        773.2973022460938,
+        952.527587890625,
+        773.2973022460938,
+        952.527587890625,
+        985.0287475585938,
+        73.86486053466797,
+        985.0287475585938
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "However, this approach was aptly described by a few university leaders as merely \"trimming around the margins\". To make a real impact on operating costs, tougher decisions will need to be made, including investing in technology, scaling back or cutting non-core projects, services or support. A few of the universities interviewed had already undergone mergers to achieve economies of scale and reduce duplication.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        72.06226348876953,
+        1021.2868041992188,
+        952.7759399414062,
+        1021.2868041992188,
+        952.7759399414062,
+        1199.9833984375,
+        72.06226348876953,
+        1199.9833984375
+      ],
+      "order": 5,
+      "ignore": false,
+      "text": "When considering the best cost reduction strategies, most universities will need to improve their visibility of cost drivers,and in particular to understand which costs are fixed, and which are variable. To streamline cost structures,institutions require access to more granular and up-to-date data on the true costs of running each course and maintaining each center.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        74.79368591308597,
+        1274.998801943717,
+        722.3157958984375,
+        1274.998801943717,
+        722.3157958984375,
+        1316.4518590031914,
+        74.79368591308597,
+        1316.4518590031914
+      ],
+      "order": 6,
+      "ignore": false,
+      "text": "Reluctance to reduce staff headcount",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        71.79042053222656,
+        1346.767578125,
+        946.717529296875,
+        1346.767578125,
+        946.717529296875,
+        1525.817138671875,
+        71.79042053222656,
+        1525.817138671875
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "Leaders are reluctant to include job reductions in cost-cutting measures, but some have been forced to reduce headcount, \n tenured status and salary costs to lower expenditure. Other approaches to reducing payroll include cutting non-teaching staff through hiring freezes, replacing leavers with more junior staff and merging roles.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        72.72567749023438,
+        1551.552490234375,
+        949.354248046875,
+        1551.552490234375,
+        949.354248046875,
+        1661.6982421875,
+        72.72567749023438,
+        1661.6982421875
+      ],
+      "order": 8,
+      "ignore": false,
+      "text": "However, these initiatives will only get institutions so far. Some universities are thinking more strategically about their workforce strategies to prevent over-hiring, using data to predict demand and hire accordingly.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        69.6570816040039,
+        1688.3815917968752,
+        950.3413024187898,
+        1688.3815917968752,
+        950.3413024187898,
+        1971.6857910156252,
+        69.6570816040039,
+        1971.6857910156252
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "While headcount reductions save money in the short term, leaders are apprehensive about the longer-term costs associated with these measures. Some noted the cultural cost of redundancies, with a loss of morale as remaining staff fear for the safety of their jobs. One Vice Chancellor in Australia said that reducing staff numbers inevitably removed staff who had just been trained or upskilled, creating zero return on this investment Leaders are also concerned that reducing headcount could erode the capacity of staff to engage in essential transformation projects.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1040.3479224620373,
+        403.7047112365179,
+        1493.76953125,
+        403.7047112365179,
+        1493.76953125,
+        963.4099731445312,
+        1040.3479224620373,
+        963.4099731445312
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "Our biggest balance sheet risk is using our reserves for current operational expenses... and with our revenue going down, not generating enough profit to add to our reserves. CFO,Public University,US",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1042.2552719924745,
+        1348.5163731631894,
+        1465.1511230256788,
+        1348.5163731631894,
+        1465.1511230256788,
+        1730.3543745815196,
+        1042.2552719924745,
+        1730.3543745815196
+      ],
+      "order": 11,
+      "ignore": false,
+      "text": "We invest a lot of money and time in developing people, so to get rid of them only to re-hire them in 12 months doesn't make sense.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1040.6129580078793,
+        1751.7044563812542,
+        1484.0377338485207,
+        1751.7044563812542,
+        1484.0377338485207,
+        1915.1146978484535,
+        1040.6129580078793,
+        1915.1146978484535
+      ],
+      "order": 12,
+      "ignore": false,
+      "text": "Professor Patricia M.Davidson Vice Chancellor and President of the University of Wollongong, Australia",
+      "attribute": {}
+    },
+    {
+      "category_type": "abandon",
+      "poly": [
+        1038.39599609375,
+        327.3721008300781,
+        1112.1138916015625,
+        327.3721008300781,
+        1112.1138916015625,
+        385.04296875,
+        1038.39599609375,
+        385.04296875
+      ],
+      "order": null,
+      "ignore": false,
+      "attribute": {}
+    },
+    {
+      "category_type": "abandon",
+      "poly": [
+        1038.149487030987,
+        1271.3276158872259,
+        1112.8747733300581,
+        1271.3276158872259,
+        1112.8747733300581,
+        1336.1990182787272,
+        1038.149487030987,
+        1336.1990182787272
+      ],
+      "order": null,
+      "ignore": false,
+      "attribute": {}
+    },
+    {
+      "category_type": "page_number",
+      "poly": [
+        75.42192563626365,
+        2236.0601972925033,
+        106.50850866974935,
+        2236.0601972925033,
+        106.50850866974935,
+        2259.5646869031875,
+        75.42192563626365,
+        2259.5646869031875
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "18",
+      "attribute": {}
+    },
+    {
+      "category_type": "footer",
+      "poly": [
+        143.66076644147614,
+        2236.4393019636436,
+        616.4042913531426,
+        2236.4393019636436,
+        616.4042913531426,
+        2262.2184196011685,
+        143.66076644147614,
+        2262.2184196011685
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "How are you balancing the books for a digital future?",
+      "attribute": {}
+    }
+  ]
+}

@@ -284,6 +284,27 @@ def _item_is_speech(text: str) -> bool:
     return stripped.count("–") + stripped.count("—") >= 2
 
 
+def _item_has_dialogue_marker(text: str) -> bool:
+    """Explicit speech cues only; a plain question is not dialogue."""
+    stripped = text.strip()
+    if is_dialogue_line(stripped):
+        return True
+    if _HEADING_DIALOGUE.search(stripped):
+        return True
+    if re.search(r"\s[–—]\s", stripped):
+        return True
+    return bool(re.search(r"[„\"«»]", stripped))
+
+
+def _numbered_list(soup) -> bool:
+    """A real numbered list: every item starts with its own explicit number."""
+    for node in soup.find_all("ol"):
+        items = node.find_all("li", recursive=False)
+        if items and all(re.match(r"^\s*\d+[.)]\s", item.get_text(" ", strip=True)) for item in items):
+            return True
+    return False
+
+
 def _block_is_dialogue(texts: list[str]) -> bool:
     if not texts:
         return False
@@ -317,6 +338,8 @@ def _dialogue_list(soup, label: str = "") -> bool:
         return False
     texts = _list_texts(soup)
     if not texts:
+        return False
+    if _numbered_list(soup) and not any(_item_has_dialogue_marker(text) for text in texts):
         return False
     if label == "text" and all(len(text) > 30 for text in texts):
         return True
@@ -1740,6 +1763,8 @@ _XY_GAP_RATIO = 0.015
 _XY_MIN_GAP = 6.0
 _XY_MIN_COVERAGE = 0.55
 _XY_SPANNING_WIDTH = 1.25
+_XY_SPANNING_PAGE_SHARE = 0.6
+_XY_COLUMN_PRIORITY = 1.15
 _XY_MAX_DEPTH = 12
 
 
@@ -1808,6 +1833,10 @@ def _spatial_order(blocks: list, size: tuple[int, int] | None) -> list[int] | No
     if len(widths) < 3:
         return None
     median_width = widths[len(widths) // 2]
+    # A narrow sidebar makes the median block width small, so the main column
+    # would look "spanning". Only a block wider than most of the page may glue
+    # columns together; anything narrower stays a candidate for a column cut.
+    spanning_limit = max(_XY_SPANNING_WIDTH * median_width, _XY_SPANNING_PAGE_SHARE * size[0])
 
     def by_position(items: list[int]) -> list[int]:
         return sorted(items, key=lambda index: (boxes[index][1], boxes[index][0]))
@@ -1821,7 +1850,7 @@ def _spatial_order(blocks: list, size: tuple[int, int] | None) -> list[int] | No
             if texts[index] and labels[index] not in _FURNITURE_LABELS
         ]
         cuttable = [
-            index for index in content if boxes[index][2] - boxes[index][0] <= _XY_SPANNING_WIDTH * median_width
+            index for index in content if boxes[index][2] - boxes[index][0] <= spanning_limit
         ]
         spanning = [index for index in items if index not in cuttable]
         if len(cuttable) < 2:
@@ -1829,7 +1858,14 @@ def _spatial_order(blocks: list, size: tuple[int, int] | None) -> list[int] | No
         candidates = _xy_cuts(cuttable, boxes, median_width)
         if not candidates:
             return by_position(items)
-        candidates.sort(key=lambda item: (-item[0], item[1] != "x"))
+        # Column cuts are the common case; a horizontal cut must be clearly
+        # stronger before it wins, otherwise sidebars interleave with the body.
+        candidates.sort(
+            key=lambda item: (
+                -(item[0] * (_XY_COLUMN_PRIORITY if item[1] == "x" else 1.0)),
+                item[1] != "x",
+            )
+        )
         _, axis, start, stop, first, second = candidates[0]
         glue: list[int] = []
         for index in spanning:
@@ -1865,7 +1901,7 @@ def _spatial_order(blocks: list, size: tuple[int, int] | None) -> list[int] | No
     root_items = list(range(len(blocks)))
     content = [index for index in root_items if texts[index] and labels[index] not in _FURNITURE_LABELS]
     cuttable = [
-        index for index in content if boxes[index][2] - boxes[index][0] <= _XY_SPANNING_WIDTH * median_width
+        index for index in content if boxes[index][2] - boxes[index][0] <= spanning_limit
     ]
     if len(cuttable) < 2 or not _xy_cuts(cuttable, boxes, median_width):
         return None
@@ -1882,6 +1918,45 @@ def _order_is_uncertain(blocks: list, size: tuple[int, int] | None) -> bool:
     return deviation > len(blocks) * 1.5
 
 
+def _order_metrics(order: list[int], boxes: list[list[float]], gap: tuple[float, float, float] | None) -> tuple[int, float]:
+    """Column changes and total upward travel for one reading order."""
+    if gap is None:
+        sides: list[int] = []
+    else:
+        start, stop, _ = gap
+        sides = []
+        for index in order:
+            if boxes[index][2] <= start + 0.5:
+                sides.append(0)
+            elif boxes[index][0] >= stop - 0.5:
+                sides.append(1)
+    transitions = sum(1 for first, second in zip(sides, sides[1:]) if first != second)
+    backward = sum(
+        max(0.0, boxes[order[index]][1] - boxes[order[index + 1]][1])
+        for index in range(len(order) - 1)
+    )
+    return transitions, backward
+
+
+def _dominant_column_gap(blocks: list, boxes: list[list[float]]) -> tuple[float, float, float] | None:
+    """Widest vertical gutter between content blocks, if it is a real column gap."""
+    content = [
+        index
+        for index, block in enumerate(blocks)
+        if _block_text(block).strip()
+        and str(getattr(block, "label", "")).lower() not in _FURNITURE_LABELS
+    ]
+    if len(content) < 2:
+        return None
+    widths = sorted(boxes[index][2] - boxes[index][0] for index in content)
+    min_gap = max(_XY_MIN_GAP, _XY_GAP_RATIO * widths[len(widths) // 2])
+    gaps = _xy_gaps([(boxes[index][0], boxes[index][2]) for index in content])
+    if not gaps:
+        return None
+    best = max(gaps, key=lambda item: item[2])
+    return best if best[2] >= min_gap else None
+
+
 def _reorder_pages(pages: list[tuple[object, list]], validator, report: FlowReport, progress: FlowProgress | None) -> None:
     for page_index, (image, blocks) in enumerate(pages):
         current = sorted(range(len(blocks)), key=lambda index: getattr(blocks[index], "reading_order", index))
@@ -1893,6 +1968,18 @@ def _reorder_pages(pages: list[tuple[object, list]], validator, report: FlowRepo
             fallback = None
         else:
             if spatial == current:
+                continue
+            # XY-cut must not make a page that already reads column by column
+            # worse. Only accept it when it reduces column switching, or keeps
+            # the same switching but travels less upwards.
+            boxes = [_bbox(block) for block in blocks]
+            gap = _dominant_column_gap(blocks, boxes)
+            current_metrics = _order_metrics(current, boxes, gap)
+            spatial_metrics = _order_metrics(spatial, boxes, gap)
+            if not (
+                spatial_metrics[0] < current_metrics[0]
+                or (spatial_metrics[0] == current_metrics[0] and spatial_metrics[1] < current_metrics[1])
+            ):
                 continue
             fallback = spatial
         order = validator.order_page(page_index + 1, blocks, size) if validator else None
@@ -2247,6 +2334,9 @@ def _plain_list_lines(block) -> list[str] | None:
         return None
     soup = BeautifulSoup(html, "html.parser")
     if soup.find(["ul", "ol"]):
+        return None
+    if soup.find("math"):
+        # markdownify drops <math>; a list rewrite would silently lose formulas.
         return None
     text = markdownify(html, heading_style="ATX", bullets="-")
     lines = [line.rstrip() for line in text.splitlines() if line.strip()]

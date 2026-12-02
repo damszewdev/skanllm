@@ -1,0 +1,25 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "tables-04c10e83",
+  "page": "omnidocbench/tables-04c10e83/page.png",
+  "url": "http://127.0.0.1:18080/v1",
+  "model": "datalab-to/surya-ocr-2.5-gguf",
+  "chars": 5495,
+  "lines": 36,
+  "engine": "direct",
+  "engine_label": "surya RecognitionPredictor → ramalama",
+  "command": [
+    "/tmp/skanllm-bench/.venv/bin/python",
+    "/tmp/skanllm-bench/bench/_surya_direct.py",
+    "/tmp/skanllm-bench/bench/corpus/omnidocbench/tables-04c10e83/page.png",
+    "--out",
+    "/tmp/skanllm-bench/bench/results/omnidocbench/tables-04c10e83",
+    "--url",
+    "http://127.0.0.1:18080/v1",
+    "--parallel",
+    "2"
+  ],
+  "elapsed_s": 12.19,
+  "blocks": true,
+  "model_elapsed_s": 11.71
+}

@@ -1,0 +1,30 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "operations-00023-p1-cfe119",
+  "page": "pages/docparsing_images-images_71f5a804_images_manufacturing_operation_sop_00023-p1.png",
+  "attributes": {
+    "category": null,
+    "source": null
+  },
+  "engine": "direct",
+  "elapsed_s": 9.4,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 5,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 0,
+    "error_score": 0
+  },
+  "tests": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": []
+}

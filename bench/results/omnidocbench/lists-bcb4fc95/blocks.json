@@ -1,0 +1,357 @@
+{
+  "width": 1514,
+  "height": 2065,
+  "blocks": [
+    {
+      "label": "Text",
+      "bbox": [
+        90.84,
+        92.925,
+        731.262,
+        268.45
+      ],
+      "reading_order": 0,
+      "html": "<p><b>Y</b>ou may recall that in Chapter 1 I asked you to compose a list of questions that you would like to have answered by the end of <i>Psychology and Life</i>. Students who have used the book in the past responded to this request with a range of interesting concerns. Here are some of their questions:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        112.036,
+        278.77500000000003,
+        625.2819999999999,
+        398.545
+      ],
+      "reading_order": 1,
+      "html": "<ul><li>• Should I use my cell phone while I drive?</li><li>• Can memory research help me study for exams?</li><li>• How can I become more creative?</li><li>• Is it okay to put kids in day care?</li></ul>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        90.84,
+        408.87,
+        731.262,
+        902.405
+      ],
+      "reading_order": 2,
+      "html": "<p>In this chapter, we consider how psychologists generate answers to questions that matter most to students. The focus will be on the special way in which psychology applies the scientific method to its domain of inquiry. By the end of the chapter, you should understand how psychologists design their research: How can solid conclusions ever be drawn from the complex and often fuzzy phenomena that psychologists study—how people think, feel, and behave? Even if you never do any scientific research in your life, mastering the information in this section will be useful. The underlying purpose here is to help improve your <i>critical thinking skills</i> by teaching you how to ask the right questions and evaluate the answers about the causes, consequences, and correlates of psychological phenomena. The mass media constantly release stories that begin with, “Research shows that. . .”. By sharpening your intelligent skepticism, this chapter will help you become a more sophisticated consumer of the research-based conclusions that confront you in everyday life.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        90.84,
+        978.81,
+        679.7860000000001,
+        1032.5
+      ],
+      "reading_order": 3,
+      "html": "<h2>THE PROCESS OF RESEARCH</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        90.84,
+        1053.15,
+        731.262,
+        1459.955
+      ],
+      "reading_order": 4,
+      "html": "<p>The research process in psychology can be divided into several steps that usually occur in sequence (see <b>Figure 2.1</b>). The process typically begins with <i>Step 1</i>, in which observations, beliefs, information, and general knowledge lead someone to come up with a new idea or a different way of thinking about a phenomenon. Where do researchers’ questions originate? Some come from direct observations of events, humans, and nonhumans in the environment. Other research addresses traditional parts of the field: Some issues are considered to be “great unanswered questions” that have been passed down from earlier scholars. Researchers often combine old ideas in unique ways that offer an original perspective. The hallmark of the truly creative thinker is the discovery of a new truth that moves science and society in a better direction.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        90.84,
+        1455.8249999999998,
+        731.262,
+        1631.3500000000001
+      ],
+      "reading_order": 5,
+      "html": "<p>As psychologists accumulate information about phenomena, they create theories that become an important context to formulate research questions. A <b>theory</b> is an organized set of concepts that <i>explains</i> a phenomenon or set of phenomena. At the common core of most psychological theories is the assumption of <b>determinism</b>, the idea that all events—physical, mental,</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        787.28,
+        109.445,
+        1044.6599999999999,
+        198.24
+      ],
+      "reading_order": 6,
+      "html": "<p><b>Step 1</b> <b>Initial observation or question</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1056.772,
+        109.445,
+        1380.768,
+        225.085
+      ],
+      "reading_order": 7,
+      "html": "<p>Similarity plays a large role in relationships, as does conversation. Perhaps conversation provides a context for couples to gauge similarity.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        790.308,
+        282.90500000000003,
+        1044.6599999999999,
+        373.765
+      ],
+      "reading_order": 8,
+      "html": "<p><b>Step 2</b> <b>Form a hypothesis</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1056.772,
+        291.16499999999996,
+        1345.946,
+        382.025
+      ],
+      "reading_order": 9,
+      "html": "<p>Couples whose style of language use is more similar will show more stability in their relationships.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        790.308,
+        522.445,
+        1029.52,
+        615.37
+      ],
+      "reading_order": 10,
+      "html": "<p><b>Step 3</b> <b>Design the study</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1056.772,
+        477.01500000000004,
+        1370.17,
+        681.45
+      ],
+      "reading_order": 11,
+      "html": "<p>Couples’ instant messages for a 10-day period were assessed on a variety of linguistic features yielding an index of <i>language style</i> matching. Three months later, couples indicated whether they were still dating.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        790.308,
+        780.57,
+        1032.548,
+        877.625
+      ],
+      "reading_order": 12,
+      "html": "<p><b>Step 4</b> <b>Analyze the data and draw conclusions</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1056.772,
+        797.09,
+        1350.488,
+        883.8199999999999
+      ],
+      "reading_order": 13,
+      "html": "<p>The data revealed that couples with more language style matching were more likely to still be dating.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        790.308,
+        972.6149999999999,
+        981.072,
+        1059.345
+      ],
+      "reading_order": 14,
+      "html": "<p><b>Step 5</b> <b>Report the findings</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1056.772,
+        985.005,
+        1332.32,
+        1071.7350000000001
+      ],
+      "reading_order": 15,
+      "html": "<p>The article appeared in the prestigious journal <i>Psychological Science</i>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        790.308,
+        1154.335,
+        1009.8380000000001,
+        1239.0
+      ],
+      "reading_order": 16,
+      "html": "<p><b>Step 6</b> <b>Consider open questions</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1056.772,
+        1141.9450000000002,
+        1333.834,
+        1342.25
+      ],
+      "reading_order": 17,
+      "html": "<p>The discussion in the article acknowledges that the direction of the effect remains open: More language style matching might lead to better relationships or might lead to more language style matching.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        790.308,
+        1404.2,
+        991.6700000000001,
+        1492.995
+      ],
+      "reading_order": 18,
+      "html": "<p><b>Step 7</b> <b>Act on open questions</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1056.772,
+        1416.5900000000001,
+        1342.9180000000001,
+        1503.32
+      ],
+      "reading_order": 19,
+      "html": "<p>These or other researchers can undertake new research to answer the open questions.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Caption",
+      "bbox": [
+        773.654,
+        1550.815,
+        1365.628,
+        1618.96
+      ],
+      "reading_order": 20,
+      "html": "<p><b>FIGURE 2.1</b> Steps in the Process of Conducting and Reporting Research</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        773.654,
+        1621.025,
+        1345.946,
+        1738.73
+      ],
+      "reading_order": 21,
+      "html": "<p>To illustrate the steps in the scientific process, consider a study that examined the relationship between couples’ language styles and the stability of their relationships (Ireland et al., 2011).</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        128.69,
+        1691.235,
+        664.646,
+        1746.99
+      ],
+      "reading_order": 22,
+      "html": "<p><b>Watch</b> the <b>Video</b> <i>The Big Picture: How to Answer Psychological Questions?</i> on <b>MyPsychLab</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        90.84,
+        1749.0549999999998,
+        726.72,
+        1800.68
+      ],
+      "reading_order": 23,
+      "html": "<p><b>theory</b> An organized set of concepts that explains a phenomenon or set of phenomena.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        90.84,
+        1802.745,
+        670.702,
+        1881.2150000000001
+      ],
+      "reading_order": 24,
+      "html": "<p><b>determinism</b> The doctrine that all events—physical, behavioral, and mental—are determined by specific causal factors that are potentially knowable.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        1024.978,
+        1953.49,
+        1286.8999999999999,
+        1988.595
+      ],
+      "reading_order": 25,
+      "html": "<p>The Process of Research</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        1373.198,
+        1953.49,
+        1420.1319999999998,
+        1988.595
+      ],
+      "reading_order": 26,
+      "html": "<p>21</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

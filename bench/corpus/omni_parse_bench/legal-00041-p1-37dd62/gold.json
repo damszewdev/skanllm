@@ -1,0 +1,224 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_35bfec5f_p1_panelq_0",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "list"
+      ],
+      "args": {
+        "content": {
+          "text": "C3. To record the closing of Expended Authority - Paid. (TC F214)",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_35bfec5f_p1_panelq_1",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng"
+      ],
+      "args": {
+        "content": {
+          "text": "4201 Total Actual Resources - Collected 22,000",
+          "max_diffs": 0
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_35bfec5f_p1_orderq_0",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng"
+      ],
+      "args": {
+        "before": {
+          "text": "4170 Transfers – Current-Year Authority 7,000",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "4201 Total Actual Resources - Collected 22,000",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_35bfec5f_p1_orderq_1",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "list"
+      ],
+      "args": {
+        "before": {
+          "text": "4175 Allocation Transfers of Current-Year Authority for",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "C3. To record the closing of Expended Authority - Paid. (TC F214)",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_35bfec5f_p1_panelq_2",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "list"
+      ],
+      "args": {
+        "content": {
+          "text": "C1. To record the consolidation of actual net-funded resources. (TC F204)",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_35bfec5f_p1_panelq_3",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "heading"
+      ],
+      "args": {
+        "content": {
+          "text": "Budgetary Pre-Closing Adjusted Trial Balance (FACTS II ATB):",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images-images_6332fb94_images_legal_legal_provision_00041-p1_line1_kind",
+      "test_type": "layout_kind",
+      "output_type": "blocks",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "heading"
+      ],
+      "args": {
+        "content": {
+          "text": "Basic Trust Fund Accounting",
+          "max_diffs": 0,
+          "place": [
+            [
+              0.34167,
+              0.069,
+              0.65833,
+              0.086
+            ]
+          ]
+        }
+      },
+      "settings": {
+        "kind": "heading"
+      }
+    },
+    {
+      "id": "docparsing_images-images_6332fb94_images_legal_legal_provision_00041-p1_line2_kind",
+      "test_type": "layout_kind",
+      "output_type": "blocks",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "heading"
+      ],
+      "args": {
+        "content": {
+          "text": "Budgetary Pre-Closing Adjusted Trial Balance (FACTS II ATB):",
+          "max_diffs": 0,
+          "place": [
+            [
+              0.08887,
+              0.10967,
+              0.7239,
+              0.12633
+            ]
+          ]
+        }
+      },
+      "settings": {
+        "kind": "heading"
+      }
+    },
+    {
+      "id": "docparsing_images-images_6332fb94_images_legal_legal_provision_00041-p1_line3_kind",
+      "test_type": "layout_kind",
+      "output_type": "blocks",
+      "derivation": "model_panel",
+      "tags": [
+        "table"
+      ],
+      "args": {
+        "content": {
+          "text": "C | 67.000 | 67.000",
+          "max_diffs": 0,
+          "place": [
+            [
+              0.08714,
+              0.84867,
+              0.32399,
+              0.879
+            ]
+          ]
+        }
+      },
+      "settings": {
+        "kind": "table"
+      }
+    },
+    {
+      "id": "docparsing_images-images_6332fb94_images_legal_legal_provision_00041-p1_line4_kind",
+      "test_type": "layout_kind",
+      "output_type": "blocks",
+      "derivation": "model_panel",
+      "tags": [],
+      "args": {
+        "content": {
+          "text": "89,000",
+          "max_diffs": 0,
+          "place": [
+            [
+              0.67645,
+              0.496,
+              0.73037,
+              0.50867
+            ]
+          ]
+        }
+      },
+      "settings": {
+        "kind": "text"
+      }
+    }
+  ]
+}

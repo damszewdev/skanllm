@@ -1,0 +1,559 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "newspaper_2a6b4fa088699701a6fa9ccecfb5c25d_18.jpg",
+  "width": 1700,
+  "height": 2200,
+  "page_attribute": {
+    "data_source": "newspaper",
+    "language": "english",
+    "layout": "other_layout",
+    "special_issue": [],
+    "subset": "v1.5"
+  },
+  "blocks": [
+    {
+      "category_type": "title",
+      "poly": [
+        125.08065539684617,
+        165.45575177399945,
+        221.5568903080417,
+        165.45575177399945,
+        221.5568903080417,
+        187.78821355899834,
+        125.08065539684617,
+        187.78821355899834
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "Authors",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        124.67303403613995,
+        199.26633712628674,
+        591.1079633972673,
+        199.26633712628674,
+        591.1079633972673,
+        314.00434114025364,
+        124.67303403613995,
+        314.00434114025364
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "The primary authors of this document are the staff members of the Unified Listing Team, Ecological Services Program.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        123.23536797541435,
+        324.9748970306546,
+        240.81367611210902,
+        324.9748970306546,
+        240.81367611210902,
+        353.2199654657265,
+        123.23536797541435,
+        353.2199654657265
+      ],
+      "order": 3,
+      "ignore": false,
+      "text": "Authority",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        120.80776584823002,
+        360.5276989860709,
+        590.4884670347026,
+        360.5276989860709,
+        590.4884670347026,
+        479.1838761279164,
+        120.80776584823002,
+        479.1838761279164
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "The authority for this action is section 4 of the Endangered Species Act of 1973, as amended (16 U.S.C. 1531 et seg.).",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        144.2918009075536,
+        482.2738807409855,
+        429.19022623250606,
+        482.2738807409855,
+        429.19022623250606,
+        505.75791580030904,
+        144.2918009075536,
+        505.75791580030904
+      ],
+      "order": 5,
+      "ignore": false,
+      "text": "Dated: September 26, 2016.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        121.42702315758133,
+        512.9219111856655,
+        300.24518010042635,
+        512.9219111856655,
+        300.24518010042635,
+        535.1782483158909,
+        121.42702315758133,
+        535.1782483158909
+      ],
+      "order": 6,
+      "ignore": false,
+      "text": "Stepbcn Gucrtin,",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        124.26235415148598,
+        541.5076446266108,
+        516.050633633556,
+        541.5076446266108,
+        516.050633633556,
+        589.8576183922728,
+        124.26235415148598,
+        589.8576183922728
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "Acting Director, U.S. Fish and Wildlife Service.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        121.72546583809476,
+        599.416752247298,
+        534.2351626483058,
+        599.416752247298,
+        534.2351626483058,
+        623.9754690806499,
+        121.72546583809476,
+        623.9754690806499
+      ],
+      "order": 8,
+      "ignore": false,
+      "text": "[FR Doc. 2016一24142 Filed 10一5一16; 8:45 am]",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        122.492925739137,
+        630.8826081900303,
+        341.6027274867002,
+        630.8826081900303,
+        341.6027274867002,
+        650.8365656171288,
+        122.492925739137,
+        650.8365656171288
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "BILLING CODE 4333-15一P",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        121.07003625270688,
+        711.1803181237827,
+        496.5160514249868,
+        711.1803181237827,
+        496.5160514249868,
+        737.2280081716204,
+        121.07003625270688,
+        737.2280081716204
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "DEPARTMENT OF COMMERCE",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        121.07003625270691,
+        762.3775020109118,
+        541.4258618522929,
+        762.3775020109118,
+        541.4258618522929,
+        812.6764896894946,
+        121.07003625270691,
+        812.6764896894946
+      ],
+      "order": 11,
+      "ignore": false,
+      "text": "National Oceanic and Atmospheric Administration",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        121.56917116554328,
+        841.3199279186415,
+        476.3566735412623,
+        841.3199279186415,
+        476.3566735412623,
+        948.2052767356302,
+        121.56917116554328,
+        948.2052767356302
+      ],
+      "order": 12,
+      "ignore": false,
+      "text": "50 CFR Part 679 [Docket No. 150916863-6211-02] RIN 0648-XE935",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        122.78447269045701,
+        972.6904905306038,
+        579.068146631888,
+        972.6904905306038,
+        579.068146631888,
+        1084.9650165988692,
+        122.78447269045701,
+        1084.9650165988692
+      ],
+      "order": 13,
+      "ignore": false,
+      "text": "Fisheries of the Exclusive Economic Zone Off Alaska; Exchange of Flatfish in the Bering Sea and Aleutian Islands Management Area",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        121.16313992505954,
+        1097.986156658811,
+        571.7458660304293,
+        1097.986156658811,
+        571.7458660304293,
+        1150.6902317057322,
+        121.16313992505954,
+        1150.6902317057322
+      ],
+      "order": 14,
+      "ignore": false,
+      "text": "AGENCY: National Marine Fisheries Service [NMFS]. National Oceanic and",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        612.9441893426524,
+        164.37118437277132,
+        1056.1726718611287,
+        164.37118437277132,
+        1056.1726718611287,
+        218.09584892046541,
+        612.9441893426524,
+        218.09584892046541
+      ],
+      "order": 15,
+      "ignore": false,
+      "text": "Atmospheric Administration (NOAA), Commerce.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        612.1980134461567,
+        223.31908019593558,
+        1044.9800334136924,
+        223.31908019593558,
+        1044.9800334136924,
+        251.67376426277426,
+        612.1980134461567,
+        251.67376426277426
+      ],
+      "order": 16,
+      "ignore": false,
+      "text": "ACTION: Temporary rule; reallocation.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        611.9219901711955,
+        276.22847138037815,
+        1072.3125183090742,
+        276.22847138037815,
+        1072.3125183090742,
+        547.8364977048315,
+        611.9219901711955,
+        547.8364977048315
+      ],
+      "order": 17,
+      "ignore": false,
+      "text": "SUMMARY: NMFS is exchanging unused flathead sole Community Development Quota (CDQ) for yellowfin sole CDQ acceptable biological catch [ABC] reserves in the Bering Sea and Aleutian Islands management area. This action is necessary to allow the 2016 total allowable catch of yellowfin sole in the Bering Sea and Aleutian Islands management area to be harvested.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        614.3674436688881,
+        558.3392612608964,
+        988.9477437097552,
+        558.3392612608964,
+        988.9477437097552,
+        615.7948052910691,
+        614.3674436688881,
+        615.7948052910691
+      ],
+      "order": 18,
+      "ignore": false,
+      "text": "DATEs: Eflective October 6, 2016 through December 31, 2016.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        614.9505648927336,
+        620.5727436841433,
+        1018.6317248969351,
+        620.5727436841433,
+        1018.6317248969351,
+        672.805056438846,
+        614.9505648927336,
+        672.805056438846
+      ],
+      "order": 19,
+      "ignore": false,
+      "text": "FORFURTHERINFORMATIONCONTACT: Steve Whitney.907-5867228.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        613.9159358517074,
+        682.690495311842,
+        1085.6649193029104,
+        682.690495311842,
+        1085.6649193029104,
+        1093.9163227139447,
+        613.9159358517074,
+        1093.9163227139447
+      ],
+      "order": 20,
+      "ignore": false,
+      "text": "SUPPLEMENTARY INFORMATION:NMFS manages the groundfish fishery in the Bering Sea and Aleutian Islands management area (BSAI) according to the Fishery Management Plan for Groundfish of the Bering Sea and Aleutian Islands Management Area [FMP] prepared by the North Pacific Fishery Management Council under authority of the Magnuson-Stevens Fishery Conservation and Management Act. Regulations governing fishing by U.S, vessels in accordance with the FMP appear at subpart H of 50 CFR part 600 and 50 CFR part 679.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        609.1044845477196,
+        1096.0981828062456,
+        1075.8789620222842,
+        1096.0981828062456,
+        1075.8789620222842,
+        1155.7354957025527,
+        609.1044845477196,
+        1155.7354957025527
+      ],
+      "order": 21,
+      "ignore": false,
+      "text": "The 2016 flathead sole and yellowfin sole CDQ reserves specified in the BSAI",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1101.4715383740577,
+        163.57715605269917,
+        1577.1320462730407,
+        163.57715605269917,
+        1577.1320462730407,
+        539.5023961664112,
+        1101.4715383740577,
+        539.5023961664112
+      ],
+      "order": 22,
+      "ignore": false,
+      "text": "are 1.617 metric tons (mt), and 16.933 mt as established by the final 2016 and 2017 harvest specifications for groundfish in the BSAI (81 FR 14773, March 18, 2016) and following revision [81 FR 64782. September 21.2016], The 2016 flathead sole and yellowfin sole CDQ ABC reserves are 5,472 mt and 5.719 mt as established by the final 2016 and 2017 harvest specifications for groundfish in the BSAI (81 FR 14773, March 18, 2016) and following revision [81 FR 64782.September 21.2016],",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1103.0919209910749,
+        544.3311138095418,
+        1573.9574640926892,
+        544.3311138095418,
+        1573.9574640926892,
+        1092.87508662853,
+        1103.0919209910749,
+        1092.87508662853
+      ],
+      "order": 23,
+      "ignore": false,
+      "text": "The Aleutian Pribilof Island Community Development Association has requested that NMFS exchange 80 mt of flathead sole CDQ reserves for 80 mt of yellowfin sole CDQ ABC reserves under § 679.31[d]. Therefore,in accordance with § 679.31(d). NMFS exchanges 80 mt of flathead sole CDQ reserves for 80 mt of yellowfin sole CDQ ABC reserves in the BSAl. This action also decreases and increases the TACs and CDQ ABC reserves by the corresponding amounts.Tables 11 and 13 of the final 2016 and 2017 harvest specifications for groundfish in the BSAI [81 FR 14773, March 18, 2016] and following revision [81 FR 64782. September 21, 2016). are revised as follows:",
+      "attribute": {}
+    },
+    {
+      "category_type": "table_caption",
+      "poly": [
+        132.92973214464848,
+        1169.9985288640817,
+        1587.4777007708647,
+        1169.9985288640817,
+        1587.4777007708647,
+        1265.3260466900997,
+        132.92973214464848,
+        1265.3260466900997
+      ],
+      "order": 24,
+      "ignore": false,
+      "text": "TABLE 11—FINAL 2016 COMMUNITY DEVELOPMENT QUOTA (CDQ) RESERVES, INCIDENTAL CATCH AMOUNTS (ICAS), AND AMENDMENT 80 ALLOCATIONS OF THE ALEUTIAN ISLANDS PACIFIC OCEAN PERCH, AND BSAI FLATHEAD SOLE, ROCK SOLE,AND YELLOWFIN SOLE TACS",
+      "attribute": {}
+    },
+    {
+      "category_type": "table_caption",
+      "poly": [
+        705.3239504997352,
+        1268.8623856139195,
+        993.2975990080764,
+        1268.8623856139195,
+        993.2975990080764,
+        1298.7903629415764,
+        705.3239504997352,
+        1298.7903629415764
+      ],
+      "order": 25,
+      "ignore": false,
+      "text": "[Amounts are in metric tons]",
+      "attribute": {}
+    },
+    {
+      "category_type": "table",
+      "poly": [
+        121.624754597181,
+        1309.0664771476659,
+        1575.629010739615,
+        1309.0664771476659,
+        1575.629010739615,
+        1654.1135320291642,
+        121.624754597181,
+        1654.1135320291642
+      ],
+      "order": 26,
+      "ignore": false,
+      "html": "<table border=\"1\"><tr><td rowspan=\"2\">Sector</td><td colspan=\"3\">Pacific ocean perch</td><td>Flathead sole</td><td>Rock sole</td><td>Yellowfin sole</td></tr><tr><td>Eastem Aleuian district</td><td>Central Alattian district</td><td>Western Aleutian district</td><td>BSAI</td><td>BSAI</td><td>BSAI</td></tr><tr><td>TAC......</td><td>7,900</td><td>7,000</td><td>9,000</td><td>16,390</td><td>55180</td><td>150,530</td></tr><tr><td>CDQ......</td><td>845</td><td>749</td><td>963</td><td>1,537</td><td>5,215</td><td>17,013</td></tr><tr><td>ICA......</td><td>200</td><td>75</td><td>10</td><td>5,000</td><td>6,000</td><td>3,500</td></tr><tr><td>BSAI trawl limited access......</td><td>685</td><td>618</td><td>161</td><td>0</td><td>0</td><td>14,979</td></tr><tr><td>Amendment 80......</td><td>6,169</td><td>5,558</td><td>7866</td><td>9,853</td><td>43,965</td><td>115,038</td></tr><tr><td>Alaska Groundfish Cooperative......</td><td>3,271</td><td>2,947</td><td>4,171</td><td>1,411</td><td>11,129</td><td>43,748</td></tr><tr><td>Alaska Seafood Cooperative......</td><td>2,898</td><td>2,611</td><td>3,695</td><td>8,442</td><td>32,836</td><td>71,290</td></tr></table>",
+      "attribute": {}
+    },
+    {
+      "category_type": "table_footnote",
+      "poly": [
+        144.63301142573198,
+        1658.3603063247438,
+        841.3478286448112,
+        1658.3603063247438,
+        841.3478286448112,
+        1685.492454978616,
+        144.63301142573198,
+        1685.492454978616
+      ],
+      "order": 27,
+      "ignore": false,
+      "text": "Nole: Sector apportionments may not total precisely due to rounding",
+      "attribute": {}
+    },
+    {
+      "category_type": "table_caption",
+      "poly": [
+        159.58679705948003,
+        1713.3304223144016,
+        1538.923983916395,
+        1713.3304223144016,
+        1538.923983916395,
+        1770.7529591479934,
+        159.58679705948003,
+        1770.7529591479934
+      ],
+      "order": 28,
+      "ignore": false,
+      "text": "TABLE 13—FINAL 2016 AND 2O17 ABC SURPLUS, COMMUNITY DEVELOPMENT QUOTA (CDQ) ABC RESERVES, AND AMENDMFNT 80 ABC RFSERVFS IN THE BSAI FOR EI ATHFAD SOIE.ROCK SOIF. AND YEIIOWFIN SOLE",
+      "attribute": {}
+    },
+    {
+      "category_type": "table_caption",
+      "poly": [
+        706.1757366694064,
+        1781.5733900497796,
+        993.6172942339526,
+        1781.5733900497796,
+        993.6172942339526,
+        1807.3493992879046,
+        706.1757366694064,
+        1807.3493992879046
+      ],
+      "order": 29,
+      "ignore": false,
+      "text": "[Amounts are in metnc tons]",
+      "attribute": {}
+    },
+    {
+      "category_type": "table",
+      "poly": [
+        118.9779974514486,
+        1813.966013182857,
+        1584.3295895698411,
+        1813.966013182857,
+        1584.3295895698411,
+        2052.067274891161,
+        118.9779974514486,
+        2052.067274891161
+      ],
+      "order": 30,
+      "ignore": false,
+      "html": "<table border=\"1\"><tr><td>Sector</td><td>2016 Flathead sole</td><td>2016 Rock sole</td><td>2016 Yellowfin sole</td><td>2017 Flathead sole</td><td>2017 Rock sole</td><td>2017 Yellowin sale</td></tr><tr><td>ABC......</td><td>66,250</td><td>161,100</td><td>211,700</td><td>64,580</td><td>145,000</td><td>203,500</td></tr><tr><td>TAC......</td><td>16,390</td><td>55,180</td><td>150,530</td><td>21,000</td><td>57,100</td><td>144,000</td></tr><tr><td>ABC surplus......</td><td>49,860</td><td>105,920</td><td>61,170</td><td>43,580</td><td>87,900</td><td>59,500</td></tr><tr><td>ABC reserve......</td><td>49,860</td><td>105,920</td><td>61,170</td><td>43,580</td><td>87,900</td><td>59,500</td></tr><tr><td>CDQ ABC reserve......</td><td>5,552</td><td>12,023</td><td>5,639</td><td>4,663</td><td>9,405</td><td>6,367</td></tr><tr><td>Amendment 80 ABC reserve......</td><td>44,308</td><td>93,897</td><td>55,531</td><td>38,917</td><td>78,495</td><td>53,134</td></tr></table>",
+      "attribute": {}
+    },
+    {
+      "category_type": "header",
+      "poly": [
+        280.17916731281053,
+        90.36154815613031,
+        1415.6182422796746,
+        90.36154815613031,
+        1415.6182422796746,
+        119.67142326750822,
+        280.17916731281053,
+        119.67142326750822
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "Federal Register / Vol. 81. No. 194  / Thursday. October 6. 2016 / Rules and Regulations",
+      "attribute": {}
+    },
+    {
+      "category_type": "header",
+      "poly": [
+        123.48316880495791,
+        94.70480263147734,
+        212.20132025789846,
+        94.70480263147734,
+        212.20132025789846,
+        117.73088774140079,
+        123.48316880495791,
+        117.73088774140079
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "69442",
+      "attribute": {}
+    }
+  ]
+}

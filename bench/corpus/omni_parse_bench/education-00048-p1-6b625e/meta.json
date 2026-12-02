@@ -1,0 +1,14 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "education-00048-p1-6b625e",
+  "page_file": "page.png",
+  "source_path": "pages/docparsing_images-images_00f3716a_images_education_english_00048-p1.png",
+  "gold_tests": 3,
+  "tags": [
+    "Hani",
+    "Latn",
+    "eng",
+    "multi_column"
+  ],
+  "license": "per-source, patrz licenses/README.md w repo"
+}

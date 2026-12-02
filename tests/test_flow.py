@@ -832,6 +832,47 @@ class FlowTests(unittest.TestCase):
             ["<p>Lewa 1</p>", "<p>Lewa 2</p>", "<p>Prawa 1</p>", "<p>Prawa 2</p>"],
         )
 
+    def test_sidebar_page_keeps_existing_column_order(self):
+        image = Image.new("RGB", (1000, 2000), "white")
+        blocks = [
+            block("Text", "<p>Main A</p>", 0, (100, 100, 600, 400)),
+            block("Text", "<p>Main B</p>", 1, (100, 450, 600, 900)),
+            block("SectionHeader", "<h2>Main C</h2>", 2, (100, 950, 600, 1000)),
+            block("Text", "<p>Main D</p>", 3, (100, 1050, 600, 1400)),
+            block("Text", "<p>Side A</p>", 4, (700, 120, 950, 250)),
+            block("Text", "<p>Side B</p>", 5, (700, 300, 950, 450)),
+            block("Text", "<p>Side C</p>", 6, (700, 500, 950, 700)),
+            block("Text", "<p>Side D</p>", 7, (700, 750, 950, 900)),
+        ]
+        document = ExportDocument("sidebar.pdf", [(image, blocks)])
+
+        report = fix_document_flow(document)
+
+        self.assertEqual(report.pages_reordered, 0)
+        kept = [
+            BeautifulSoup(item.html, "html.parser").get_text(" ", strip=True)
+            for item in document.pages[0][1]
+            if str(getattr(item, "label", "")).lower() != "tocplaceholder"
+        ]
+        self.assertEqual(kept, [f"Main {name}" for name in "ABCD"] + [f"Side {name}" for name in "ABCD"])
+
+    def test_numbered_list_with_question_is_not_dialogue(self):
+        image = Image.new("RGB", (1000, 2000), "white")
+        document = ExportDocument("questions.pdf", [(image, [
+            block("ListGroup", (
+                "<ol><li>1. What is the first question?</li>"
+                "<li>2. What is the second question?</li>"
+                "<li>3. What is the third question?</li></ol>"
+            ), 0, (100, 200, 900, 500)),
+        ])])
+
+        fix_document_flow(document)
+
+        html = document.pages[0][1][0].html
+        self.assertIn("<ol", html)
+        self.assertEqual(html.count("<li>"), 3)
+        self.assertNotIn("<p>1.", html)
+
     def test_markdown_starts_with_document_metadata_frontmatter(self):
         metadata = DocumentMetadata(kind="book", title="Rumo", author="Walter Moers", year="2008", language="pl")
         document = ExportDocument("rumo.pdf", [], markdown_pages=["Treść"], metadata=metadata)

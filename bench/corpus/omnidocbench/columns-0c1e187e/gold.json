@@ -1,0 +1,1051 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "newspaper_baa51a22898f0d534a6c404ba8f12fb1_1.jpg",
+  "width": 1700,
+  "height": 2200,
+  "page_attribute": {
+    "data_source": "newspaper",
+    "language": "english",
+    "layout": "three_column",
+    "special_issue": [],
+    "subset": "v1.5"
+  },
+  "blocks": [
+    {
+      "category_type": "text_block",
+      "poly": [
+        115.71429608398687,
+        162.67740513492504,
+        564.625672696407,
+        162.67740513492504,
+        564.625672696407,
+        220.31224664008576,
+        115.71429608398687,
+        220.31224664008576
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "general public (Public Representative) in this docket.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        122.89973821589159,
+        233.69360032390145,
+        418.1008183398176,
+        233.69360032390145,
+        418.1008183398176,
+        264.44371283681045,
+        122.89973821589159,
+        264.44371283681045
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "$ \\mathrm{I I I } $ Ordering Paragraphs",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        146.1331565589784,
+        271.96040700663264,
+        299.20038328990296,
+        271.96040700663264,
+        299.20038328990296,
+        294.51048951609914,
+        146.1331565589784,
+        294.51048951609914
+      ],
+      "order": 3,
+      "ignore": false,
+      "text": "It is ordered:",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        114.35856197397634,
+        297.7084472947204,
+        593.2341210296353,
+        297.7084472947204,
+        593.2341210296353,
+        716.483320396458,
+        114.35856197397634,
+        716.483320396458
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "1. The Commission reopens Docket No. CP 2014-63 for consideration of matters raised by the Postal Service's Notice.\n2. Pursuant to 39 U.S.C. 505, the Commission appoints Curtis E. Kidd to serve as an officer of the Commission [Public Representative) to represent the interests of the general public in this proceeding.\n3. Comments are due no later than July 13, 2015.\n4. The Secretary shall arrange for publication of this order in the Federal Register.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        141.14477090073248,
+        720.9944159496897,
+        354.4695914906305,
+        720.9944159496897,
+        354.4695914906305,
+        748.3437519227535,
+        141.14477090073248,
+        748.3437519227535
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "By the Commission.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        118.58156872295487,
+        747.6600185234269,
+        340.111190104772,
+        747.6600185234269,
+        340.111190104772,
+        776.376821295144,
+        118.58156872295487,
+        776.376821295144
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "Shoshana M. Grove,",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        121.31650232026132,
+        783.21415528841,
+        234.13251320914955,
+        783.21415528841,
+        234.13251320914955,
+        807.9782308794425,
+        121.31650232026132,
+        807.9782308794425
+      ],
+      "order": 11,
+      "ignore": false,
+      "text": "Secretary.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        122.18343947107739,
+        811.0304903730967,
+        528.4726665827079,
+        811.0304903730967,
+        528.4726665827079,
+        840.9184335169404,
+        122.18343947107739,
+        840.9184335169404
+      ],
+      "order": 12,
+      "ignore": false,
+      "text": "[FR Doc. 2015-16832 filed 7-9-15, 8:45 am]",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        121.24944124783222,
+        845.1214255215438,
+        351.0130041661338,
+        845.1214255215438,
+        351.0130041661338,
+        868.4713811026719,
+        121.24944124783222,
+        868.4713811026719
+      ],
+      "order": 13,
+      "ignore": false,
+      "text": "BILLING CODE 7710-FM-P",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        120.01561679228854,
+        915.7766259682775,
+        580.6307656535868,
+        915.7766259682775,
+        580.6307656535868,
+        948.3009780825292,
+        120.01561679228854,
+        948.3009780825292
+      ],
+      "order": 14,
+      "ignore": false,
+      "text": "POSTAL REGULATORY COMMISSION",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        116.49947061777475,
+        959.7284531496991,
+        568.3242540427885,
+        959.7284531496991,
+        568.3242540427885,
+        1016.8658284855469,
+        116.49947061777475,
+        1016.8658284855469
+      ],
+      "order": 15,
+      "ignore": false,
+      "text": "[Docket Nos. MC 2015-63 and CP 2015-94; Order No. 2567]",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        117.37850716140325,
+        1034.4465593581158,
+        367.90392209550623,
+        1034.4465593581158,
+        367.90392209550623,
+        1063.454765297854,
+        117.37850716140325,
+        1063.454765297854
+      ],
+      "order": 16,
+      "ignore": false,
+      "text": "New Postal Product",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        116.34279848748639,
+        1076.82757554469,
+        588.0651718401538,
+        1076.82757554469,
+        588.0651718401538,
+        1135.1098764994595,
+        116.34279848748639,
+        1135.1098764994595
+      ],
+      "order": 17,
+      "ignore": false,
+      "text": "AGENCY: Postal Regulatory Commission. ACTION: Notice.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        112.20545309432534,
+        1154.2026354188774,
+        587.6421501736608,
+        1154.2026354188774,
+        587.6421501736608,
+        1379.2637001135265,
+        112.20545309432534,
+        1379.2637001135265
+      ],
+      "order": 18,
+      "ignore": false,
+      "text": "SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail & First Class Package Service Contract 6 to the competitive product list. This notice informs the public of the filing, invites public comment, and takes other administrative steps.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        121.57581503962807,
+        1385.9532024156351,
+        528.8886757157102,
+        1385.9532024156351,
+        528.8886757157102,
+        1435.0581792737923,
+        121.57581503962807,
+        1435.0581792737923
+      ],
+      "order": 19,
+      "ignore": false,
+      "text": "DATES: Comments are due: July 14. 2015.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        117.51106485034049,
+        1446.1152196558164,
+        592.3882395396072,
+        1446.1152196558164,
+        592.3882395396072,
+        1694.311542349397,
+        117.51106485034049,
+        1694.311542349397
+      ],
+      "order": 20,
+      "ignore": false,
+      "text": "ADDRESSES: Submit comments electronically via the Commission's Filing Online system at http:// www.prc.gov. Those who cannot submit comments electronically should contact the person identified in the FOR FURTHER INFORMATION CONTACT section by telephone for advice on filing alternatives.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        118.27947451812264,
+        1707.641364672546,
+        561.651852828328,
+        1707.641364672546,
+        561.651852828328,
+        1788.3243797896546,
+        118.27947451812264,
+        1788.3243797896546
+      ],
+      "order": 21,
+      "ignore": false,
+      "text": "FOR FURTHER INFORMATION CONTACT: David A, Trissell, General Counsel at 202-789-6820.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        119.34052461665284,
+        1794.697568725309,
+        460.3263722974536,
+        1794.697568725309,
+        460.3263722974536,
+        1822.2157248539354,
+        119.34052461665284,
+        1822.2157248539354
+      ],
+      "order": 22,
+      "ignore": false,
+      "text": "SUPPLEMENTARY INFORMATION:",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        120.41430315716912,
+        1836.8082580862563,
+        330.08557699700526,
+        1836.8082580862563,
+        330.08557699700526,
+        1862.7424408043908,
+        120.41430315716912,
+        1862.7424408043908
+      ],
+      "order": 23,
+      "ignore": false,
+      "text": "Table of Contents",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        122.45335936111326,
+        1874.7446116302658,
+        274.5419563183109,
+        1874.7446116302658,
+        274.5419563183109,
+        1897.6018574157408,
+        122.45335936111326,
+        1897.6018574157408
+      ],
+      "order": 24,
+      "ignore": false,
+      "text": "$ \\mathrm{I} $ . Introduction",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        121.57423452321032,
+        1901.118356767352,
+        456.52079776420646,
+        1901.118356767352,
+        456.52079776420646,
+        1923.536040133876,
+        121.57423452321032,
+        1923.536040133876
+      ],
+      "order": 25,
+      "ignore": false,
+      "text": "$ \\mathrm{I I} $ . Notice of Commission Action",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        122.01379694216179,
+        1924.4151649717783,
+        371.2456884876274,
+        1924.4151649717783,
+        371.2456884876274,
+        1954.3054094604763,
+        122.01379694216179,
+        1954.3054094604763
+      ],
+      "order": 26,
+      "ignore": false,
+      "text": "$ \\mathrm{I I I} $ . Ordering Paragraphs",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        121.64122728030348,
+        1963.1269453431103,
+        298.3453196987817,
+        1963.1269453431103,
+        298.3453196987817,
+        1994.3358770886623,
+        121.64122728030348,
+        1994.3358770886623
+      ],
+      "order": 27,
+      "ignore": false,
+      "text": "$ \\mathrm{I} $ . Introduction",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        123.39947695610921,
+        2004.006250305594,
+        562.0827710696448,
+        2004.006250305594,
+        562.0827710696448,
+        2060.709802350329,
+        123.39947695610921,
+        2060.709802350329
+      ],
+      "order": 28,
+      "ignore": false,
+      "text": "In accordance with 39 U.S.C. 3642 and 39 CFR 3020.30 ef seg-, the Postal",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        610.3907105177652,
+        164.43978747906414,
+        1065.822057868642,
+        164.43978747906414,
+        1065.822057868642,
+        305.32360396432773,
+        610.3907105177652,
+        305.32360396432773
+      ],
+      "order": 29,
+      "ignore": false,
+      "text": "Service filed a formal request and associated supporting information to add Priority Mail & First-Class Package Service Contract 6 to the competitive product list.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        610.0037082809943,
+        308.0286617278896,
+        1070.3219842913527,
+        308.0286617278896,
+        1070.3219842913527,
+        445.9789337183755,
+        610.0037082809943,
+        445.9789337183755
+      ],
+      "order": 30,
+      "ignore": false,
+      "text": "The Postal Service contemporaneously filed a redacted contract related to the proposed new product under 39 U.S.C. 3632[b][3] and 39 CFR 3015.5. Id. Attachment B.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        610.0975699708346,
+        455.1205768108589,
+        1074.77217035984,
+        455.1205768108589,
+        1074.77217035984,
+        769.5019861365454,
+        610.0975699708346,
+        769.5019861365454
+      ],
+      "order": 31,
+      "ignore": false,
+      "text": "To support its Request, the Postal Service filed a copy of the contract, a copy of the Governors' Decision authorizing the product, proposed changes to the Mail Classification Schedule, a Statement of Supporting Justification, a certification of compliance with 39 U.S.C. 3633(a), and an application for non-public treatment of certain materials. It also filed supporting financial workpapers.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        612.8753477486124,
+        776.4654670397055,
+        991.1495146277872,
+        776.4654670397055,
+        991.1495146277872,
+        804.0555214378027,
+        612.8753477486124,
+        804.0555214378027
+      ],
+      "order": 32,
+      "ignore": false,
+      "text": "$ \\mathrm{I I} $ . Notice of Commission Action",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        611.9289935210109,
+        819.1359041744014,
+        1072.973323594477,
+        819.1359041744014,
+        1072.973323594477,
+        989.7586090047392,
+        611.9289935210109,
+        989.7586090047392
+      ],
+      "order": 33,
+      "ignore": false,
+      "text": "The Commission establishes Docket Nos. MC 2015一63 and CP 2015一94 to consider the Request pertaining to the proposed Priority Mail & First-Class Package Service Contract 6 product and the related contract, respectively.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        613.5401169066934,
+        993.09181959236,
+        1082.5710416743457,
+        993.09181959236,
+        1082.5710416743457,
+        1273.348687951979,
+        613.5401169066934,
+        1273.348687951979
+      ],
+      "order": 34,
+      "ignore": false,
+      "text": "The Commission invites comments on whether the Postal Service's filings in the captioned dockets are consistent with the policies of 39 U.S.C. 3632, 3633,or 3642,39 CFR part 3015,and 39 CFR part 3020, subpart B. Comments are due no later than july 14, 2015, The public portions of these filings can be accessed via the Commission's Web site (http://www.prc.gov).",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        612.3211804019651,
+        1276.223741462208,
+        1062.0060569319296,
+        1276.223741462208,
+        1062.0060569319296,
+        1358.6786933556482,
+        612.3211804019651,
+        1358.6786933556482
+      ],
+      "order": 35,
+      "ignore": false,
+      "text": "The Commission appoints Lyudmila Y. Bzhilyanskaya to serve as Public Representative in these dockets.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        610.5181275189962,
+        1372.159878768137,
+        908.2721204675297,
+        1372.159878768137,
+        908.2721204675297,
+        1407.2795805005283,
+        610.5181275189962,
+        1407.2795805005283
+      ],
+      "order": 36,
+      "ignore": false,
+      "text": "$ \\mathrm{I I I} $ . Ordering Paragraphs",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        635.3884150962584,
+        1421.1369821458704,
+        789.6097140080631,
+        1421.1369821458704,
+        789.6097140080631,
+        1448.6219661103505,
+        635.3884150962584,
+        1448.6219661103505
+      ],
+      "order": 37,
+      "ignore": false,
+      "text": "It is ordered:",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        603.8000875192397,
+        1448.381416544562,
+        1094.9774034520674,
+        1448.381416544562,
+        1094.9774034520674,
+        1906.045568064062,
+        603.8000875192397,
+        1906.045568064062
+      ],
+      "order": 38,
+      "ignore": false,
+      "text": "1. The Commission establishes Docket Nos. MC 2015-63 and CP 2015-94 to consider the matters raised in each docket.\n2. Pursuant to 39 U.S.C.505 Lyudmila Y. Bzhilyanskaya is appointed to serve as an officer of the Commission to represent the interests of the general public in these proceedings [Public Representative].\n3. Comments are due no later than July 14,2015.\n4. The Secretary shall arrange for publication of this order in the Federal Register.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1123.0645873597527,
+        160.8469097619353,
+        1336.5302932193597,
+        160.8469097619353,
+        1336.5302932193597,
+        189.96410800780424,
+        1123.0645873597527,
+        189.96410800780424
+      ],
+      "order": 43,
+      "ignore": false,
+      "text": "By the Commission.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1104.6822630697488,
+        193.98470846615035,
+        1318.4291041177826,
+        193.98470846615035,
+        1318.4291041177826,
+        218.6139741013147,
+        1104.6822630697488,
+        218.6139741013147
+      ],
+      "order": 44,
+      "ignore": false,
+      "text": "Shoshana M. Grove,",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1104.2424547548353,
+        226.0907154548467,
+        1212.4353002235928,
+        226.0907154548467,
+        1212.4353002235928,
+        250.28017277509727,
+        1104.2424547548353,
+        250.28017277509727
+      ],
+      "order": 45,
+      "ignore": false,
+      "text": "Secretary.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1102.0434131802672,
+        254.67825592423404,
+        1509.7457211052197,
+        254.67825592423404,
+        1509.7457211052197,
+        280.6269465041391,
+        1102.0434131802672,
+        280.6269465041391
+      ],
+      "order": 46,
+      "ignore": false,
+      "text": "[FR Doc. 2015-16926 Filed 7-9-15; 8:45 am]",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1104.1733808047572,
+        286.53021177450455,
+        1333.7533211896823,
+        286.53021177450455,
+        1333.7533211896823,
+        312.039094039496,
+        1104.1733808047572,
+        312.039094039496
+      ],
+      "order": 47,
+      "ignore": false,
+      "text": "BILLING CODE 7710-FW-P",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        1107.3669541154243,
+        360.7003985598624,
+        1566.1413108399945,
+        360.7003985598624,
+        1566.1413108399945,
+        389.3737958551478,
+        1107.3669541154243,
+        389.3737958551478
+      ],
+      "order": 48,
+      "ignore": false,
+      "text": "POSTAL REGULATORY COMMISSION",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        1102.8903686226681,
+        401.0671334763115,
+        1552.8219926469992,
+        401.0671334763115,
+        1552.8219926469992,
+        460.58564752047465,
+        1102.8903686226681,
+        460.58564752047465
+      ],
+      "order": 49,
+      "ignore": false,
+      "text": "[Docket Nos. MC 2015-61 and CP 2015-92; Order No. 2564]",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        1102.1818148840473,
+        474.0481685542737,
+        1348.0499621855317,
+        474.0481685542737,
+        1348.0499621855317,
+        506.79389174740237,
+        1102.1818148840473,
+        506.79389174740237
+      ],
+      "order": 50,
+      "ignore": false,
+      "text": "New Postal Product",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        1103.9994772337946,
+        519.5170071027796,
+        1567.2584177041736,
+        519.5170071027796,
+        1567.2584177041736,
+        578.3435392260022,
+        1103.9994772337946,
+        578.3435392260022
+      ],
+      "order": 51,
+      "ignore": false,
+      "text": "AGENCY: Postal Regulatory Commission. ACTION: Notice.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1104.1490870668272,
+        597.1573529487752,
+        1574.7839136470784,
+        597.1573529487752,
+        1574.7839136470784,
+        795.7308512068876,
+        1104.1490870668272,
+        795.7308512068876
+      ],
+      "order": 52,
+      "ignore": false,
+      "text": "SUMMARY: The Commission is noticing a recent Postal Service filing concerning the addition of Priority Mail Contract 128 to the competitive product list. This notice informs the public of the filing. invites public comment, and takes other administrative steps.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1102.5855162144012,
+        799.6397783379529,
+        1511.459294123822,
+        799.6397783379529,
+        1511.459294123822,
+        849.6740456155873,
+        1102.5855162144012,
+        849.6740456155873
+      ],
+      "order": 53,
+      "ignore": false,
+      "text": "DATES: Comments are due: July 13, 2015.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1104.0977686327972,
+        861.6368564698324,
+        1576.7311761202452,
+        861.6368564698324,
+        1576.7311761202452,
+        1110.207018926194,
+        1104.0977686327972,
+        1110.207018926194
+      ],
+      "order": 54,
+      "ignore": false,
+      "text": "ADDRESSES: Submit comment electronically via the Commission's Filing Online system at http:// www.prc.gov. Those who cannot submit comments electronically should contact the person identified in the FOR FURTHER INFORMATION CONTACT section by telephone for advice on filing alternatives.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1103.1967720960092,
+        1117.5465508750403,
+        1542.4954338900413,
+        1117.5465508750403,
+        1542.4954338900413,
+        1199.6133338475518,
+        1103.1967720960092,
+        1199.6133338475518
+      ],
+      "order": 55,
+      "ignore": false,
+      "text": "FOR FURTHER INFORMATION CONTACT: David A, Trissell, General Counsel, at 202-789-6820",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        1102.563227485432,
+        1211.2778919552702,
+        1444.1472373533827,
+        1211.2778919552702,
+        1444.1472373533827,
+        1236.1203654002118,
+        1102.563227485432,
+        1236.1203654002118
+      ],
+      "order": 56,
+      "ignore": false,
+      "text": "SUPPLEMENTARY INFORMATION",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        1103.805351157679,
+        1250.4047876310538,
+        1317.450622784179,
+        1250.4047876310538,
+        1317.450622784179,
+        1277.1104465843657,
+        1103.805351157679,
+        1277.1104465843657
+      ],
+      "order": 57,
+      "ignore": false,
+      "text": "Table of Contents",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1105.9351050190326,
+        1292.3352865793934,
+        1258.6646323963041,
+        1292.3352865793934,
+        1258.6646323963041,
+        1315.205951846548,
+        1105.9351050190326,
+        1315.205951846548
+      ],
+      "order": 58,
+      "ignore": false,
+      "text": "$ \\mathrm{I}. $ . Introduction",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1105.4880273330552,
+        1316.9728578054255,
+        1438.2500743865373,
+        1316.9728578054255,
+        1438.2500743865373,
+        1340.5799161670104,
+        1105.4880273330552,
+        1340.5799161670104
+      ],
+      "order": 59,
+      "ignore": false,
+      "text": "$ \\mathrm{I I}. $ . Notice of Commission Action",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1104.0714297496747,
+        1342.5914559752077,
+        1354.3062483824745,
+        1342.5914559752077,
+        1354.3062483824745,
+        1369.467183956089,
+        1104.0714297496747,
+        1369.467183956089
+      ],
+      "order": 60,
+      "ignore": false,
+      "text": "$ \\mathrm{I I I}. $ . Ordering Paragraphs",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        1103.5052255112391,
+        1378.3099775740627,
+        1280.444637374866,
+        1378.3099775740627,
+        1280.444637374866,
+        1407.3959082913711,
+        1103.5052255112391,
+        1407.3959082913711
+      ],
+      "order": 61,
+      "ignore": false,
+      "text": "$ \\mathrm{I} $ . Introduction",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1105.929053071015,
+        1417.0912185304742,
+        1545.8537551703057,
+        1417.0912185304742,
+        1545.8537551703057,
+        1585.5472339348858,
+        1105.929053071015,
+        1585.5472339348858
+      ],
+      "order": 62,
+      "ignore": false,
+      "text": "In accordance with 39 U.S.C. 3642 and 39 CFR 3020.30 et seq., the Postal Service filed a formal request and associated supporting information to add Priority Mail Contract 128 to the competitive product list.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1106.9372668857088,
+        1585.7345961734288,
+        1562.2627269370091,
+        1585.7345961734288,
+        1562.2627269370091,
+        1720.2035746834476,
+        1106.9372668857088,
+        1720.2035746834476
+      ],
+      "order": 63,
+      "ignore": false,
+      "text": "The Postal Service contemporaneous y filed a redacted contract related to the proposed new product under 39 U.S.C. 3632 (b]H[3} and 39 CFR 3015.5.Id.AttachmenlB.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        1105.702199554771,
+        1724.0493468854631,
+        1535.4722080917263,
+        1724.0493468854631,
+        1535.4722080917263,
+        1912.686652645979,
+        1105.702199554771,
+        1912.686652645979
+      ],
+      "order": 64,
+      "ignore": false,
+      "text": "To support its Request, the Postal Service filed a copy of the contract, a copy of the Governors' Decision authorizing the product, proposed changes to the Mail Classification Schedule, a Statement of Supporting Justification, a certification of",
+      "attribute": {}
+    },
+    {
+      "category_type": "abandon",
+      "poly": [
+        110.33869166887679,
+        33.49399896644469,
+        230.76019789274392,
+        33.49399896644469,
+        230.76019789274392,
+        92.58281257939811,
+        110.33869166887679,
+        92.58281257939811
+      ],
+      "order": null,
+      "ignore": false,
+      "attribute": {}
+    },
+    {
+      "category_type": "header",
+      "poly": [
+        415.571902459573,
+        91.08438637621359,
+        1283.3840796934192,
+        91.08438637621359,
+        1283.3840796934192,
+        122.71275323382613,
+        415.571902459573,
+        122.71275323382613
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "Federal Register / Vol. 80.No. 132 / Friday. July 10. 2015  / Notices",
+      "attribute": {}
+    },
+    {
+      "category_type": "header",
+      "poly": [
+        1488.8138032718068,
+        92.79687346556705,
+        1577.8210035242303,
+        92.79687346556705,
+        1577.8210035242303,
+        121.96730043905053,
+        1488.8138032718068,
+        121.96730043905053
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "39809",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_footnote",
+      "poly": [
+        612.3662490575687,
+        1924.0920339184909,
+        1065.0110177984707,
+        1924.0920339184909,
+        1065.0110177984707,
+        2064.898468494244,
+        612.3662490575687,
+        2064.898468494244
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "$ ^{1} $ Reguest of the United States Postal Service to Add Priority Mail & First-Class Package Service Contract 6 to Competitive Product List and Notice of Filing (Under Seal) of Unredacted Governces' Decision, Contract, and Suppoeting Data, July 2, 2015 [Request].",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_footnote",
+      "poly": [
+        1102.9197026736756,
+        1946.1516034733047,
+        1549.1599470928131,
+        1946.1516034733047,
+        1549.1599470928131,
+        2061.889364508504,
+        1102.9197026736756,
+        2061.889364508504
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "$ ^{1} $ Request of the United States Postal Service tc Add Priority Mail Contract 128 to Competitive Product List and Notice of Filing (Under Seal of Unredacted Govrnors' Decision, Contract, and Suppoeting Data, July 2, 2015 (Request)",
+      "attribute": {}
+    }
+  ]
+}

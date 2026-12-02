@@ -1,0 +1,338 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "page-8d57c3d2-8e50-4161-871f-bfa7b8c0fdb6.png",
+  "width": 1100,
+  "height": 1700,
+  "page_attribute": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [],
+    "subset": "layout_hard"
+  },
+  "blocks": [
+    {
+      "category_type": "header",
+      "poly": [
+        86.02000000000001,
+        48.96,
+        374.9899999999999,
+        48.96,
+        374.9899999999999,
+        85.0,
+        86.02000000000001,
+        85.0
+      ],
+      "order": 0,
+      "ignore": false,
+      "text": "The Burning Wheel",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        174.02,
+        145.01,
+        469.03999999999996,
+        145.01,
+        469.03999999999996,
+        184.95999999999998,
+        174.02,
+        184.95999999999998
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "## Extreme Range (0b 3)",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        174.02,
+        187,
+        927.96,
+        187,
+        927.96,
+        283.05,
+        174.02,
+        283.05
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "Each weapon has an extreme range at which missiles start to lose power and thus become inaccurate. Extreme range for a weapon is always one step closer than being out of range. Shots at extreme range are base Ob 3.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        174.02,
+        304.98,
+        463.98,
+        304.98,
+        463.98,
+        344.08,
+        174.02,
+        344.08
+      ],
+      "order": 3,
+      "ignore": false,
+      "text": "## Optimal Range (0b 2)",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        173.03,
+        346.97,
+        927.96,
+        346.97,
+        927.96,
+        507.96000000000004,
+        173.03,
+        507.96000000000004
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "Without benefit of sighting mechanisms or precision mechanical devices, archers, crossbowmen and fusilliers are forced to rely on their own eyesight, depth perception, good judgment and the power of their weapon. Your target is easiest to hit when you're in optimal range. Shots from optimal range are base Ob 2.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        173.03,
+        531.08,
+        422.95,
+        531.08,
+        422.95,
+        566.95,
+        173.03,
+        566.95
+      ],
+      "order": 5,
+      "ignore": false,
+      "text": "## Too Close to Shoot",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        174.02,
+        573.07,
+        926.97,
+        573.07,
+        926.97,
+        702.9499999999999,
+        174.02,
+        702.9499999999999
+      ],
+      "order": 6,
+      "ignore": false,
+      "text": "If you are at optimal range and you close with your opponent, you are too close to shoot-now you're in a melee. Range and Cover is over. Same goes for your opponent: If he is in optimal range for his weapon and he closes in with you, he's drawn you into a fight.",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        172.04000000000002,
+        725.05,
+        927.96,
+        725.05,
+        927.96,
+        788.97,
+        172.04000000000002,
+        788.97
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "Once a fight moves into the too close to shoot range, Range and Cover volleys end and players switch to melee using the Fight rules.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        173.03,
+        811.9200000000001,
+        325.05,
+        811.9200000000001,
+        325.05,
+        850.0,
+        173.03,
+        850.0
+      ],
+      "order": 8,
+      "ignore": false,
+      "text": "## Max Range",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        173.03,
+        853.0600000000001,
+        926.97,
+        853.0600000000001,
+        926.97,
+        948.94,
+        173.03,
+        948.94
+      ],
+      "order": 9,
+      "ignore": false,
+      "text": "All missile weapons have a maximum range listed in paces to help give players a sense of their effectiveness and to allow GMs to better narrate space and distance in the game.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        485.98,
+        985.9999999999999,
+        613.03,
+        985.9999999999999,
+        613.03,
+        1038.02,
+        485.98,
+        1038.02
+      ],
+      "order": 10,
+      "ignore": false,
+      "text": "# Cover",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        173.03,
+        1046.01,
+        927.96,
+        1046.01,
+        927.96,
+        1176.06,
+        173.03,
+        1176.06
+      ],
+      "order": 11,
+      "ignore": false,
+      "text": "Terrain, cover and shields raise your obstacle to shoot your opponent. They don't interfere with maneuvering per se. The GM sets the terrain and cover when he sets up the Range and Cover conflict unless the players use skill tests like Fortifications or wises to make or find cover.",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        173.03,
+        1200.03,
+        505.01,
+        1200.03,
+        505.01,
+        1236.07,
+        173.03,
+        1236.07
+      ],
+      "order": 12,
+      "ignore": false,
+      "text": "## Cover Obstacle Penalties",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        197.01,
+        1239.98,
+        608.0977859184361,
+        1239.98,
+        608.0977859184361,
+        1266.675863127868,
+        197.01,
+        1266.675863127868
+      ],
+      "order": 13,
+      "ignore": false,
+      "text": "- Trees, wall, barricade, hedge: +1 Ob",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        197.08084891895714,
+        1284.2908485097794,
+        729.93493836864,
+        1284.2908485097794,
+        729.93493836864,
+        1313.6492130634088,
+        197.08084891895714,
+        1313.6492130634088
+      ],
+      "order": 14,
+      "ignore": false,
+      "text": "- Fortification, forest, or other dense cover: +2 Ob",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        194.14501454798585,
+        1328.915547623676,
+        926.6359350213404,
+        1328.915547623676,
+        926.6359350213404,
+        1399.375572526987,
+        194.14501454798585,
+        1399.375572526987
+      ],
+      "order": 15,
+      "ignore": false,
+      "text": "- Shields: +1 Ob (see also Shields vs Missiles in the Armor and Shields chapter)",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_number",
+      "poly": [
+        65.01,
+        1620.95,
+        120.01,
+        1620.95,
+        120.01,
+        1653.93,
+        65.01,
+        1653.93
+      ],
+      "order": 16,
+      "ignore": false,
+      "text": "406",
+      "attribute": {}
+    },
+    {
+      "category_type": "footer",
+      "poly": [
+        11.99,
+        1669.06,
+        242.0,
+        1669.06,
+        242.0,
+        1690.99,
+        11.99,
+        1690.99
+      ],
+      "order": 17,
+      "ignore": false,
+      "text": "Edward Ze(Order #44483214)",
+      "attribute": {}
+    },
+    {
+      "category_type": "list_group",
+      "poly": [
+        186.7285614940407,
+        1238.4028926900926,
+        933.8986538222517,
+        1238.4028926900926,
+        933.8986538222517,
+        1404.2775711268241,
+        186.7285614940407,
+        1404.2775711268241
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    }
+  ]
+}

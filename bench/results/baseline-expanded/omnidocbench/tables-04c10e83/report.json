@@ -1,0 +1,150 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "tables-04c10e83",
+  "page": "scihub_jneurosci.16-15-04625.1996.pdf_2.jpg",
+  "attributes": {
+    "data_source": "academic_literature",
+    "language": "english",
+    "layout": "1andmore_column",
+    "special_issue": [
+      "table_with_formula",
+      "table_fewer_line",
+      "table_horizontal"
+    ],
+    "subset": "v1.5"
+  },
+  "engine": "direct",
+  "elapsed_s": 12.19,
+  "has_reference_text": true,
+  "metrics": {
+    "cer": 0.1259,
+    "wer": 0.3561,
+    "cer_raw": 0.2805,
+    "wer_raw": 0.6052,
+    "gt_lines": 7,
+    "ocr_lines": 10,
+    "gt_chars": 3693,
+    "ocr_chars": 4142,
+    "order_score": 1.0,
+    "headings_ocr": 1,
+    "headings_gt": 1,
+    "tables_gt": 1,
+    "lists_gt": 0,
+    "errors": 10,
+    "error_score": 11
+  },
+  "tests": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omnidocbench/tables-04c10e83#001",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 1.00)",
+      "gt": "epithelium labeled with an anti-OMP antibody.Labeling is seen of cells in the deeper layers of the epithelium,the location of sensory neurons, and not of cells in the most lumenal layer, the location of supporting cells. The spotty labeling is similar to what has been shown previously (Graziadei et al., 1980).Labeling is also present at the lumen of the epithelium and likely corresponds to the lab",
+      "ocr": "epithelium labeled with an anti-OMP antibody. Labeling is seen of cells in the deeper layers of the epithelium, the location of sensory neurons, and not of cells in the most lumenal layer, the location of supporting cells. The spotty labeling is similar to what has been shown previously (Graziadei et al., 1980). Labeling is also present at the lumen of the epithelium and likely corresponds to the ",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/tables-04c10e83#002",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 0.99)",
+      "gt": "cells are shown in Figure 2, C and D,as visualized with differential interference contrast microscopy.Cells used for electrophysiology all had a similar appearance, with a clearly identifiable dendrite bearing microvilli. Mouse olfactory neurons were also dissociated for comparative experiments, and a typical cell is shown in Figure 2E at the same magnification.Note that VNO neurons are several ti",
+      "ocr": "cells are shown in Figure 2, C and D , as visualized with differential interference contrast microscopy. Cells used for electrophysiology all had a similar appearance, with a clearly identifiable dendrite bearing microvilli. Mouse olfactory neurons were also dissociated for comparative experiments, and a typical cell is shown in Figure 2 E at the same magnification. Note that VNO neurons are sever",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/tables-04c10e83#003",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 0.99)",
+      "gt": "Action potentials in responseto current injections",
+      "ocr": "Action potentials in response to current injections",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/tables-04c10e83#004",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.98)",
+      "gt": "To obtain dissociated VNO neurons, the VNO and its bony encasing were removed from the nasal cavity and the epithelium was dissected free.At this anterior position in the nasal cavity,the OE is dorsal to theVNO and lies outside the bony encasing(Fig. 1), and thus no contamination of VNO neurons by olfactory neurons is expected.Formostexperiments,dissociated cellswere prepared by incubating the epi",
+      "ocr": "To obtain dissociated VNO neurons, the VNO and its bony encasing were removed from the nasal cavity and the epithelium was dissected free. At this anterior position in the nasal cavity, the OE is dorsal to the VNO and lies outside the bony encasing (Fig. 1), and thus no contamination of VNO neurons by olfactory neurons is expected. For most experiments, dissociated cells were prepared by incubatin",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/tables-04c10e83#005",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.93)",
+      "gt": "The electrical properties of VNO neurons were examined by whole-cell patch-clamp recording.The resting potential of VNO neurons was (mean SEM unless otherwise noted;range - 43 to -70 mV ; n = 9; and Tyrode's solutions),which was significantly more depolarized than the resting potential of olfactory neurons measured under similar conditions n=6). The input resistance of (n=7) was similar to that fo",
+      "ocr": "The electrical properties of VNO neurons were examined by whole-cell patch-clamp recording. The resting potential ( V m) of VNO neurons was −58.3 ± 2.7 mV (mean ± SEM unless otherwise noted; range −43 to −70 mV; n = 9; K in2 and Tyrode's solutions), which was significantly more depolarized than the resting potential of olfactory neurons measured under similar conditions (−81.8 ± 2.1 mV; n = 6). Th",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/tables-04c10e83#006",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.86)",
+      "gt": "All solutions contained HEPES at (extracellular solutions)or (intracellular solutions)and were adjusted to pH 7.4. was the major anion in all solutions except those containing methane sulfonate where was at a concentration of 14 or 9mM for and respectively,and 10 or for and respectively. also contained GTP and phosphocreatine. Concentrations given are in millimolars.",
+      "ocr": "All solutions contained HEPES at 5 mm (extracellular solutions) or 10 mm (intracellular solutions) and were adjusted to pH 7.4. Cl− was the major anion in all solutions except those containing methane sulfonate (CH3SO4−) where Cl− was at a concentration of 14 or 9 mm for Kin3/Csin3 and Kin4/Csin4, respectively, and 10 or 6 mm for Baout1 and Kout2/Kout3/Kout4/Naout1, respectively. \\ Kin4/Csin4 also",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/tables-04c10e83#007",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.36)",
+      "gt": "",
+      "ocr": "Liman and Corey • Ionic Currents of Vomeronasal Neurons"
+    },
+    {
+      "id": "omnidocbench/tables-04c10e83#008",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.19)",
+      "gt": "",
+      "ocr": "Neurosci., August 1, 1996, 16(15):4625–4637 4627"
+    },
+    {
+      "id": "omnidocbench/tables-04c10e83#009",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.41)",
+      "gt": "",
+      "ocr": "Table 1. Recording solutions"
+    },
+    {
+      "id": "omnidocbench/tables-04c10e83#010",
+      "dataset": "omnidocbench",
+      "doc": "tables-04c10e83",
+      "kind": "table_content_missing",
+      "severity": 2,
+      "detail": "tabela: 6/133 komórek obecnych",
+      "gt": "Table 1. Recording solutions\n | Intracellular solutions\nSolution | $K^{+}$ | $Na^{+}$ | $Cs^{+}$ | $Ca^{2+}$ | $Mg^{2+}$ | $Ch {3}SO {4}^{-}$ | EGTA | EDTA | ATP\n$K {{in}^{1}}$ | 145 |  |  | 0.1 | 4 |  | 0.5 |  | 2\n$K {{in}^{2}}$ | 145 |  |  |  | 4 |  | 0.5 |  | 2\n$K {{in}^{3}}$ | 145 |  |  |  | 4 |",
+      "ocr": ""
+    }
+  ]
+}

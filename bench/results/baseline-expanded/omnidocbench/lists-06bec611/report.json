@@ -1,0 +1,101 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "lists-06bec611",
+  "page": "page-37a801d0-4422-4ddb-8b45-73b259396212.png",
+  "attributes": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [],
+    "subset": "equation_hard"
+  },
+  "engine": "cli",
+  "elapsed_s": 7.9,
+  "has_reference_text": true,
+  "metrics": {
+    "cer": 0.0633,
+    "wer": 0.1466,
+    "cer_raw": 1.0,
+    "wer_raw": 1.0,
+    "gt_lines": 11,
+    "ocr_lines": 11,
+    "gt_chars": 1517,
+    "ocr_chars": 1431,
+    "order_score": 1.0,
+    "headings_ocr": 1,
+    "headings_gt": 1,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 6,
+    "error_score": 11
+  },
+  "tests": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omnidocbench/lists-06bec611#001",
+      "dataset": "omnidocbench",
+      "doc": "lists-06bec611",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 1.00)",
+      "gt": "In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the crucial aspect of deter",
+      "ocr": "In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators , and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the crucial aspect of det",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-06bec611#002",
+      "dataset": "omnidocbench",
+      "doc": "lists-06bec611",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.33)",
+      "gt": "Generate , where $w_ { 1 } , w _{ 2 } \\sim \\mathcal { N } ( 0 , I _{ d _ { i } } ) , \\quad ( i = 0 , 1 , 2 , 3",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-06bec611#003",
+      "dataset": "omnidocbench",
+      "doc": "lists-06bec611",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.15)",
+      "gt": ")$.",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/lists-06bec611#004",
+      "dataset": "omnidocbench",
+      "doc": "lists-06bec611",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.35)",
+      "gt": "",
+      "ocr": "Generate , where , ( )."
+    },
+    {
+      "id": "omnidocbench/lists-06bec611#005",
+      "dataset": "omnidocbench",
+      "doc": "lists-06bec611",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.04)",
+      "gt": "",
+      "ocr": "12"
+    },
+    {
+      "id": "omnidocbench/lists-06bec611#006",
+      "dataset": "omnidocbench",
+      "doc": "lists-06bec611",
+      "kind": "merged_paragraph",
+      "severity": 2,
+      "detail": "dwa akapity GT sklejone w jedną linię OCR",
+      "gt": "In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the crucial aspect of deter",
+      "ocr": "In this section, we undertake a numerical verification of the asymptotic normality for the initial Bayes estimator and the adaptive Bayes estimators , and in Theorem 3.1 of Section 3. Firstly, I will describe the setting of the simulation, including the algorithms for initial and adaptive Bayes estimators, as well as the execution environment. Additionally, I will address the crucial aspect of det"
+    }
+  ]
+}

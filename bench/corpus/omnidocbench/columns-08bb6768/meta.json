@@ -1,0 +1,17 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "columns-08bb6768",
+  "page_file": "page.png",
+  "source_path": "exam_paper_en-file-putnam-archive_1991_Problems_1991_page_001.png",
+  "page_attribute": {
+    "data_source": "exam_paper",
+    "language": "english",
+    "layout": "1andmore_column",
+    "special_issue": [
+      "None"
+    ],
+    "subset": "v1.5"
+  },
+  "reference_text": true,
+  "license": "patrz README datasetu"
+}

@@ -1,0 +1,15 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "furniture-04a6f4d4",
+  "page_file": "page.png",
+  "source_path": "page-9477c155-19b3-4f2d-ac18-ee3f8997d2f8.png",
+  "page_attribute": {
+    "data_source": "academic_literature",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [],
+    "subset": "equation_hard"
+  },
+  "reference_text": true,
+  "license": "patrz README datasetu"
+}

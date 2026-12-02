@@ -1,0 +1,201 @@
+{
+  "width": 1654,
+  "height": 2339,
+  "blocks": [
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        69.468,
+        217.527,
+        838.578,
+        276.002
+      ],
+      "reading_order": 0,
+      "html": "<h2>Strategies to manage rising costs</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        69.468,
+        315.76500000000004,
+        934.5099999999999,
+        493.529
+      ],
+      "reading_order": 1,
+      "html": "<p>In the face of declining revenues and rising input prices, many universities are looking at ways to reduce operating costs. The two biggest cost items for universities are payroll (and pensions liability) and the cost of maintaining and operating campus buildings. Struggling universities need to address how to make cost savings in these two areas.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        69.468,
+        521.597,
+        952.704,
+        732.107
+      ],
+      "reading_order": 2,
+      "html": "<p>Getting visibility into key cost drivers is a challenge, leading many institutions to engage in tactical cost-cutting exercises rather than working to transform their cost structures. Some of these tactical initiatives include cutting travel budgets, reducing energy bills and tightening spend on consumables by revisiting procurement processes, switching suppliers or renegotiating contracts.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        69.468,
+        767.192,
+        952.704,
+        980.0409999999999
+      ],
+      "reading_order": 3,
+      "html": "<p>However, this approach was aptly described by a few university leaders as merely “trimming around the margins”. To make a real impact on operating costs, tougher decisions will need to be made, including investing in technology, scaling back or cutting non-core projects, services or support. A few of the universities interviewed had already undergone mergers to achieve economies of scale and reduce duplication.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        69.468,
+        1015.126,
+        951.05,
+        1192.89
+      ],
+      "reading_order": 4,
+      "html": "<p>When considering the best cost reduction strategies, most universities will need to improve their visibility of cost drivers, and in particular to understand which costs are fixed, and which are variable. To streamline cost structures, institutions require access to more granular and up-to-date data on the true costs of running each course and maintaining each center.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        69.468,
+        1265.3990000000001,
+        717.836,
+        1312.179
+      ],
+      "reading_order": 5,
+      "html": "<h3>Reluctance to reduce staff headcount</h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        69.468,
+        1337.908,
+        949.396,
+        1515.672
+      ],
+      "reading_order": 6,
+      "html": "<p>Leaders are reluctant to include job reductions in cost-cutting measures, but some have been forced to reduce headcount, tenured status and salary costs to lower expenditure. Other approaches to reducing payroll include cutting non-teaching staff through hiring freezes, replacing leavers with more junior staff and merging roles.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        69.468,
+        1543.74,
+        946.088,
+        1653.673
+      ],
+      "reading_order": 7,
+      "html": "<p>However, these initiatives will only get institutions so far. Some universities are thinking more strategically about their workforce strategies to prevent over-hiring, using data to predict demand and hire accordingly.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        69.468,
+        1681.741,
+        947.742,
+        1962.4209999999998
+      ],
+      "reading_order": 8,
+      "html": "<p>While headcount reductions save money in the short term, leaders are apprehensive about the longer-term costs associated with these measures. Some noted the cultural cost of redundancies, with a loss of morale as remaining staff fear for the safety of their jobs. One Vice Chancellor in Australia said that reducing staff numbers inevitably removed staff who had just been trained or upskilled, creating zero return on this investment. Leaders are also concerned that reducing headcount could erode the capacity of staff to engage in essential transformation projects.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1028.788,
+        381.257,
+        1498.5240000000001,
+        891.159
+      ],
+      "reading_order": 9,
+      "html": "<p>Our biggest balance sheet risk is using our reserves for current operational expenses... and with our revenue going down, not generating enough profit to add to our reserves.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1028.788,
+        907.532,
+        1404.2459999999999,
+        949.634
+      ],
+      "reading_order": 10,
+      "html": "<p>CFO, Public University, US</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1028.788,
+        1337.908,
+        1465.444,
+        1723.843
+      ],
+      "reading_order": 11,
+      "html": "<p>We invest a lot of money and time in developing people, so to get rid of them only to re-hire them in 12 months doesn't make sense.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        1028.788,
+        1744.894,
+        1483.638,
+        1908.6239999999998
+      ],
+      "reading_order": 12,
+      "html": "<p><b>Professor Patricia M. Davidson</b><br/>Vice Chancellor and President<br/>of the University of Wollongong,<br/>Australia</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        69.468,
+        2222.0499999999997,
+        104.202,
+        2254.796
+      ],
+      "reading_order": 13,
+      "html": "<p>18</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        140.59,
+        2222.0499999999997,
+        611.98,
+        2254.796
+      ],
+      "reading_order": 14,
+      "html": "<p>How are you balancing the books for a digital future?</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

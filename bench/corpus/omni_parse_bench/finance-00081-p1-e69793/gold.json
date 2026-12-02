@@ -1,0 +1,180 @@
+{
+  "tests": [
+    {
+      "id": "docparsing_images_dbb17b0e_p1_panelq_1",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "multi_column",
+        "table",
+        "tiny"
+      ],
+      "args": {
+        "content": {
+          "text": "Operating cash flow before movement in working capital",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_dbb17b0e_p1_panelq_2",
+      "test_type": "present",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "multi_column",
+        "table",
+        "tiny"
+      ],
+      "args": {
+        "content": {
+          "text": "Net Profit Attributable to Owners of the Company",
+          "max_diffs": 0
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_dbb17b0e_p1_orderq_0",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "caption",
+        "eng",
+        "multi_column",
+        "table",
+        "tiny"
+      ],
+      "args": {
+        "before": {
+          "text": "Exhibit 28: JDL: Financial Summary",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "Operating cash flow before movement in working capital",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images_dbb17b0e_p1_orderq_1",
+      "test_type": "order",
+      "output_type": "html",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "footnote",
+        "multi_column",
+        "table",
+        "tiny"
+      ],
+      "args": {
+        "before": {
+          "text": "Net Profit Attributable to Owners of the Company",
+          "max_diffs": 1
+        },
+        "after": {
+          "text": "Source: Company data, Morgan Stanley Research Estimates",
+          "max_diffs": 1
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "docparsing_images-images_700b3fe4_images_finance_research_report_00081-p1_line3_kind",
+      "test_type": "layout_kind",
+      "output_type": "blocks",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "heading"
+      ],
+      "args": {
+        "content": {
+          "text": "Financial Summary",
+          "max_diffs": 0,
+          "place": [
+            [
+              0.07075,
+              0.11633,
+              0.3352,
+              0.142
+            ]
+          ]
+        }
+      },
+      "settings": {
+        "kind": "heading"
+      }
+    },
+    {
+      "id": "docparsing_images-images_700b3fe4_images_finance_research_report_00081-p1_line4_kind",
+      "test_type": "layout_kind",
+      "output_type": "blocks",
+      "derivation": "model_panel",
+      "tags": [
+        "multi_column",
+        "table",
+        "tiny"
+      ],
+      "args": {
+        "content": {
+          "text": "68,525",
+          "max_diffs": 0,
+          "place": [
+            [
+              0.6333,
+              0.19467,
+              0.65013,
+              0.20433
+            ]
+          ]
+        }
+      },
+      "settings": {
+        "kind": "table"
+      }
+    },
+    {
+      "id": "docparsing_images-images_700b3fe4_images_finance_research_report_00081-p1_line5_kind",
+      "test_type": "layout_kind",
+      "output_type": "blocks",
+      "derivation": "model_panel",
+      "tags": [
+        "Latn",
+        "eng",
+        "multi_column",
+        "table",
+        "tiny"
+      ],
+      "args": {
+        "content": {
+          "text": "Total revenue",
+          "max_diffs": 0,
+          "place": [
+            [
+              0.69715,
+              0.19267,
+              0.72865,
+              0.19567
+            ]
+          ]
+        }
+      },
+      "settings": {
+        "kind": "table"
+      }
+    }
+  ]
+}

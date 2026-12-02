@@ -1,0 +1,169 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "columns-083a6ecb",
+  "page": "newspaper_2a6b4fa088699701a6fa9ccecfb5c25d_6.jpg",
+  "attributes": {
+    "data_source": "newspaper",
+    "language": "english",
+    "layout": "three_column",
+    "special_issue": [],
+    "subset": "v1.5"
+  },
+  "engine": "cli",
+  "elapsed_s": 11.99,
+  "has_reference_text": true,
+  "metrics": {
+    "cer": 0.0277,
+    "wer": 0.0991,
+    "cer_raw": 0.0277,
+    "wer_raw": 0.0991,
+    "gt_lines": 14,
+    "ocr_lines": 16,
+    "gt_chars": 7246,
+    "ocr_chars": 7359,
+    "order_score": 1.0,
+    "headings_ocr": 5,
+    "headings_gt": 5,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 12,
+    "error_score": 13
+  },
+  "tests": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omnidocbench/columns-083a6ecb#001",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.98)",
+      "gt": "Recently. the Service's Alabama Ecological Services Field Office learned that a specimen at the Museum of Comparative Zoology in Boston, Massachusetts, identified by T_A. Conrad as A. melanoides is not the same species that was described by Minton ef al (2003]. Therefore, we cannot with any Certainty determine the status of either the entity that Conrad [1B34] first described as A. melanoides, or ",
+      "ocr": "Recently, the Service's Alabama Ecological Services Field Office learned that a specimen at the Museum of Comparative Zoology in Boston, Massachusetts, identified by T.A. Conrad as A. melanoides is not the same species that was described by Minton et al. (2003). Therefore, we cannot with any certainty determine the status of either the entity that Conrad (1834) first described as A. melanoides , o",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#002",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.01)",
+      "gt": "",
+      "ocr": "69430"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#003",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.27)",
+      "gt": "",
+      "ocr": "Federal Register / Vol. 81, No. 194 / Thursday, October 6, 2016 / Rules and Regulations"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#004",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.99)",
+      "gt": "The Act only allows listing of \"species\" as defined under Section 16]-that is,recognized species, subspecies, or distinct population segments of vertebrates. Based on our review of the best available scientific and commercial information,and in light of the best available scientific information regarding taxonomic uncertainty described above, we conclude that the black mudalia is not currently a r",
+      "ocr": "The Act only allows listing of \"species\" as defined under Section 3(16)—that is, recognized species, subspecies, or distinct population segments of vertebrates. Based on our review of the best available scientific and commercial information, and in light of the best available scientific information regarding taxonomic uncertainty described above, we conclude that the black mudalia is not currently",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#005",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.99)",
+      "gt": "As a result of the Service's 2011 multidistrict litigation settlement with the Center for Biological Diversity and WildEarth Guardians, the Service is required to submit a proposed listing rule or a not-warranted 12-month finding to the Federal Register by September 30, 2016 (In re: Endangered Species Act Section 4 Deadline Litigation, No.10-377 (EGS]. MDL Docket No. 2165 (D.D.C. May 10, 2011]l. f",
+      "ocr": "As a result of the Service's 2011 multidistrict litigation settlement with the Center for Biological Diversity and WildEarth Guardians, the Service is required to submit a proposed listing rule or a not-warranted 12-month finding to the Federal Register by September 30, 2016 (In re: Endangered Species Act Section 4 Deadline Litigation, No. 10–377 (EGS), MDL Docket No. 2165 (D.D.C. May 10, 2011)), ",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#006",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 0.98)",
+      "gt": "Highlands Tiger Beetle (Cicindela highlandensis)",
+      "ocr": "Highlands Tiger Beetle ( Cicindela highlandensis )",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#007",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.98)",
+      "gt": "November 21, 1991 [56 FR 58804]. when we assigned the species an LPN of 2. In the October 30, 2001.CNOR (66 FR 54808], we changed the LPN for the Highlands tiger beetle from 2 to 5, because the immediacy of threats to the species' scrub habitat had decreased with the acquisition of scrub habitat by the State of Florida and conservation groups. On May 11, 2004, the Service received a petition dated",
+      "ocr": "November 21, 1991 (56 FR 58804), when we assigned the species an LPN of 2. In the October 30, 2001, CNOR (66 FR 54808), we changed the LPN for the Highlands tiger beetle from 2 to 5, because the immediacy of threats to the species' scrub habitat had decreased with the acquisition of scrub habitat by the State of Florida and conservation groups. On May 11, 2004, the Service received a petition date",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#008",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.99)",
+      "gt": "The Highlands tiger beetle is elongate with an oval shape and bulging eyes, and is one of the smallest [7.09.5 mm] [0.280.37 in] tiger beetles in the United States. As is typical of other tiger beetles, adult Highlands tiger beetles a reactive diurnal predators that use their keen vision to detect movement of small arthropods and run quickly to capture prey with their well-developed mandibles (jaw",
+      "ocr": "The Highlands tiger beetle is elongate with an oval shape and bulging eyes, and is one of the smallest (7.0–9.5 mm) (0.28–0.37 in) tiger beetles in the United States. As is typical of other tiger beetles, adult Highlands tiger beetles are active diurnal predators that use their keen vision to detect movement of small arthropods and run quickly to capture prey with their well-developed mandibles (j",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#009",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.99)",
+      "gt": "The Highlands tiger beetle occurs primarily in open sandy patches of Florida scrub habitat on the Lake Wales Ridge in Highlands and Polk Counlies. The Lake Wales Ridge is one of the largest and oldest Florida scrub ecosystems. The harsh environment on the Lake Wales Ridge is characterized by hot weather, nutrient-poor sandy soils, and (historically] frequent willdfires. The Highlands tiger beetle ",
+      "ocr": "The Highlands tiger beetle occurs primarily in open sandy patches of Florida scrub habitat on the Lake Wales Ridge in Highlands and Polk Counties. The Lake Wales Ridge is one of the largest and oldest Florida scrub ecosystems. The harsh environment on the Lake Wales Ridge is characterized by hot weather, nutrient-poor sandy soils, and (historically) frequent wildfires. The Highlands tiger beetle i",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#010",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.98)",
+      "gt": "High-quality habitat for the species is primarily scrub or sandhill having natural or management-created interior patches with a high percent of open sand (greater than 50 percent] that is continuous or connected to adjacenl open patches by lightly disturbed trails or paths. The known extant range of the Highlands tiger beetle exists in ihe core of the suitable [scrub] habitat in the central and s",
+      "ocr": "High-quality habitat for the species is primarily scrub or sandhill having natural or management-created interior patches with a high percent of open sand (greater than 50 percent) that is continuous or connected to adjacent open patches by lightly disturbed trails or paths. The known extant range of the Highlands tiger beetle exists in the core of the suitable (scrub) habitat in the central and s",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#011",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 1.00)",
+      "gt": "The following summary is based on information contained in our files. The Highlands tiger beetle is narrowly distributed and restricted to areas of bare sand within scrub and sandhill on ancient sand dunes of the Lake Wales Ridge in Polk and Highlands Counlies. Florida. Adult tiger beetles have been found in 56 of the total 71 sites surveyed at the core of the Lake Wales Ridge. In 2004-2005 survey",
+      "ocr": "The following summary is based on information contained in our files. The Highlands tiger beetle is narrowly distributed and restricted to areas of bare sand within scrub and sandhill on ancient sand dunes of the Lake Wales Ridge in Polk and Highlands Counties, Florida. Adult tiger beetles have been found in 56 of the total 71 sites surveyed at the core of the Lake Wales Ridge. In 2004–2005 survey",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-083a6ecb#012",
+      "dataset": "omnidocbench",
+      "doc": "columns-083a6ecb",
+      "kind": "merged_paragraph",
+      "severity": 2,
+      "detail": "dwa akapity GT sklejone w jedną linię OCR",
+      "gt": "As a result of the Service's 2011 multidistrict litigation settlement with the Center for Biological Diversity and WildEarth Guardians, the Service is required to submit a proposed listing rule or a not-warranted 12-month finding to the Federal Register by September 30, 2016 (In re: Endangered Species Act Section 4 Deadline Litigation, No.10-377 (EGS]. MDL Docket No. 2165 (D.D.C. May 10, 2011]l. f",
+      "ocr": "As a result of the Service's 2011 multidistrict litigation settlement with the Center for Biological Diversity and WildEarth Guardians, the Service is required to submit a proposed listing rule or a not-warranted 12-month finding to the Federal Register by September 30, 2016 (In re: Endangered Species Act Section 4 Deadline Litigation, No. 10–377 (EGS), MDL Docket No. 2165 (D.D.C. May 10, 2011)), "
+    }
+  ]
+}

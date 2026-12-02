@@ -1,0 +1,201 @@
+{
+  "width": 522,
+  "height": 738,
+  "blocks": [
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        48.546,
+        24.354000000000003,
+        191.57399999999998,
+        46.494
+      ],
+      "reading_order": 0,
+      "html": "<h3>3 Programme</h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        61.074000000000005,
+        63.467999999999996,
+        304.84799999999996,
+        167.526
+      ],
+      "reading_order": 1,
+      "html": "<ol style=\"list-style-type: none;\"><li>(1) Hewlett offered him an internship at HP.</li><li>(2) Steve Jobs enrolled in the HP Explorer Club.</li><li>(3) Paul and Clara adopted Steve Jobs.</li><li>(4) Steve Jobs asked Hewlett to give him some parts.</li><li>(5) Steve Jobs grew up with his sister.</li><li>(6) He spent much time working in a garage workshop.</li><li>(7) The family moved to California.</li></ol>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        137.286,
+        177.858,
+        395.154,
+        194.09400000000002
+      ],
+      "reading_order": 2,
+      "html": "<p>( ) — ( ) — ( ) — ( ) — ( ) — ( )</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        48.546,
+        203.68800000000002,
+        246.90599999999998,
+        219.18599999999998
+      ],
+      "reading_order": 3,
+      "html": "<h4>2. Match the words with their definitions.</h4>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Table",
+      "bbox": [
+        108.576,
+        234.684,
+        410.814,
+        385.236
+      ],
+      "reading_order": 4,
+      "html": "<table><tr><td>adopt</td><td>put sb's name on a list</td></tr><tr><td>machinist</td><td>a grey clement</td></tr><tr><td>silicon</td><td>a person who explores</td></tr><tr><td>gadgetry</td><td>a person who operates a machine</td></tr><tr><td>enroll</td><td>show clearly</td></tr><tr><td>explorer</td><td>without fear</td></tr><tr><td>demonstrate</td><td>permission to reside in a hospital or plant</td></tr><tr><td>boldly</td><td>small machines or devices</td></tr><tr><td>project</td><td>a study of a particular subject</td></tr><tr><td>internship</td><td>take into one's family</td></tr></table>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        48.546,
+        405.90000000000003,
+        283.968,
+        421.39799999999997
+      ],
+      "reading_order": 5,
+      "html": "<h4>3. Read the passage and answer the questions.</h4>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        61.074000000000005,
+        428.03999999999996,
+        245.33999999999997,
+        443.538
+      ],
+      "reading_order": 6,
+      "html": "<ol style=\"list-style-type: none;\"><li>(1) When and where was Steve Jobs born?</li></ol>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        61.074000000000005,
+        458.298,
+        180.612,
+        473.058
+      ],
+      "reading_order": 7,
+      "html": "<p>(2) Where did he grow up?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        61.074000000000005,
+        487.08000000000004,
+        221.85,
+        502.57800000000003
+      ],
+      "reading_order": 8,
+      "html": "<p>(3) Was he interested in team sports?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        61.074000000000005,
+        518.814,
+        180.08999999999997,
+        533.574
+      ],
+      "reading_order": 9,
+      "html": "<p>(4) What did he like to do?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        61.074000000000005,
+        547.596,
+        263.61,
+        562.356
+      ],
+      "reading_order": 10,
+      "html": "<p>(5) What did he see in the HP Explorer Club?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        61.074000000000005,
+        577.854,
+        272.48400000000004,
+        593.3520000000001
+      ],
+      "reading_order": 11,
+      "html": "<p>(6) Who gave him some parts for a class project?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        48.546,
+        620.658,
+        456.75,
+        650.178
+      ],
+      "reading_order": 12,
+      "html": "<h4>4. <b>Topic Discussion</b> Why do we say Steve Jobs was bold when he asked William Hewlett for some parts?</h4>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        36.540000000000006,
+        690.768,
+        53.244,
+        702.576
+      ],
+      "reading_order": 13,
+      "html": "<p>78</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "PageFooter",
+      "bbox": [
+        78.822,
+        690.768,
+        108.05399999999999,
+        703.314
+      ],
+      "reading_order": 14,
+      "html": "<p>Unit 6</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

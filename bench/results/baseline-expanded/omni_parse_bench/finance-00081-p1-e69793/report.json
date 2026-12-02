@@ -1,0 +1,55 @@
+{
+  "dataset": "omni_parse_bench",
+  "doc": "finance-00081-p1-e69793",
+  "page": "pages/docparsing_images-images_700b3fe4_images_finance_research_report_00081-p1.png",
+  "attributes": {
+    "category": null,
+    "source": null
+  },
+  "engine": "direct",
+  "elapsed_s": 17.85,
+  "has_reference_text": false,
+  "metrics": {
+    "cer": null,
+    "wer": null,
+    "order_score": null,
+    "headings_ocr": 2,
+    "headings_gt": 0,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 1,
+    "error_score": 2
+  },
+  "tests": {
+    "total": 7,
+    "passed": 6,
+    "failed": 1,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omni_parse_bench/finance-00081-p1-e69793#test01",
+      "dataset": "omni_parse_bench",
+      "doc": "finance-00081-p1-e69793",
+      "kind": "test_layout_kind_fail",
+      "severity": 2,
+      "detail": "layout_kind: blok 'SectionHeader' zamiast 'table'",
+      "gt": "table: 68,525",
+      "ocr": "",
+      "test": {
+        "id": "docparsing_images-images_700b3fe4_images_finance_research_report_00081-p1_line4_kind",
+        "type": "layout_kind",
+        "passed": false,
+        "skipped": false,
+        "reason": "blok 'SectionHeader' zamiast 'table'",
+        "text": "table: 68,525",
+        "missing": false,
+        "tags": [
+          "multi_column",
+          "table",
+          "tiny"
+        ]
+      }
+    }
+  ]
+}

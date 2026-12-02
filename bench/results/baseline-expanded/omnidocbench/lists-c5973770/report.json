@@ -1,0 +1,92 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "lists-c5973770",
+  "page": "page-8d57c3d2-8e50-4161-871f-bfa7b8c0fdb6.png",
+  "attributes": {
+    "data_source": "book",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [],
+    "subset": "layout_hard"
+  },
+  "engine": "direct",
+  "elapsed_s": 5.36,
+  "has_reference_text": true,
+  "metrics": {
+    "cer": 0.0309,
+    "wer": 0.0339,
+    "cer_raw": 0.0309,
+    "wer_raw": 0.0339,
+    "gt_lines": 15,
+    "ocr_lines": 18,
+    "gt_chars": 1651,
+    "ocr_chars": 1700,
+    "order_score": 1.0,
+    "headings_ocr": 6,
+    "headings_gt": 6,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 5,
+    "error_score": 5
+  },
+  "tests": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omnidocbench/lists-c5973770#001",
+      "dataset": "omnidocbench",
+      "doc": "lists-c5973770",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.95)",
+      "gt": "Extreme Range (0b 3)",
+      "ocr": "Extreme Range (Ob 3)",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-c5973770#002",
+      "dataset": "omnidocbench",
+      "doc": "lists-c5973770",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.38)",
+      "gt": "",
+      "ocr": "The Burning Wheel"
+    },
+    {
+      "id": "omnidocbench/lists-c5973770#003",
+      "dataset": "omnidocbench",
+      "doc": "lists-c5973770",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.95)",
+      "gt": "Optimal Range (0b 2)",
+      "ocr": "Optimal Range (Ob 2)",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/lists-c5973770#004",
+      "dataset": "omnidocbench",
+      "doc": "lists-c5973770",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.09)",
+      "gt": "",
+      "ocr": "406"
+    },
+    {
+      "id": "omnidocbench/lists-c5973770#005",
+      "dataset": "omnidocbench",
+      "doc": "lists-c5973770",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.35)",
+      "gt": "",
+      "ocr": "Edward Ze (Order 44483214)"
+    }
+  ]
+}

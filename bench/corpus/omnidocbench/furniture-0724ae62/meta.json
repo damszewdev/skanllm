@@ -1,0 +1,17 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "furniture-0724ae62",
+  "page_file": "page.png",
+  "source_path": "newspaper_NY Daily News_August 1@magazinesclubnew_page_007.png",
+  "page_attribute": {
+    "data_source": "newspaper",
+    "language": "english",
+    "layout": "other_layout",
+    "special_issue": [
+      "None"
+    ],
+    "subset": "v1.5"
+  },
+  "reference_text": true,
+  "license": "patrz README datasetu"
+}

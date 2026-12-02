@@ -1,0 +1,526 @@
+{
+  "width": 543,
+  "height": 759,
+  "blocks": [
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        54.300000000000004,
+        66.033,
+        104.799,
+        81.213
+      ],
+      "reading_order": 0,
+      "html": "<h2 id=\"flow-0\">教学建议</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        54.300000000000004,
+        99.429,
+        154.212,
+        113.091
+      ],
+      "reading_order": 1,
+      "html": "<h3 id=\"flow-1\">A. Listen and write.</h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        73.848,
+        113.85,
+        133.578,
+        127.51200000000001
+      ],
+      "reading_order": 2,
+      "html": "<h2 id=\"flow-2\">1. 复习热身</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        201.13500000000002,
+        129.23399999999998,
+        214.79699999999997
+      ],
+      "reading_order": 3,
+      "html": "<p>Where is it?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        219.35099999999997,
+        174.303,
+        233.772
+      ],
+      "reading_order": 4,
+      "html": "<p>How did you go there?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        236.808,
+        172.131,
+        250.47
+      ],
+      "reading_order": 5,
+      "html": "<p>What is it famous for?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        254.26500000000001,
+        177.018,
+        267.92699999999996
+      ],
+      "reading_order": 6,
+      "html": "<p>What did you do there?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        305.877,
+        129.23399999999998,
+        319.539
+      ],
+      "reading_order": 7,
+      "html": "<p>Where is it?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        339.273,
+        172.131,
+        352.17600000000004
+      ],
+      "reading_order": 8,
+      "html": "<p>What is it famous for?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        356.72999999999996,
+        89.052,
+        369.633
+      ],
+      "reading_order": 9,
+      "html": "<p>...</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        73.848,
+        374.187,
+        132.492,
+        388.608
+      ],
+      "reading_order": 10,
+      "html": "<h2 id=\"flow-3\">2. 听前准备</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        264.984,
+        66.033,
+        466.98,
+        96.393
+      ],
+      "reading_order": 11,
+      "html": "<p>from Beijing within four hours? How can you get to Tibet from Beijing within five hours?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        264.984,
+        99.429,
+        466.98,
+        165.462
+      ],
+      "reading_order": 12,
+      "html": "<p>在核对完答案后, 请学生再听一遍录音, 将四个地方出名的原因, 以及游客可以在该处所做的活动记录下来, 为 B 项的说做准备。</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        264.984,
+        185.95499999999998,
+        330.687,
+        199.61700000000002
+      ],
+      "reading_order": 13,
+      "html": "<h3 id=\"flow-4\">B. Let's talk.</h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        285.618,
+        201.13500000000002,
+        376.299,
+        214.79699999999997
+      ],
+      "reading_order": 14,
+      "html": "<ol> <li>说前复习、示范</li> </ol>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        285.618,
+        219.35099999999997,
+        352.40700000000004,
+        233.772
+      ],
+      "reading_order": 15,
+      "html": "<p>(1) 承上启下</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        264.984,
+        236.808,
+        466.98,
+        267.92699999999996
+      ],
+      "reading_order": 16,
+      "html": "<p>依据 A 项内容, 师生一起讨论第一个问题: What can you do in Sichuan?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        264.984,
+        270.204,
+        466.98,
+        301.32300000000004
+      ],
+      "reading_order": 17,
+      "html": "<p>之后, 请学生结对讨论: What can you do in Henan/Shaanxi/Tibet?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        285.618,
+        305.877,
+        353.493,
+        319.539
+      ],
+      "reading_order": 18,
+      "html": "<p>(2) 示范对话</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        264.984,
+        323.334,
+        466.98,
+        352.17600000000004
+      ],
+      "reading_order": 19,
+      "html": "<p>教师和一个学生示范, 围绕所有五个问题进行对话, 可在此基础上拓展。</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        285.618,
+        357.489,
+        346.434,
+        371.151
+      ],
+      "reading_order": 20,
+      "html": "<h2 id=\"flow-5\">2. 说中监控</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        54.300000000000004,
+        132.066,
+        255.20999999999998,
+        179.88299999999998
+      ],
+      "reading_order": 21,
+      "html": "<p>师生就 <i>Travel Plans, In China</i> 和 <i>A Great Trip</i> 三个话题自由谈话, 可谈论过去的度假情况和寒假度假计划:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        184.43699999999998,
+        249.78,
+        198.09900000000002
+      ],
+      "reading_order": 22,
+      "html": "<p>Where did you go last summer vacation?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        54.300000000000004,
+        270.204,
+        255.20999999999998,
+        301.32300000000004
+      ],
+      "reading_order": 23,
+      "html": "<p>Where do you want to go this winter vacation?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        323.334,
+        205.254,
+        336.996
+      ],
+      "reading_order": 24,
+      "html": "<p>How do you want to go there?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        264.984,
+        374.187,
+        466.98,
+        405.30600000000004
+      ],
+      "reading_order": 25,
+      "html": "<p>要求学生根据 B 项五个问题的提示和自己的实际情况对话。</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        73.848,
+        392.403,
+        254.12400000000002,
+        406.065
+      ],
+      "reading_order": 26,
+      "html": "<p>引导学生关注 A 项的文字和图片信息:</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        54.300000000000004,
+        409.101,
+        255.20999999999998,
+        457.67699999999996
+      ],
+      "reading_order": 27,
+      "html": "<p>Look at Part A. What are Bill's family doing? What can you see in the pictures? What are these places?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        264.984,
+        409.101,
+        466.98,
+        474.375
+      ],
+      "reading_order": 28,
+      "html": "<p>教师要巡视全班, 确保每个学生都认真对话。此外, 可鼓励学有余力的学生输出更多话轮, 并帮助学习有困难的学生完成对话。</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        54.300000000000004,
+        460.71299999999997,
+        255.20999999999998,
+        491.07300000000004
+      ],
+      "reading_order": 29,
+      "html": "<p>引导学生明确听力任务; 填空; 并预测横线上可能填什么内容。</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        73.848,
+        493.35,
+        154.212,
+        507.01200000000006
+      ],
+      "reading_order": 30,
+      "html": "<h2 id=\"flow-6\">3. 听中完成任务</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        73.848,
+        563.937,
+        155.29799999999997,
+        577.599
+      ],
+      "reading_order": 31,
+      "html": "<h2 id=\"flow-7\">4. 听后核对答案</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        285.618,
+        478.17,
+        344.805,
+        491.07300000000004
+      ],
+      "reading_order": 32,
+      "html": "<h2 id=\"flow-8\">3. 说后展评</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        264.984,
+        494.868,
+        466.98,
+        544.203
+      ],
+      "reading_order": 33,
+      "html": "<p>请不同层次的学生分别展示对话, 引导优秀、中等生说得更多、更好; 鼓励学困生开口说, 并及时表扬他们的进步。</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        264.984,
+        563.937,
+        334.488,
+        577.599
+      ],
+      "reading_order": 34,
+      "html": "<h3 id=\"flow-9\">C. Let's read.</h3>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        285.618,
+        578.3580000000001,
+        376.299,
+        592.02
+      ],
+      "reading_order": 35,
+      "html": "<h2 id=\"flow-10\">1. 读前: 预测内容</h2>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        264.984,
+        595.815,
+        466.98,
+        645.15
+      ],
+      "reading_order": 36,
+      "html": "<p>教师提醒学生根据标题和图片预测文章内容, 如: Look at the title. Guess who had a wonderful holiday in China?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        285.618,
+        648.186,
+        466.98,
+        662.607
+      ],
+      "reading_order": 37,
+      "html": "<p>Now look at the three pictures. What</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        54.300000000000004,
+        511.56600000000003,
+        255.20999999999998,
+        560.901
+      ],
+      "reading_order": 38,
+      "html": "<p>播放三遍录音, 要求学生第一遍整体了解听力内容; 第二遍边听边填写相关信息; 第三遍边听边查缺补漏, 检查和修正答案。</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        54.300000000000004,
+        580.635,
+        255.20999999999998,
+        664.125
+      ],
+      "reading_order": 39,
+      "html": "<p>教师分别运用以下功能句引导学生逐一核对答案: How many hours does it take to fly from Beijing to Chengdu? How many hours does it take to travel from Beijing to Xi'an by train? How can you get to Shaolin Temple</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

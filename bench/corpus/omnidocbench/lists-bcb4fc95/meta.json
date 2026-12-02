@@ -1,0 +1,15 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "lists-bcb4fc95",
+  "page_file": "page.png",
+  "source_path": "page-bd9166d9-2c1a-4e3c-87f3-717e2474c77e.png",
+  "page_attribute": {
+    "data_source": "academic_literature",
+    "language": "english",
+    "layout": "double_column",
+    "special_issue": [],
+    "subset": "layout_hard"
+  },
+  "reference_text": true,
+  "license": "patrz README datasetu"
+}

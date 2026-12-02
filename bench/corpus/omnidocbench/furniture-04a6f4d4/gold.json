@@ -1,0 +1,406 @@
+{
+  "source": "OmniDocBench",
+  "image_path": "page-9477c155-19b3-4f2d-ac18-ee3f8997d2f8.png",
+  "width": 1700,
+  "height": 2200,
+  "page_attribute": {
+    "data_source": "academic_literature",
+    "language": "english",
+    "layout": "single_column",
+    "special_issue": [],
+    "subset": "equation_hard"
+  },
+  "blocks": [
+    {
+      "category_type": "header",
+      "poly": [
+        667.08,
+        108.02,
+        1025.95,
+        108.02,
+        1025.95,
+        139.92000000000002,
+        667.08,
+        139.92000000000002
+      ],
+      "order": 0,
+      "ignore": false,
+      "text": "CAI MITRA WANG WIBISONO",
+      "attribute": {}
+    },
+    {
+      "category_type": "title",
+      "poly": [
+        243.95,
+        256.08,
+        1320.05,
+        256.08,
+        1320.05,
+        291.94000000000005,
+        243.95,
+        291.94000000000005
+      ],
+      "order": 1,
+      "ignore": false,
+      "text": "#### G.1.3. BOUNDS ON THE SECOND MOMENT ALONG THE FINITE-PARTICLE SYSTEMS",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        242.93,
+        306.90000000000003,
+        1454.01,
+        306.90000000000003,
+        1454.01,
+        381.92,
+        242.93,
+        381.92
+      ],
+      "order": 2,
+      "ignore": false,
+      "text": "In this section, we show that along the finite-particle dynamics (16) and algorithm (20), the distributions remain in $ \\mathcal{P}\\left( {\\mathbb{R}}^{2dN}\\right) $ .",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        245.99,
+        385,
+        1475.2789306640625,
+        385,
+        1475.2789306640625,
+        498.08,
+        245.99,
+        498.08
+      ],
+      "order": 3,
+      "ignore": false,
+      "text": "Under Assumption 1, recall from Theorem 35 (in Section H) that there exists a unique equilibrium point $ {z}^{ * } = \\left( {{x}^{ * },{y}^{ * }}\\right) \\in {\\mathbb{R}}^{2d} $ which satisfies $ \\nabla V\\left( {z}^{ * }\\right) = 0 $ . Define $ {\\mathbf{z}}^{ * } = \\left( {{x}^{ * },\\ldots ,{x}^{ * },{y}^{ * },\\ldots ,{y}^{ * }}\\right) \\in  {\\mathbb{R}}^{2dN} $ . Then by construction, $ {b}^{\\mathbf{Z}}\\left( {\\mathbf{z}}^{ * }\\right) = 0 $ , where $ {b}^{\\mathbf{Z}} $ is the vector field defined in (17).",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        245.98999999999998,
+        526.02,
+        1454.01,
+        526.02,
+        1454.01,
+        606.9799999999999,
+        245.98999999999998,
+        606.9799999999999
+      ],
+      "order": 4,
+      "ignore": false,
+      "text": "Lemma 31 Assume Assumption 1. Suppose $ {\\mathbf{Z}}_{t} \\sim {\\rho }_{t}^{\\mathbf{Z}} $ evolves following the finite-particle dynamics (16) in $ {\\mathbb{R}}^{2dN} $ from $ {\\mathbf{Z}}_{0} \\sim {\\rho }_{0}^{\\mathbf{Z}} \\in \\mathcal{P}\\left( {\\mathbb{R}}^{2dN}\\right) $. Then $ {\\rho }_{t}^{\\mathbf{Z}} \\in \\mathcal{P}\\left( {\\mathbb{R}}^{2dN}\\right) $ for all $ t \\geq 0 $ .",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        244.97,
+        634.0400000000001,
+        1452.99,
+        634.0400000000001,
+        1452.99,
+        788.0400000000001,
+        244.97,
+        788.0400000000001
+      ],
+      "order": 5,
+      "ignore": false,
+      "text": "Proof We note that $ {\\rho }_{t}^{\\mathbf{Z}} $ is absolutely continuous with respect to the Lebesgue measure on $ {\\mathbb{R}}^{2dN} $ by virtue of the Brownian motion component in the dynamics (16). We now show that the second moment of ${\\rho }_{t}^{\\mathbf{Z}}$remains finite for all $ t \\geq 0 $ . Since $ {\\mathbf{Z}}_{t} $ evolves following the dynamics (16), its density${\\rho }_{t}^{\\mathbf{Z}}$ evolves following the Fokker-Planck equation:",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        649.06,
+        812.02,
+        1050.94,
+        812.02,
+        1050.94,
+        892.1,
+        649.06,
+        892.1
+      ],
+      "order": 6,
+      "ignore": false,
+      "latex": "$$\\frac{\\partial {\\rho }_{t}^{\\mathbf{Z}}}{\\partial t} =  - \\nabla  \\cdot  \\left( {{\\rho }_{t}^{\\mathbf{Z}}{b}^{\\mathbf{Z}}}\\right)  + {\\tau \\Delta }{\\rho }_{t}^{\\mathbf{Z}}.$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        242.93,
+        911.9,
+        913.0700000000002,
+        911.9,
+        913.0700000000002,
+        951.0600000000001,
+        242.93,
+        951.0600000000001
+      ],
+      "order": 7,
+      "ignore": false,
+      "text": "From this, we can compute, using integration by parts:",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        247.02781677246094,
+        977.1199951171875,
+        893.9489390482722,
+        977.1199951171875,
+        893.9489390482722,
+        1060.9765625,
+        247.02781677246094,
+        1060.9765625
+      ],
+      "order": 8,
+      "ignore": false,
+      "latex": "$$\\frac{d}{dt} \\mathbb{E}_{\\rho_t^\\mathbf{Z}} \\left[ \\| \\mathbf{Z}_t - \\mathbf{z}^* \\|^2 \\right] = \\int_{\\mathbb{R}^{2dN}} \\frac{\\partial \\rho_t^\\mathbf{Z}(\\mathbf{z})}{\\partial t} \\| \\mathbf{z}- \\mathbf{z}^* \\|^2 d\\mathbf{z}$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        505.1742858886719,
+        1064.2650146484375,
+        1189.1802978515625,
+        1064.2650146484375,
+        1189.1802978515625,
+        1138.2559814453125,
+        505.1742858886719,
+        1138.2559814453125
+      ],
+      "order": 9,
+      "ignore": false,
+      "latex": "$$= \\int_{\\mathbb{R}^{2dN}} \\left( -\\nabla \\cdot \\left( \\rho_t^\\mathbf{Z} b^\\mathbf{Z})(\\mathbf{z} \\right) + \\tau \\Delta \\rho_t^\\mathbf{Z}(\\mathbf{z}) \\right) \\| \\mathbf{z} - \\mathbf{z}^* \\|^2 d\\mathbf{z}$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        515.3682006708214,
+        1141.5445556640625,
+        1496.654052734375,
+        1141.5445556640625,
+        1496.654052734375,
+        1222.112548828125,
+        515.3682006708214,
+        1222.112548828125
+      ],
+      "order": 10,
+      "ignore": false,
+      "latex": "$$= {\\int }_{{\\mathbb{R}}^{2dN}}{\\rho }_{t}^{\\mathbf{Z}}\\left( \\mathbf{z}\\right) \\left\\langle  {{b}^{\\mathbf{Z}}\\left( \\mathbf{z}\\right) ,\\nabla \\left( {\\|\\mathbf{z} - {\\mathbf{z}}^{ * }\\|}^{2}\\right) }\\right\\rangle  d\\mathbf{z} + \\tau {\\int }_{{\\mathbb{R}}^{2dN}}{\\rho }_{t}^{\\mathbf{Z}}\\left( \\mathbf{z}\\right) \\Delta \\left( {\\|\\mathbf{z} - {\\mathbf{z}}^{ * }\\|}^{2}\\right) d\\mathbf{z}$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        496.95306396484375,
+        1223.7568359375,
+        1319.0755615234375,
+        1223.7568359375,
+        1319.0755615234375,
+        1299.39208984375,
+        496.95306396484375,
+        1299.39208984375
+      ],
+      "order": 11,
+      "ignore": false,
+      "latex": "$$= 2 \\int_{\\mathbb{R}^{2dN}} \\rho_t^\\mathbf{Z}(\\mathbf{z}) \\left\\langle b^\\mathbf{Z}(\\mathbf{z}), \\mathbf{z} - \\mathbf{z}^* \\right\\rangle d\\mathbf{z} + \\tau \\int_{\\mathbb{R}^{2dN}} \\rho_t^\\mathbf{Z}(\\mathbf{z}) (4dN) d\\mathbf{z}$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        508.4628601074219,
+        1302.6805419921875,
+        1192.46875,
+        1302.6805419921875,
+        1192.46875,
+        1378.3157958984375,
+        508.4628601074219,
+        1378.3157958984375
+      ],
+      "order": 12,
+      "ignore": false,
+      "latex": "$$= 2 \\int_{\\mathbb{R}^{2dN}} \\rho_t^\\mathbf{Z}(\\mathbf{z}) \\left\\langle b^\\mathbf{Z}(\\mathbf{z}) - b^\\mathbf{Z}(\\mathbf{z}^*), \\mathbf{z}- \\mathbf{z}^* \\right\\rangle d\\mathbf{z}+ 4 \\tau d N$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        511.75128173828125,
+        1384.892822265625,
+        1049.41943359375,
+        1384.892822265625,
+        1049.41943359375,
+        1458.8837890625,
+        511.75128173828125,
+        1458.8837890625
+      ],
+      "order": 13,
+      "ignore": false,
+      "latex": "$$\\leq -2\\alpha \\int_{\\mathbb{R}^{2dN}} \\rho_t^\\mathbf{Z}(\\mathbf{z}) \\| \\mathbf{z} - \\mathbf{z}^* \\|^2 d\\mathbf{z} + 4\\tau d N$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        503.5300598144531,
+        1460.528076171875,
+        949.1204833984375,
+        1460.528076171875,
+        949.1204833984375,
+        1524.6536865234375,
+        503.5300598144531,
+        1524.6536865234375
+      ],
+      "order": 14,
+      "ignore": false,
+      "latex": "$$= -2\\alpha \\mathbb{E}_{\\rho_t^\\mathbf{Z}} \\left[ \\| \\mathbf{Z}_t - \\mathbf{z}^* \\|^2 \\right] + 4\\tau d N$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        244.97000000000003,
+        1547.92,
+        1456.9220334465226,
+        1547.92,
+        1456.9220334465226,
+        1626.02,
+        244.97000000000003,
+        1626.02
+      ],
+      "order": 15,
+      "ignore": false,
+      "text": "where the inequality above uses the property that $ - {b}^{\\mathbf{Z}} $ is $ \\alpha $-strongly monotone, from Lemma 12. We can write the differential inequality above equivalently as:",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        580.04,
+        1648.9,
+        1118.94,
+        1648.9,
+        1118.94,
+        1723.04,
+        580.04,
+        1723.04
+      ],
+      "order": 16,
+      "ignore": false,
+      "latex": "$$\\frac{d}{dt}\\left( {{e}^{2\\alpha t}{\\mathbb{E}}_{{\\rho }_{t}^{\\mathbf{Z}}}\\left\\lbrack  {\\|{\\mathbf{Z}}_{t} - {\\mathbf{z}}^{ * }\\|}^{2}\\right\\rbrack  }\\right)  \\leq  {e}^{2\\alpha t}{4\\tau dN}.$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "text_block",
+      "poly": [
+        245.98999999999998,
+        1745.04,
+        922.08,
+        1745.04,
+        922.08,
+        1783.1,
+        245.98999999999998,
+        1783.1
+      ],
+      "order": 17,
+      "ignore": false,
+      "text": "Integrating from 0 to $ t $ and rearranging the result gives:",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        425.39571289062496,
+        1805.1,
+        1277.860276408441,
+        1805.1,
+        1277.860276408441,
+        1884.7432861328125,
+        425.39571289062496,
+        1884.7432861328125
+      ],
+      "order": 18,
+      "ignore": false,
+      "latex": "$$\\mathbb{E}_{\\rho_t^\\mathbf{Z}} \\left[ \\| \\mathbf{Z}_t - \\mathbf{z}^* \\|^2 \\right] \\leq e^{-2\\alpha t} \\mathbb{E}_{\\rho_0^\\mathbf{Z}} \\left[ \\| \\mathbf{Z}_0 - \\mathbf{z}^* \\|^2 \\right] + \\frac{(1 - e^{-2\\alpha t})}{\\alpha} 2\\tau d N$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_isolated",
+      "poly": [
+        646.4702007248472,
+        1889.456787109375,
+        1062.4641582443785,
+        1889.456787109375,
+        1062.4641582443785,
+        1963.4478759765625,
+        646.4702007248472,
+        1963.4478759765625
+      ],
+      "order": 19,
+      "ignore": false,
+      "latex": "$$\\leq \\mathbb{E}_{\\rho_0^\\mathbf{Z}} \\left[ \\| \\mathbf{Z}_0 - \\mathbf{z}^* \\|^2 \\right] + \\frac{2\\tau d N}{\\alpha}.$$",
+      "attribute": {}
+    },
+    {
+      "category_type": "page_number",
+      "poly": [
+        833,
+        2011.8999999999999,
+        865.9799999999999,
+        2011.8999999999999,
+        865.9799999999999,
+        2038.08,
+        833,
+        2038.08
+      ],
+      "order": 20,
+      "ignore": false,
+      "text": "62",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_semantic",
+      "poly": [
+        235.5181121826172,
+        967.2545776367188,
+        1506.51953125,
+        967.2545776367188,
+        1506.51953125,
+        1532.8748779296875,
+        235.5181121826172,
+        1532.8748779296875
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    },
+    {
+      "category_type": "equation_semantic",
+      "poly": [
+        419.56437797094105,
+        1797.3790283203125,
+        1282.7930156662535,
+        1797.3790283203125,
+        1282.7930156662535,
+        1976.601806640625,
+        419.56437797094105,
+        1976.601806640625
+      ],
+      "order": null,
+      "ignore": false,
+      "text": "",
+      "attribute": {}
+    }
+  ]
+}

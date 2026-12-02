@@ -1,0 +1,422 @@
+{
+  "width": 1700,
+  "height": 2200,
+  "blocks": [
+    {
+      "label": "SectionHeader",
+      "bbox": [
+        409.7,
+        138.6,
+        1292.0,
+        220.0
+      ],
+      "reading_order": 0,
+      "html": "<p align=\"center\"><b>The 52nd William Lowell Putnam Mathematical Competition</b><br/><b>Saturday, December 7, 1991</b></p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        154.7,
+        294.8,
+        834.6999999999999,
+        552.2
+      ],
+      "reading_order": 1,
+      "html": "<p>A-1 A <math>2 \\times 3</math> rectangle has vertices as <math>(0, 0), (2, 0), (0, 3),</math> and <math>(2, 3)</math>. It rotates <math>90^\\circ</math> clockwise about the point <math>(2, 0)</math>. It then rotates <math>90^\\circ</math> clockwise about the point <math>(5, 0)</math>, then <math>90^\\circ</math> clockwise about the point <math>(7, 0)</math>, and finally, <math>90^\\circ</math> clockwise about the point <math>(10, 0)</math>. (The side originally on the <math>x</math>-axis is now back on the <math>x</math>-axis.) Find the area of the region above the <math>x</math>-axis and below the curve traced out by the point whose initial position is <math>(1, 1)</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        154.7,
+        569.8000000000001,
+        833.0,
+        638.0
+      ],
+      "reading_order": 2,
+      "html": "<p>A-2 Let <b>A</b> and <b>B</b> be different <math>n \\times n</math> matrices with real entries. If <math>\\mathbf{A}^3 = \\mathbf{B}^3</math> and <math>\\mathbf{A}^2\\mathbf{B} = \\mathbf{B}^2\\mathbf{A}</math>, can <math>\\mathbf{A}^2 + \\mathbf{B}^2</math> be invertible?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        154.7,
+        657.8,
+        833.0,
+        723.8000000000001
+      ],
+      "reading_order": 3,
+      "html": "<p>A-3 Find all real polynomials <math>p(x)</math> of degree <math>n \\geq 2</math> for which there exist real numbers <math>r_1 &lt; r_2 &lt; \\cdots &lt; r_n</math> such that</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        239.7,
+        741.4000000000001,
+        708.9,
+        838.2
+      ],
+      "reading_order": 4,
+      "html": "<math display=\"block\">1. p(r_i) = 0, \\quad i = 1, 2, \\dots, n, \\text{ and} \\\\ 2. p' \\left( \\frac{r_i + r_{i+1}}{2} \\right) = 0 \\quad i = 1, 2, \\dots, n-1,</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        210.8,
+        860.2,
+        690.2,
+        895.4
+      ],
+      "reading_order": 5,
+      "html": "<p>where <math>p'(x)</math> denotes the derivative of <math>p(x)</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        154.7,
+        913.0,
+        833.0,
+        1012.0
+      ],
+      "reading_order": 6,
+      "html": "<p>A-4 Does there exist an infinite sequence of closed discs <math>D_1, D_2, D_3, \\dots</math> in the plane, with centers <math>c_1, c_2, c_3, \\dots</math>, respectively, such that</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        239.7,
+        1029.6000000000001,
+        833.0,
+        1181.4
+      ],
+      "reading_order": 7,
+      "html": "<ol style=\"list-style-type: none;\"><li>1. the <math>c_i</math> have no limit point in the finite plane,</li><li>2. the sum of the areas of the <math>D_i</math> is finite, and</li><li>3. every line in the plane intersects at least one of the <math>D_i</math>?</li></ol>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        154.7,
+        1201.2,
+        528.7,
+        1234.2
+      ],
+      "reading_order": 8,
+      "html": "<p>A-5 Find the maximum value of</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        355.3,
+        1249.6,
+        617.1,
+        1320.0
+      ],
+      "reading_order": 9,
+      "html": "<math display=\"block\">\\int_0^y \\sqrt{x^4 + (y - y^2)^2} dx</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        210.8,
+        1337.6,
+        372.3,
+        1375.0
+      ],
+      "reading_order": 10,
+      "html": "<p>for <math>0 \\leq y \\leq 1</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        154.7,
+        1392.6,
+        833.0,
+        1427.8
+      ],
+      "reading_order": 11,
+      "html": "<p>A-6 Let <math>A(n)</math> denote the number of sums of positive integers</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        384.2,
+        1454.2,
+        584.8,
+        1487.2
+      ],
+      "reading_order": 12,
+      "html": "<math display=\"block\">a_1 + a_2 + \\cdots + a_r</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        210.8,
+        1511.4,
+        476.00000000000006,
+        1546.6
+      ],
+      "reading_order": 13,
+      "html": "<p>which add up to <math>n</math> with</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        311.09999999999997,
+        1575.2,
+        659.6,
+        1650.0
+      ],
+      "reading_order": 14,
+      "html": "<math display=\"block\">a_1 &gt; a_2 + a_3, a_2 &gt; a_3 + a_4, \\dots, \\\\ a_{r-2} &gt; a_{r-1} + a_r, a_{r-1} &gt; a_r.</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        210.8,
+        1667.6,
+        833.0,
+        1735.8000000000002
+      ],
+      "reading_order": 15,
+      "html": "<p>Let <math>B(n)</math> denote the number of <math>b_1 + b_2 + \\cdots + b_s</math> which add up to <math>n</math>, with</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "ListGroup",
+      "bbox": [
+        239.7,
+        1757.8000000000002,
+        833.0,
+        1870.0
+      ],
+      "reading_order": 16,
+      "html": "<ol style=\"list-style-type: none;\"><li>1. <math>b_1 \\geq b_2 \\geq \\cdots \\geq b_s</math>,</li><li>2. each <math>b_i</math> is in the sequence <math>1, 2, 4, \\dots, g_j, \\dots</math> defined by <math>g_1 = 1, g_2 = 2,</math> and <math>g_j = g_{j-1} + g_{j-2} + 1</math>, and</li></ol>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        962.1999999999999,
+        294.8,
+        1567.4,
+        358.6
+      ],
+      "reading_order": 17,
+      "html": "<p>3. if <math>b_1 = g_k</math> then every element in <math>\\{1, 2, 4, \\dots, g_k\\}</math> appears at least once as a <math>b_i</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        936.7,
+        356.40000000000003,
+        1380.4,
+        391.59999999999997
+      ],
+      "reading_order": 18,
+      "html": "<p>Prove that <math>A(n) = B(n)</math> for each <math>n \\geq 1</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        936.7,
+        402.59999999999997,
+        1567.4,
+        530.1999999999999
+      ],
+      "reading_order": 19,
+      "html": "<p>(For example, <math>A(7) = 5</math> because the relevant sums are <math>7, 6+1, 5+2, 4+3, 4+2+1</math>, and <math>B(7) = 5</math> because the relevant sums are <math>4+2+1, 2+2+2+1, 2+2+1+1+1, 2+1+1+1+1+1, 1+1+1+1+1+1</math>.)</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        880.6,
+        550.0,
+        1567.4,
+        682.0
+      ],
+      "reading_order": 20,
+      "html": "<p>B-1 For each integer <math>n \\geq 0</math>, let <math>S(n) = n - m^2</math>, where <math>m</math> is the greatest integer with <math>m^2 \\leq n</math>. Define a sequence <math>(a_k)_{k=0}^\\infty</math> by <math>a_0 = A</math> and <math>a_{k+1} = a_k + S(a_k)</math> for <math>k \\geq 0</math>. For what positive integers <math>A</math> is this sequence eventually constant?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        880.6,
+        697.4,
+        1567.4,
+        796.4
+      ],
+      "reading_order": 21,
+      "html": "<p>B-2 Suppose <math>f</math> and <math>g</math> are non-constant, differentiable, real-valued functions defined on <math>(-\\infty, \\infty)</math>. Furthermore, suppose that for each pair of real numbers <math>x</math> and <math>y</math>,</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        1028.5,
+        820.6,
+        1397.3999999999999,
+        899.8
+      ],
+      "reading_order": 22,
+      "html": "<math display=\"block\">f(x+y) = f(x)f(y) - g(x)g(y), \\\\ g(x+y) = f(x)g(y) + g(x)f(y).</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        936.7,
+        924.0,
+        1557.2,
+        961.4
+      ],
+      "reading_order": 23,
+      "html": "<p>If <math>f'(0) = 0</math>, prove that <math>(f(x))^2 + (g(x))^2 = 1</math> for all <math>x</math>.</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        880.6,
+        979.0,
+        1567.4,
+        1111.0
+      ],
+      "reading_order": 24,
+      "html": "<p>B-3 Does there exist a real number <math>L</math> such that, if <math>m</math> and <math>n</math> are integers greater than <math>L</math>, then an <math>m \\times n</math> rectangle may be expressed as a union of <math>4 \\times 6</math> and <math>5 \\times 7</math> rectangles, any two of which intersect at most along their boundaries?</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        880.6,
+        1130.8,
+        1373.6000000000001,
+        1166.0
+      ],
+      "reading_order": 25,
+      "html": "<p>B-4 Suppose <math>p</math> is an odd prime. Prove that</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        989.4,
+        1188.0,
+        1443.3,
+        1265.0
+      ],
+      "reading_order": 26,
+      "html": "<math display=\"block\">\\sum_{j=0}^p \\binom{p}{j} \\binom{p+j}{j} \\equiv 2^p + 1 \\pmod{p^2}.</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        880.6,
+        1304.6,
+        1567.4,
+        1370.6
+      ],
+      "reading_order": 27,
+      "html": "<p>B-5 Let <math>p</math> be an odd prime and let <math>\\mathbb{Z}_p</math> denote (the field of) integers modulo <math>p</math>. How many elements are in the set</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        1021.6999999999999,
+        1392.6,
+        1407.6,
+        1430.0
+      ],
+      "reading_order": 28,
+      "html": "<math display=\"block\">\\{x^2 : x \\in \\mathbb{Z}_p\\} \\cap \\{y^2 + 1 : y \\in \\mathbb{Z}_p\\}?</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        880.6,
+        1463.0,
+        1567.4,
+        1531.1999999999998
+      ],
+      "reading_order": 29,
+      "html": "<p>B-6 Let <math>a</math> and <math>b</math> be positive numbers. Find the largest number <math>c</math>, in terms of <math>a</math> and <math>b</math>, such that</p>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Equation",
+      "bbox": [
+        1009.8,
+        1555.3999999999999,
+        1416.1,
+        1621.3999999999999
+      ],
+      "reading_order": 30,
+      "html": "<math display=\"block\">a^x b^{1-x} \\leq a \\frac{\\sinh ux}{\\sinh u} + b \\frac{\\sinh u(1-x)}{\\sinh u}</math>",
+      "skipped": false,
+      "error": false
+    },
+    {
+      "label": "Text",
+      "bbox": [
+        936.7,
+        1641.2,
+        1567.4,
+        1705.0
+      ],
+      "reading_order": 31,
+      "html": "<p>for all <math>u</math> with <math>0 &lt; |u| \\leq c</math> and for all <math>x</math>, <math>0 &lt; x &lt; 1</math>. (Note: <math>\\sinh u = (e^u - e^{-u})/2</math>.)</p>",
+      "skipped": false,
+      "error": false
+    }
+  ]
+}

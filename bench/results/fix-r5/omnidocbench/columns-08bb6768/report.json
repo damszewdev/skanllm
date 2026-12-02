@@ -1,0 +1,280 @@
+{
+  "dataset": "omnidocbench",
+  "doc": "columns-08bb6768",
+  "page": "exam_paper_en-file-putnam-archive_1991_Problems_1991_page_001.png",
+  "attributes": {
+    "data_source": "exam_paper",
+    "language": "english",
+    "layout": "1andmore_column",
+    "special_issue": [
+      "None"
+    ],
+    "subset": "v1.5"
+  },
+  "engine": "?",
+  "elapsed_s": null,
+  "has_reference_text": true,
+  "metrics": {
+    "cer": 0.0482,
+    "wer": 0.0773,
+    "cer_raw": 0.7467,
+    "wer_raw": 0.9565,
+    "gt_lines": 33,
+    "ocr_lines": 27,
+    "gt_chars": 2179,
+    "ocr_chars": 2091,
+    "order_score": 1.0,
+    "headings_ocr": 1,
+    "headings_gt": 2,
+    "tables_gt": 0,
+    "lists_gt": 0,
+    "errors": 23,
+    "error_score": 44
+  },
+  "tests": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "errors": [
+    {
+      "id": "omnidocbench/columns-08bb6768#001",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.98)",
+      "gt": "A-2 Let and be different matrices with real entries. If and , can be invertible?",
+      "ocr": "A-2 Let A and B be different matrices with real entries. If and , can be invertible?",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#002",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.93)",
+      "gt": "A-1 A rectangle has vertices as (0,0), (2,0), (0,3), and (2,3). It rotates clockwise about the point (2,0). It then rotates clockwise about the point (5,0), then clockwise about the point (7,0), and finally, clockwise about the point (10,0). (The side originally on the x-axis is now back on the x-axis.) Find the area of the region above the x-axis and below the curve traced out by the point whose ",
+      "ocr": "A-1 A rectangle has vertices as and . It rotates clockwise about the point . It then rotates clockwise about the point , then clockwise about the point , and finally, clockwise about the point . (The side originally on the -axis is now back on the -axis.) Find the area of the region above the -axis and below the curve traced out by the point whose initial position is .",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#003",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.80)",
+      "gt": "The 52nd William Lowell Putnam Mathematical Competition",
+      "ocr": "The 52nd William Lowell Putnam Mathematical Competition Saturday, December 7, 1991",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#004",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.48)",
+      "gt": "Saturday, December 7, 1991",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#005",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.71)",
+      "gt": "A-3 Find all real polynomials p(x) of degree for which",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#006",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.58)",
+      "gt": "there exist real numbers such that",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#007",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.25)",
+      "gt": ", , and",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#008",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.29)",
+      "gt": "2.",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#009",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.71)",
+      "gt": "",
+      "ocr": "A-3 Find all real polynomials of degree for which there exist real numbers such that"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#010",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 0.98)",
+      "gt": "A-5 Find the maximumvalue of",
+      "ocr": "A-5 Find the maximum value of",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#011",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.79)",
+      "gt": "each is in the sequence 1, 2, 4, ..., , ... defined by , , and , and",
+      "ocr": "each is in the sequence defined by and , and",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#012",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.78)",
+      "gt": "Let denote the number of which",
+      "ocr": "Let denote the number of which add up to , with",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#013",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.78)",
+      "gt": "add up to , with",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#014",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.29)",
+      "gt": "1.",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#015",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.25)",
+      "gt": "",
+      "ocr": ","
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#016",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica tylko w spacjach/łącznikach (podobieństwo 1.00)",
+      "gt": "B-2 Suppose and are non-constant, differentiable, realvalued functions defined on . Furthermore, suppose that for each pair of real numbers and ,",
+      "ocr": "B-2 Suppose and are non-constant, differentiable, real-valued functions defined on . Furthermore, suppose that for each pair of real numbers and ,",
+      "char_kind": "spacing"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#017",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.68)",
+      "gt": "B-1 For each integer , let , where is the greatest integer with . Define a sequence",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#018",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "missing_line",
+      "severity": 3,
+      "detail": "linia GT nie występuje w OCR (najbliższa podobna 0.65)",
+      "gt": "by and for . For what positive integers is this sequence eventually constant?",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#019",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "extra_line",
+      "severity": 1,
+      "detail": "linia OCR bez odpowiednika w GT (najbliższa 0.68)",
+      "gt": "",
+      "ocr": "B-1 For each integer , let , where is the greatest integer with . Define a sequence by and for . For what positive integers is this sequence eventually constant?"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#020",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "char_diff",
+      "severity": 1,
+      "detail": "różnica znakowa (podobieństwo 0.97)",
+      "gt": "for all with and for all . (Note: .)",
+      "ocr": "for all with and for all , . (Note: .)",
+      "char_kind": "character"
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#021",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "The 52nd William Lowell Putnam Mathematical Competition",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#022",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "heading_missing",
+      "severity": 2,
+      "detail": "nagłówek GT nie jest nagłówkiem w OCR (brak w ogóle)",
+      "gt": "Saturday, December 7, 1991",
+      "ocr": ""
+    },
+    {
+      "id": "omnidocbench/columns-08bb6768#023",
+      "dataset": "omnidocbench",
+      "doc": "columns-08bb6768",
+      "kind": "heading_false",
+      "severity": 2,
+      "detail": "nagłówek w OCR (H2) bez odpowiednika w GT",
+      "gt": "",
+      "ocr": "## The 52nd William Lowell Putnam Mathematical Competition Saturday, December 7, 1991"
+    }
+  ]
+}
