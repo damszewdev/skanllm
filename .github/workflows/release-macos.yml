@@ -171,12 +171,7 @@ jobs:
           # faktycznie dokłada katalog bundla do PATH (shutil.which go znajdzie).
           cp "$bin_dir/caesiumclt" "$bin_dir/ramalama"
           set +e
-          output=$(python -c 'import subprocess,sys
-try:
-    r=subprocess.run(sys.argv[1:], capture_output=True, text=True, timeout=180)
-except subprocess.TimeoutExpired:
-    print('doctor przekroczył limit 180 s', file=sys.stderr); sys.exit(2)
-print(r.stdout, end=''); print(r.stderr, end='', file=sys.stderr); sys.exit(r.returncode)' "$app/Contents/MacOS/skanllm" doctor 2>&1)
+          output=$(python packaging/run_with_timeout.py 180 -- "$app/Contents/MacOS/skanllm" doctor 2>&1)
           status=$?
           set -e
           rm -f "$bin_dir/ramalama"
