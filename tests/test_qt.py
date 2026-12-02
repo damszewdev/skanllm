@@ -88,13 +88,14 @@ class QtTests(unittest.TestCase):
 
     def test_ready_and_cover_pickers_use_native_dialogs(self):
         from skanllm_app.qt import pick_cover, pick_ready_files
+        from skanllm_core.i18n import Translator
 
         result = SimpleNamespace(returncode=0, stdout="/tmp/a.html\n/tmp/b.dclg\n", stderr="")
         with (
             patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/zenity"),
             patch("skanllm_app.qt.subprocess.run", return_value=result) as run,
         ):
-            paths = pick_ready_files(None, "/home/test")
+            paths = pick_ready_files(None, "/home/test", Translator("pl"))
 
         self.assertEqual(paths, ["/tmp/a.html", "/tmp/b.dclg"])
         command = run.call_args.args[0]
@@ -106,7 +107,7 @@ class QtTests(unittest.TestCase):
             patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/zenity"),
             patch("skanllm_app.qt.subprocess.run", return_value=cover) as run,
         ):
-            picked = pick_cover(None, "/home/test")
+            picked = pick_cover(None, "/home/test", Translator("pl"))
 
         self.assertEqual(picked, ["/tmp/cover.jpg"])
         self.assertIn("--file-filter=Obrazy (*.png *.jpg *.jpeg *.webp *.gif *.bmp)", run.call_args.args[0])
