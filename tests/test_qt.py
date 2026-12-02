@@ -86,6 +86,36 @@ class QtTests(unittest.TestCase):
         self.assertIn("--file-selection", command)
         self.assertIn("--file-filter=DocLang/HTML | *.dclg *.html *.htm", command)
 
+    def test_output_folder_is_remembered_between_sessions(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication
+from skanllm_app import qt
+from skanllm_app.qt import MainWindow, load_output_dir, save_output_dir
+app = QApplication([])
+previous = load_output_dir()
+try:
+    with TemporaryDirectory() as directory:
+        window = MainWindow()
+        with patch.object(qt, "pick_directory", return_value=[directory]):
+            window.choose_output()
+        assert window.output_dir.text() == directory, window.output_dir.text()
+        assert load_output_dir() == directory, load_output_dir()
+        window.close()
+        app.processEvents()
+
+        second = MainWindow()
+        assert second.output_dir.text() == directory, second.output_dir.text()
+        second.close()
+        app.processEvents()
+finally:
+    save_output_dir(previous)
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_ready_and_cover_pickers_use_native_dialogs(self):
         from skanllm_app.qt import pick_cover, pick_ready_files
         from skanllm_core.i18n import Translator

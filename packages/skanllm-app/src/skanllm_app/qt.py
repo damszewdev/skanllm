@@ -149,6 +149,19 @@ def as_bool(value) -> bool:
     return value is True or str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def load_output_dir() -> str:
+    """Last folder picked for results, kept across sessions."""
+
+    store = QSettings("skanllm", "desktop")
+    return str(store.value("output_dir", "") or "").strip()
+
+
+def save_output_dir(path: str) -> None:
+    store = QSettings("skanllm", "desktop")
+    store.setValue("output_dir", str(path))
+    store.sync()
+
+
 def load_settings() -> Settings:
     store = QSettings("skanllm", "desktop")
     values = asdict(Settings())
@@ -1140,6 +1153,9 @@ class MainWindow(QMainWindow):
         self.open_file_button.clicked.connect(self.open_last_file)
         self.open_folder_button.clicked.connect(self.open_output_folder)
         default_output = QStandardPaths.writableLocation(QStandardPaths.DownloadLocation)
+        remembered = load_output_dir()
+        if remembered and Path(remembered).expanduser().is_dir():
+            default_output = remembered
         self.output_dir.setText(default_output or str(Path.home()))
 
     def retranslate_ui(self) -> None:
@@ -1264,6 +1280,7 @@ class MainWindow(QMainWindow):
         paths = pick_directory(self, self.output_dir.text(), self.t("dialogs.output_folder"))
         if paths:
             self.output_dir.setText(paths[0])
+            save_output_dir(paths[0])
 
     def remove_selected(self) -> None:
         if self.is_working():
