@@ -200,6 +200,29 @@ def run_cli(argv: list[str], env: dict[str, str], doc_dir: Path, out_dir: Path, 
     }
 
 
+def capture_blocks(doc_dir: Path, out_dir: Path, url: str, timeout: float) -> dict:
+    """Osobny przebieg direct tylko po to, by mieć etykiety i bbox bloków.
+
+    CLI nie eksportuje bloków, a bez nich nie da się sprawdzić testów
+    `layout_kind` ani położenia żywej paginy. Tekst w ocr.md zostaje z CLI.
+    """
+    temp = out_dir / "_blocks"
+    if temp.exists():
+        shutil.rmtree(temp)
+    try:
+        info = run_direct(doc_dir, temp, url, timeout)
+        blocks = temp / "blocks.json"
+        if blocks.exists():
+            shutil.copyfile(blocks, out_dir / "blocks.json")
+            info["blocks"] = True
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
+    return {
+        "blocks_engine": info["engine"],
+        "blocks_elapsed_s": info["elapsed_s"],
+    }
+
+
 def run_direct(doc_dir: Path, out_dir: Path, url: str, timeout: float) -> dict:
     command = [
         str(ROOT / ".venv/bin/python"),

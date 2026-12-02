@@ -830,7 +830,6 @@ class MainWindow(QMainWindow):
         action_row.addStretch(1)
         action_row.addWidget(self.reexport_button)
         action_row.addWidget(self.run_button)
-        left_layout.addLayout(action_row)
 
         self.progress_group = QGroupBox(self.t("main.progress"))
         progress_layout = QVBoxLayout(self.progress_group)
@@ -851,7 +850,13 @@ class MainWindow(QMainWindow):
         left_scroll.setFrameShape(QFrame.NoFrame)
         left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         left_scroll.setWidget(left)
-        body.addWidget(left_scroll, 3)
+        left_outer = QWidget()
+        left_outer_layout = QVBoxLayout(left_outer)
+        left_outer_layout.setContentsMargins(0, 0, 0, 0)
+        left_outer_layout.setSpacing(10)
+        left_outer_layout.addWidget(left_scroll, 1)
+        left_outer_layout.addLayout(action_row)
+        body.addWidget(left_outer, 3)
 
         right = QWidget()
         right_layout = QVBoxLayout(right)
@@ -875,7 +880,9 @@ class MainWindow(QMainWindow):
         result_buttons.addStretch(1)
         result_layout.addLayout(result_buttons)
         right_layout.addWidget(self.result_group, 1)
-        body.addWidget(right, 4)
+        # Progress and result carry no critical controls, so they get at most ~40% width.
+        right.setMaximumWidth(820)
+        body.addWidget(right, 2)
 
         self.files_button.clicked.connect(self.choose_files)
         self.folder_button.clicked.connect(self.choose_folder)

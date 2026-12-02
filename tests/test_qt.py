@@ -247,6 +247,13 @@ assert window.input_tabs.count() == 2
 assert window.inputs_help.wordWrap() is True
 assert window.input_tabs.tabBar().elideMode().name == "ElideRight"
 assert window.minimumSizeHint().width() < 900
+window.resize(1440, 900)
+window.show()
+app.processEvents()
+right = window.result_group.parentWidget()
+assert right.width() <= int(1440 * 0.42), right.width()
+assert window.run_button.isVisible() and window.reexport_button.isVisible()
+window.hide()
 assert window.input_tabs.tabText(0) == "Import do OCR"
 assert window.input_tabs.tabText(1) == "Gotowy OCR (HTML/DocLang)"
 with TemporaryDirectory() as directory:

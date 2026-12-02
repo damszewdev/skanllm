@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T11:12:06",
+  "generated_at": "2026-12-02T11:13:36",
   "model": "datalab-to/surya-ocr-2.5-gguf",
   "docs": 15,
   "docs_with_reference": 5,
@@ -44,16 +44,16 @@
     "char_diff": 26,
     "missing_line": 24,
     "order_violation": 10,
+    "test_present_fail": 6,
     "special_token_artefact": 5,
-    "test_order_fail": 4,
     "merged_paragraph": 4,
     "duplicate_block": 3,
-    "test_present_fail": 3,
     "heading_missing": 3,
     "split_sentence": 3,
     "heading_false": 3,
     "table_content_missing": 2,
     "test_absent_fail": 1,
+    "test_order_fail": 1,
     "test_table_cell_fail": 1
   },
   "reports": [
@@ -177,6 +177,7 @@
             "skipped": false,
             "reason": "tekst obecny, choć miał być nieobecny (tolerancja 2)",
             "text": "Published on The Embryo Project Encyclopedia (https://embryo.asu.edu)",
+            "missing": false,
             "tags": []
           },
           "classification": {
@@ -194,6 +195,17 @@
         },
         "by_decision": {
           "script": 6
+        },
+        "category_decisions": {
+          "special_token_artefacts": {
+            "script": 4
+          },
+          "duplicated_blocks": {
+            "script": 1
+          },
+          "running_header_in_body": {
+            "script": 1
+          }
         },
         "top": [
           {
@@ -306,6 +318,7 @@
       "classification": {
         "by_category": {},
         "by_decision": {},
+        "category_decisions": {},
         "top": []
       }
     },
@@ -354,6 +367,7 @@
             "skipped": false,
             "reason": "kolejność: before=-1, after=2901",
             "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
+            "missing": false,
             "tags": []
           },
           "classification": {
@@ -369,6 +383,11 @@
         },
         "by_decision": {
           "script": 1
+        },
+        "category_decisions": {
+          "column_order": {
+            "script": 1
+          }
         },
         "top": [
           {
@@ -387,6 +406,7 @@
               "skipped": false,
               "reason": "kolejność: before=-1, after=2901",
               "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
+              "missing": false,
               "tags": []
             },
             "classification": {
@@ -443,6 +463,7 @@
             "skipped": false,
             "reason": "tekst nie znaleziony",
             "text": "fears they may not be well treated\nThis Mission is transmitted to \nRosa, who will make inquiry",
+            "missing": false,
             "tags": []
           },
           "classification": {
@@ -455,9 +476,9 @@
           "id": "olmocr_bench/old_scans-018b12d7#test02",
           "dataset": "olmocr_bench",
           "doc": "old_scans-018b12d7",
-          "kind": "test_order_fail",
+          "kind": "test_present_fail",
           "severity": 3,
-          "detail": "order: kolejność: before=-1, after=-1",
+          "detail": "order: brak obu fragmentów w OCR",
           "gt": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
           "ocr": "",
           "test": {
@@ -465,14 +486,15 @@
             "type": "order",
             "passed": false,
             "skipped": false,
-            "reason": "kolejność: before=-1, after=-1",
+            "reason": "brak obu fragmentów w OCR",
             "text": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
+            "missing": true,
             "tags": []
           },
           "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
+            "category": "missing_content",
+            "decision": "model",
+            "note": "asercja tekstu nie przeszła — treść nie została odczytana"
           }
         },
         {
@@ -491,6 +513,7 @@
             "skipped": false,
             "reason": "tekst nie znaleziony",
             "text": "dance They must address their letter to Mrs. Nellie Churchill",
+            "missing": false,
             "tags": []
           },
           "classification": {
@@ -515,6 +538,7 @@
             "skipped": false,
             "reason": "tekst nie znaleziony",
             "text": "Fairfax Station with a car load of",
+            "missing": false,
             "tags": []
           },
           "classification": {
@@ -527,9 +551,9 @@
           "id": "olmocr_bench/old_scans-018b12d7#test05",
           "dataset": "olmocr_bench",
           "doc": "old_scans-018b12d7",
-          "kind": "test_order_fail",
+          "kind": "test_present_fail",
           "severity": 3,
-          "detail": "order: kolejność: before=-1, after=-1",
+          "detail": "order: brak obu fragmentów w OCR",
           "gt": "I was the first who reached them → Bull Rn I reach Fairfax Station with",
           "ocr": "",
           "test": {
@@ -537,23 +561,24 @@
             "type": "order",
             "passed": false,
             "skipped": false,
-            "reason": "kolejność: before=-1, after=-1",
+            "reason": "brak obu fragmentów w OCR",
             "text": "I was the first who reached them → Bull Rn I reach Fairfax Station with",
+            "missing": true,
             "tags": []
           },
           "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
+            "category": "missing_content",
+            "decision": "model",
+            "note": "asercja tekstu nie przeszła — treść nie została odczytana"
           }
         },
         {
           "id": "olmocr_bench/old_scans-018b12d7#test06",
           "dataset": "olmocr_bench",
           "doc": "old_scans-018b12d7",
-          "kind": "test_order_fail",
+          "kind": "test_present_fail",
           "severity": 3,
-          "detail": "order: kolejność: before=-1, after=-1",
+          "detail": "order: brak obu fragmentów w OCR",
           "gt": "Gn Pope At the Battle at Cedar Mountain I was → Bull Rn I reach Fairfax Station with",
           "ocr": "",
           "test": {
@@ -561,25 +586,29 @@
             "type": "order",
             "passed": false,
             "skipped": false,
-            "reason": "kolejność: before=-1, after=-1",
+            "reason": "brak obu fragmentów w OCR",
             "text": "Gn Pope At the Battle at Cedar Mountain I was → Bull Rn I reach Fairfax Station with",
+            "missing": true,
             "tags": []
           },
           "classification": {
-            "category": "column_order",
-            "decision": "script",
-            "note": ""
+            "category": "missing_content",
+            "decision": "model",
+            "note": "asercja tekstu nie przeszła — treść nie została odczytana"
           }
         }
       ],
       "classification": {
         "by_category": {
-          "missing_content": 3,
-          "column_order": 3
+          "missing_content": 6
         },
         "by_decision": {
-          "model": 3,
-          "script": 3
+          "model": 6
+        },
+        "category_decisions": {
+          "missing_content": {
+            "model": 6
+          }
         },
         "top": [
           {
@@ -598,6 +627,7 @@
               "skipped": false,
               "reason": "tekst nie znaleziony",
               "text": "fears they may not be well treated\nThis Mission is transmitted to \nRosa, who will make inquiry",
+              "missing": false,
               "tags": []
             },
             "classification": {
@@ -610,9 +640,9 @@
             "id": "olmocr_bench/old_scans-018b12d7#test02",
             "dataset": "olmocr_bench",
             "doc": "old_scans-018b12d7",
-            "kind": "test_order_fail",
+            "kind": "test_present_fail",
             "severity": 3,
-            "detail": "order: kolejność: before=-1, after=-1",
+            "detail": "order: brak obu fragmentów w OCR",
             "gt": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
             "ocr": "",
             "test": {
@@ -620,14 +650,15 @@
               "type": "order",
               "passed": false,
               "skipped": false,
-              "reason": "kolejność: before=-1, after=-1",
+              "reason": "brak obu fragmentów w OCR",
               "text": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
+              "missing": true,
               "tags": []
             },
             "classification": {
-              "category": "column_order",
-              "decision": "script",
-              "note": ""
+              "category": "missing_content",
+              "decision": "model",
+              "note": "asercja tekstu nie przeszła — treść nie została odczytana"
             }
           },
           {
@@ -646,6 +677,7 @@
               "skipped": false,
               "reason": "tekst nie znaleziony",
               "text": "dance They must address their letter to Mrs. Nellie Churchill",
+              "missing": false,
               "tags": []
             },
             "classification": {
@@ -670,6 +702,7 @@
               "skipped": false,
               "reason": "tekst nie znaleziony",
               "text": "Fairfax Station with a car load of",
+              "missing": false,
               "tags": []
             },
             "classification": {
@@ -682,9 +715,9 @@
             "id": "olmocr_bench/old_scans-018b12d7#test05",
             "dataset": "olmocr_bench",
             "doc": "old_scans-018b12d7",
-            "kind": "test_order_fail",
+            "kind": "test_present_fail",
             "severity": 3,
-            "detail": "order: kolejność: before=-1, after=-1",
+            "detail": "order: brak obu fragmentów w OCR",
             "gt": "I was the first who reached them → Bull Rn I reach Fairfax Station with",
             "ocr": "",
             "test": {
@@ -692,14 +725,15 @@
               "type": "order",
               "passed": false,
               "skipped": false,
-              "reason": "kolejność: before=-1, after=-1",
+              "reason": "brak obu fragmentów w OCR",
               "text": "I was the first who reached them → Bull Rn I reach Fairfax Station with",
+              "missing": true,
               "tags": []
             },
             "classification": {
-              "category": "column_order",
-              "decision": "script",
-              "note": ""
+              "category": "missing_content",
+              "decision": "model",
+              "note": "asercja tekstu nie przeszła — treść nie została odczytana"
             }
           }
         ]
@@ -750,6 +784,7 @@
             "skipped": false,
             "reason": "komórka nie znaleziona",
             "text": "4",
+            "missing": false,
             "tags": []
           },
           "classification": {
@@ -765,6 +800,11 @@
         },
         "by_decision": {
           "model": 1
+        },
+        "category_decisions": {
+          "lost_lists_tables": {
+            "model": 1
+          }
         },
         "top": [
           {
@@ -783,6 +823,7 @@
               "skipped": false,
               "reason": "komórka nie znaleziona",
               "text": "4",
+              "missing": false,
               "tags": []
             },
             "classification": {
@@ -862,6 +903,14 @@
         "by_decision": {
           "script": 2
         },
+        "category_decisions": {
+          "special_token_artefacts": {
+            "script": 1
+          },
+          "duplicated_blocks": {
+            "script": 1
+          }
+        },
         "top": [
           {
             "id": "omni_parse_bench/education-00030-p1-56961e#artefakt",
@@ -928,6 +977,7 @@
       "classification": {
         "by_category": {},
         "by_decision": {},
+        "category_decisions": {},
         "top": []
       }
     },
@@ -963,6 +1013,7 @@
       "classification": {
         "by_category": {},
         "by_decision": {},
+        "category_decisions": {},
         "top": []
       }
     },
@@ -998,6 +1049,7 @@
       "classification": {
         "by_category": {},
         "by_decision": {},
+        "category_decisions": {},
         "top": []
       }
     },
@@ -1033,6 +1085,7 @@
       "classification": {
         "by_category": {},
         "by_decision": {},
+        "category_decisions": {},
         "top": []
       }
     },
@@ -1274,6 +1327,20 @@
         "by_decision": {
           "model": 8,
           "script": 4
+        },
+        "category_decisions": {
+          "character_errors": {
+            "model": 8
+          },
+          "extra_text": {
+            "script": 2
+          },
+          "spacing_in_numbers_hyphens": {
+            "script": 1
+          },
+          "joined_paragraphs": {
+            "script": 1
+          }
         },
         "top": [
           {
@@ -1545,6 +1612,18 @@
           "model": 3,
           "script": 2
         },
+        "category_decisions": {
+          "extra_text": {
+            "redactor": 4,
+            "script": 2
+          },
+          "character_errors": {
+            "model": 2
+          },
+          "missing_content": {
+            "model": 1
+          }
+        },
         "top": [
           {
             "id": "omnidocbench/furniture-0234340f#005",
@@ -1767,6 +1846,21 @@
           "model": 3,
           "script": 2,
           "redactor": 1
+        },
+        "category_decisions": {
+          "character_errors": {
+            "model": 1
+          },
+          "missing_content": {
+            "model": 2
+          },
+          "extra_text": {
+            "redactor": 1,
+            "script": 1
+          },
+          "joined_paragraphs": {
+            "script": 1
+          }
         },
         "top": [
           {
@@ -2949,6 +3043,36 @@
           "model": 29,
           "script": 5
         },
+        "category_decisions": {
+          "missing_content": {
+            "model": 21
+          },
+          "extra_text": {
+            "script": 2,
+            "redactor": 27
+          },
+          "character_errors": {
+            "model": 7
+          },
+          "spacing_in_numbers_hyphens": {
+            "script": 1
+          },
+          "column_order": {
+            "redactor": 5
+          },
+          "wrong_heading_levels": {
+            "redactor": 3
+          },
+          "joined_paragraphs": {
+            "script": 1
+          },
+          "split_sentences": {
+            "script": 1
+          },
+          "lost_lists_tables": {
+            "model": 1
+          }
+        },
         "top": [
           {
             "id": "omnidocbench/tables-0147a2fc#001",
@@ -3409,6 +3533,36 @@
           "model": 6,
           "redactor": 4
         },
+        "category_decisions": {
+          "extra_text": {
+            "redactor": 1,
+            "script": 1
+          },
+          "character_errors": {
+            "model": 5
+          },
+          "spacing_in_numbers_hyphens": {
+            "script": 1
+          },
+          "column_order": {
+            "script": 5
+          },
+          "wrong_heading_levels": {
+            "redactor": 3
+          },
+          "joined_paragraphs": {
+            "script": 1
+          },
+          "split_sentences": {
+            "script": 2
+          },
+          "lost_lists_tables": {
+            "model": 1
+          },
+          "duplicated_blocks": {
+            "script": 1
+          }
+        },
         "top": [
           {
             "id": "omnidocbench/tables-038ecb4c#009",
@@ -3493,9 +3647,9 @@
     "taxonomy": "bench/TAXONOMY.md",
     "by_category": {
       "extra_text": 41,
-      "missing_content": 27,
+      "missing_content": 30,
       "character_errors": 23,
-      "column_order": 14,
+      "column_order": 11,
       "wrong_heading_levels": 6,
       "special_token_artefacts": 5,
       "joined_paragraphs": 4,
@@ -3506,17 +3660,17 @@
       "running_header_in_body": 1
     },
     "by_decision": {
-      "model": 53,
+      "model": 56,
       "redactor": 44,
-      "script": 36
+      "script": 33
     },
     "per_dataset": {
       "olmocr_bench": {
         "special_token_artefacts": 4,
         "duplicated_blocks": 1,
         "running_header_in_body": 1,
-        "column_order": 4,
-        "missing_content": 3,
+        "column_order": 1,
+        "missing_content": 6,
         "lost_lists_tables": 1
       },
       "omni_parse_bench": {
@@ -3536,6 +3690,46 @@
         "duplicated_blocks": 1
       }
     },
+    "category_decisions": {
+      "special_token_artefacts": {
+        "script": 5
+      },
+      "duplicated_blocks": {
+        "script": 3
+      },
+      "running_header_in_body": {
+        "script": 1
+      },
+      "column_order": {
+        "script": 6,
+        "redactor": 5
+      },
+      "missing_content": {
+        "model": 30
+      },
+      "lost_lists_tables": {
+        "model": 3
+      },
+      "character_errors": {
+        "model": 23
+      },
+      "extra_text": {
+        "script": 8,
+        "redactor": 33
+      },
+      "spacing_in_numbers_hyphens": {
+        "script": 3
+      },
+      "joined_paragraphs": {
+        "script": 4
+      },
+      "wrong_heading_levels": {
+        "redactor": 6
+      },
+      "split_sentences": {
+        "script": 3
+      }
+    },
     "top": [
       {
         "id": "olmocr_bench/multi_column-005b7d31#test01",
@@ -3553,6 +3747,7 @@
           "skipped": false,
           "reason": "kolejność: before=-1, after=2901",
           "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
+          "missing": false,
           "tags": []
         },
         "classification": {
@@ -3577,6 +3772,7 @@
           "skipped": false,
           "reason": "tekst nie znaleziony",
           "text": "fears they may not be well treated\nThis Mission is transmitted to \nRosa, who will make inquiry",
+          "missing": false,
           "tags": []
         },
         "classification": {
@@ -3589,9 +3785,9 @@
         "id": "olmocr_bench/old_scans-018b12d7#test02",
         "dataset": "olmocr_bench",
         "doc": "old_scans-018b12d7",
-        "kind": "test_order_fail",
+        "kind": "test_present_fail",
         "severity": 3,
-        "detail": "order: kolejność: before=-1, after=-1",
+        "detail": "order: brak obu fragmentów w OCR",
         "gt": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
         "ocr": "",
         "test": {
@@ -3599,14 +3795,15 @@
           "type": "order",
           "passed": false,
           "skipped": false,
-          "reason": "kolejność: before=-1, after=-1",
+          "reason": "brak obu fragmentów w OCR",
           "text": "As a preface \nto a request that I desire to make\nat your hnds, allow me without charge → - Whn our first regt of troop enterss ths city came to the defen of Washington I commenced to look after ther wants - and",
+          "missing": true,
           "tags": []
         },
         "classification": {
-          "category": "column_order",
-          "decision": "script",
-          "note": ""
+          "category": "missing_content",
+          "decision": "model",
+          "note": "asercja tekstu nie przeszła — treść nie została odczytana"
         }
       },
       {
@@ -3625,6 +3822,7 @@
           "skipped": false,
           "reason": "tekst nie znaleziony",
           "text": "dance They must address their letter to Mrs. Nellie Churchill",
+          "missing": false,
           "tags": []
         },
         "classification": {
@@ -3649,6 +3847,7 @@
           "skipped": false,
           "reason": "tekst nie znaleziony",
           "text": "Fairfax Station with a car load of",
+          "missing": false,
           "tags": []
         },
         "classification": {
@@ -3705,6 +3904,7 @@
           "skipped": false,
           "reason": "tekst obecny, choć miał być nieobecny (tolerancja 2)",
           "text": "Published on The Embryo Project Encyclopedia (https://embryo.asu.edu)",
+          "missing": false,
           "tags": []
         },
         "classification": {
@@ -3729,6 +3929,7 @@
           "skipped": false,
           "reason": "kolejność: before=-1, after=2901",
           "text": "2 Department of Studies in Biochemistry, University of Mysore, Mysore, India; → The prevalence of hypertension (HTN) among adults is expected to rise by 60% resulting in a total of 1.56 billion affected individuals by 2025.",
+          "missing": false,
           "tags": []
         },
         "classification": {
@@ -3753,6 +3954,7 @@
           "skipped": false,
           "reason": "tekst nie znaleziony",
           "text": "fears they may not be well treated\nThis Mission is transmitted to \nRosa, who will make inquiry",
+          "missing": false,
           "tags": []
         },
         "classification": {
@@ -3777,6 +3979,7 @@
           "skipped": false,
           "reason": "komórka nie znaleziona",
           "text": "4",
+          "missing": false,
           "tags": []
         },
         "classification": {

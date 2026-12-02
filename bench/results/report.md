@@ -34,14 +34,14 @@ Model: `datalab-to/surya-ocr-2.5-gguf`  ·  dokumentów: 15  ·  ze złotym teks
 - `char_diff`: 26
 - `missing_line`: 24
 - `order_violation`: 10
+- `test_present_fail`: 6
 - `special_token_artefact`: 5
-- `test_order_fail`: 4
 - `merged_paragraph`: 4
 - `duplicate_block`: 3
-- `test_present_fail`: 3
 - `heading_missing`: 3
 - `split_sentence`: 3
 - `heading_false`: 3
 - `table_content_missing`: 2
 - `test_absent_fail`: 1
+- `test_order_fail`: 1
 - `test_table_cell_fail`: 1
