@@ -59,8 +59,6 @@
   "metadata.note": "Metadane trafią do YAML w Markdown oraz do właściwości HTML, DOCX, ODT i EPUB.",
   "messages.no_output_folder": "Brak folderu",
   "messages.no_output_folder_detail": "Wybierz istniejący folder wyników.",
-  "messages.too_large": "Za duże dokumenty",
-  "messages.too_large_detail": "Wybierz mniej niż 200 MB danych wejściowych.",
   "messages.ocr_running": "OCR w toku",
   "messages.ocr_running_detail": "Poczekaj na zakończenie przetwarzania lub zamknij aplikację po jego zakończeniu.",
   "messages.server_busy": "Operacja w toku",

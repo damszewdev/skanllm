@@ -71,6 +71,17 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(loaded[0][0].crop, b"png-bytes")
             self.assertIn("ocr-chunk", found.log_path().read_text(encoding="utf-8"))
 
+    def test_input_can_be_copied_from_a_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.pdf"
+            source.write_bytes(b"%PDF-path")
+            session = OcrSession(root / "out", source="source.pdf")
+            session.start()
+            session.add_input(0, "source.pdf", source)
+
+            self.assertEqual(session.inputs(), [("source.pdf", b"%PDF-path")])
+
     def test_finish_archives_the_log_and_failure_log_is_persistent(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -86,6 +86,18 @@ class PipelineResumeTests(unittest.TestCase):
 
             self.assertTrue((root / ".skanllm-session" / "session.json").is_file())
 
+    def test_upload_paths_are_copied_without_reading_them_first(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "duzy.pdf"
+            source.write_bytes(b"%PDF-" + b"x" * 4096)
+            out = root / "out"
+            out.mkdir()
+            payload = self.run_pipeline(out, resume=False, total_images=1, uploads=[("duzy.pdf", source)])
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertTrue((out / "wynik.md").is_file())
+
     def test_queue_reports_eta_for_the_whole_batch(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

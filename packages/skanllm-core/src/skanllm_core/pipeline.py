@@ -7,6 +7,7 @@ import io
 import json
 import os
 import secrets
+import shutil
 import signal
 import subprocess
 import sys
@@ -35,7 +36,6 @@ from .ocr import (
 )
 from .session import raw_html
 
-MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 OCR_LOCK = threading.Lock()
 DOWNLOAD_DIR = TemporaryDirectory(prefix="skanllm-downloads-")
 DOWNLOAD_ROOT = Path(DOWNLOAD_DIR.name)
@@ -62,7 +62,7 @@ def _safe_relative_path(filename: str) -> Path:
     return Path(*path.parts)
 
 
-def _save_uploads(uploads: list[tuple[str, bytes]], root: Path) -> list[Path]:
+def _save_uploads(uploads: list[tuple[str, bytes | Path]], root: Path) -> list[Path]:
     from surya.input.load import SUPPORTED_FILE_EXTENSIONS
 
     supported = set(SUPPORTED_FILE_EXTENSIONS) | DJVU_SUFFIXES
@@ -72,7 +72,11 @@ def _save_uploads(uploads: list[tuple[str, bytes]], root: Path) -> list[Path]:
         relative = _safe_relative_path(filename)
         if relative.suffix.lower() not in supported:
             raise PipelineError(f"Nieobsługiwany typ pliku: {filename}")
-        if not data:
+        source = Path(data) if isinstance(data, (str, Path)) else None
+        if source is not None:
+            if not source.is_file() or not source.stat().st_size:
+                raise PipelineError(f"Plik jest pusty: {filename}")
+        elif not data:
             raise PipelineError(f"Plik jest pusty: {filename}")
         candidate = relative
         serial = 2
@@ -82,7 +86,10 @@ def _save_uploads(uploads: list[tuple[str, bytes]], root: Path) -> list[Path]:
         used.add(candidate)
         target = root / candidate
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        if source is not None:
+            shutil.copyfile(source, target)
+        else:
+            target.write_bytes(data)
         paths.append(target)
     return paths
 
@@ -114,7 +121,7 @@ def _batch_stems(
 
 
 def _ocr_uploads(
-    uploads: list[tuple[str, bytes]],
+    uploads: list[tuple[str, bytes | Path]],
     ocr_url: str,
     parallel: int,
     dpi: int,

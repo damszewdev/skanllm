@@ -47,7 +47,6 @@ from skanllm_core.i18n import Translator, available_languages
 from skanllm_core.markdown import combine_markdown
 from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL
 from skanllm_core.pipeline import (
-    MAX_UPLOAD_BYTES,
     _import_doclang,
     _import_html,
     _import_ready,
@@ -439,7 +438,7 @@ class OcrWorker(QThread):
             uploads = []
             for path in self.paths:
                 name = path.relative_to(self.base).as_posix() if self.base else path.name
-                uploads.append((name, path.read_bytes()))
+                uploads.append((name, path))
             with managed_local_server(
                 self.settings.engine,
                 self.settings.model,
@@ -1528,10 +1527,6 @@ class MainWindow(QMainWindow):
         output = Path(self.output_dir.text()).expanduser()
         if not output.is_dir():
             QMessageBox.warning(self, self.t("messages.no_output_folder"), self.t("messages.no_output_folder_detail"))
-            return
-        total_size = sum(path.stat().st_size for path in self.files)
-        if not resume and total_size > MAX_UPLOAD_BYTES:
-            QMessageBox.warning(self, self.t("messages.too_large"), self.t("messages.too_large_detail"))
             return
         if self.last_export_documents and not self.output_paths:
             reply = QMessageBox.question(

@@ -117,7 +117,7 @@ class OcrSession:
         self.root.mkdir(parents=True, exist_ok=True)
         self._write()
 
-    def add_input(self, index: int, name: str, data: bytes) -> str:
+    def add_input(self, index: int, name: str, data: bytes | Path) -> str:
         """Persist the source bytes so OCR can resume after the app is gone."""
 
         self.root.mkdir(parents=True, exist_ok=True)
@@ -129,7 +129,10 @@ class OcrSession:
         filename = f"input/{index:04d}-{safe}{suffix}"
         target = self.root / filename
         temporary = target.with_name(target.name + _TEMP)
-        temporary.write_bytes(data)
+        if isinstance(data, (str, Path)):
+            shutil.copyfile(data, temporary)
+        else:
+            temporary.write_bytes(data)
         temporary.replace(target)
         entry = next((item for item in self.files if item.get("index") == index), None)
         if entry is None:

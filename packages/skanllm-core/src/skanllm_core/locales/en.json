@@ -59,8 +59,6 @@
   "metadata.note": "Metadata is written to YAML in Markdown and to HTML, DOCX, ODT and EPUB properties.",
   "messages.no_output_folder": "Missing output folder",
   "messages.no_output_folder_detail": "Choose an existing output folder.",
-  "messages.too_large": "Documents are too large",
-  "messages.too_large_detail": "Choose less than 200 MB of input data.",
   "messages.ocr_running": "OCR is running",
   "messages.ocr_running_detail": "Wait for processing to finish before closing the application.",
   "messages.server_busy": "Operation in progress",
