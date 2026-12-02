@@ -229,6 +229,14 @@ def normalize_list_markers(html: str) -> str:
     soup = BeautifulSoup(html, "html.parser")
     for tag in soup.find_all(["ol", "ul"]):
         if "none" in tag.get("style", "").replace(" ", "").lower():
+            stripped = False
+            for item in tag.find_all("li", recursive=False):
+                stripped = _strip_list_marker(item) or stripped
+            if stripped:
+                # The markers were real list numbers; keep the list so items
+                # stay grouped and inline markup (math, emphasis) survives.
+                del tag["style"]
+                continue
             for item in tag.find_all("li", recursive=False):
                 item.name = "p"
             tag.unwrap()
@@ -237,12 +245,38 @@ def normalize_list_markers(html: str) -> str:
     return str(soup)
 
 
+def _restore_math(fragment: Tag, math_nodes: list[tuple[str, str]]) -> None:
+    for token, raw in math_nodes:
+        for node in list(fragment.find_all(string=lambda text: token in text)):
+            parts = str(node).split(token)
+            parent = node.parent
+            if parent is None:
+                continue
+            position = parent.index(node)
+            node.extract()
+            for index, part in enumerate(parts):
+                if part:
+                    parent.insert(position, NavigableString(part))
+                    position += 1
+                if index < len(parts) - 1:
+                    math = BeautifulSoup(raw, "html.parser").find("math")
+                    if math is not None:
+                        parent.insert(position, math)
+                        position += 1
+
+
 def normalize_list_html(html: str) -> str:
     soup = BeautifulSoup(html, "html.parser")
     for tag in list(soup.find_all(["p", "div"])):
         if tag.parent is None or tag.find_parent(["ul", "ol", "pre", "code", "table"]):
             continue
-        markdown = normalize_bullet_markers(markdownify(str(tag), bullets="-").strip())
+        working = BeautifulSoup(str(tag), "html.parser")
+        math_nodes: list[tuple[str, str]] = []
+        for index, math in enumerate(working.find_all("math")):
+            token = f"SKANLLMMATH{index}TOKEN"
+            math_nodes.append((token, str(math)))
+            math.replace_with(NavigableString(token))
+        markdown = normalize_bullet_markers(markdownify(str(working), bullets="-").strip())
         lines = [line for line in markdown.splitlines() if line.strip()]
         markers = [_LIST_LINE.match(line) if is_list_line(line) else None for line in lines]
         if not any(markers) or any(
@@ -258,6 +292,7 @@ def normalize_list_html(html: str) -> str:
                 line = " " * indent + line.lstrip()
             normalized.append(line)
         fragment = BeautifulSoup(_HTML_MARKDOWN.render("\n".join(normalized)), "html.parser")
+        _restore_math(fragment, math_nodes)
         if tag.get("id") and fragment.contents and isinstance(fragment.contents[0], Tag):
             fragment.contents[0]["id"] = tag["id"]
         for child in list(fragment.contents):
@@ -301,7 +336,15 @@ def normalize_block_lists(blocks: Iterable) -> list:
             continue
         group = [blocks[index]]
         index += 1
+        page_width = next(
+            (getattr(block, "page_width", None) for block in blocks[index - 1 :] if getattr(block, "page_width", None)),
+            0,
+        )
+        max_column_shift = max(60.0, float(page_width) * 0.15)
+        first_left = _block_bbox(blocks[index - 1])[0]
         while index < len(blocks) and _list_roots(blocks[index]) is not None:
+            if abs(_block_bbox(blocks[index])[0] - first_left) > max_column_shift:
+                break  # a list in another column, not an indented sublist
             group.append(blocks[index])
             index += 1
         first = copy.copy(group[0])
