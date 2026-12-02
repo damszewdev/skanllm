@@ -519,6 +519,58 @@ def _resolve_image_breaks(pages: list[tuple[object, list]], validator, report: F
             progress("Przenoszę krótki tekst przed obraz", page_index + 1, len(pages))
 
 
+
+def _demote_numbered_runs(pages: list[tuple[object, list]]) -> int:
+    """Turn runs of short numbered headings into plain text.
+
+    A list of topics ("1. Intentional Torts", "2. Negligence", ...) is often
+    labelled as a section header by OCR. Real chapter titles are isolated; a run
+    of two or more numbered blocks in the same column, with similar height, is a list.
+    """
+
+    demoted = 0
+
+    def flush(run: list) -> None:
+        nonlocal demoted
+        if len(run) < 2:
+            return
+        for block in run:
+            soup = BeautifulSoup(str(getattr(block, "html", "") or ""), "html.parser")
+            changed = False
+            for heading in soup.find_all(_HEADING_TAG):
+                heading.name = "p"
+                heading.attrs.pop("id", None)
+                changed = True
+            if changed:
+                block.html = str(soup)
+                demoted += 1
+        run.clear()
+
+    for _, blocks in pages:
+        run: list = []
+        for block in blocks:
+            label = str(getattr(block, "label", "")).lower()
+            text = re.sub(r"\s+", " ", _block_text(block)).strip()
+            numbered = bool(_ARABIC_HEADING.match(text) or _ROMAN_HEADING.match(text))
+            short = 1 < len(text.split()) <= 12 and not text.endswith((".", "!", "?", "…"))
+            if not (numbered and short and label in {"title", "sectionheader", "heading", "section"}):
+                flush(run)
+                continue
+            if run and not _same_column(run[-1], block):
+                flush(run)
+            run.append(block)
+        flush(run)
+    return demoted
+
+
+def _same_column(left, right) -> bool:
+    lx0, ly0, _, ly1 = _bbox(left)
+    rx0, ry0, _, ry1 = _bbox(right)
+    lheight = max(1.0, ly1 - ly0)
+    rheight = max(1.0, ry1 - ry0)
+    return abs(lx0 - rx0) <= 25 and 0.5 <= lheight / rheight <= 2.0
+
+
 def _remove_repeated_blocks(pages: list[tuple[object, list]]) -> int:
     minimum = 2 if len(pages) < 8 else max(3, len(pages) // 10)
     occurrences: dict[str, set[int]] = defaultdict(set)
@@ -2238,6 +2290,7 @@ def fix_document_flow(
         return report
     report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
     report.repeated_removed += _remove_repeated_blocks(document.pages)
+    _demote_numbered_runs(document.pages)
     report.dialogue_unlisted = _unlist_dialogue_blocks(document.pages)
     if validate_order:
         _reorder_pages(document.pages, validator, report, progress)

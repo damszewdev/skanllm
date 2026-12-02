@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Probe poprawek z commita f0c7dca (nie zastępuje benchmarku).
+"""Probe poprawek pipeline'u (nie zastępuje benchmarku).
 
 Sprawdza bezpośrednio funkcje, których nie da się w pełni zmierzyć na korpusie
 jednostronicowym:
 
 - `_strip_special_tokens` — tokeny w formie `<|...|>` i `&lt;|...|&gt;`,
 - `_remove_repeated_blocks` — żywa pagina ze zmieniającą się datą (2 strony),
-- `_remove_repeated_markdown` — ten sam przypadek dla ścieżki markdown (luki),
-- prompt redaktora — czy instrukcja o numerowanych listach trafiła do promptu.
+- `_remove_repeated_markdown` — ten sam przypadek dla ścieżki markdown,
+- prompt redaktora — czy instrukcja o numerowanych listach trafiła do promptu,
+- numerowane linie — czy `fix_document_flow` robi z nich `<ol>`, i czy blok
+  oznaczony przez Suryę jako `SectionHeader`/`<h5>` nadal zostaje nagłówkiem
+  (ograniczenie bez walidatora LLM).
 
     .venv/bin/python bench/check_fixes.py
     .venv/bin/python bench/check_fixes.py --out bench/results/after-fix/FIXES_PROBE.md
@@ -109,6 +112,88 @@ def probe_repeated_blocks() -> list[dict]:
     ]
 
 
+def numbered_blocks(kind: str) -> list:
+    """Bloki numerowane w kształcie Suryi: SectionHeader/<h5> albo zwykły Text/<p>."""
+
+    def block(text: str, order: int):
+        tag = "h5" if kind == "heading" else "p"
+        return SimpleNamespace(
+            label="SectionHeader" if kind == "heading" else "Text",
+            bbox=[100, 100 + order * 80, 600, 130 + order * 80],
+            polygon=[[100, 100 + order * 80], [600, 100 + order * 80], [600, 130 + order * 80], [100, 130 + order * 80]],
+            html=f"<{tag}>{text}</{tag}>",
+            reading_order=order,
+            page_width=1000,
+            page_height=1400,
+            skipped=False,
+            error=False,
+            description="",
+            width_percent=None,
+        )
+
+    return [
+        block("1. Intentional Torts", 0),
+        block("2. Negligence", 1),
+        block("3. Damages", 2),
+    ]
+
+
+def run_fix_flow(blocks: list):
+    from skanllm_core.export import DocumentMetadata, ExportDocument
+    from skanllm_core.flow import fix_document_flow
+    from skanllm_core.markdown import document_to_markdown
+
+    document = ExportDocument("page.png", [(None, blocks)], metadata=DocumentMetadata(title="probe"))
+    report = fix_document_flow(document, validate_order=False)
+    html = " ".join(str(getattr(block, "html", "")) for block in document.pages[0][1])
+    markdown = document_to_markdown("page.png", [page_blocks for _, page_blocks in document.pages])
+    return report, html, markdown
+
+
+def probe_numbered_lists() -> list[dict]:
+    from skanllm_core.flow import _plain_list_lines
+
+    heading_lines = _plain_list_lines(numbered_blocks("heading")[0])
+    plain_lines = _plain_list_lines(numbered_blocks("plain")[0])
+
+    plain_report, plain_html, plain_md = run_fix_flow(numbered_blocks("plain"))
+    heading_report, heading_html, heading_md = run_fix_flow(numbered_blocks("heading"))
+
+    return [
+        {
+            "probe": "plain_list_lines_heading_html",
+            "input": "<h5>1. Intentional Torts</h5> (kształt Suryi)",
+            "expected": "None — resolver list tego nie widzi",
+            "actual": heading_lines,
+            "passed": heading_lines is None,
+        },
+        {
+            "probe": "plain_list_lines_paragraph_html",
+            "input": "<p>1. Intentional Torts</p>",
+            "expected": "['1. Intentional Torts']",
+            "actual": plain_lines,
+            "passed": plain_lines == ["1. Intentional Torts"],
+        },
+        {
+            "probe": "numbered_plain_blocks_become_ol",
+            "input": "3 bloki Text/<p> numerowane",
+            "expected": "0 nagłówków, <ol> w HTML",
+            "actual": f"nagłówki={plain_report.headings}, ol={'<ol' in plain_html}",
+            "passed": plain_report.headings == 0 and "<ol" in plain_html,
+            "markdown": plain_md.strip().replace("\n", " | ")[:160],
+        },
+        {
+            "probe": "numbered_heading_blocks_limitation",
+            "input": "3 bloki SectionHeader/<h5> numerowane (realny Surya)",
+            "expected": "3 nagłówki — bez walidatora LLM nic ich nie zdejmie",
+            "actual": f"nagłówki={heading_report.headings}, ol={'<ol' in heading_html}",
+            "passed": heading_report.headings == 3,
+            "expectation": "known_limit",
+            "markdown": heading_md.strip().replace("\n", " | ")[:160],
+        },
+    ]
+
+
 def probe_repeated_markdown() -> list[dict]:
     from skanllm_core.flow import _remove_repeated_markdown
 
@@ -124,7 +209,7 @@ def probe_repeated_markdown() -> list[dict]:
             "expected": 2,
             "actual": removed,
             "passed": removed == 2,
-            "note": "ścieżka markdown nadal porównuje dokładny tekst",
+            "note": "porównanie z cyframi zamienionymi na # — luka domknięta",
         }
     ]
 
@@ -156,17 +241,26 @@ def main() -> int:
     args = parser.parse_args()
 
     probes = []
-    for probe in (probe_special_tokens, probe_repeated_blocks, probe_repeated_markdown, probe_redactor_prompt):
+    for probe in (
+        probe_special_tokens,
+        probe_repeated_blocks,
+        probe_repeated_markdown,
+        probe_redactor_prompt,
+        probe_numbered_lists,
+    ):
         try:
             probes.extend(probe())
         except Exception as error:  # noqa: BLE001 - pokaż, która sonda padła
             probes.append({"probe": probe.__name__, "passed": False, "actual": f"{type(error).__name__}: {error}"})
 
-    passed = sum(1 for probe in probes if probe["passed"])
+    fixes = [probe for probe in probes if probe.get("expectation") != "known_limit"]
+    limits = [probe for probe in probes if probe.get("expectation") == "known_limit"]
+    passed = sum(1 for probe in fixes if probe["passed"])
     lines = [
-        "# Sondy poprawek (commit f0c7dca)",
+        "# Sondy poprawek pipeline'u",
         "",
-        f"Wynik: **{passed}/{len(probes)}** sond zaliczonych.",
+        f"Poprawki: **{passed}/{len(fixes)}** sond zaliczonych. "
+        f"Ograniczenia: **{sum(1 for probe in limits if probe['passed'])}/{len(limits)}** potwierdzone.",
         "",
         "| sonda | oczekiwano | wynik | status |",
         "| --- | --- | --- | --- |",
@@ -182,10 +276,17 @@ def main() -> int:
         lines.append(f"| `{probe['probe']}` | {expected} | {actual} | {status} |")
     lines += ["", "## Szczegóły", ""]
     for probe in probes:
-        if probe["passed"] and probe["probe"] != "repeated_markdown_digit_collapse":
+        if probe["passed"] and probe["probe"] not in {
+            "repeated_markdown_digit_collapse",
+            "numbered_heading_blocks_limitation",
+        }:
             continue
         lines.append(f"### `{probe['probe']}`")
         lines.append(f"- wejście: {probe.get('input', '')}")
+        lines.append(f"- oczekiwano: {probe.get('expected', '')}")
+        lines.append(f"- wynik: {probe.get('actual', '')}")
+        if probe.get("markdown"):
+            lines.append(f"- markdown: `{probe['markdown']}`")
         if probe.get("note"):
             lines.append(f"- uwaga: {probe['note']}")
         lines.append("")

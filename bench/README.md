@@ -152,13 +152,16 @@ w tym top 5 błędów z przykładem GT/OCR.
 ### 6. Porównanie i audyt
 
 ```bash
-.venv/bin/python bench/compare.py     # bench/results/COMPARISON.md: delty per dataset/kategoria/decyzja
-.venv/bin/python bench/audit.py       # bench/results/after-fix/EXTRA_TEXT_AUDIT.md: co zniknęło i dlaczego
-.venv/bin/python bench/check_fixes.py # sondy funkcji (tokeny, żywa pagina, prompt redaktora)
+.venv/bin/python bench/compare.py     # COMPARISON.md: baseline / after-fix1 / after-fix2
+.venv/bin/python bench/compare.py --runs baseline=… fix1=… fix2=… --out …
+.venv/bin/python bench/audit.py       # after-fix/EXTRA_TEXT_AUDIT.md: co zniknęło i dlaczego
+.venv/bin/python bench/check_fixes.py # sondy funkcji (tokeny, żywa pagina, prompt, listy)
 ```
 
-`compare.py` czyta dwa `report.json` i liczy `after - before` (ujemne = lepiej dla
-CER/WER/błędów). `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
+`compare.py` przyjmuje listę `label=ścieżka` do `report.json` (pierwszy to baseline)
+i liczy delty względem baseline (ujemne = lepiej dla CER/WER/błędów). Domyślnie
+porównuje `results/report.json`, `results/after-fix/report.json` i
+`results/after-fix2/report.json`. `audit.py` wyjaśnia każdą przetrwałą linię `extra_text`: etykieta,
 bbox, pozycja `y` względem krawędzi, pokrycie z figurą GT — czyli czy reguła nie
 zadziałała, czy linia wcale nie jest żywą paginą.
 
@@ -219,6 +222,34 @@ i 1 linia powstała ze scalenia bloków. Szczegóły z bbox i pozycją `y`:
 Wysoki CER jednej strony (gazeta, ~0,46) to głównie zamieniona kolejność artykułów
 w układzie wielokolumnowym, nie zły odczyt znaków — dlatego raport podaje medianę
 obok średniej.
+
+### Runda 2 (commit efe855c): markdown + nagłówki redaktora
+
+| kategoria | baseline | after-fix1 | after-fix2 |
+| --- | ---: | ---: | ---: |
+| `extra_text` | 41 | 26 | 26 |
+| `running_header_in_body` | 1 | 0 | 0 |
+| `special_token_artefacts` | 5 | 0 | 0 |
+| `wrong_heading_levels` | 6 | 6 | 6 |
+| `column_order` | 10 | 10 | 10 |
+| `joined_paragraphs` | 4 | 8 | 8 |
+| `missing_content` | 30 | 34 | 34 |
+| CER / WER | 0,1344 / 0,1761 | 0,1188 / 0,1603 | 0,1188 / 0,1603 |
+
+Replay2 jest **identyczny** z replay1 i to jest poprawny wynik, nie brak pomiaru:
+
+- `_remove_repeated_markdown` działa tylko dla `document.markdown_pages` (LightOnOCR,
+  Chrome Lens). Surya zapisuje bloki, więc ta ścieżka nie jest w replayu w ogóle
+  wołana. Sonda `repeated_markdown_digit_collapse` przechodzi teraz 2/2.
+- `FlowEditor.headings` wymaga modelu redaktora; replay jest scripts-only, więc
+  decyzje podejmują heurystyki.
+- Numerowane linie z `tables-038ecb4c` **nie** zamieniają się na `<ol>`, bo Surya
+  oznacza je jako `SectionHeader` z `<h5>`. Konwersja `<p>1. …</p>` → `<ol>` idzie
+  przez `normalize_list_html`, które dotyka tylko `p`/`div` — `<h5>` zostaje.
+  Dodatkowo `_plain_list_lines` robi z `<h5>` `markdownify` → `"##### 1. …"`, co nie
+  jest linią listy, więc `_resolve_block_lists` w ogóle nie widzi bloku. Zwykłe
+  `<p>` staje się `<ol>` (sonda `numbered_plain_blocks_become_ol`), nagłówkowy
+  wariant zostaje nagłówkiem (`numbered_heading_blocks_limitation`).
 
 ## Pliki
 

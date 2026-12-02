@@ -660,6 +660,34 @@ class FlowTests(unittest.TestCase):
         self.assertNotIn("THE TIMES", joined)
         self.assertIn("Treść trzecia.", joined)
 
+    def test_runs_of_numbered_headings_become_text(self):
+        image = Image.new("RGB", (1000, 2200), "white")
+        document = ExportDocument("list.pdf", [(image, [
+            block("SectionHeader", "<h5>1. Intentional Torts</h5>", 0, (165, 1186, 376, 1219)),
+            block("SectionHeader", "<h5>2. Negligence</h5>", 1, (165, 1525, 323, 1562)),
+            block("SectionHeader", "<h5>3. Damages</h5>", 2, (165, 1881, 376, 1916)),
+            block("Text", "<p>Treść rozdziału.</p>", 3, (100, 400, 900, 460)),
+        ])])
+
+        fix_document_flow(document)
+
+        html = " ".join(item.html for item in document.pages[0][1])
+        self.assertNotIn("<h5>1.", html)
+        self.assertNotIn("<h5>2.", html)
+        self.assertNotIn("1. Intentional Torts", [entry.text for entry in document.toc_entries])
+        self.assertIn("Intentional Torts", html)
+
+    def test_isolated_numbered_heading_stays_a_heading(self):
+        image = Image.new("RGB", (1000, 2200), "white")
+        document = ExportDocument("chapter.pdf", [(image, [
+            block("SectionHeader", "<h5>1. Chapter One</h5>", 0, (165, 200, 700, 260)),
+            block("Text", "<p>Treść rozdziału.</p>", 1, (100, 400, 900, 460)),
+        ])])
+
+        fix_document_flow(document)
+
+        self.assertEqual([entry.text for entry in document.toc_entries], ["1. Chapter One"])
+
     def test_spatial_order_fixes_two_column_sequence_without_model(self):
         image = Image.new("RGB", (1000, 800), "white")
         blocks = [
