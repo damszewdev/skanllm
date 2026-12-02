@@ -7,7 +7,6 @@ import io
 import json
 import os
 import secrets
-import shutil
 import signal
 import subprocess
 import sys
@@ -64,11 +63,18 @@ def _safe_relative_path(filename: str) -> Path:
     return Path(*path.parts)
 
 
-def _save_uploads(uploads: list[tuple[str, bytes | Path]], root: Path) -> list[Path]:
+def _prepare_inputs(uploads: list[tuple[str, bytes | Path]], root: Path) -> tuple[list[Path], list[str]]:
+    """Resolve uploads to readable paths, copying only in-memory data.
+
+    Desktop inputs arrive as paths on the user's disk, so they are read in place
+    instead of being copied into /tmp (which may be a small tmpfs or quota).
+    """
+
     from surya.input.load import SUPPORTED_FILE_EXTENSIONS
 
     supported = set(SUPPORTED_FILE_EXTENSIONS) | DJVU_SUFFIXES
-    paths = []
+    paths: list[Path] = []
+    names: list[str] = []
     used = set()
     for filename, data in uploads:
         relative = _safe_relative_path(filename)
@@ -86,14 +92,15 @@ def _save_uploads(uploads: list[tuple[str, bytes | Path]], root: Path) -> list[P
             candidate = relative.with_name(f"{relative.stem}-{serial}{relative.suffix}")
             serial += 1
         used.add(candidate)
-        target = root / candidate
-        target.parent.mkdir(parents=True, exist_ok=True)
         if source is not None:
-            shutil.copyfile(source, target)
+            paths.append(source)
         else:
+            target = root / candidate
+            target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-        paths.append(target)
-    return paths
+            paths.append(target)
+        names.append(candidate.as_posix())
+    return paths, names
 
 
 def _batch_stems(
@@ -260,10 +267,12 @@ def _ocr_uploads(
             session.finish()
 
     try:
-        with TemporaryDirectory(prefix="skanllm-web-") as directory:
+        with TemporaryDirectory(prefix="skanllm-inputs-") as directory:
             root = Path(directory)
-            paths = sorted(_save_uploads(uploads, root), key=_natural_key)
-            names = [path.relative_to(root).as_posix() for path in paths]
+            sources, source_names = _prepare_inputs(uploads, root)
+            order = sorted(range(len(sources)), key=lambda item: _natural_key(source_names[item]))
+            paths = [sources[item] for item in order]
+            names = [source_names[item] for item in order]
             if progress:
                 progress({"type": "start", "total": len(paths), "files": names, "engine": engine})
             for index, path in enumerate(paths):
