@@ -118,8 +118,24 @@
         "tests_rate": 0.8571428571428571,
         "errors": 431
       },
-      "categories": {},
-      "decisions": {}
+      "categories": {
+        "missing_content": 161,
+        "character_errors": 92,
+        "extra_text": 50,
+        "duplicated_blocks": 33,
+        "wrong_heading_levels": 31,
+        "spacing_in_numbers_hyphens": 25,
+        "joined_paragraphs": 18,
+        "lost_lists_tables": 8,
+        "column_order": 7,
+        "split_sentences": 5,
+        "running_header_in_body": 1
+      },
+      "decisions": {
+        "model": 259,
+        "script": 97,
+        "redactor": 75
+      }
     },
     {
       "label": "fix-r5",
@@ -298,42 +314,42 @@
       "baseline": 107,
       "release-0.4.6": 65,
       "fix-r1": 50,
-      "fix-r3": 0,
+      "fix-r3": 50,
       "fix-r5": 49
     },
     "running_header_in_body": {
       "baseline": 2,
       "release-0.4.6": 1,
       "fix-r1": 1,
-      "fix-r3": 0,
+      "fix-r3": 1,
       "fix-r5": 1
     },
     "wrong_heading_levels": {
       "baseline": 32,
       "release-0.4.6": 31,
       "fix-r1": 31,
-      "fix-r3": 0,
+      "fix-r3": 31,
       "fix-r5": 31
     },
     "column_order": {
       "baseline": 17,
       "release-0.4.6": 14,
       "fix-r1": 7,
-      "fix-r3": 0,
+      "fix-r3": 7,
       "fix-r5": 7
     },
     "joined_paragraphs": {
       "baseline": 9,
       "release-0.4.6": 17,
       "fix-r1": 18,
-      "fix-r3": 0,
+      "fix-r3": 18,
       "fix-r5": 18
     },
     "missing_content": {
       "baseline": 163,
       "release-0.4.6": 177,
       "fix-r1": 162,
-      "fix-r3": 0,
+      "fix-r3": 161,
       "fix-r5": 160
     },
     "special_token_artefacts": {
@@ -347,35 +363,35 @@
       "baseline": 92,
       "release-0.4.6": 83,
       "fix-r1": 94,
-      "fix-r3": 0,
+      "fix-r3": 92,
       "fix-r5": 92
     },
     "duplicated_blocks": {
       "baseline": 40,
       "release-0.4.6": 31,
       "fix-r1": 33,
-      "fix-r3": 0,
+      "fix-r3": 33,
       "fix-r5": 33
     },
     "spacing_in_numbers_hyphens": {
       "baseline": 24,
       "release-0.4.6": 23,
       "fix-r1": 25,
-      "fix-r3": 0,
+      "fix-r3": 25,
       "fix-r5": 25
     },
     "lost_lists_tables": {
       "baseline": 8,
       "release-0.4.6": 8,
       "fix-r1": 8,
-      "fix-r3": 0,
+      "fix-r3": 8,
       "fix-r5": 8
     },
     "split_sentences": {
       "baseline": 13,
       "release-0.4.6": 7,
       "fix-r1": 5,
-      "fix-r3": 0,
+      "fix-r3": 5,
       "fix-r5": 5
     }
   },

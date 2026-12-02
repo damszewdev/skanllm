@@ -24,26 +24,26 @@
 
 | kategoria | baseline | release-0.4.6 | fix-r1 | fix-r3 | fix-r5 | Δ fix-r5 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `extra_text` | 107 | 65 | 50 | 0 | 49 | -58 |
-| `running_header_in_body` | 2 | 1 | 1 | 0 | 1 | -1 |
-| `wrong_heading_levels` | 32 | 31 | 31 | 0 | 31 | -1 |
-| `column_order` | 17 | 14 | 7 | 0 | 7 | -10 |
-| `joined_paragraphs` | 9 | 17 | 18 | 0 | 18 | +9 |
-| `missing_content` | 163 | 177 | 162 | 0 | 160 | -3 |
+| `extra_text` | 107 | 65 | 50 | 50 | 49 | -58 |
+| `running_header_in_body` | 2 | 1 | 1 | 1 | 1 | -1 |
+| `wrong_heading_levels` | 32 | 31 | 31 | 31 | 31 | -1 |
+| `column_order` | 17 | 14 | 7 | 7 | 7 | -10 |
+| `joined_paragraphs` | 9 | 17 | 18 | 18 | 18 | +9 |
+| `missing_content` | 163 | 177 | 162 | 161 | 160 | -3 |
 | `special_token_artefacts` | 5 | 0 | 0 | 0 | 0 | -5 |
-| `character_errors` | 92 | 83 | 94 | 0 | 92 | +0 |
-| `duplicated_blocks` | 40 | 31 | 33 | 0 | 33 | -7 |
-| `spacing_in_numbers_hyphens` | 24 | 23 | 25 | 0 | 25 | +1 |
-| `lost_lists_tables` | 8 | 8 | 8 | 0 | 8 | +0 |
-| `split_sentences` | 13 | 7 | 5 | 0 | 5 | -8 |
+| `character_errors` | 92 | 83 | 94 | 92 | 92 | +0 |
+| `duplicated_blocks` | 40 | 31 | 33 | 33 | 33 | -7 |
+| `spacing_in_numbers_hyphens` | 24 | 23 | 25 | 25 | 25 | +1 |
+| `lost_lists_tables` | 8 | 8 | 8 | 8 | 8 | +0 |
+| `split_sentences` | 13 | 7 | 5 | 5 | 5 | -8 |
 
 ## Decyzje
 
 | decyzja | baseline | release-0.4.6 | fix-r1 | fix-r3 | fix-r5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `model` | 261 | 266 | 262 | 0 | 258 |
-| `redactor` | 125 | 89 | 75 | 0 | 74 |
-| `script` | 126 | 102 | 97 | 0 | 97 |
+| `model` | 261 | 266 | 262 | 259 | 258 |
+| `redactor` | 125 | 89 | 75 | 75 | 74 |
+| `script` | 126 | 102 | 97 | 97 | 97 |
 
 ## Strony zmienione: baseline → fix-r5
 
