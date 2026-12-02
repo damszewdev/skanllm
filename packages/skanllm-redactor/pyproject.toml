@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skanllm-redactor"
-version = "0.4.0"
+version = "0.4.1"
 description = "Instrukcje redaktora AI skanLLM: kolejność bloków, scalanie, dialogi, listy i nagłówki"
 license = { text = "MIT" }
 readme = "README.md"
