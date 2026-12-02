@@ -2513,6 +2513,10 @@ def fix_document_flow(
     fixes: dict | None = None,
 ) -> FlowReport:
     report = FlowReport()
+    if _enabled(fixes, "generate_metadata") and document.metadata is not None:
+        from .metadata import fill_metadata
+
+        document.metadata = fill_metadata(document).metadata
     early_profile = (
         _infer_toc_profile(document.pages)
         if document.markdown_pages is None and document.pdf_toc is None and document.pages

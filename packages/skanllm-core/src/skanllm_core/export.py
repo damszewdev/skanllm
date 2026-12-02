@@ -95,6 +95,18 @@ def metadata_frontmatter(metadata: DocumentMetadata | None) -> str:
     return "\n".join(lines)
 
 
+def _merge_metadata(preferred: DocumentMetadata | None, fallback: DocumentMetadata | None) -> DocumentMetadata | None:
+    """Keep generated values when the user left their field empty."""
+
+    if preferred is None or fallback is None:
+        return preferred or fallback
+    values = {}
+    for name in ("kind", "title", "author", "publisher", "year", "identifier", "language", "cover"):
+        chosen = str(getattr(preferred, name, "") or "").strip()
+        values[name] = chosen or str(getattr(fallback, name, "") or "").strip()
+    return DocumentMetadata(**values)
+
+
 def _metadata_from_documents(documents: list[ExportDocument]) -> DocumentMetadata | None:
     return next((document.metadata for document in documents if document.metadata is not None), None)
 
@@ -994,7 +1006,10 @@ def export_documents(
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = safe_stem(name)
     if metadata is not None:
-        documents = [replace(document, metadata=metadata) for document in documents]
+        documents = [
+            replace(document, metadata=_merge_metadata(metadata, document.metadata))
+            for document in documents
+        ]
     from .flow import document_toc
 
     if output_format == "doclang":

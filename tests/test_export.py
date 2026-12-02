@@ -556,6 +556,27 @@ class CoverTests(unittest.TestCase):
         self.assertIn("data:image/jpeg;base64,", html)
         self.assertLess(html.index("cover-page"), html.index('<h1 class="document-title"'))
 
+    def test_reexport_metadata_keeps_generated_fields_from_documents(self):
+        image = Image.new("RGB", (120, 160), "white")
+        document = ExportDocument(
+            "book.pdf",
+            [(image, [block("Text", "<p>Treść</p>")])],
+            metadata=DocumentMetadata(title="Wygenerowany tytuł", author="Autor z tekstu", language="pl"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = export_documents(
+                [document],
+                root,
+                "html",
+                "book",
+                metadata=DocumentMetadata(language="pl"),
+            )
+            html = target.read_text(encoding="utf-8")
+
+        self.assertIn("<title>Wygenerowany tytuł</title>", html)
+        self.assertIn('content="Autor z tekstu"', html)
+
     def test_explicit_cover_survives_reexport_without_document_metadata(self):
         image = Image.new("RGB", (120, 160), "white")
         document = ExportDocument("book.pdf", [(image, [block("Text", "<p>Treść</p>")])])

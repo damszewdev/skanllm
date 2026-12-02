@@ -273,5 +273,7 @@
   "fixes.llm_merge_help": "Model decyduje, które fragmenty tworzą jedno zdanie.",
   "fixes.llm_headings": "AI: nagłówki i poziomy",
   "fixes.llm_headings_help": "Model wskazuje nagłówki i nadaje im poziom.",
-  "main.untitled": "dokument"
+  "main.untitled": "dokument",
+  "fixes.generate_metadata": "Uzupełniaj puste metadane",
+  "fixes.generate_metadata_help": "Wypełnia brakujące pola (tytuł, autor, wydawca, rok, ISBN/DOI, język) na podstawie tekstu dokumentu; nie nadpisuje wpisanych wartości."
 }

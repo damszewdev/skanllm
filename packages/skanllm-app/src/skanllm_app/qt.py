@@ -88,6 +88,7 @@ class Fixes:
 
     strip_tokens: bool = True
     page_furniture: bool = True
+    generate_metadata: bool = True
     numbered_runs: bool = True
     dialogue_lists: bool = True
     merge_lines: bool = True
@@ -108,6 +109,7 @@ FIX_GROUPS = (
         (
             ("strip_tokens", "fixes.strip_tokens", "fixes.strip_tokens_help"),
             ("page_furniture", "fixes.page_furniture", "fixes.page_furniture_help"),
+            ("generate_metadata", "fixes.generate_metadata", "fixes.generate_metadata_help"),
             ("numbered_runs", "fixes.numbered_runs", "fixes.numbered_runs_help"),
             ("dialogue_lists", "fixes.dialogue_lists", "fixes.dialogue_lists_help"),
             ("merge_lines", "fixes.merge_lines", "fixes.merge_lines_help"),
