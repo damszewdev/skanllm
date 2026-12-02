@@ -295,5 +295,6 @@
   "main.session_none_title": "Brak sesji",
   "main.session_none_detail": "Wybrany katalog nie zawiera sesji .skanllm-session z zapisanym postępem.",
   "main.session_summary": "Sesja: {files} plików, {pages} stron, gotowe {complete}. Log: {log}",
-  "dialogs.choose_session": "Wybierz folder sesji"
+  "dialogs.choose_session": "Wybierz folder sesji",
+  "progress.auto_batch": "Duża kolejka — włączam tryb batch"
 }

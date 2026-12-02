@@ -154,6 +154,20 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIn("queue_eta_seconds", page_events[0])
             self.assertEqual(done_events[-1]["queue_eta_seconds"], 0)
 
+    def test_large_queue_switches_to_batch_without_a_flag(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            uploads = [(f"skan-{index:02d}.png", f"img-{index}".encode()) for index in range(51)]
+            payload = self.run_pipeline(root, resume=False, total_images=1, uploads=uploads)
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(len(payload["files"]), 51)
+            self.assertEqual(len(payload["results"]), 51)
+            self.assertTrue(all(result.get("saved_path") for result in payload["results"]))
+            written = sorted(path.name for path in root.glob("*.md"))
+            self.assertEqual(len(written), 51)
+            self.assertIn("skan-00.md", written)
+
     def test_success_without_resume_removes_the_session(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

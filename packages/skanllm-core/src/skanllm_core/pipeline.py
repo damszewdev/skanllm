@@ -38,6 +38,7 @@ from .session import raw_html
 OCR_LOCK = threading.Lock()
 LARGE_DOCUMENT_PAGES = 40
 PAGE_BATCH = 16
+AUTO_BATCH_FILES = 50
 DOWNLOAD_DIR = TemporaryDirectory(prefix="skanllm-downloads-")
 DOWNLOAD_ROOT = Path(DOWNLOAD_DIR.name)
 
@@ -273,6 +274,12 @@ def _ocr_uploads(
             order = sorted(range(len(sources)), key=lambda item: _natural_key(source_names[item]))
             paths = [sources[item] for item in order]
             names = [source_names[item] for item in order]
+            if not batch and len(paths) > AUTO_BATCH_FILES:
+                batch = True
+                if session is not None:
+                    session.log("batch", "auto batch dla dużej kolejki", files=len(paths))
+                if progress:
+                    progress({"type": "output-stage", "stage": "Duża kolejka: tryb batch", "stage_key": "progress.auto_batch"})
             if progress:
                 progress({"type": "start", "total": len(paths), "files": names, "engine": engine})
             for index, path in enumerate(paths):

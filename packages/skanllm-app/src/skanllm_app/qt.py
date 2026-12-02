@@ -47,6 +47,7 @@ from skanllm_core.i18n import Translator, available_languages
 from skanllm_core.markdown import combine_markdown
 from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL
 from skanllm_core.pipeline import (
+    AUTO_BATCH_FILES,
     _import_doclang,
     _import_html,
     _import_ready,
@@ -1627,16 +1628,8 @@ class MainWindow(QMainWindow):
             )
             if reply != QMessageBox.StandardButton.Yes:
                 return
-        if not resume and not self.batch.isChecked() and len(self.files) > 50:
-            reply = QMessageBox.question(
-                self,
-                self.t("messages.large_batch"),
-                self.t("messages.large_batch_detail", files=len(self.files)),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.Yes,
-            )
-            if reply == QMessageBox.StandardButton.Yes:
-                self.batch.setChecked(True)
+        if not self.batch.isChecked() and len(self.files) > AUTO_BATCH_FILES:
+            self.batch.setChecked(True)
         self.output_paths = []
         self.last_markdown = ""
         self.last_export_documents = []

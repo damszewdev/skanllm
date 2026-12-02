@@ -295,5 +295,6 @@
   "main.session_none_title": "No session",
   "main.session_none_detail": "The selected folder has no .skanllm-session with saved progress.",
   "main.session_summary": "Session: {files} files, {pages} pages, {complete} complete. Log: {log}",
-  "dialogs.choose_session": "Choose session folder"
+  "dialogs.choose_session": "Choose session folder",
+  "progress.auto_batch": "Large queue — enabling batch mode"
 }
