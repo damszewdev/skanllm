@@ -499,6 +499,40 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(document.toc_entries[0].text, "Rozdział 1")
         self.assertIn('id="flow-0"', document.pages[1][1][0].html)
 
+    def test_toc_toggle_keeps_scanned_toc_and_skips_generated_entries(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (
+                image,
+                [
+                    block("TableOfContents", "<table><tr><td>Spis treści</td></tr></table>", 0),
+                    block("Text", "<p>Rozdział 1 ........ 5</p>", 1),
+                ],
+            ),
+            (
+                image,
+                [
+                    block("SectionHeader", "<p>Rozdział 1</p>", 0),
+                    block("Text", "<p>Treść rozdziału.</p>", 1),
+                ],
+            ),
+        ]
+        document = ExportDocument("test.pdf", pages)
+
+        report = fix_document_flow(document, fixes={"toc": False})
+
+        self.assertFalse(report.scanned_toc_removed)
+        self.assertEqual(
+            [item.label for item in document.pages[0][1]],
+            ["TableOfContents", "Text"],
+        )
+        self.assertNotIn(
+            "TOCPlaceholder",
+            [item.label for _, blocks in document.pages for item in blocks],
+        )
+        self.assertEqual(document.toc_entries, [])
+        self.assertIn("Rozdział 1", document.pages[1][1][0].html)
+
     def test_pdf_toc_links_chapter_to_heading_near_outline_page(self):
         image = Image.new("RGB", (1000, 1400), "white")
         pages = [

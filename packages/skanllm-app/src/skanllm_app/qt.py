@@ -94,6 +94,7 @@ class Fixes:
     dialogue_lists: bool = True
     merge_lines: bool = True
     reorder_blocks: bool = True
+    toc: bool = True
     llm_order: bool = True
     llm_image_breaks: bool = True
     llm_list_levels: bool = True
@@ -116,6 +117,7 @@ FIX_GROUPS = (
             ("dialogue_lists", "fixes.dialogue_lists", "fixes.dialogue_lists_help"),
             ("merge_lines", "fixes.merge_lines", "fixes.merge_lines_help"),
             ("reorder_blocks", "fixes.reorder_blocks", "fixes.reorder_blocks_help"),
+            ("toc", "fixes.toc", "fixes.toc_help"),
         ),
     ),
     (
@@ -1766,6 +1768,7 @@ class MainWindow(QMainWindow):
             "chunk_pages": self.settings.pandoc_chunk_pages,
             "webp_images": self.settings.webp_images,
             "include_images": self.settings.grounding,
+            "toc": self.settings.fixes.toc,
         }
         if not self.batch.isChecked():
             stem = safe_stem(self.filename.text().strip() or self.t("main.untitled"))

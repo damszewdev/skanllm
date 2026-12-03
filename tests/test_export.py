@@ -73,6 +73,21 @@ class ExportTests(unittest.TestCase):
         self.assertIn("aspect-ratio:900/1200", html)
         self.assertIn("left:10.0000%", html)
 
+    def test_html_toc_can_be_disabled(self):
+        image = Image.new("RGB", (100, 100), "white")
+        document = ExportDocument(
+            "doc.pdf",
+            [(image, [block("SectionHeader", "<h1>Rozdział</h1>", 0)])],
+            toc_entries=[TocEntry(1, "Rozdział", "flow-0", 1)],
+        )
+
+        with_toc = render_html("doc", [document])
+        without_toc = render_html("doc", [document], toc=False)
+
+        self.assertIn('<nav class="skanllm-toc"', with_toc)
+        self.assertNotIn('<nav class="skanllm-toc"', without_toc)
+        self.assertIn("Rozdział", without_toc)
+
     def test_html_includes_document_metadata(self):
         image = Image.new("RGB", (100, 100), "white")
         metadata = DocumentMetadata(

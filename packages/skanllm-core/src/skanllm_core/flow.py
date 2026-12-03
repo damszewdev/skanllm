@@ -2525,13 +2525,15 @@ def fix_document_flow(
             from .metadata import fill_metadata
 
             document.metadata = fill_metadata(document).metadata
+    toc_enabled = _enabled(fixes, "toc")
     early_profile = (
         _infer_toc_profile(document.pages)
-        if document.markdown_pages is None and document.pdf_toc is None and document.pages
+        if toc_enabled and document.markdown_pages is None and document.pdf_toc is None and document.pages
         else None
     )
     if document.markdown_pages is not None:
-        report.scanned_toc_removed = _strip_scanned_toc_markdown(document.markdown_pages)
+        if toc_enabled:
+            report.scanned_toc_removed = _strip_scanned_toc_markdown(document.markdown_pages)
         if _enabled(fixes, "page_furniture"):
             report.repeated_removed += _remove_repeated_markdown(document.markdown_pages)
         report.blocks_merged += _merge_continued_markdown_tables(document.markdown_pages)
@@ -2543,17 +2545,22 @@ def fix_document_flow(
             for page in document.markdown_pages
         ]
         report.blocks_merged += _merge_markdown_pages(document.markdown_pages)
-        entries = _process_markdown_headings(document.markdown_pages, anchor_prefix)
-        if document.pdf_toc is not None:
-            document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, entries)
-            _apply_toc_headings(document, document.toc_entries, force=True)
+        if toc_enabled:
+            entries = _process_markdown_headings(document.markdown_pages, anchor_prefix)
+            if document.pdf_toc is not None:
+                document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, entries)
+                _apply_toc_headings(document, document.toc_entries, force=True)
+            else:
+                profile = _infer_toc_profile(entries=entries)
+                document.toc_entries = _ensure_toc_anchors(document, _unify_toc(entries, profile), anchor_prefix)
+                _apply_toc_headings(document, document.toc_entries, force=profile.structured)
+            report.headings = len(document.toc_entries)
         else:
-            profile = _infer_toc_profile(entries=entries)
-            document.toc_entries = _ensure_toc_anchors(document, _unify_toc(entries, profile), anchor_prefix)
-            _apply_toc_headings(document, document.toc_entries, force=profile.structured)
-        report.headings = len(document.toc_entries)
+            document.toc_entries = []
+            document.toc_profile = None
         return report
-    report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
+    if toc_enabled:
+        report.scanned_toc_removed = _strip_scanned_toc_blocks(document.pages)
     if _enabled(fixes, "page_furniture"):
         report.repeated_removed += _remove_repeated_blocks(document.pages)
     if _enabled(fixes, "numbered_runs"):
@@ -2585,6 +2592,11 @@ def fix_document_flow(
         document.pages, anchor_prefix, validator if _enabled(fixes, "llm_headings") else None
     )
     entries = _dedupe_headings(headings)
+    if not toc_enabled:
+        document.toc_entries = []
+        document.toc_profile = None
+        report.headings = len(entries)
+        return report
     if document.pdf_toc is not None:
         document.toc_entries = _apply_pdf_toc(document, document.pdf_toc, anchor_prefix, headings)
         _insert_default_toc_placeholder(document, document.toc_entries)

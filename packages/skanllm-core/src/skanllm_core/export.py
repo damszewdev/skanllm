@@ -524,6 +524,7 @@ def render_html(
     webp_images: bool = False,
     include_images: bool = True,
     toc_pages: bool = True,
+    toc: bool = True,
 ) -> str:
     documents = list(documents)
     metadata = _metadata_from_documents(documents)
@@ -572,7 +573,7 @@ def render_html(
             for _, blocks in getattr(document, "pages", [])
             for block in blocks
         )
-        if document.toc_entries and not has_toc_placeholder:
+        if toc and document.toc_entries and not has_toc_placeholder:
             parts.append(_toc_html(document.toc_entries, include_pages=toc_pages))
         if document.markdown_pages is not None:
             parts.append(_markdown_pages_html(document.markdown_pages))
@@ -589,7 +590,7 @@ def render_html(
             parts.append(f'<section class="{page_class}" data-page="{page_number}"{style}>')
             for block_number, block in enumerate(sorted(blocks, key=lambda item: item.reading_order), start=1):
                 if str(getattr(block, "label", "")) == "TOCPlaceholder":
-                    if document.toc_entries:
+                    if toc and document.toc_entries:
                         parts.append(_toc_html(document.toc_entries, include_pages=toc_pages))
                     continue
                 if str(getattr(block, "label", "")) == "TOCBlank":
@@ -931,6 +932,7 @@ def export_document(
     webp_images: bool = False,
     include_images: bool = True,
     keep_ocr_formats: bool = True,
+    toc: bool = True,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
@@ -949,7 +951,7 @@ def export_document(
         for _, blocks in getattr(document, "pages", [])
         for block in blocks
     )
-    toc = bool(entries) and (output_format == "epub" or not has_toc_block)
+    with_toc = toc and bool(entries) and (output_format == "epub" or not has_toc_block)
     toc_depth = max((entry.level for entry in entries), default=6)
     keep_ocr = keep_ocr_formats or output_format == "html"
     with contextlib.ExitStack() as stack:
@@ -965,7 +967,7 @@ def export_document(
             output_stem,
             html_path,
             entries,
-            toc=toc,
+            toc=with_toc,
             toc_depth=toc_depth,
             webp_images=webp_images,
             include_images=include_images,
@@ -999,6 +1001,7 @@ def _export_with_html(
                 webp_images=webp_images,
                 include_images=include_images,
                 toc_pages=output_format != "odt",
+                toc=toc,
             ),
             chosen_cover,
             output_format,
@@ -1037,6 +1040,7 @@ def export_documents(
     include_images: bool = True,
     keep_ocr_formats: bool = True,
     metadata: DocumentMetadata | None = None,
+    toc: bool = True,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
@@ -1087,6 +1091,7 @@ def export_documents(
                 webp_images=webp_images,
                 include_images=include_images,
                 toc_pages=output_format != "odt",
+                toc=toc,
             ),
             cover_image,
             output_format,
@@ -1110,7 +1115,7 @@ def export_documents(
         output_path,
         output_format,
         chunk_pages=chunk_pages,
-        toc=any(toc_entries) and (output_format == "epub" or not has_toc_block),
+        toc=toc and any(toc_entries) and (output_format == "epub" or not has_toc_block),
         toc_depth=toc_depth,
         metadata=_metadata_from_documents(documents),
         cover_image=cover_image,

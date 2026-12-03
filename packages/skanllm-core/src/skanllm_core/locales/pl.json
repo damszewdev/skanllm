@@ -296,5 +296,7 @@
   "main.session_none_detail": "Wybrany katalog nie zawiera sesji .skanllm-session z zapisanym postępem.",
   "main.session_summary": "Sesja: {files} plików, {pages} stron, gotowe {complete}. Log: {log}",
   "dialogs.choose_session": "Wybierz folder sesji",
-  "progress.auto_batch": "Duża kolejka — włączam tryb batch"
+  "progress.auto_batch": "Duża kolejka — włączam tryb batch",
+  "fixes.toc": "Generuj spis treści",
+  "fixes.toc_help": "Buduje spis treści i nagłówki z wykrytych nagłówków lub zakładek PDF. Po wyłączeniu wynik nie dostaje dodanego spisu ani nagłówków z zakładek, a oryginalna strona spisu ze skanu zostaje."
 }
