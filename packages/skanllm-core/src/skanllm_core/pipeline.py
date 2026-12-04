@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import gc
 import io
 import json
 import os
@@ -548,6 +549,7 @@ def _ocr_uploads(
         if manager is not None:
             manager.stop()
 
+    gc.collect()
     export_data = [document["export"] for document in documents]
     if metadata is not None:
         for document in export_data:
@@ -573,6 +575,7 @@ def _ocr_uploads(
             if flow_qwen:
                 try:
                     _stop_local_server()
+                    _wait_server_down(ocr_url)
                     _start_local_server(editor.reference, ocr_url, ctx_size=editor.ctx_size, parallel=1, timeout=900)
                     validator_started = True
                     validator = FlowEditor(ocr_url, editor.reference, editor.label, spec=editor)
@@ -1052,6 +1055,19 @@ def _start_local_server(
     if result.returncode != 0:
         details = (result.stderr or result.stdout).strip()
         raise PipelineError(details or "Nie udało się uruchomić serwera OCR.")
+
+
+def _wait_server_down(url: str, timeout: float = 60.0) -> None:
+    """Give the old model time to leave RAM before another one starts."""
+
+    from .server import _server_info
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        healthy, _ = _server_info(url)
+        if not healthy:
+            return
+        time.sleep(0.5)
 
 
 def _stop_local_server() -> None:

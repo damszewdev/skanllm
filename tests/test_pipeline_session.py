@@ -159,6 +159,16 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIn("queue_eta_seconds", page_events[0])
             self.assertEqual(done_events[-1]["queue_eta_seconds"], 0)
 
+    def test_editor_waits_until_the_previous_server_leaves_memory(self):
+        answers = iter([(True, ["surya"]), (True, ["surya"]), (False, [])])
+        with (
+            patch("skanllm_core.server._server_info", side_effect=lambda url: next(answers)),
+            patch.object(pipeline.time, "sleep", return_value=None) as sleep,
+        ):
+            pipeline._wait_server_down("http://127.0.0.1:18080/v1", timeout=5)
+
+        self.assertEqual(sleep.call_count, 2)
+
     def test_large_queue_switches_to_batch_without_a_flag(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

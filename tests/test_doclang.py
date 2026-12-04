@@ -2,6 +2,7 @@ import base64
 import io
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,7 +15,7 @@ from skanllm_core.doclang import (
     export_to_doclang,
     validate_doclang,
 )
-from skanllm_core.export import DocumentMetadata, ExportDocument
+from skanllm_core.export import DocumentMetadata, ExportDocument, _write_doclang
 
 
 def block(label: str, html: str, order: int, bbox: list[float], **extra):
@@ -37,6 +38,20 @@ class DocLangTests(unittest.TestCase):
         buffer = io.BytesIO()
         Image.new("RGB", (2, 2), "red").save(buffer, format="WEBP")
         self.image_uri = "data:image/webp;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+    def test_streaming_export_writes_valid_doclang_for_many_pages(self):
+        text = block("Text", "<p>Treść</p>", 0, [10, 60, 300, 90])
+        document = ExportDocument("big.pdf", [(self.image, [text]) for _ in range(4)])
+
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "skanllm_core.doclang.DOCLANG_STREAM_PAGES", 0
+        ):
+            target = _write_doclang(document, Path(directory), "big")
+            xml = target.read_text(encoding="utf-8")
+
+        validate_doclang(xml)
+        self.assertEqual(xml.count("page_break"), 3)
+        self.assertEqual(xml.count("<text"), 4)
 
     def test_export_embeds_page_scan_loaded_from_disk(self):
         with tempfile.TemporaryDirectory() as directory:

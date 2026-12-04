@@ -320,6 +320,57 @@ def _cover_page_image(document, size: tuple[float, float]) -> Image.Image | None
     return canvas
 
 
+def _append_blocks(parent, blocks, page_size, document_size, include_images: bool) -> None:
+    """Append every rendered block of one page to ``parent``."""
+
+    for block in sorted(blocks, key=lambda item: getattr(item, "reading_order", 0)):
+        label = str(getattr(block, "label", "") or "")
+        key = label.lower().rstrip("+")
+        has_image = key in {"picture", "figure", "diagram"} and (
+            getattr(block, "image_src", "") or getattr(block, "crop", None) is not None
+        )
+        if getattr(block, "skipped", False) and not has_image:
+            continue
+        if key in {"pageheader", "page_header"}:
+            element = ET.SubElement(parent, _q("page_header"))
+            _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+            continue
+        if key in {"pagefooter", "page_footer"}:
+            element = ET.SubElement(parent, _q("page_footer"))
+            _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+            continue
+        if key in {"sectionheader", "title", "heading", "section"}:
+            level = _heading_level(block)
+            if level:
+                element = ET.SubElement(parent, _q("heading"), {"level": str(level)})
+                _add_location(element, block, page_size, document_size)
+                _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+            else:
+                element = ET.SubElement(parent, _q("text"))
+                _add_location(element, block, page_size, document_size)
+                _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+            continue
+        if key in {"picture", "figure", "diagram"}:
+            if include_images:
+                _append_picture(parent, block, page_size, document_size)
+            continue
+        if key in {"listgroup", "list"}:
+            _append_list(parent, block, page_size, document_size)
+            continue
+        if key == "table":
+            _append_table(parent, block, page_size, document_size)
+            continue
+        if key in {"equation", "formula"}:
+            _append_formula(parent, block, page_size, document_size)
+            continue
+        if key in {"caption", "footnote", "bibliography", "reference", "index"}:
+            element = ET.SubElement(parent, _q("text"))
+            _add_location(element, block, page_size, document_size)
+            _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
+            continue
+        _append_text(parent, block, page_size, document_size)
+
+
 def export_to_doclang(document, *, include_images: bool = True, include_page_images: bool = True) -> str:
     """Render an ``ExportDocument`` as a self-contained DocLang XML string."""
 
@@ -361,53 +412,76 @@ def export_to_doclang(document, *, include_images: bool = True, include_page_ima
         page_size = (float(image.width), float(image.height)) if image is not None else document_size
         if include_images and include_page_images and image is not None:
             _append_page_image(root, image, document_size)
-        for block in sorted(blocks, key=lambda item: getattr(item, "reading_order", 0)):
-            label = str(getattr(block, "label", "") or "")
-            key = label.lower().rstrip("+")
-            has_image = key in {"picture", "figure", "diagram"} and (
-                getattr(block, "image_src", "") or getattr(block, "crop", None) is not None
-            )
-            if getattr(block, "skipped", False) and not has_image:
-                continue
-            if key in {"pageheader", "page_header"}:
-                element = ET.SubElement(root, _q("page_header"))
-                _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
-                continue
-            if key in {"pagefooter", "page_footer"}:
-                element = ET.SubElement(root, _q("page_footer"))
-                _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
-                continue
-            if key in {"sectionheader", "title", "heading", "section"}:
-                level = _heading_level(block)
-                if level:
-                    element = ET.SubElement(root, _q("heading"), {"level": str(level)})
-                    _add_location(element, block, page_size, document_size)
-                    _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
-                else:
-                    element = ET.SubElement(root, _q("text"))
-                    _add_location(element, block, page_size, document_size)
-                    _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
-                continue
-            if key in {"picture", "figure", "diagram"}:
-                if include_images:
-                    _append_picture(root, block, page_size, document_size)
-                continue
-            if key in {"listgroup", "list"}:
-                _append_list(root, block, page_size, document_size)
-                continue
-            if key == "table":
-                _append_table(root, block, page_size, document_size)
-                continue
-            if key in {"equation", "formula"}:
-                _append_formula(root, block, page_size, document_size)
-                continue
-            if key in {"caption", "footnote", "bibliography", "reference", "index"}:
-                element = ET.SubElement(root, _q("text"))
-                _add_location(element, block, page_size, document_size)
-                _append_inline(element, NavigableString(_html_text(str(getattr(block, "html", "") or ""))))
-                continue
-            _append_text(root, block, page_size, document_size)
+        _append_blocks(root, blocks, page_size, document_size, include_images)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
+
+
+DOCLANG_STREAM_PAGES = 80
+
+
+def _chunk(element) -> str:
+    return ET.tostring(element, encoding="unicode") + "\n"
+
+
+def iter_doclang_chunks(document, *, include_images: bool = True, include_page_images: bool = True):
+    """Yield one DocLang fragment per page so huge documents stay out of RAM."""
+
+    ET.register_namespace("", DOCLANG_NS)
+    document_size = _document_size(document)
+    root = ET.Element(_q("doclang"), {"version": DOCLANG_VERSION})
+    head = ET.SubElement(root, _q("head"))
+    ET.SubElement(head, _q("default_resolution"), {"width": f"{document_size[0]:.0f}", "height": f"{document_size[1]:.0f}"})
+    values = _metadata_values(document)
+    if values:
+        meta = ET.SubElement(head, _q("meta"))
+        for key, value in values.items():
+            ET.SubElement(meta, _q("entry"), {"name": key}).text = value
+    header = ET.tostring(root, encoding="unicode")
+    closing = "</doclang>"
+    if not header.endswith(closing):
+        raise RuntimeError("Nie udało się otworzyć dokumentu DocLang.")
+    yield '<?xml version="1.0" encoding="UTF-8"?>\n' + header[: -len(closing)] + "\n"
+
+    cover = _cover_page_image(document, document_size) if include_images and include_page_images else None
+    pages = getattr(document, "pages", [])
+    if not pages and getattr(document, "markdown_pages", None):
+        batch = ET.Element("batch")
+        if cover is not None:
+            _append_page_image(batch, cover, document_size)
+        for page_index, page in enumerate(document.markdown_pages, start=1):
+            if page_index > 1 or cover is not None:
+                ET.SubElement(batch, _q("page_break"))
+            _append_markdown(batch, page)
+        for element in list(batch):
+            yield _chunk(element)
+        yield closing + "\n"
+        return
+
+    batch = ET.Element("batch")
+    if cover is not None:
+        _append_page_image(batch, cover, document_size)
+        ET.SubElement(batch, _q("page_break"))
+    for element in list(batch):
+        yield _chunk(element)
+
+    for page_index, (image, blocks) in enumerate(pages, start=1):
+        batch = ET.Element("batch")
+        if page_index > 1:
+            ET.SubElement(batch, _q("page_break"))
+        if image is None and include_images and (
+            getattr(document, "page_images", None) or getattr(document, "source", None)
+        ):
+            from .export import page_bitmap
+
+            image = page_bitmap(document, page_index - 1)
+        page_size = (float(image.width), float(image.height)) if image is not None else document_size
+        if include_images and include_page_images and image is not None:
+            _append_page_image(batch, image, document_size)
+        _append_blocks(batch, blocks, page_size, document_size, include_images)
+        for element in list(batch):
+            yield _chunk(element)
+        del image
+    yield closing + "\n"
 
 
 @contextmanager

@@ -912,10 +912,16 @@ def convert_html(
 
 
 def _write_doclang(document: ExportDocument, output_dir: Path, stem: str) -> Path:
-    from .doclang import export_to_doclang, validate_doclang
+    from .doclang import DOCLANG_STREAM_PAGES, export_to_doclang, iter_doclang_chunks, validate_doclang
     from .doclang_rules import normalize_doclang
 
     target = output_dir / f"{stem}.dclg"
+    pages = len(getattr(document, "pages", None) or []) or len(getattr(document, "markdown_pages", None) or [])
+    if pages > DOCLANG_STREAM_PAGES:
+        with target.open("w", encoding="utf-8") as stream:
+            for chunk in iter_doclang_chunks(document):
+                stream.write(chunk)
+        return target
     xml = normalize_doclang(export_to_doclang(document))
     validate_doclang(xml)
     target.write_text(xml, encoding="utf-8")
