@@ -122,9 +122,28 @@ class OcrSession:
         return session
 
     def start(self) -> None:
-        self.stop()
+        if self.root.exists():
+            self.archive()
         self.root.mkdir(parents=True, exist_ok=True)
         self._write()
+
+    def archive(self) -> Path | None:
+        """Move the checkpoint aside so nothing is lost when a session is loaded."""
+
+        if not self.root.exists():
+            return None
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        target = self.root.with_name(f"{SESSION_DIR}-{stamp}")
+        serial = 2
+        while target.exists():
+            target = self.root.with_name(f"{SESSION_DIR}-{stamp}-{serial}")
+            serial += 1
+        try:
+            self.root.rename(target)
+        except OSError:
+            return None
+        self.files = []
+        return target
 
     def add_input(self, index: int, name: str, data: bytes | Path) -> str:
         """Persist the source bytes so OCR can resume after the app is gone."""
@@ -177,7 +196,7 @@ class OcrSession:
         entry = self.entry(index)
         return int(entry.get("pages", 0)) if entry else 0
 
-    def save_blocks(self, index: int, name: str, pages: list, *, complete: bool, html: str = "") -> None:
+    def save_blocks(self, index: int, name: str, pages: list, *, complete: bool, html: str = "") -> Path | None:
         self.root.mkdir(parents=True, exist_ok=True)
         filename = f"blocks-{index:04d}.json"
         target = self.root / filename
@@ -196,9 +215,9 @@ class OcrSession:
             self.files.sort(key=lambda item: int(item.get("index", 0)))
         entry.update({"name": name, "blocks": filename, "pages": len(pages), "complete": bool(complete)})
         if html:
-            self.save(index, name, html, pages=len(pages), complete=complete)
-        else:
-            self._write()
+            return self.save(index, name, html, pages=len(pages), complete=complete)
+        self._write()
+        return None
 
     def load_blocks(self, index: int) -> list[list]:
         entry = self.entry(index)

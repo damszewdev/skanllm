@@ -104,6 +104,37 @@ class SessionTests(unittest.TestCase):
             self.assertIn("test failure", text)
             self.assertIn("RuntimeError: boom", text)
 
+    def test_loading_a_session_archives_it_instead_of_deleting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="ksiazka.pdf")
+            session.start()
+            session.save(0, "ksiazka.pdf", "<html>page</html>", pages=1, complete=True)
+            session.log("file-done", "gotowe", file="ksiazka.pdf")
+
+            archived = session.archive()
+
+            self.assertIsNotNone(archived)
+            self.assertIsNone(OcrSession.find(root))
+            self.assertFalse((root / ".skanllm-session").exists())
+            self.assertTrue((archived / "ocr-0000.html").is_file())
+            self.assertIn("file-done", (archived / "events.jsonl").read_text(encoding="utf-8"))
+
+    def test_start_archives_old_progress_instead_of_erasing_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = OcrSession(root, source="stary.pdf")
+            first.start()
+            first.save(0, "stary.pdf", "<html>old</html>", pages=1, complete=True)
+
+            second = OcrSession(root, source="nowy.pdf")
+            second.start()
+
+            archived = list(root.glob(".skanllm-session-*"))
+            self.assertTrue(archived)
+            self.assertTrue((archived[0] / "ocr-0000.html").is_file())
+            self.assertEqual((root / ".skanllm-session" / "session.json").is_file(), True)
+
     def test_finished_session_is_not_offered(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

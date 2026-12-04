@@ -1252,7 +1252,7 @@ class MainWindow(QMainWindow):
                 stem = safe_stem(Path(session.source).stem)
                 if not self.filename.text().strip():
                     self.filename.setText(stem)
-            session.stop()
+            session.archive()
         elif choice == "discard":
             session.stop()
 
@@ -1439,9 +1439,11 @@ class MainWindow(QMainWindow):
             return
         self.input_tabs.setCurrentIndex(1)
         self.set_ready_files(paths)
-        self.session.stop()
+        archived = self.session.archive()
         self.session = None
-        self.session_status.setText(self.t("main.session_none"))
+        self.session_status.setText(
+            self.t("main.session_archived", folder=archived) if archived else self.t("main.session_none")
+        )
         self.session_resume_button.setEnabled(False)
         self.session_ready_button.setEnabled(False)
 

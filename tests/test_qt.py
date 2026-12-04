@@ -257,6 +257,9 @@ with TemporaryDirectory() as directory:
     assert window.input_tabs.currentIndex() == 1
     assert window.filename.text() == "ksiazka", window.filename.text()
     assert not (Path(directory) / ".skanllm-session").exists()
+    archived = list(Path(directory).glob(".skanllm-session-*"))
+    assert archived, "session checkpoint was deleted instead of archived"
+    assert (archived[0] / "ocr-0000.html").is_file()
     window.close()
 app.processEvents()
 """

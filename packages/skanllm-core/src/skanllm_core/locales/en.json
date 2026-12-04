@@ -298,5 +298,6 @@
   "dialogs.choose_session": "Choose session folder",
   "progress.auto_batch": "Large queue — enabling batch mode",
   "fixes.toc": "Generate table of contents",
-  "fixes.toc_help": "Builds a table of contents and headings from detected headings or PDF bookmarks. When off, the result gets no added TOC or bookmark headings, and the original scanned TOC page stays."
+  "fixes.toc_help": "Builds a table of contents and headings from detected headings or PDF bookmarks. When off, the result gets no added TOC or bookmark headings, and the original scanned TOC page stays.",
+  "main.session_archived": "Session archived in {folder} — blocks and log were kept."
 }

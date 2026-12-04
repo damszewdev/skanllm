@@ -8,6 +8,7 @@ import io
 import json
 import os
 import secrets
+import shutil
 import signal
 import subprocess
 import sys
@@ -136,6 +137,24 @@ def _batch_stems(
 
 
 PAGES_DIR = ".skanllm-pages"
+CLEAN_DIR = "clean OCR"
+
+
+def _publish_clean_html(output_dir: Path | None, name: str, source: Path | str | None) -> Path | None:
+    """Keep the raw OCR HTML in a visible folder, before any fixes run."""
+
+    if output_dir is None or source is None:
+        return None
+    source = Path(source)
+    if not source.is_file():
+        return None
+    target = Path(output_dir) / CLEAN_DIR / f"{safe_stem(name)}.html"
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+    except OSError:
+        return None
+    return target
 
 
 def _page_images_dir(output_dir: Path | None, root: Path, index: int, name: str) -> Path:
@@ -335,6 +354,7 @@ def _ocr_uploads(
                         else:
                             export_doc = ExportDocument(name, [(None, page) for page in pages], layout=False, cover=saved_cover, pdf_toc=_pdf_toc(path))
                         export_doc.metadata = metadata or DocumentMetadata(title=Path(name).stem, language=system_language())
+                        _publish_clean_html(output_dir, name, session.root / str(saved.get("html", "")) if saved.get("html") else None)
                         documents.append({"index": index, "name": name, "markdown": document_markdown(export_doc), "export": export_doc})
                         session.log("file-skip", "plik już rozpoznany", file=name, index=index)
                         if progress:
@@ -502,11 +522,13 @@ def _ocr_uploads(
                         thumbnail.thumbnail((800, 800))
                         export_doc.cover = thumbnail
                     if session is not None:
+                        clean_ocr = raw_html(export_doc)
                         if export_doc.pages:
-                            session.save_blocks(index, name, [blocks for _, blocks in export_doc.pages], complete=True, html=raw_html(export_doc))
+                            saved_html = session.save_blocks(index, name, [blocks for _, blocks in export_doc.pages], complete=True, html=clean_ocr)
                         else:
                             session.save_markdown(index, name, export_doc.markdown_pages or [], complete=True)
-                            session.save(index, name, raw_html(export_doc), pages=len(export_doc.markdown_pages or []), complete=True)
+                            saved_html = session.save(index, name, clean_ocr, pages=len(export_doc.markdown_pages or []), complete=True)
+                        _publish_clean_html(output_dir, name, saved_html)
                         if export_doc.cover is not None:
                             session.save_cover(index, export_doc.cover)
                         elif export_doc.pages and export_doc.pages[0][0] is not None:

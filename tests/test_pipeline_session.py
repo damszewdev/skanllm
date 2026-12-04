@@ -183,6 +183,30 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertEqual(len(written), 51)
             self.assertIn("skan-00.md", written)
 
+    def test_clean_ocr_html_is_published_before_fixes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = self.run_pipeline(root, resume=False, total_images=1)
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            clean = root / "clean OCR" / "skan.html"
+            self.assertTrue(clean.is_file())
+            self.assertIn("strona 1", clean.read_text(encoding="utf-8"))
+
+    def test_resume_republishes_clean_ocr_html_from_the_checkpoint(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="wynik", engine="surya", dpi=192)
+            session.start()
+            session.add_input(0, "skan.pdf", b"%PDF-fake")
+            session.save_blocks(0, "skan.pdf", [[page_block("strona 1")]], complete=True, html="<html>strona 1</html>")
+
+            payload = self.run_pipeline(root, resume=True, total_images=1)
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            clean = root / "clean OCR" / "skan.html"
+            self.assertEqual(clean.read_text(encoding="utf-8"), "<html>strona 1</html>")
+
     def test_success_without_resume_removes_the_session(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
