@@ -299,5 +299,6 @@
   "progress.auto_batch": "Duża kolejka — włączam tryb batch",
   "fixes.toc": "Generuj spis treści",
   "fixes.toc_help": "Buduje spis treści i nagłówki z wykrytych nagłówków lub zakładek PDF. Po wyłączeniu wynik nie dostaje dodanego spisu ani nagłówków z zakładek, a oryginalna strona spisu ze skanu zostaje.",
-  "main.session_archived": "Sesja zarchiwizowana w {folder} — bloki i log zostały zachowane."
+  "main.session_archived": "Sesja zarchiwizowana w {folder} — bloki i log zostały zachowane.",
+  "main.session_archive_summary": "Archiwum {date}: {files} plików, {pages} stron, gotowe {complete}. Log: {log}"
 }

@@ -17,6 +17,7 @@ import traceback
 from pathlib import Path
 
 SESSION_DIR = ".skanllm-session"
+ARCHIVE_DIR = ".skanllm-archive"
 LOG_DIR = ".skanllm-logs"
 MANIFEST = "session.json"
 
@@ -102,6 +103,8 @@ class OcrSession:
         """Open a session from its own directory or from the output folder."""
 
         path = Path(path).expanduser()
+        if (path / MANIFEST).is_file():
+            return cls.open_archive(path)
         if path.name == SESSION_DIR:
             return cls.find(path.parent)
         return cls.find(path)
@@ -128,22 +131,55 @@ class OcrSession:
         self._write()
 
     def archive(self) -> Path | None:
-        """Move the checkpoint aside so nothing is lost when a session is loaded."""
+        """Move the checkpoint into .skanllm-archive so nothing is ever lost."""
 
-        if not self.root.exists():
+        if (
+            not self.root.exists()
+            or self.root.name.startswith(SESSION_DIR + "-")
+            or self.root.parent.name == ARCHIVE_DIR
+        ):
             return None
+        root = self.output_dir / ARCHIVE_DIR
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        target = self.root.with_name(f"{SESSION_DIR}-{stamp}")
+        target = root / stamp
         serial = 2
         while target.exists():
-            target = self.root.with_name(f"{SESSION_DIR}-{stamp}-{serial}")
+            target = root / f"{stamp}-{serial}"
             serial += 1
         try:
+            target.parent.mkdir(parents=True, exist_ok=True)
             self.root.rename(target)
         except OSError:
             return None
         self.files = []
         return target
+
+    @classmethod
+    def archives(cls, output_dir: Path) -> list[Path]:
+        """Every saved checkpoint in the output folder, newest first."""
+
+        base = Path(output_dir)
+        found = [path for path in (base / ARCHIVE_DIR).glob("*") if (path / MANIFEST).is_file()]
+        found.extend(path for path in base.glob(f"{SESSION_DIR}-*") if (path / MANIFEST).is_file())
+        return sorted({path.resolve() for path in found}, key=lambda path: path.name, reverse=True)
+
+    @classmethod
+    def open_archive(cls, path: Path) -> "OcrSession | None":
+        """Open an archived checkpoint for reading, without touching the files."""
+
+        root = Path(path).expanduser()
+        if (root / SESSION_DIR / MANIFEST).is_file():
+            root = root / SESSION_DIR
+        try:
+            data = json.loads((root / MANIFEST).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if not isinstance(data, dict):
+            return None
+        session = cls(root.parent, source=str(data.get("source", "")), engine=str(data.get("engine", "")), dpi=int(data.get("dpi", 0) or 0))
+        session.root = root
+        session.files = [item for item in data.get("files", []) if isinstance(item, dict)]
+        return session
 
     def add_input(self, index: int, name: str, data: bytes | Path) -> str:
         """Persist the source bytes so OCR can resume after the app is gone."""
@@ -335,7 +371,7 @@ class OcrSession:
         return {"files": len(self.files), "complete": complete, "pages": pages}
 
     def finish(self) -> None:
-        """Archive the event log, then remove the checkpoint directory."""
+        """Archive the event log and keep the whole checkpoint as a recovery copy."""
 
         log = self.log_path()
         if log.is_file():
@@ -346,23 +382,32 @@ class OcrSession:
                 shutil.copy2(log, target)
             except OSError:
                 pass
+        payload = self._payload(finished=True)
+        try:
+            (self.root / MANIFEST).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError:
+            pass
+        self.archive()
+
+    def stop(self) -> None:
+        """Explicit discard: the only path that deletes a checkpoint."""
+
         shutil.rmtree(self.root, ignore_errors=True)
         self.files = []
 
-    def stop(self) -> None:
-        shutil.rmtree(self.root, ignore_errors=True)
-
-    def _write(self) -> None:
-        payload = {
-            "version": 1,
-            "finished": False,
+    def _payload(self, *, finished: bool = False) -> dict:
+        return {
+            "version": 2,
+            "finished": bool(finished),
             "updated": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "source": self.source,
             "engine": self.engine,
             "dpi": self.dpi,
             "files": self.files,
         }
+
+    def _write(self) -> None:
         target = self.root / MANIFEST
         temporary = target.with_name(target.name + _TEMP)
-        temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporary.write_text(json.dumps(self._payload(), ensure_ascii=False, indent=2), encoding="utf-8")
         temporary.replace(target)

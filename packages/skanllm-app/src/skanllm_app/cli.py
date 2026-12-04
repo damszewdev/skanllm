@@ -369,6 +369,31 @@ def _doctor(_args: argparse.Namespace) -> int:
     return 0 if ramalama and runtime and healthy and MODEL_ID in models else 1
 
 
+def _recover(args: argparse.Namespace) -> int:
+    from skanllm_core.recovery import restore, scan, summary
+
+    folder = args.folder.expanduser().resolve()
+    if not folder.is_dir():
+        raise RuntimeError(f"Katalog nie istnieje: {folder}")
+    artifacts = scan(folder)
+    if not artifacts:
+        print(f"Nie znaleziono checkpointów OCR w: {folder}")
+        return 1
+    stats = summary(artifacts)
+    print(f"Znaleziono {stats['files']} plików w {stats['checkpoints']} checkpointach, {stats['pages']} stron.")
+    for item in artifacts:
+        state = "gotowe" if item.complete else "częściowe"
+        print(f"  [{item.age}] {item.name} — {item.pages} str., {state}")
+    if args.list:
+        return 0
+    output = (args.output or folder / "recovered").expanduser().resolve()
+    restored = restore(artifacts, output, args.format)
+    for path in restored:
+        print(f"Zapisano: {path}")
+    print(f"Odzyskano {len(restored)} plików do {output}")
+    return 0
+
+
 def _pdf_toc(path: Path):
     if path.suffix.lower() != ".pdf":
         return None
@@ -462,6 +487,13 @@ def _parser() -> argparse.ArgumentParser:
     ocr.add_argument("--format", choices=sorted(EXPORT_FORMATS), default="markdown", help="format dokumentu wyjściowego")
     ocr.add_argument("--webp-images", action=argparse.BooleanOptionalAction, default=False, help="konwertuj wycięte obrazy do WebP przez CaesiumCLT")
     ocr.set_defaults(func=_ocr)
+
+    recover = commands.add_parser("recover", help="odzyskaj OCR z sesji i archiwów")
+    recover.add_argument("folder", type=Path, nargs="?", default=Path("."), help="katalog wyników z checkpointami")
+    recover.add_argument("-o", "--output", type=Path, default=None, help="katalog odzyskanych plików (domyślnie recovered)")
+    recover.add_argument("--format", choices=["html", "doclang", *sorted(PANDOC_FORMATS)], default="html")
+    recover.add_argument("--list", action="store_true", help="tylko pokaż, co da się odzyskać")
+    recover.set_defaults(func=_recover)
 
     doclang = commands.add_parser("doclang", help="wyeksportuj DocLang XML do HTML/EPUB/DOCX/ODT")
     doclang.add_argument("input", type=Path, help="plik .dclg")

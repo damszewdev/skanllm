@@ -229,6 +229,44 @@ app.processEvents()
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_archived_session_opens_from_the_choose_session_tab(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication
+from skanllm_app import qt
+from skanllm_app.qt import MainWindow
+from skanllm_core.session import OcrSession
+app = QApplication([])
+with TemporaryDirectory() as directory:
+    output = Path(directory) / "wyniki"
+    output.mkdir()
+    session = OcrSession(output, source="gazeta.pdf")
+    session.start()
+    session.save(0, "gazeta.pdf", "<html>strona</html>", pages=1, complete=True)
+    session.finish()
+    archives = list((output / ".skanllm-archive").glob("*"))
+    assert archives, "brak archiwum"
+
+    window = MainWindow()
+    with patch.object(qt, "pick_directory", return_value=[str(archives[0])]):
+        window.choose_session()
+
+    assert str(window.output_dir.text()) == str(output)
+    assert window.session_ready_button.isEnabled()
+    assert not window.session_resume_button.isEnabled()
+    assert archives[0].name in window.session_status.text()
+    window.load_session_as_ready()
+    assert len(window.ready_files) == 1
+    assert archives[0].is_dir(), "wczytanie archiwum nie może go usuwać"
+    window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_crashed_session_can_be_restored_as_ready_ocr(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
         code = """
@@ -257,7 +295,7 @@ with TemporaryDirectory() as directory:
     assert window.input_tabs.currentIndex() == 1
     assert window.filename.text() == "ksiazka", window.filename.text()
     assert not (Path(directory) / ".skanllm-session").exists()
-    archived = list(Path(directory).glob(".skanllm-session-*"))
+    archived = list((Path(directory) / ".skanllm-archive").glob("*"))
     assert archived, "session checkpoint was deleted instead of archived"
     assert (archived[0] / "ocr-0000.html").is_file()
     window.close()

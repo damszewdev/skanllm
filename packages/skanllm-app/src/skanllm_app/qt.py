@@ -1395,12 +1395,24 @@ class MainWindow(QMainWindow):
             self.set_files([Path(path) for path in paths])
 
     def choose_session(self) -> None:
-        from skanllm_core.session import OcrSession
+        from skanllm_core.session import ARCHIVE_DIR, MANIFEST, SESSION_DIR, OcrSession
 
         paths = pick_directory(self, str(Path.home()), self.t("dialogs.choose_session"))
         if not paths:
             return
-        session = OcrSession.open(Path(paths[0]))
+        target = Path(paths[0])
+        session = OcrSession.open(target)
+        if session is None:
+            base = target if target.is_dir() else target.parent
+            candidates = (
+                sorted((path for path in base.glob("*") if (path / MANIFEST).is_file()), reverse=True)
+                if base.name == ARCHIVE_DIR
+                else OcrSession.archives(base)
+            )
+            for candidate in candidates:
+                session = OcrSession.open_archive(candidate)
+                if session is not None:
+                    break
         if session is None:
             QMessageBox.warning(
                 self,
@@ -1410,19 +1422,33 @@ class MainWindow(QMainWindow):
             return
         self.session = session
         summary = session.summary()
-        self.session_status.setText(
-            self.t(
-                "main.session_summary",
-                files=summary["files"],
-                pages=summary["pages"],
-                complete=summary["complete"],
-                log=session.log_path(),
+        archive = session.root.parent.name == ARCHIVE_DIR or session.root.name.startswith(SESSION_DIR + "-")
+        output_root = session.root.parent.parent if session.root.parent.name == ARCHIVE_DIR else session.root.parent
+        if archive:
+            self.session_status.setText(
+                self.t(
+                    "main.session_archive_summary",
+                    date=session.root.name,
+                    files=summary["files"],
+                    pages=summary["pages"],
+                    complete=summary["complete"],
+                    log=session.log_path(),
+                )
             )
-        )
-        self.session_resume_button.setEnabled(True)
+        else:
+            self.session_status.setText(
+                self.t(
+                    "main.session_summary",
+                    files=summary["files"],
+                    pages=summary["pages"],
+                    complete=summary["complete"],
+                    log=session.log_path(),
+                )
+            )
+        self.session_resume_button.setEnabled(not archive)
         self.session_ready_button.setEnabled(bool(session.html_paths()))
-        self.output_dir.setText(str(session.output_dir))
-        save_output_dir(str(session.output_dir))
+        self.output_dir.setText(str(output_root))
+        save_output_dir(str(output_root))
 
     def resume_session(self) -> None:
         if self.session is None:

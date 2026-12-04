@@ -115,6 +115,7 @@ class SessionTests(unittest.TestCase):
             archived = session.archive()
 
             self.assertIsNotNone(archived)
+            self.assertEqual(archived.parent.name, ".skanllm-archive")
             self.assertIsNone(OcrSession.find(root))
             self.assertFalse((root / ".skanllm-session").exists())
             self.assertTrue((archived / "ocr-0000.html").is_file())
@@ -130,7 +131,7 @@ class SessionTests(unittest.TestCase):
             second = OcrSession(root, source="nowy.pdf")
             second.start()
 
-            archived = list(root.glob(".skanllm-session-*"))
+            archived = list((root / ".skanllm-archive").glob("*"))
             self.assertTrue(archived)
             self.assertTrue((archived[0] / "ocr-0000.html").is_file())
             self.assertEqual((root / ".skanllm-session" / "session.json").is_file(), True)
@@ -146,6 +147,9 @@ class SessionTests(unittest.TestCase):
 
             self.assertIsNone(OcrSession.find(root))
             self.assertFalse((root / ".skanllm-session").exists())
+            archives = OcrSession.archives(root)
+            self.assertEqual(len(archives), 1)
+            self.assertTrue((archives[0] / "ocr-0000.html").is_file())
 
     def test_new_run_replaces_stale_progress(self):
         with tempfile.TemporaryDirectory() as directory:

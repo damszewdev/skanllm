@@ -140,6 +140,18 @@ PAGES_DIR = ".skanllm-pages"
 CLEAN_DIR = "clean OCR"
 
 
+def _drop_page_cache(document) -> None:
+    """The page JPEG cache only exists for one export; originals are the source of truth."""
+
+    paths = getattr(document, "page_images", None) or []
+    if not paths:
+        return
+    parent = Path(paths[0]).parent
+    if parent.name and parent.name != PAGES_DIR:
+        shutil.rmtree(parent, ignore_errors=True)
+    document.page_images = None
+
+
 def _publish_clean_html(output_dir: Path | None, name: str, source: Path | str | None) -> Path | None:
     """Keep the raw OCR HTML in a visible folder, before any fixes run."""
 
@@ -311,6 +323,8 @@ def _ocr_uploads(
             restored = session.inputs()
             if restored:
                 uploads = restored
+        if not resume and output_dir is not None:
+            shutil.rmtree(Path(output_dir) / PAGES_DIR, ignore_errors=True)
         if not resume:
             ordered = sorted(uploads, key=lambda item: _natural_key(item[0]))
             for input_index, (input_name, input_data) in enumerate(ordered):
@@ -721,6 +735,7 @@ def _ocr_uploads(
             finally:
                 if document.get("images_stripped") and export_doc.pages:
                     export_doc.pages = [(None, blocks) for _, blocks in export_doc.pages]
+                _drop_page_cache(export_doc)
         payload["errors"] = errors
         finish_session()
         return payload
@@ -782,6 +797,8 @@ def _ocr_uploads(
         raise PipelineError(str(error)) from error
     if session is not None:
         session.log("export-done", "eksport zakończony", format=output_format)
+    for document in export_data:
+        _drop_page_cache(document)
     finish_session()
     return payload
 

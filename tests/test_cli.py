@@ -6,6 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from skanllm_core.ocr import LayoutBlock
+from skanllm_core.session import OcrSession
 from skanllm_app.cli import (
     _allocate_outputs,
     _combined_target,
@@ -14,12 +16,36 @@ from skanllm_app.cli import (
     _normalize_url,
     _ocr,
     _port_number,
+    _recover,
     _server_info,
     _serve,
 )
 
 
 class CliTests(unittest.TestCase):
+    def test_recover_rebuilds_html_from_an_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="gazeta.pdf")
+            session.start()
+            session.save_blocks(
+                0,
+                "gazeta.pdf",
+                [[LayoutBlock(label="Text", bbox=[1, 2, 3, 4], polygon=[[1, 2]], html="<p>Odzyskany</p>", reading_order=0)]],
+                complete=True,
+            )
+            session.finish()
+            output = root / "recovered"
+
+            code = _recover(
+                argparse.Namespace(folder=root, output=output, format="html", list=False)
+            )
+
+            self.assertEqual(code, 0)
+            restored = output / "gazeta.html"
+            self.assertTrue(restored.is_file())
+            self.assertIn("Odzyskany", restored.read_text(encoding="utf-8"))
+
     def test_web_port_allows_ephemeral(self):
         self.assertEqual(_port_number("0"), 0)
         with self.assertRaises(argparse.ArgumentTypeError):
