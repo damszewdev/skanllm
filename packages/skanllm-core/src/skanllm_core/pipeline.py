@@ -20,7 +20,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocument, export_document, export_documents, import_html_document, safe_stem
 from .flow import DEFAULT_EDITOR_MODEL, FlowEditor, document_markdown, editor_model, fix_document_flow, fix_documents_flow
@@ -55,6 +55,36 @@ class PipelineError(RuntimeError):
     def __init__(self, message: str):
         super().__init__(message)
         self.message = message
+
+
+class OcrUnavailable(PipelineError):
+    """The OCR server stopped answering, so empty pages must not be saved."""
+
+
+def _page_looks_blank(image) -> bool:
+    thumb = image.convert("L")
+    thumb.thumbnail((64, 64))
+    return ImageStat.Stat(thumb).stddev[0] < 6
+
+
+def _guard_pages(images, pages, start: int, offset: int = 0, streak: int = 0) -> tuple[int, int]:
+    """Stop on a run of empty, visibly non-blank pages (a dead OCR server)."""
+
+    for index in range(max(0, start), min(len(pages), len(images))):
+        if pages[index]:
+            streak = 0
+            continue
+        if _page_looks_blank(images[index]):
+            streak = 0
+            continue
+        streak += 1
+        if streak >= 3:
+            number = offset + index + 1
+            raise OcrUnavailable(
+                f"Serwer OCR nie zwrócił treści {streak} kolejnych stron (do strony {number}). "
+                "Zapis zatrzymany — sprawdź serwer i wznów sesję."
+            )
+    return len(pages), streak
 
 
 class PipelineCancelled(PipelineError):
@@ -185,6 +215,7 @@ def _surya_batched(
     index,
     name,
     pages_dir: Path | None = None,
+    ensure_server=None,
 ):
     """OCR a large document page batch by page batch, keeping only blocks in RAM.
 
@@ -195,6 +226,11 @@ def _surya_batched(
     total = page_count(path)
     done = session.pages_done(index) if session is not None else 0
     blocks = session.load_blocks(index)[:done] if session is not None and done else []
+    if done and blocks and all(not page for page in blocks):
+        if session is not None:
+            session.log("resume-reset", "checkpoint miał same puste strony, rozpoznaję od nowa", file=name, index=index)
+        done = 0
+        blocks = []
     cover = session.load_cover(index) if session is not None else None
     if cover is None and done:
         first_page = load_pages(path, dpi, page_range=[0])
@@ -221,6 +257,8 @@ def _surya_batched(
             page_images = sorted(pages_dir.glob("page-*.jpg"))
 
         def checkpoint(_count, pages_so_far):
+            nonlocal validated, empty_streak
+            validated, empty_streak = _guard_pages(images, pages_so_far, validated, offset, empty_streak)
             if session is None:
                 return
             merged = blocks + pages_so_far
@@ -234,14 +272,33 @@ def _surya_batched(
             eta = (total - overall) / speed if speed else 0
             report(overall, total, elapsed, speed, eta)
 
-        result = recognize_surya(
-            images,
-            recognizer,
-            parallel,
-            batch_report,
-            on_pages=checkpoint,
-            should_stop=check_cancel,
-        )
+        attempts = 0
+        while True:
+            validated = 0
+            empty_streak = 0
+            try:
+                result = recognize_surya(
+                    images,
+                    recognizer,
+                    parallel,
+                    batch_report,
+                    on_pages=checkpoint,
+                    should_stop=check_cancel,
+                )
+                validated, empty_streak = _guard_pages(images, result.blocks, validated, offset, empty_streak)
+            except OcrUnavailable as error:
+                if attempts >= 1 or ensure_server is None:
+                    raise
+                attempts += 1
+                if session is not None:
+                    session.log("ocr-restart", f"restart serwera OCR: {error}", file=name, index=index)
+                del images
+                ensure_server(force=True)
+                images = load_pages(path, dpi, page_range=batch)
+                if not images:
+                    raise OcrUnavailable("Serwer OCR nie zwrócił obrazów stron po restarcie.") from error
+                continue
+            break
         blocks.extend(result.blocks)
         del images
     return blocks, cover, total, page_images
@@ -335,6 +392,34 @@ def _ocr_uploads(
         if should_stop is not None and should_stop():
             raise PipelineCancelled("Przerwano na życzenie użytkownika.")
 
+    def ensure_server(*, force: bool = False) -> None:
+        if engine != "surya":
+            return
+        healthy, models = _server_info(ocr_url)
+        if healthy and not force and model_alias(model) in models:
+            return
+        if progress:
+            progress(
+                {
+                    "type": "model-stage",
+                    "stage": "Restartuję serwer OCR",
+                    "stage_key": "progress.restart_model",
+                    "model": model_alias(model),
+                }
+            )
+        try:
+            _stop_local_server()
+        except PipelineError:
+            pass
+        _wait_server_down(ocr_url)
+        try:
+            _start_local_server(model, ocr_url, parallel=max(1, parallel), timeout=900)
+        except PipelineError as error:
+            raise OcrUnavailable(
+                f"Serwer OCR przestał odpowiadać i nie udało się go uruchomić: {error}. "
+                "Uruchom serwer i wznów sesję."
+            ) from error
+
     def finish_session():
         if session is not None and not errors:
             session.finish()
@@ -356,6 +441,8 @@ def _ocr_uploads(
                 progress({"type": "start", "total": len(paths), "files": names, "engine": engine})
             for index, path in enumerate(paths):
                 check_cancel()
+                if engine == "surya":
+                    ensure_server()
                 name = names[index]
                 if session is not None:
                     saved = session.entry(index)
@@ -423,7 +510,8 @@ def _ocr_uploads(
                             progress({"type": "file-pages", "index": index, "name": name, "pages": total_pages})
                         pages_dir = _page_images_dir(output_dir, root, index, name)
                         blocks, cover, total_pages, page_images = _surya_batched(
-                            path, render_dpi, recognizer, max(1, parallel), report, check_cancel, session, index, name, pages_dir
+                            path, render_dpi, recognizer, max(1, parallel), report, check_cancel, session, index, name, pages_dir,
+                            ensure_server=ensure_server,
                         )
                         markdown = document_to_markdown(name, blocks)
                         export_doc = ExportDocument(
@@ -485,19 +573,44 @@ def _ocr_uploads(
                         if engine == "surya":
                             done_pages = session.pages_done(index) if session is not None else 0
                             already = session.load_blocks(index)[:done_pages] if session is not None and done_pages else []
+                            if done_pages and already and all(not page for page in already):
+                                if session is not None:
+                                    session.log("resume-reset", "checkpoint miał same puste strony, rozpoznaję od nowa", file=name, index=index)
+                                done_pages = 0
+                                already = []
                             if done_pages and progress:
                                 progress({"type": "file-pages", "index": index, "name": name, "pages": len(images)})
+                            tail = images[done_pages:]
+                            attempts = 0
+                            validated = 0
+                            empty_streak = 0
 
                             def checkpoint(count, new_pages):
+                                nonlocal validated, empty_streak
+                                validated, empty_streak = _guard_pages(tail, new_pages, validated, done_pages, empty_streak)
                                 if session is not None:
                                     merged = already + new_pages
                                     partial = ExportDocument(name, [(None, page) for page in merged], layout=False, pdf_toc=_pdf_toc(path))
                                     session.save_blocks(index, name, merged, complete=False, html=raw_html(partial))
 
-                            result = recognize_surya(
-                                images[done_pages:], recognizer, max(1, parallel), report,
-                                on_pages=checkpoint, should_stop=check_cancel,
-                            )
+                            while True:
+                                validated = 0
+                                empty_streak = 0
+                                try:
+                                    result = recognize_surya(
+                                        tail, recognizer, max(1, parallel), report,
+                                        on_pages=checkpoint, should_stop=check_cancel,
+                                    )
+                                    validated, empty_streak = _guard_pages(tail, result.blocks, validated, done_pages, empty_streak)
+                                except OcrUnavailable as error:
+                                    if attempts >= 1 or engine != "surya":
+                                        raise
+                                    attempts += 1
+                                    if session is not None:
+                                        session.log("ocr-restart", f"restart serwera OCR: {error}", file=name, index=index)
+                                    ensure_server(force=True)
+                                    continue
+                                break
                             blocks = already + result.blocks
                             if not grounding:
                                 blocks = [

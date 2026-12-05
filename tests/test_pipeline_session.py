@@ -120,6 +120,97 @@ class PipelineResumeTests(unittest.TestCase):
         self.assertEqual([len(batch) for batch in batches], [16, 16, 16, 2])
         self.assertIsNotNone(cover)
 
+    def test_empty_ocr_stops_before_saving_blank_pages(self):
+        def noisy(_path, _dpi, page_range=None):
+            return [Image.effect_noise((120, 160), 64).convert("RGB") for _ in range(len(page_range or []))]
+
+        def fake_recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+            return SimpleNamespace(blocks=[[] for _ in images])
+
+        with (
+            patch.object(pipeline, "page_count", return_value=4),
+            patch.object(pipeline, "load_pages", side_effect=noisy),
+            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+        ):
+            with self.assertRaises(pipeline.OcrUnavailable):
+                pipeline._surya_batched(
+                    Path("big.pdf"), 192, object(), 1, lambda *args: None, lambda: None, None, 0, "big.pdf"
+                )
+
+    def test_blank_scans_are_valid_empty_pages(self):
+        def blank(_path, _dpi, page_range=None):
+            return [Image.new("RGB", (120, 160), "white") for _ in range(len(page_range or []))]
+
+        def fake_recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+            return SimpleNamespace(blocks=[[] for _ in images])
+
+        with (
+            patch.object(pipeline, "page_count", return_value=2),
+            patch.object(pipeline, "load_pages", side_effect=blank),
+            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+        ):
+            blocks, _cover, total, _images = pipeline._surya_batched(
+                Path("blank.pdf"), 192, object(), 1, lambda *args: None, lambda: None, None, 0, "blank.pdf"
+            )
+
+        self.assertEqual(total, 2)
+        self.assertEqual(blocks, [[], []])
+
+    def test_empty_ocr_restarts_the_server_and_retries_the_batch(self):
+        attempts = []
+        restarted = []
+
+        def noisy(_path, _dpi, page_range=None):
+            return [Image.effect_noise((120, 160), 64).convert("RGB") for _ in range(len(page_range or []))]
+
+        def fake_recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+            attempts.append(1)
+            if len(attempts) == 1:
+                return SimpleNamespace(blocks=[[] for _ in images])
+            return SimpleNamespace(blocks=[[page_block("strona 1")] for _ in images])
+
+        with (
+            patch.object(pipeline, "page_count", return_value=3),
+            patch.object(pipeline, "load_pages", side_effect=noisy),
+            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+        ):
+            blocks, _cover, _total, _images = pipeline._surya_batched(
+                Path("big.pdf"), 192, object(), 1, lambda *args: None, lambda: None, None, 0, "big.pdf",
+                ensure_server=lambda force=False: restarted.append(force),
+            )
+
+        self.assertEqual(restarted, [True])
+        self.assertEqual(len(blocks), 3)
+        self.assertTrue(all(page for page in blocks))
+
+    def test_checkpoint_with_only_empty_pages_is_reprocessed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="big.pdf", engine="surya", dpi=192)
+            session.start()
+            session.save_blocks(0, "big.pdf", [[], []], complete=False, html="<html></html>")
+
+            def noisy(_path, _dpi, page_range=None):
+                return [Image.effect_noise((120, 160), 64).convert("RGB") for _ in range(len(page_range or []))]
+
+            def fake_recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+                pages = [[page_block(f"strona {index + 1}")] for index, _ in enumerate(images)]
+                if on_pages is not None:
+                    on_pages(len(pages), pages)
+                return SimpleNamespace(blocks=pages)
+
+            with (
+                patch.object(pipeline, "page_count", return_value=2),
+                patch.object(pipeline, "load_pages", side_effect=noisy),
+                patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+            ):
+                blocks, _cover, _total, _images = pipeline._surya_batched(
+                    Path("big.pdf"), 192, object(), 1, lambda *args: None, lambda: None, session, 0, "big.pdf"
+                )
+
+        self.assertEqual(len(blocks), 2)
+        self.assertTrue(all(page for page in blocks))
+
     def test_cancellation_keeps_the_checkpoint_for_the_next_start(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
