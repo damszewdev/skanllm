@@ -229,8 +229,11 @@ class PipelineResumeTests(unittest.TestCase):
             blocks = session.load_blocks(0)
 
             def fake_recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+                if progress is not None:
+                    progress(len(images), len(images), 0.5, 2.0, 0.0)
                 return SimpleNamespace(blocks=[[page_block("uzupełniona strona")] for _ in images])
 
+            events = []
             with (
                 patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
                 patch.object(
@@ -247,7 +250,7 @@ class PipelineResumeTests(unittest.TestCase):
                     blocks,
                     object(),
                     1,
-                    None,
+                    events.append,
                     lambda: None,
                     None,
                     session,
@@ -257,6 +260,11 @@ class PipelineResumeTests(unittest.TestCase):
                 )
 
             self.assertEqual(count, 1)
+            progress = [event for event in events if event["type"] == "page-progress"]
+            self.assertTrue(progress)
+            self.assertEqual(progress[-1]["total_pages"], 1)
+            self.assertIn("pages_per_second", progress[-1])
+            self.assertIn("eta_seconds", progress[-1])
             self.assertTrue(repaired_blocks[1])
             self.assertIn("uzupełniona", repaired_blocks[1][0].html)
 

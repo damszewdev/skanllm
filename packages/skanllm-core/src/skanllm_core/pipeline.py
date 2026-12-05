@@ -341,6 +341,7 @@ def _repair_empty_pages(
     if not holes:
         return blocks, 0
     repaired = 0
+    repair_started = time.monotonic()
     if progress is not None:
         progress({"type": "file-repair", "index": index, "name": name, "current": 0, "total": len(holes)})
     for offset in range(0, len(holes), PAGE_BATCH):
@@ -351,16 +352,25 @@ def _repair_empty_pages(
             continue
 
         def repair_report(processed, _total, _elapsed, _speed, _eta, offset=offset):
-            if progress is not None:
-                progress(
-                    {
-                        "type": "file-repair",
-                        "index": index,
-                        "name": name,
-                        "current": offset + processed,
-                        "total": len(holes),
-                    }
-                )
+            if progress is None:
+                return
+            overall = offset + processed
+            elapsed = max(time.monotonic() - repair_started, 0.001)
+            speed = overall / elapsed if overall else 0.0
+            eta = (len(holes) - overall) / speed if speed else 0.0
+            progress(
+                {
+                    "type": "page-progress",
+                    "index": index,
+                    "name": name,
+                    "processed_pages": overall,
+                    "total_pages": len(holes),
+                    "elapsed_seconds": round(elapsed, 3),
+                    "pages_per_second": round(speed, 3),
+                    "eta_seconds": round(eta, 3),
+                    "queue_eta_seconds": round(eta, 3),
+                }
+            )
 
         attempts = 0
         while True:
