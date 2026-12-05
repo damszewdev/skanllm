@@ -134,6 +134,24 @@ app.processEvents()
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_slow_speed_is_shown_per_minute(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from PySide6.QtWidgets import QApplication
+from skanllm_app.qt import MainWindow
+app = QApplication([])
+window = MainWindow()
+window.on_progress({"type": "page-progress", "name": "skan.pdf", "processed_pages": 2, "total_pages": 10,
+                    "pages_per_second": 0.2, "eta_seconds": 40, "queue_eta_seconds": 90000})
+text = window.metrics_label.text()
+assert "str./min" in text, text
+assert "0,2" in text or "12,0" in text, text
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_queue_eta_label_shows_and_clears_the_estimated_time(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """

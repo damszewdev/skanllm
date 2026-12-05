@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -33,6 +34,10 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSpinBox,
     QTabWidget,
+    QAbstractItemView,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
     QSizePolicy,
     QTextEdit,
     QVBoxLayout,
@@ -41,7 +46,7 @@ from PySide6.QtWidgets import (
 
 from skanllm_core import __version__
 from skanllm_core.export import DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
-from skanllm_core.formatting import format_eta
+from skanllm_core.formatting import format_eta, format_speed
 from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_markdown, editor_model
 from skanllm_core.i18n import Translator, available_languages
 from skanllm_core.markdown import combine_markdown
@@ -782,6 +787,191 @@ class FixesDialog(QDialog):
         return Fixes(**{key: checkbox.isChecked() for key, checkbox in self.boxes.items()})
 
 
+MODEL_ROLE_OCR = "models.role_ocr"
+MODEL_ROLE_EDITOR = "models.role_editor"
+
+
+def model_catalog() -> list[tuple[str, str, str]]:
+    entries = [
+        (MODEL_ROLE_OCR, "Surya 2.5 Q8_0", SURYA_MODEL),
+        (MODEL_ROLE_OCR, "LightOnOCR 0.8B Q4_K_M", LIGHTON_MODEL),
+    ]
+    entries.extend((MODEL_ROLE_EDITOR, model.label, model.reference) for model in EDITOR_MODELS.values())
+    return entries
+
+
+class ModelWorker(QThread):
+    line = Signal(str)
+    done = Signal(bool, str)
+
+    def __init__(self, action: str, reference: str):
+        super().__init__()
+        self.action = action
+        self.reference = reference
+
+    def run(self) -> None:
+        from skanllm_core.server import pull_model, remove_model
+
+        try:
+            if self.action == "pull":
+                pull_model(self.reference, self.line.emit)
+            else:
+                remove_model(self.reference)
+        except Exception as error:  # noqa: BLE001 - shown to the user
+            self.done.emit(False, str(error))
+        else:
+            self.done.emit(True, "")
+
+
+class ModelManagerDialog(QDialog):
+    """Download, inspect and delete OCR and editor models."""
+
+    def __init__(self, translator: Translator, parent: QWidget | None = None):
+        super().__init__(parent)
+        from skanllm_core.server import list_models
+
+        self.t = translator
+        self._list_models = list_models
+        self.worker: ModelWorker | None = None
+        self.setWindowTitle(self.t("models.title"))
+        self.resize(760, 420)
+        self.table = QTableWidget(0, 4)
+        self.table.setHorizontalHeaderLabels(
+            [
+                self.t("models.model"),
+                self.t("models.role"),
+                self.t("models.size"),
+                self.t("models.status"),
+            ]
+        )
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.itemSelectionChanged.connect(self.update_buttons)
+        self.progress = QProgressBar()
+        self.progress.setRange(0, 0)
+        self.progress.hide()
+        self.status = QLabel("")
+        self.status.setWordWrap(True)
+        self.refresh_button = QPushButton(self.t("models.refresh"))
+        self.download_button = QPushButton(self.t("models.download"))
+        self.delete_button = QPushButton(self.t("models.delete"))
+        self.close_button = QPushButton(self.t("common.close"))
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.refresh_button)
+        buttons.addWidget(self.download_button)
+        buttons.addWidget(self.delete_button)
+        buttons.addStretch(1)
+        buttons.addWidget(self.close_button)
+        body = QWidget()
+        body_layout = QVBoxLayout(body)
+        body_layout.addWidget(self.table, 1)
+        body_layout.addWidget(self.progress)
+        body_layout.addWidget(self.status)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(body)
+        layout = QVBoxLayout(self)
+        layout.addWidget(scroll, 1)
+        layout.addLayout(buttons)
+        self.refresh_button.clicked.connect(self.refresh)
+        self.download_button.clicked.connect(lambda: self.start("pull"))
+        self.delete_button.clicked.connect(self.remove)
+        self.close_button.clicked.connect(self.reject)
+        self.refresh()
+
+    def refresh(self) -> None:
+        installed = self._list_models()
+        rows = model_catalog()
+        self.table.setRowCount(len(rows))
+        for row, (role, label, reference) in enumerate(rows):
+            installed_model = installed.get(reference)
+            values = [
+                label,
+                self.t(role),
+                installed_model["size"] if installed_model else "—",
+                self.t("models.installed") if installed_model else self.t("models.missing"),
+            ]
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                if column == 0:
+                    item.setData(Qt.UserRole, reference)
+                    item.setToolTip(reference)
+                self.table.setItem(row, column, item)
+        self.update_buttons()
+
+    def selected(self) -> dict | None:
+        row = self.table.currentRow()
+        if row < 0:
+            return None
+        name = self.table.item(row, 0)
+        if name is None:
+            return None
+        return {
+            "reference": name.data(Qt.UserRole),
+            "installed": self.table.item(row, 3).text() == self.t("models.installed"),
+        }
+
+    def update_buttons(self) -> None:
+        busy = self.worker is not None and self.worker.isRunning()
+        choice = self.selected()
+        self.download_button.setEnabled(bool(choice) and not busy and not choice["installed"])
+        self.delete_button.setEnabled(bool(choice) and not busy and choice["installed"])
+        self.refresh_button.setEnabled(not busy)
+
+    def start(self, action: str) -> None:
+        choice = self.selected()
+        if choice is None or (self.worker is not None and self.worker.isRunning()):
+            return
+        self.worker = ModelWorker(action, choice["reference"])
+        self.progress.show()
+        self.status.setText(
+            self.t("models.downloading", model=choice["reference"])
+            if action == "pull"
+            else self.t("models.deleting", model=choice["reference"])
+        )
+        self.worker.line.connect(self.on_line)
+        self.worker.done.connect(self.on_done)
+        self.worker.finished.connect(self.update_buttons)
+        self.update_buttons()
+        self.worker.start()
+
+    def on_line(self, text: str) -> None:
+        self.status.setText(text[:240] or self.t("models.working"))
+
+    def on_done(self, ok: bool, error: str) -> None:
+        self.progress.hide()
+        self.worker = None
+        self.status.setText(self.t("models.done") if ok else error)
+        self.refresh()
+        if not ok:
+            QMessageBox.critical(self, self.t("models.title"), error)
+        self.update_buttons()
+
+    def remove(self) -> None:
+        choice = self.selected()
+        if choice is None:
+            return
+        reply = QMessageBox.question(
+            self,
+            self.t("models.delete"),
+            self.t("models.delete_question", model=choice["reference"]),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply == QMessageBox.StandardButton.Yes:
+            self.start("rm")
+
+    def reject(self) -> None:
+        if self.worker is not None and self.worker.isRunning():
+            return
+        super().reject()
+
+
 class SettingsDialog(QDialog):
     def __init__(self, settings: Settings, translator: Translator, parent: QWidget | None = None):
         super().__init__(parent)
@@ -842,6 +1032,8 @@ class SettingsDialog(QDialog):
         for key, model in EDITOR_MODELS.items():
             self.editor_model.addItem(model.label, key)
         self.editor_model.setCurrentIndex(max(0, self.editor_model.findData(settings.flow_model)))
+        self.models_button = QPushButton(self.t("settings.models"))
+        self.models_button.clicked.connect(self.manage_models)
         form.addRow(label("settings.engine"), self.engine)
         form.addRow(label("settings.language"), self.language)
         form.addRow(label("settings.parallel"), self.parallel)
@@ -858,6 +1050,7 @@ class SettingsDialog(QDialog):
         form.addRow(self.export_ocr)
         form.addRow(self.editor_active)
         form.addRow(label("settings.editor_model"), self.editor_model)
+        form.addRow(self.models_button)
         layout.addLayout(form)
         note = QLabel(self.t("settings.note"))
         note.setWordWrap(True)
@@ -890,6 +1083,9 @@ class SettingsDialog(QDialog):
         self.dpi.setValue(defaults.dpi)
         self.pandoc.setValue(defaults.pandoc_chunk_pages)
         self.update_fields()
+
+    def manage_models(self) -> None:
+        ModelManagerDialog(self.t, self).exec()
 
     def edit_fixes(self) -> None:
         dialog = FixesDialog(self.fixes, self.t, self)
@@ -1866,13 +2062,15 @@ class MainWindow(QMainWindow):
             self.progress_bar.setRange(0, total)
             self.progress_bar.setValue(event.get("processed_pages", 0))
             self.progress_label.setText(f"{event.get('name', '')}: {event.get('processed_pages', 0)}/{total}")
-            speed = f"{event.get('pages_per_second', 0):.1f}"
+            value, unit = format_speed(event.get("pages_per_second", 0))
+            speed = f"{value:.1f}"
             if self.t.language == "pl":
                 speed = speed.replace(".", ",")
+            unit_key = "browser.speed_unit_min" if unit == "min" else "browser.speed_unit"
             self.metrics_label.setText(
                 self.t(
                     "browser.page_metrics",
-                    speed=f"{speed} {self.t('browser.speed_unit')}",
+                    speed=f"{speed} {self.t(unit_key)}",
                     eta=format_eta(event.get("eta_seconds", 0)),
                 )
             )

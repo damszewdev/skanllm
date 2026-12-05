@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import socket
+import subprocess
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import urlsplit
@@ -37,6 +38,69 @@ def _runtime() -> str:
     if not executable:
         raise RuntimeError("Nie znaleziono Podman ani Docker.")
     return executable
+
+
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def _clean_line(line: str) -> str:
+    return _ANSI.sub("", line).replace("\r", " ").strip()
+
+
+def list_models() -> dict[str, dict]:
+    """Models installed through ramalama: name -> size, modified."""
+
+    try:
+        result = subprocess.run([_ramalama(), "ls"], capture_output=True, text=True, timeout=60)
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return {}
+    if result.returncode != 0:
+        return {}
+    models: dict[str, dict] = {}
+    pattern = re.compile(r"^(?:\S+\s+)?(\S+://\S+)\s+(.*?)\s+([\d.]+\s*[KMGTP]?i?B)\s*$")
+    for line in result.stdout.splitlines()[1:]:
+        match = pattern.match(line.strip())
+        if match is None:
+            continue
+        name, modified, size = match.groups()
+        models[name] = {"name": name, "size": size, "modified": modified.strip()}
+    return models
+
+
+def pull_model(name: str, on_output=None) -> None:
+    """Download a model through ramalama, streaming its progress lines."""
+
+    process = subprocess.Popen(
+        [_ramalama(), "pull", name],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+    try:
+        if process.stdout is not None:
+            for line in process.stdout:
+                text = _clean_line(line)
+                if text and on_output is not None:
+                    on_output(text)
+    finally:
+        code = process.wait()
+    if code != 0:
+        raise RuntimeError(f"Pobieranie {name} nie powiodło się (kod {code}).")
+
+
+def remove_model(name: str) -> None:
+    """Delete a downloaded model."""
+
+    result = subprocess.run(
+        [_ramalama(), "rm", name],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    if result.returncode != 0:
+        details = _clean_line(result.stderr or result.stdout)
+        raise RuntimeError(details or f"Nie udało się usunąć {name}.")
 
 
 def _normalize_url(url: str) -> str:

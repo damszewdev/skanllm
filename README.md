@@ -53,7 +53,7 @@ In the desktop app you pick documents in two tabs: “OCR import” and “Ready
 - **LightOnOCR 3 Q4_K_M** — a faster text-only variant: `skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'`.
 - **Chrome Lens** — an optional cloud mode; images go to Google, so the app warns before enabling it. No grounding support.
 
-Ramalama is needed for Surya and LightOnOCR (it runs the model locally); Chrome Lens works without it. Text-only engines use reflow, without block coordinates. The default PDF render resolution is 192 DPI (`--dpi`). The OCR model is not bundled — Ramalama downloads it separately.
+Ramalama is needed for Surya and LightOnOCR (it runs the model locally); Chrome Lens works without it. Text-only engines use reflow, without block coordinates. The default PDF render resolution is 192 DPI (`--dpi`). The OCR model is not bundled — Ramalama downloads it separately. Settings → Models lists the OCR and AI-editor models, shows whether each one is installed and its size, streams download progress, and can delete a model to free disk.
 
 ## Project layout
 
