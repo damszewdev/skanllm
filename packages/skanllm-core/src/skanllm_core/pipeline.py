@@ -67,23 +67,38 @@ def _page_looks_blank(image) -> bool:
     return ImageStat.Stat(thumb).stddev[0] < 6
 
 
-def _guard_pages(images, pages, start: int, offset: int = 0, streak: int = 0) -> tuple[int, int]:
-    """Stop on a run of empty, visibly non-blank pages (a dead OCR server)."""
+def _guard_pages(
+    images,
+    pages,
+    start: int,
+    offset: int = 0,
+    streak: int = 0,
+    on_streak=None,
+) -> tuple[int, int]:
+    """Stop on empty pages only when the server is actually down.
+
+    Newspapers can have several text-less pages in a row; those stay empty.
+    A dead server answers every request empty, which the health probe detects.
+    """
 
     for index in range(max(0, start), min(len(pages), len(images))):
-        if pages[index]:
-            streak = 0
-            continue
-        if _page_looks_blank(images[index]):
+        if pages[index] or _page_looks_blank(images[index]):
             streak = 0
             continue
         streak += 1
-        if streak >= 3:
-            number = offset + index + 1
+        if streak < 3:
+            continue
+        number = offset + index + 1
+        if on_streak is None:
             raise OcrUnavailable(
                 f"Serwer OCR nie zwrócił treści {streak} kolejnych stron (do strony {number}). "
                 "Zapis zatrzymany — sprawdź serwer i wznów sesję."
             )
+        if on_streak():
+            raise OcrUnavailable(
+                f"Serwer OCR został zrestartowany po {streak} pustych stronach (do strony {number})."
+            )
+        streak = 0
     return len(pages), streak
 
 
@@ -256,9 +271,13 @@ def _surya_batched(
                 preview.save(target, "JPEG", quality=PAGE_IMAGE_QUALITY, optimize=True)
             page_images = sorted(pages_dir.glob("page-*.jpg"))
 
+        on_streak = (lambda: ensure_server(force=False)) if ensure_server is not None else None
+
         def checkpoint(_count, pages_so_far):
             nonlocal validated, empty_streak
-            validated, empty_streak = _guard_pages(images, pages_so_far, validated, offset, empty_streak)
+            validated, empty_streak = _guard_pages(
+                images, pages_so_far, validated, offset, empty_streak, on_streak
+            )
             if session is None:
                 return
             merged = blocks + pages_so_far
@@ -285,7 +304,9 @@ def _surya_batched(
                     on_pages=checkpoint,
                     should_stop=check_cancel,
                 )
-                validated, empty_streak = _guard_pages(images, result.blocks, validated, offset, empty_streak)
+                validated, empty_streak = _guard_pages(
+                    images, result.blocks, validated, offset, empty_streak, on_streak
+                )
             except OcrUnavailable as error:
                 if attempts >= 1 or ensure_server is None:
                     raise
@@ -382,7 +403,13 @@ def _repair_empty_pages(
                     repair_report,
                     should_stop=check_cancel,
                 )
-                _guard_pages(images, result.blocks, 0, batch[0])
+                _guard_pages(
+                    images,
+                    result.blocks,
+                    0,
+                    batch[0],
+                    on_streak=(lambda: ensure_server(force=False)) if ensure_server is not None else None,
+                )
             except OcrUnavailable:
                 if attempts >= 1 or ensure_server is None:
                     raise
@@ -504,10 +531,10 @@ def _ocr_uploads(
 
     restarts = 0
 
-    def ensure_server(*, force: bool = False) -> None:
+    def ensure_server(*, force: bool = False) -> bool:
         nonlocal restarts
         if engine != "surya":
-            return
+            return False
         healthy = False
         models: list[str] = []
         for _ in range(3):
@@ -516,7 +543,7 @@ def _ocr_uploads(
                 break
             time.sleep(1)
         if healthy and not force and model_alias(model) in models:
-            return
+            return False
         restarts += 1
         if restarts > 3:
             raise OcrUnavailable(
@@ -553,6 +580,7 @@ def _ocr_uploads(
                 f"Serwer OCR przestał odpowiadać i nie udało się go uruchomić: {error}. "
                 "Uruchom serwer i wznów sesję."
             ) from error
+        return True
 
     def finish_session():
         if session is not None and not errors:
@@ -588,20 +616,26 @@ def _ocr_uploads(
                         saved_cover = session.load_cover(index)
                         repaired = 0
                         if engine == "surya" and pages and repair_empty:
-                            pages, repaired = _repair_empty_pages(
-                                path,
-                                dpi,
-                                pages,
-                                recognizer,
-                                max(1, parallel),
-                                progress,
-                                check_cancel,
-                                ensure_server,
-                                session,
-                                index,
-                                name,
-                                _page_images_dir(output_dir, root, index, name),
-                            )
+                            try:
+                                pages, repaired = _repair_empty_pages(
+                                    path,
+                                    dpi,
+                                    pages,
+                                    recognizer,
+                                    max(1, parallel),
+                                    progress,
+                                    check_cancel,
+                                    ensure_server,
+                                    session,
+                                    index,
+                                    name,
+                                    _page_images_dir(output_dir, root, index, name),
+                                )
+                            except OcrUnavailable as error:
+                                if session is not None:
+                                    session.log("repair-skip", f"pominięto naprawę: {error}", file=name, index=index)
+                                if progress:
+                                    progress({"type": "flow-warning", "message": str(error)})
                         if markdown_pages:
                             export_doc = ExportDocument(name, [], markdown_pages=markdown_pages, cover=saved_cover, pdf_toc=_pdf_toc(path))
                         else:
@@ -753,7 +787,10 @@ def _ocr_uploads(
 
                             def checkpoint(count, new_pages):
                                 nonlocal validated, empty_streak
-                                validated, empty_streak = _guard_pages(tail, new_pages, validated, done_pages, empty_streak)
+                                validated, empty_streak = _guard_pages(
+                                    tail, new_pages, validated, done_pages, empty_streak,
+                                    lambda: ensure_server(force=False),
+                                )
                                 if session is not None:
                                     merged = already + new_pages
                                     partial = ExportDocument(name, [(None, page) for page in merged], layout=False, pdf_toc=_pdf_toc(path))
@@ -767,7 +804,10 @@ def _ocr_uploads(
                                         tail, recognizer, max(1, parallel), report,
                                         on_pages=checkpoint, should_stop=check_cancel,
                                     )
-                                    validated, empty_streak = _guard_pages(tail, result.blocks, validated, done_pages, empty_streak)
+                                    validated, empty_streak = _guard_pages(
+                                        tail, result.blocks, validated, done_pages, empty_streak,
+                                        lambda: ensure_server(force=False),
+                                    )
                                 except OcrUnavailable as error:
                                     if attempts >= 1 or engine != "surya":
                                         raise

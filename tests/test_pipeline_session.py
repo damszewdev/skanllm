@@ -156,6 +156,27 @@ class PipelineResumeTests(unittest.TestCase):
         self.assertEqual(total, 2)
         self.assertEqual(blocks, [[], []])
 
+    def test_textless_pages_stay_empty_when_the_server_is_healthy(self):
+        def noisy(_path, _dpi, page_range=None):
+            return [Image.effect_noise((120, 160), 64).convert("RGB") for _ in range(len(page_range or []))]
+
+        def fake_recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+            return SimpleNamespace(blocks=[[] for _ in images])
+
+        calls = []
+        with (
+            patch.object(pipeline, "page_count", return_value=3),
+            patch.object(pipeline, "load_pages", side_effect=noisy),
+            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+        ):
+            blocks, _cover, _total, _images = pipeline._surya_batched(
+                Path("ads.pdf"), 192, object(), 1, lambda *args: None, lambda: None, None, 0, "ads.pdf",
+                ensure_server=lambda force=False: calls.append(force) or False,
+            )
+
+        self.assertEqual(blocks, [[], [], []])
+        self.assertIn(False, calls)
+
     def test_empty_ocr_restarts_the_server_and_retries_the_batch(self):
         attempts = []
         restarted = []
@@ -176,10 +197,11 @@ class PipelineResumeTests(unittest.TestCase):
         ):
             blocks, _cover, _total, _images = pipeline._surya_batched(
                 Path("big.pdf"), 192, object(), 1, lambda *args: None, lambda: None, None, 0, "big.pdf",
-                ensure_server=lambda force=False: restarted.append(force),
+                ensure_server=lambda force=False: (restarted.append(force) or True),
             )
 
-        self.assertEqual(restarted, [True])
+        self.assertTrue(restarted)
+        self.assertTrue(restarted[-1])
         self.assertEqual(len(blocks), 3)
         self.assertTrue(all(page for page in blocks))
 
