@@ -341,12 +341,27 @@ def _repair_empty_pages(
     if not holes:
         return blocks, 0
     repaired = 0
+    if progress is not None:
+        progress({"type": "file-repair", "index": index, "name": name, "current": 0, "total": len(holes)})
     for offset in range(0, len(holes), PAGE_BATCH):
         check_cancel()
         batch = holes[offset : offset + PAGE_BATCH]
         images = load_pages(path, dpi, page_range=batch)
         if not images:
             continue
+
+        def repair_report(processed, _total, _elapsed, _speed, _eta, offset=offset):
+            if progress is not None:
+                progress(
+                    {
+                        "type": "file-repair",
+                        "index": index,
+                        "name": name,
+                        "current": offset + processed,
+                        "total": len(holes),
+                    }
+                )
+
         attempts = 0
         while True:
             try:
@@ -354,7 +369,7 @@ def _repair_empty_pages(
                     images,
                     recognizer,
                     max(1, parallel),
-                    None,
+                    repair_report,
                     should_stop=check_cancel,
                 )
                 _guard_pages(images, result.blocks, 0, batch[0])
@@ -414,6 +429,7 @@ def _ocr_uploads(
     fixes: dict | None = None,
     resume: bool = False,
     should_stop: Callable[[], bool] | None = None,
+    repair_empty: bool = True,
 ) -> dict:
     from .server import _configure_surya, _natural_key, _server_info
 
@@ -537,7 +553,7 @@ def _ocr_uploads(
                         markdown_pages = session.load_markdown(index)
                         saved_cover = session.load_cover(index)
                         repaired = 0
-                        if engine == "surya" and pages:
+                        if engine == "surya" and pages and repair_empty:
                             pages, repaired = _repair_empty_pages(
                                 path,
                                 dpi,

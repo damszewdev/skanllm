@@ -153,6 +153,7 @@ class Settings:
     flow_model: str = DEFAULT_EDITOR_MODEL
     webp_images: bool = True
     export_ocr_formats: bool = True
+    repair_empty: bool = True
     language: str = "system"
     fixes: Fixes = field(default_factory=Fixes)
 
@@ -209,6 +210,7 @@ def load_settings() -> Settings:
     settings.flow_model = settings.flow_model if settings.flow_model in EDITOR_MODELS else DEFAULT_EDITOR_MODEL
     settings.webp_images = True
     settings.export_ocr_formats = as_bool(settings.export_ocr_formats)
+    settings.repair_empty = as_bool(settings.repair_empty)
     return settings
 
 
@@ -479,6 +481,7 @@ class OcrWorker(QThread):
                     fixes=self.settings.fixes.as_dict(),
                     resume=self.resume,
                     should_stop=self._cancel.is_set,
+                    repair_empty=self.settings.repair_empty,
                 )
         except Exception as error:
             from skanllm_core.session import log_failure
@@ -1025,6 +1028,8 @@ class SettingsDialog(QDialog):
         self.fix_flow.setChecked(settings.fix_flow)
         self.export_ocr = QCheckBox(self.t("settings.export_ocr"))
         self.export_ocr.setChecked(settings.export_ocr_formats)
+        self.repair_empty = QCheckBox(self.t("settings.repair_empty"))
+        self.repair_empty.setChecked(settings.repair_empty)
         self.fixes = settings.fixes
         self.editor_active = QCheckBox(self.t("settings.editor_active"))
         self.editor_active.setChecked(settings.flow_qwen)
@@ -1048,6 +1053,7 @@ class SettingsDialog(QDialog):
         form.addRow(self.fix_flow)
         form.addRow(self.fixes_button)
         form.addRow(self.export_ocr)
+        form.addRow(self.repair_empty)
         form.addRow(self.editor_active)
         form.addRow(label("settings.editor_model"), self.editor_model)
         form.addRow(self.models_button)
@@ -1107,6 +1113,7 @@ class SettingsDialog(QDialog):
             flow_model=self.editor_model.currentData(),
             webp_images=True,
             export_ocr_formats=self.export_ocr.isChecked(),
+            repair_empty=self.repair_empty.isChecked(),
             language=self.language.currentData(),
             fixes=self.fixes,
         )
