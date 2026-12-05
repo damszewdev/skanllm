@@ -320,5 +320,7 @@
   "models.delete_question": "Usunąć model {model} z dysku? Pobranie go ponownie będzie wymagało sieci.",
   "models.role_ocr": "OCR",
   "models.role_editor": "Redaktor AI",
-  "progress.restart_model": "Restartuję serwer OCR ({model})"
+  "progress.restart_model": "Restartuję serwer OCR ({model})",
+  "progress.preparing": "Przygotowuję dokumenty…",
+  "messages.loading_pages": "Wczytuję gotowe strony: {name}"
 }

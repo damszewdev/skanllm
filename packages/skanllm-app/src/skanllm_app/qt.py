@@ -1148,6 +1148,7 @@ class MainWindow(QMainWindow):
         self.auto_title: str | None = None
         self.auto_filename: str | None = None
         self.queue_done = 0
+        self.queue_total = 0
         self.closing = False
         self.build_ui()
         self.apply_settings(self.settings, save=False)
@@ -1503,7 +1504,7 @@ class MainWindow(QMainWindow):
         self.run_button.setText(self.t("main.run"))
         self.progress_group.setTitle(self.t("main.progress"))
         self.progress_label.setText(self.t("common.ready"))
-        self.queue_label.setText(self.t("main.queue", current=self.queue_done, total=len(self.files)))
+        self.queue_label.setText(self.t("main.queue", current=self.queue_done, total=self.queue_total))
         self.metadata_summary.setText(self.t("metadata.none"))
         self.result_group.setTitle(self.t("main.result"))
         self.result.setPlaceholderText(self.t("main.result_placeholder"))
@@ -1863,6 +1864,7 @@ class MainWindow(QMainWindow):
         self.result.clear()
         total_items = len(self.ready_files) if self.ready_files else len(self.files)
         self.queue_done = 0
+        self.queue_total = total_items
         self.queue_bar.setRange(0, total_items)
         self.queue_bar.setValue(0)
         self.queue_label.setText(self.t("main.queue", current=0, total=total_items))
@@ -2050,12 +2052,25 @@ class MainWindow(QMainWindow):
         if kind == "start":
             self.progress_bar.setRange(0, event.get("total", 1))
             self.progress_bar.setValue(0)
+            total = int(event.get("total", 0) or 0)
+            if total > 0:
+                self.queue_total = total
+                self.queue_done = 0
+                self.queue_bar.setRange(0, total)
+                self.queue_bar.setValue(0)
+                self.queue_label.setText(self.t("main.queue", current=0, total=total))
+            self.progress_label.setText(self.t("progress.preparing"))
+        elif kind == "file-loading":
+            self.progress_label.setText(
+                self.t("messages.loading_pages", name=event.get("name", self.t("status.processing")))
+            )
         elif kind in {"file-start", "file-pages"}:
             self.progress_label.setText(event.get("name", self.t("status.processing")))
         elif kind in {"file-done", "file-error"}:
             self.queue_done += 1
             self.queue_bar.setValue(self.queue_done)
-            self.queue_label.setText(self.t("main.queue", current=self.queue_done, total=len(self.files)))
+            total = self.queue_total or len(self.files)
+            self.queue_label.setText(self.t("main.queue", current=self.queue_done, total=total))
             self.update_queue_eta(event.get("queue_eta_seconds"))
         elif kind == "page-progress":
             total = event.get("total_pages", 1)

@@ -447,6 +447,8 @@ def _ocr_uploads(
                 if session is not None:
                     saved = session.entry(index)
                     if saved and saved.get("complete"):
+                        if progress:
+                            progress({"type": "file-loading", "index": index, "name": name})
                         pages = session.load_blocks(index)
                         markdown_pages = session.load_markdown(index)
                         saved_cover = session.load_cover(index)
@@ -456,7 +458,14 @@ def _ocr_uploads(
                             export_doc = ExportDocument(name, [(None, page) for page in pages], layout=False, cover=saved_cover, pdf_toc=_pdf_toc(path))
                         export_doc.metadata = metadata or DocumentMetadata(title=Path(name).stem, language=system_language())
                         _publish_clean_html(output_dir, name, session.root / str(saved.get("html", "")) if saved.get("html") else None)
-                        documents.append({"index": index, "name": name, "markdown": document_markdown(export_doc), "export": export_doc})
+                        documents.append(
+                            {
+                                "index": index,
+                                "name": name,
+                                "markdown": document_markdown(export_doc) if not fix_flow else "",
+                                "export": export_doc,
+                            }
+                        )
                         session.log("file-skip", "plik już rozpoznany", file=name, index=index)
                         if progress:
                             progress({"type": "file-done", "index": index, "name": name, "stage": "ocr"})

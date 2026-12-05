@@ -134,6 +134,26 @@ app.processEvents()
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_resume_start_event_sets_the_queue_total(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from PySide6.QtWidgets import QApplication
+from skanllm_app.qt import MainWindow
+app = QApplication([])
+window = MainWindow()
+assert window.files == []
+window.on_progress({"type": "start", "total": 6, "files": ["a", "b", "c", "d", "e", "f"]})
+window.on_progress({"type": "file-done", "index": 0, "name": "a"})
+window.on_progress({"type": "file-done", "index": 1, "name": "b"})
+text = window.queue_label.text()
+assert "2" in text and "6" in text, text
+assert "0" not in text.replace("6", ""), text
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_slow_speed_is_shown_per_minute(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """

@@ -320,5 +320,7 @@
   "models.delete_question": "Delete {model} from disk? Downloading it again will need network access.",
   "models.role_ocr": "OCR",
   "models.role_editor": "AI editor",
-  "progress.restart_model": "Restarting the OCR server ({model})"
+  "progress.restart_model": "Restarting the OCR server ({model})",
+  "progress.preparing": "Preparing documents…",
+  "messages.loading_pages": "Loading saved pages: {name}"
 }
