@@ -322,5 +322,6 @@
   "models.role_editor": "Redaktor AI",
   "progress.restart_model": "Restartuję serwer OCR ({model})",
   "progress.preparing": "Przygotowuję dokumenty…",
-  "messages.loading_pages": "Wczytuję gotowe strony: {name}"
+  "messages.loading_pages": "Wczytuję gotowe strony: {name}",
+  "messages.repairing_pages": "Uzupełniam brakujące strony: {name} ({current}/{total})"
 }

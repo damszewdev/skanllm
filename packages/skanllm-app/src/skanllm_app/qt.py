@@ -2064,6 +2064,15 @@ class MainWindow(QMainWindow):
             self.progress_label.setText(
                 self.t("messages.loading_pages", name=event.get("name", self.t("status.processing")))
             )
+        elif kind == "file-repair":
+            self.progress_label.setText(
+                self.t(
+                    "messages.repairing_pages",
+                    name=event.get("name", self.t("status.processing")),
+                    current=event.get("current", 0),
+                    total=event.get("total", 0),
+                )
+            )
         elif kind in {"file-start", "file-pages"}:
             self.progress_label.setText(event.get("name", self.t("status.processing")))
         elif kind in {"file-done", "file-error"}:

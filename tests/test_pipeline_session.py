@@ -211,6 +211,55 @@ class PipelineResumeTests(unittest.TestCase):
         self.assertEqual(len(blocks), 2)
         self.assertTrue(all(page for page in blocks))
 
+    def test_mixed_empty_pages_are_repaired_in_place(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="big.pdf", engine="surya", dpi=192)
+            session.start()
+            session.save_blocks(
+                0,
+                "big.pdf",
+                [[page_block("strona 1")], [], [page_block("strona 3")]],
+                complete=True,
+                html="<html></html>",
+            )
+            pages_dir = root / "pages"
+            pages_dir.mkdir()
+            Image.effect_noise((120, 160), 64).convert("RGB").save(pages_dir / "page-0002.jpg", format="JPEG")
+            blocks = session.load_blocks(0)
+
+            def fake_recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+                return SimpleNamespace(blocks=[[page_block("uzupełniona strona")] for _ in images])
+
+            with (
+                patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+                patch.object(
+                    pipeline,
+                    "load_pages",
+                    side_effect=lambda _path, _dpi, page_range=None: [
+                        Image.effect_noise((120, 160), 64).convert("RGB") for _ in (page_range or [])
+                    ],
+                ),
+            ):
+                repaired_blocks, count = pipeline._repair_empty_pages(
+                    Path("big.pdf"),
+                    192,
+                    blocks,
+                    object(),
+                    1,
+                    None,
+                    lambda: None,
+                    None,
+                    session,
+                    0,
+                    "big.pdf",
+                    pages_dir,
+                )
+
+            self.assertEqual(count, 1)
+            self.assertTrue(repaired_blocks[1])
+            self.assertIn("uzupełniona", repaired_blocks[1][0].html)
+
     def test_cancellation_keeps_the_checkpoint_for_the_next_start(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

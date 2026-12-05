@@ -304,6 +304,90 @@ def _surya_batched(
     return blocks, cover, total, page_images
 
 
+def _repair_empty_pages(
+    path,
+    dpi,
+    blocks,
+    recognizer,
+    parallel,
+    progress,
+    check_cancel,
+    ensure_server,
+    session,
+    index,
+    name,
+    pages_dir: Path | None = None,
+):
+    """Re-OCR pages that were saved empty although their scan has content."""
+
+    empty = [number for number, page in enumerate(blocks) if not page]
+    if not empty:
+        return blocks, 0
+    holes: list[int] = []
+    for number in empty:
+        preview = pages_dir / f"page-{number + 1:04d}.jpg" if pages_dir is not None else None
+        image = None
+        if preview is not None and preview.is_file():
+            try:
+                with Image.open(preview) as opened:
+                    image = opened.convert("RGB")
+            except OSError:
+                image = None
+        if image is None:
+            rendered = load_pages(path, dpi, page_range=[number])
+            image = rendered[0] if rendered else None
+        if image is not None and not _page_looks_blank(image):
+            holes.append(number)
+    if not holes:
+        return blocks, 0
+    repaired = 0
+    for offset in range(0, len(holes), PAGE_BATCH):
+        check_cancel()
+        batch = holes[offset : offset + PAGE_BATCH]
+        images = load_pages(path, dpi, page_range=batch)
+        if not images:
+            continue
+        attempts = 0
+        while True:
+            try:
+                result = recognize_surya(
+                    images,
+                    recognizer,
+                    max(1, parallel),
+                    None,
+                    should_stop=check_cancel,
+                )
+                _guard_pages(images, result.blocks, 0, batch[0])
+            except OcrUnavailable:
+                if attempts >= 1 or ensure_server is None:
+                    raise
+                attempts += 1
+                ensure_server(force=True)
+                images = load_pages(path, dpi, page_range=batch)
+                if not images:
+                    raise
+                continue
+            break
+        for shift, number in enumerate(batch):
+            if shift < len(result.blocks) and result.blocks[shift]:
+                blocks[number] = result.blocks[shift]
+                repaired += 1
+        if session is not None:
+            session.save_blocks(index, name, blocks, complete=True, html="")
+        if progress is not None:
+            progress(
+                {
+                    "type": "file-repair",
+                    "index": index,
+                    "name": name,
+                    "current": offset + len(batch),
+                    "total": len(holes),
+                }
+            )
+        del images
+    return blocks, repaired
+
+
 def _ocr_uploads(
     uploads: list[tuple[str, bytes | Path]],
     ocr_url: str,
@@ -452,12 +536,35 @@ def _ocr_uploads(
                         pages = session.load_blocks(index)
                         markdown_pages = session.load_markdown(index)
                         saved_cover = session.load_cover(index)
+                        repaired = 0
+                        if engine == "surya" and pages:
+                            pages, repaired = _repair_empty_pages(
+                                path,
+                                dpi,
+                                pages,
+                                recognizer,
+                                max(1, parallel),
+                                progress,
+                                check_cancel,
+                                ensure_server,
+                                session,
+                                index,
+                                name,
+                                _page_images_dir(output_dir, root, index, name),
+                            )
                         if markdown_pages:
                             export_doc = ExportDocument(name, [], markdown_pages=markdown_pages, cover=saved_cover, pdf_toc=_pdf_toc(path))
                         else:
                             export_doc = ExportDocument(name, [(None, page) for page in pages], layout=False, cover=saved_cover, pdf_toc=_pdf_toc(path))
                         export_doc.metadata = metadata or DocumentMetadata(title=Path(name).stem, language=system_language())
-                        _publish_clean_html(output_dir, name, session.root / str(saved.get("html", "")) if saved.get("html") else None)
+                        if repaired and session is not None:
+                            session.save_blocks(index, name, pages, complete=True, html=raw_html(export_doc))
+                        saved_html = session.entry(index) or {}
+                        _publish_clean_html(
+                            output_dir,
+                            name,
+                            session.root / str(saved_html.get("html", "")) if saved_html.get("html") else None,
+                        )
                         documents.append(
                             {
                                 "index": index,

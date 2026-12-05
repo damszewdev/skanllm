@@ -322,5 +322,6 @@
   "models.role_editor": "AI editor",
   "progress.restart_model": "Restarting the OCR server ({model})",
   "progress.preparing": "Preparing documents…",
-  "messages.loading_pages": "Loading saved pages: {name}"
+  "messages.loading_pages": "Loading saved pages: {name}",
+  "messages.repairing_pages": "Re-OCR missing pages: {name} ({current}/{total})"
 }
