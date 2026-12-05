@@ -108,25 +108,25 @@ def _normalize_url(url: str) -> str:
     return url if url.endswith("/v1") else f"{url}/v1"
 
 
-def _get_json(url: str) -> dict:
+def _get_json(url: str, timeout: float = 5) -> dict:
     headers = {}
     api_key = os.environ.get("SURYA_INFERENCE_API_KEY")
     if api_key and api_key != "EMPTY":
         headers["Authorization"] = f"Bearer {api_key}"
     request = Request(url, headers=headers)
-    with urlopen(request, timeout=5) as response:
+    with urlopen(request, timeout=timeout) as response:
         return json.load(response)
 
 
-def _server_info(url: str) -> tuple[bool, list[str]]:
+def _server_info(url: str, timeout: float = 5) -> tuple[bool, list[str]]:
     base = _normalize_url(url)
     parsed = urlsplit(base)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         return False, []
     health_url = base.removesuffix("/v1")
     try:
-        _get_json(f"{health_url}/health")
-        payload = _get_json(f"{base}/models")
+        _get_json(f"{health_url}/health", timeout)
+        payload = _get_json(f"{base}/models", timeout)
     except (URLError, TimeoutError, json.JSONDecodeError, ValueError, TypeError):
         return False, []
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):

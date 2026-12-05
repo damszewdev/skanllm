@@ -492,12 +492,27 @@ def _ocr_uploads(
         if should_stop is not None and should_stop():
             raise PipelineCancelled("Przerwano na życzenie użytkownika.")
 
+    restarts = 0
+
     def ensure_server(*, force: bool = False) -> None:
+        nonlocal restarts
         if engine != "surya":
             return
-        healthy, models = _server_info(ocr_url)
+        healthy = False
+        models: list[str] = []
+        for _ in range(3):
+            healthy, models = _server_info(ocr_url, timeout=15)
+            if healthy and not force:
+                break
+            time.sleep(1)
         if healthy and not force and model_alias(model) in models:
             return
+        restarts += 1
+        if restarts > 3:
+            raise OcrUnavailable(
+                "Serwer OCR restartował się już 3 razy i nadal nie odpowiada. "
+                "Uruchom model ręcznie i wznów sesję."
+            )
         if progress:
             progress(
                 {
@@ -514,6 +529,15 @@ def _ocr_uploads(
         _wait_server_down(ocr_url)
         try:
             _start_local_server(model, ocr_url, parallel=max(1, parallel), timeout=900)
+            if progress:
+                progress(
+                    {
+                        "type": "model-stage",
+                        "stage": "Serwer OCR gotowy",
+                        "stage_key": "progress.server_ready",
+                        "model": model_alias(model),
+                    }
+                )
         except PipelineError as error:
             raise OcrUnavailable(
                 f"Serwer OCR przestał odpowiadać i nie udało się go uruchomić: {error}. "

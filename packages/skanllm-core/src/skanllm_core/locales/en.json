@@ -324,5 +324,6 @@
   "progress.preparing": "Preparing documents…",
   "messages.loading_pages": "Loading saved pages: {name}",
   "messages.repairing_pages": "Re-OCR missing pages: {name} ({current}/{total})",
-  "settings.repair_empty": "Re-OCR empty pages on resume"
+  "settings.repair_empty": "Re-OCR empty pages on resume",
+  "progress.server_ready": "OCR server ready ({model})"
 }
