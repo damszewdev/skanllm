@@ -106,6 +106,10 @@ class PipelineCancelled(PipelineError):
     """Raised when the user closes the app during OCR."""
 
 
+class PipelinePaused(PipelineError):
+    """Raised after the current batch when the user pauses the queue."""
+
+
 def _safe_relative_path(filename: str) -> Path:
     if "\x00" in filename:
         raise PipelineError("Nazwa pliku zawiera niedozwolony znak.")
@@ -231,6 +235,7 @@ def _surya_batched(
     name,
     pages_dir: Path | None = None,
     ensure_server=None,
+    should_pause=None,
 ):
     """OCR a large document page batch by page batch, keeping only blocks in RAM.
 
@@ -257,6 +262,8 @@ def _surya_batched(
     started = time.monotonic()
     for offset in range(done, total, PAGE_BATCH):
         check_cancel()
+        if should_pause is not None and should_pause():
+            raise PipelinePaused("Wstrzymano OCR po zapisaniu ostatniej partii.")
         batch = list(range(offset, min(offset + PAGE_BATCH, total)))
         images = load_pages(path, dpi, page_range=batch)
         if not images:
@@ -283,6 +290,8 @@ def _surya_batched(
             merged = blocks + pages_so_far
             partial = ExportDocument(name, [(None, page) for page in merged], layout=False)
             session.save_blocks(index, name, merged, complete=False, html=raw_html(partial))
+            if should_pause is not None and should_pause():
+                raise PipelinePaused("Wstrzymano OCR po zapisaniu ostatniej partii.")
 
         def batch_report(processed, _total, _elapsed, _speed, _eta, offset=offset):
             overall = offset + processed
@@ -321,6 +330,8 @@ def _surya_batched(
                 continue
             break
         blocks.extend(result.blocks)
+        if should_pause is not None and should_pause():
+            raise PipelinePaused("Wstrzymano OCR po zapisaniu ostatniej partii.")
         del images
     return blocks, cover, total, page_images
 
@@ -338,6 +349,7 @@ def _repair_empty_pages(
     index,
     name,
     pages_dir: Path | None = None,
+    should_pause=None,
 ):
     """Re-OCR pages that were saved empty although their scan has content."""
 
@@ -367,6 +379,8 @@ def _repair_empty_pages(
         progress({"type": "file-repair", "index": index, "name": name, "current": 0, "total": len(holes)})
     for offset in range(0, len(holes), PAGE_BATCH):
         check_cancel()
+        if should_pause is not None and should_pause():
+            raise PipelinePaused("Wstrzymano naprawę po zapisaniu ostatniej partii.")
         batch = holes[offset : offset + PAGE_BATCH]
         images = load_pages(path, dpi, page_range=batch)
         if not images:
@@ -426,6 +440,8 @@ def _repair_empty_pages(
                 repaired += 1
         if session is not None:
             session.save_blocks(index, name, blocks, complete=True, html="")
+        if should_pause is not None and should_pause():
+            raise PipelinePaused("Wstrzymano naprawę po zapisaniu ostatniej partii.")
         if progress is not None:
             progress(
                 {
@@ -466,6 +482,7 @@ def _ocr_uploads(
     fixes: dict | None = None,
     resume: bool = False,
     should_stop: Callable[[], bool] | None = None,
+    should_pause: Callable[[], bool] | None = None,
     repair_empty: bool = True,
 ) -> dict:
     from .server import _configure_surya, _natural_key, _server_info
@@ -539,10 +556,11 @@ def _ocr_uploads(
         models: list[str] = []
         for _ in range(3):
             healthy, models = _server_info(ocr_url, timeout=15)
-            if healthy and not force:
+            if healthy:
                 break
             time.sleep(1)
-        if healthy and not force and model_alias(model) in models:
+        if healthy and model_alias(model) in models:
+            restarts = 0
             return False
         restarts += 1
         if restarts > 3:
@@ -586,6 +604,7 @@ def _ocr_uploads(
         if session is not None and not errors:
             session.finish()
 
+    paused = False
     try:
         with TemporaryDirectory(prefix="skanllm-inputs-") as directory:
             root = Path(directory)
@@ -603,6 +622,11 @@ def _ocr_uploads(
                 progress({"type": "start", "total": len(paths), "files": names, "engine": engine})
             for index, path in enumerate(paths):
                 check_cancel()
+                if should_pause is not None and should_pause():
+                    paused = True
+                    if session is not None:
+                        session.log("pause", "wstrzymano kolejkę", files=len(paths))
+                    break
                 if engine == "surya":
                     ensure_server()
                 name = names[index]
@@ -630,6 +654,7 @@ def _ocr_uploads(
                                     index,
                                     name,
                                     _page_images_dir(output_dir, root, index, name),
+                                    should_pause=should_pause,
                                 )
                             except OcrUnavailable as error:
                                 if session is not None:
@@ -712,6 +737,7 @@ def _ocr_uploads(
                         blocks, cover, total_pages, page_images = _surya_batched(
                             path, render_dpi, recognizer, max(1, parallel), report, check_cancel, session, index, name, pages_dir,
                             ensure_server=ensure_server,
+                            should_pause=should_pause,
                         )
                         markdown = document_to_markdown(name, blocks)
                         export_doc = ExportDocument(
@@ -795,6 +821,8 @@ def _ocr_uploads(
                                     merged = already + new_pages
                                     partial = ExportDocument(name, [(None, page) for page in merged], layout=False, pdf_toc=_pdf_toc(path))
                                     session.save_blocks(index, name, merged, complete=False, html=raw_html(partial))
+                                    if should_pause is not None and should_pause():
+                                        raise PipelinePaused("Wstrzymano OCR po zapisaniu ostatniej partii.")
 
                             while True:
                                 validated = 0
@@ -817,6 +845,8 @@ def _ocr_uploads(
                                     ensure_server(force=True)
                                     continue
                                 break
+                            if should_pause is not None and should_pause():
+                                raise PipelinePaused("Wstrzymano OCR po zapisaniu ostatniej partii.")
                             blocks = already + result.blocks
                             if not grounding:
                                 blocks = [
@@ -892,6 +922,11 @@ def _ocr_uploads(
                                 "queue_eta_seconds": round(queue_eta_value, 3),
                             }
                         )
+                except PipelinePaused:
+                    paused = True
+                    if session is not None:
+                        session.log("pause", "wstrzymano kolejkę", file=name, index=index)
+                    break
                 except PipelineCancelled:
                     raise
                 except Exception as error:
@@ -903,6 +938,20 @@ def _ocr_uploads(
     finally:
         if manager is not None:
             manager.stop()
+
+    if paused:
+        if progress:
+            progress({"type": "paused", "message": "Wstrzymano po zapisaniu ostatniej partii."})
+        return {
+            "ok": True,
+            "paused": True,
+            "markdown": "",
+            "files": [],
+            "errors": [],
+            "format": output_format,
+            "engine": engine,
+            "results": [],
+        }
 
     gc.collect()
     export_data = [document["export"] for document in documents]

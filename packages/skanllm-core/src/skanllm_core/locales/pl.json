@@ -325,5 +325,10 @@
   "messages.loading_pages": "Wczytuję gotowe strony: {name}",
   "messages.repairing_pages": "Uzupełniam brakujące strony: {name} ({current}/{total})",
   "settings.repair_empty": "Uzupełniaj puste strony przy wznowieniu",
-  "progress.server_ready": "Serwer OCR gotowy ({model})"
+  "progress.server_ready": "Serwer OCR gotowy ({model})",
+  "main.pause": "Pauza",
+  "main.resume": "Wznów",
+  "main.pause_help": "Dokańcza strony już wysłane do modelu, zapisuje checkpoint i zatrzymuje kolejkę.",
+  "messages.pausing": "Wstrzymuję po bieżącej partii…",
+  "messages.paused": "Wstrzymano — postęp zapisany. Kliknij „Wznów”, aby kontynuować."
 }

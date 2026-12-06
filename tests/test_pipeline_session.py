@@ -290,6 +290,38 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertTrue(repaired_blocks[1])
             self.assertIn("uzupełniona", repaired_blocks[1][0].html)
 
+    def test_pause_finishes_the_batch_and_keeps_the_checkpoint(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="big.pdf", engine="surya", dpi=192)
+            session.start()
+
+            def noisy(_path, _dpi, page_range=None):
+                return [Image.effect_noise((120, 160), 64).convert("RGB") for _ in range(len(page_range or []))]
+
+            state = {"paused": False}
+
+            def fake_recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+                pages = [[page_block("strona 1")] for _ in images]
+                if on_pages is not None:
+                    on_pages(len(pages), pages)
+                state["paused"] = True
+                return SimpleNamespace(blocks=pages)
+
+            with (
+                patch.object(pipeline, "page_count", return_value=2),
+                patch.object(pipeline, "load_pages", side_effect=noisy),
+                patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+            ):
+                with self.assertRaises(pipeline.PipelinePaused):
+                    pipeline._surya_batched(
+                        Path("big.pdf"), 192, object(), 1, lambda *args: None, lambda: None, session, 0, "big.pdf",
+                        should_pause=lambda: state["paused"],
+                    )
+
+            self.assertTrue((root / ".skanllm-session" / "session.json").is_file())
+            self.assertEqual(session.pages_done(0), 2)
+
     def test_cancellation_keeps_the_checkpoint_for_the_next_start(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

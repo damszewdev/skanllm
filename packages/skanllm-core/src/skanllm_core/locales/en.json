@@ -325,5 +325,10 @@
   "messages.loading_pages": "Loading saved pages: {name}",
   "messages.repairing_pages": "Re-OCR missing pages: {name} ({current}/{total})",
   "settings.repair_empty": "Re-OCR empty pages on resume",
-  "progress.server_ready": "OCR server ready ({model})"
+  "progress.server_ready": "OCR server ready ({model})",
+  "main.pause": "Pause",
+  "main.resume": "Resume",
+  "main.pause_help": "Finishes pages already sent to the model, saves a checkpoint and stops the queue.",
+  "messages.pausing": "Pausing after the current batch…",
+  "messages.paused": "Paused — progress saved. Press Resume to continue."
 }

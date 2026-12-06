@@ -134,6 +134,29 @@ app.processEvents()
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_pause_button_switches_to_resume(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from PySide6.QtWidgets import QApplication
+from skanllm_app.qt import MainWindow
+app = QApplication([])
+window = MainWindow()
+assert window.pause_button.text() == "Pauza"
+assert not window.pause_button.isEnabled()
+window.on_ocr_result({"paused": True, "ok": True, "results": [], "errors": []})
+assert window.paused
+assert window.pause_button.text() == "Wznów"
+assert window.pause_button.isEnabled()
+calls = []
+window.run_ocr = lambda resume=False: calls.append(resume)
+window.toggle_pause()
+assert calls == [True], calls
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_resume_start_event_sets_the_queue_total(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """

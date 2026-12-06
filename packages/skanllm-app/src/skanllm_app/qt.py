@@ -439,9 +439,13 @@ class OcrWorker(QThread):
         self.metadata = metadata
         self.exports: list[ExportDocument] | None = None
         self._cancel = threading.Event()
+        self._pause = threading.Event()
 
     def cancel(self) -> None:
         self._cancel.set()
+
+    def pause(self) -> None:
+        self._pause.set()
 
     def run(self) -> None:
         try:
@@ -481,6 +485,7 @@ class OcrWorker(QThread):
                     fixes=self.settings.fixes.as_dict(),
                     resume=self.resume,
                     should_stop=self._cancel.is_set,
+                    should_pause=self._pause.is_set,
                     repair_empty=self.settings.repair_empty,
                 )
         except Exception as error:
@@ -1156,6 +1161,8 @@ class MainWindow(QMainWindow):
         self.auto_filename: str | None = None
         self.queue_done = 0
         self.queue_total = 0
+        self.paused = False
+        self.pause_requested = False
         self.closing = False
         self.build_ui()
         self.apply_settings(self.settings, save=False)
@@ -1350,6 +1357,13 @@ class MainWindow(QMainWindow):
         progress_layout.addWidget(self.metrics_label)
         progress_layout.addLayout(queue_row)
         progress_layout.addWidget(self.queue_bar)
+        self.pause_button = QPushButton(self.t("main.pause"))
+        self.pause_button.setEnabled(False)
+        self.pause_button.setToolTip(self.t("main.pause_help"))
+        pause_row = QHBoxLayout()
+        pause_row.addStretch(1)
+        pause_row.addWidget(self.pause_button)
+        progress_layout.addLayout(pause_row)
         left_scroll = QScrollArea()
         left_scroll.setWidgetResizable(True)
         left_scroll.setFrameShape(QFrame.NoFrame)
@@ -1405,6 +1419,7 @@ class MainWindow(QMainWindow):
         self.metadata_button.clicked.connect(self.edit_metadata)
         self.reexport_button.clicked.connect(self.reexport)
         self.run_button.clicked.connect(self.run_ocr)
+        self.pause_button.clicked.connect(self.toggle_pause)
         self.settings_button.clicked.connect(self.open_settings)
         self.copy_button.clicked.connect(self.copy_result)
         self.open_file_button.clicked.connect(self.open_last_file)
@@ -1509,6 +1524,8 @@ class MainWindow(QMainWindow):
         self.export_help.setText(self.t("main.export_help"))
         self.reexport_button.setText(self.t("main.reexport"))
         self.run_button.setText(self.t("main.run"))
+        self.pause_button.setText(self.t("main.resume") if self.paused else self.t("main.pause"))
+        self.pause_button.setToolTip(self.t("main.pause_help"))
         self.progress_group.setTitle(self.t("main.progress"))
         self.progress_label.setText(self.t("common.ready"))
         self.queue_label.setText(self.t("main.queue", current=self.queue_done, total=self.queue_total))
@@ -1867,6 +1884,8 @@ class MainWindow(QMainWindow):
         self.output_paths = []
         self.last_markdown = ""
         self.last_export_documents = []
+        self.paused = False
+        self.pause_requested = False
         self.last_names = []
         self.result.clear()
         total_items = len(self.ready_files) if self.ready_files else len(self.files)
@@ -1885,6 +1904,8 @@ class MainWindow(QMainWindow):
         self.set_export_controls(False)
         self.reexport_button.setEnabled(False)
         filename = self.filename.text().strip() or self.t("main.untitled")
+        self.pause_button.setText(self.t("main.pause"))
+        self.pause_button.setEnabled(not self.ready_files)
         if self.ready_files:
             self.ocr_worker = ReadyWorker(
                 list(self.ready_files),
@@ -2142,7 +2163,26 @@ class MainWindow(QMainWindow):
                 )
             )
 
+    def toggle_pause(self) -> None:
+        if self.ocr_worker and self.ocr_worker.isRunning() and hasattr(self.ocr_worker, "pause"):
+            self.pause_requested = True
+            self.ocr_worker.pause()
+            self.pause_button.setEnabled(False)
+            self.progress_label.setText(self.t("messages.pausing"))
+            return
+        if self.paused:
+            self.paused = False
+            self.pause_button.setText(self.t("main.pause"))
+            self.run_ocr(resume=True)
+
     def on_ocr_result(self, payload: dict) -> None:
+        if payload.get("paused"):
+            self.paused = True
+            self.pause_requested = False
+            self.progress_label.setText(self.t("messages.paused"))
+            self.pause_button.setText(self.t("main.resume"))
+            self.pause_button.setEnabled(True)
+            return
         self.last_markdown = payload.get("markdown", "")
         self.last_export_documents = (self.ocr_worker.exports or []) if self.ocr_worker else []
         result_names = {
@@ -2175,11 +2215,17 @@ class MainWindow(QMainWindow):
     def ocr_finished(self) -> None:
         if self.ocr_worker and self.ocr_worker.exports:
             self.last_export_documents = self.ocr_worker.exports
-        self.run_button.setEnabled(bool(self.files))
+        self.run_button.setEnabled(bool(self.files or self.ready_files))
         self.settings_button.setEnabled(True)
         self.set_work_controls(True)
         self.set_export_controls(True)
         self.reexport_button.setEnabled(bool(self.last_export_documents))
+        if self.paused:
+            self.pause_button.setText(self.t("main.resume"))
+            self.pause_button.setEnabled(True)
+        else:
+            self.pause_button.setText(self.t("main.pause"))
+            self.pause_button.setEnabled(False)
 
     def copy_result(self) -> None:
         QApplication.clipboard().setText(self.last_markdown or self.result.toPlainText())
