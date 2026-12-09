@@ -73,6 +73,14 @@ EDITOR_MODELS = {
         temperature=0.2,
         top_p=0.8,
     ),
+    "nanbeige-4.3-3b": EditorModel(
+        "nanbeige-4.3-3b",
+        "hf://prithivMLmods/Nanbeige4.3-3B-GGUF:Q4_K_M",
+        "Nanbeige 4.3 3B Q4_K_M",
+        ctx_size=16384,
+        temperature=0.2,
+        top_p=0.8,
+    ),
 }
 DEFAULT_EDITOR_MODEL = "lfm3-1.7b"
 

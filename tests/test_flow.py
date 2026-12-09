@@ -1310,6 +1310,13 @@ class FlowTests(unittest.TestCase):
         self.assertIn("- pierwszy punkt\nkontynuacja punktu, która nie może zostać doklejona", page)
         self.assertNotIn("| B | b | zwykły", page)
 
+    def test_nanbeige_is_available_as_an_editor_model(self):
+        spec = editor_model("nanbeige-4.3-3b")
+
+        self.assertEqual(spec.label, "Nanbeige 4.3 3B Q4_K_M")
+        self.assertIn("Nanbeige4.3-3B-GGUF", spec.reference)
+        self.assertEqual(spec.ctx_size, 16384)
+
     def test_lfm3_editor_uses_its_own_sampling_settings(self):
         response = io.BytesIO(
             json.dumps(

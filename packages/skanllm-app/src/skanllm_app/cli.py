@@ -453,9 +453,13 @@ def _shrink(args: argparse.Namespace) -> int:
         raise RuntimeError("Plik wyjściowy nie może być tym samym plikiem.")
     result = shrink_doclang_images(source, target, webp=args.webp, drop_page_images=args.drop_page_images)
     if result["after"] <= 200_000_000:
-        validate_doclang(target.read_text(encoding="utf-8"))
+        from skanllm_core.doclang_rules import normalize_doclang
+
+        xml = normalize_doclang(target.read_text(encoding="utf-8"))
+        validate_doclang(xml)
+        target.write_text(xml, encoding="utf-8")
     else:
-        print("Pominięto pełną walidację dużego pliku.")
+        print("Pominięto normalizację i walidację dużego pliku.")
     print(
         f"Przekonwertowano {result['converted']} obrazów strony, pominięto {result['kept']}, "
         f"usunięto skanów strony: {result['dropped']}."
