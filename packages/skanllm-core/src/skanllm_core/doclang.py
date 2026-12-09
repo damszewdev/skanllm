@@ -49,6 +49,20 @@ def _image_data(image: Image.Image | bytes) -> str:
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
+PAGE_IMAGE_SIZE = (1400, 1400)
+PAGE_IMAGE_QUALITY = 80
+
+
+def _page_image_data(image: Image.Image) -> str:
+    """Page scans are photos: JPEG is ~10x smaller than PNG for the same page."""
+
+    prepared = image.convert("RGB")
+    prepared.thumbnail(PAGE_IMAGE_SIZE, Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    prepared.save(buffer, format="JPEG", quality=PAGE_IMAGE_QUALITY, optimize=True)
+    return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
 def _block_bbox(block) -> tuple[float, float, float, float]:
     bbox = getattr(block, "bbox", None)
     if bbox is None:
@@ -234,7 +248,7 @@ def _append_page_image(parent: ET.Element, image: Image.Image, document_size: tu
     picture = ET.SubElement(parent, _q("picture"))
     for value in (0, 0, max(0, int(document_size[0]) - 1), max(0, int(document_size[1]) - 1)):
         ET.SubElement(picture, _q("location"), {"value": str(value)})
-    ET.SubElement(picture, _q("src"), {"uri": _image_data(image)})
+    ET.SubElement(picture, _q("src"), {"uri": _page_image_data(image)})
 
 
 class _HtmlBlock:
@@ -482,6 +496,58 @@ def iter_doclang_chunks(document, *, include_images: bool = True, include_page_i
             yield _chunk(element)
         del image
     yield closing + "\n"
+
+
+_PNG_DATA = re.compile(r"data:image/png;base64,([A-Za-z0-9+/=]+)")
+
+
+def shrink_doclang_images(
+    source: Path,
+    target: Path,
+    *,
+    min_bytes: int = 200_000,
+    max_side: int = 1400,
+    quality: int = 80,
+) -> dict:
+    """Rewrite a DocLang file, turning large page PNGs into small JPEGs.
+
+    Used for files produced before page scans were stored as JPEG.
+    """
+
+    converted = 0
+    kept = 0
+    before = Path(source).stat().st_size
+    with Path(source).open("r", encoding="utf-8") as reader, Path(target).open("w", encoding="utf-8") as writer:
+        for line in reader:
+            if "data:image/png;base64," not in line:
+                writer.write(line)
+                continue
+
+            def replace(match: re.Match) -> str:
+                nonlocal converted, kept
+                payload = match.group(1)
+                if len(payload) < min_bytes:
+                    kept += 1
+                    return match.group(0)
+                try:
+                    with Image.open(io.BytesIO(base64.b64decode(payload))) as opened:
+                        prepared = opened.convert("RGB")
+                except (OSError, ValueError):
+                    kept += 1
+                    return match.group(0)
+                prepared.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+                buffer = io.BytesIO()
+                prepared.save(buffer, format="JPEG", quality=quality, optimize=True)
+                converted += 1
+                return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+            writer.write(_PNG_DATA.sub(replace, line))
+    return {
+        "converted": converted,
+        "kept": kept,
+        "before": before,
+        "after": Path(target).stat().st_size,
+    }
 
 
 @contextmanager

@@ -1,5 +1,6 @@
 import base64
 import io
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -13,6 +14,7 @@ from skanllm_core.doclang import (
     doclang_to_export,
     doclang_to_html,
     export_to_doclang,
+    shrink_doclang_images,
     validate_doclang,
 )
 from skanllm_core.export import DocumentMetadata, ExportDocument, _write_doclang
@@ -53,6 +55,26 @@ class DocLangTests(unittest.TestCase):
         self.assertEqual(xml.count("page_break"), 3)
         self.assertEqual(xml.count("<text"), 4)
 
+    def test_shrink_rewrites_large_page_pngs_as_jpeg(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "big.dclg"
+            target = Path(directory) / "small.dclg"
+            scan = Image.effect_noise((1200, 1700), 64).convert("RGB")
+            document = ExportDocument("big.pdf", [(scan, [block("Text", "<p>Treść</p>", 0, [10, 60, 300, 90])])])
+            buffer = io.BytesIO()
+            scan.save(buffer, format="PNG")
+            png_uri = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+            xml = re.sub(r"data:image/jpeg;base64,[A-Za-z0-9+/=]+", png_uri, export_to_doclang(document))
+            source.write_text(xml, encoding="utf-8")
+
+            result = shrink_doclang_images(source, target, min_bytes=1)
+
+            self.assertEqual(result["converted"], 1)
+            xml = target.read_text(encoding="utf-8")
+            validate_doclang(xml)
+            self.assertIn("data:image/jpeg;base64,", xml)
+            self.assertNotIn("data:image/png;base64,", xml)
+
     def test_export_embeds_page_scan_loaded_from_disk(self):
         with tempfile.TemporaryDirectory() as directory:
             scan = Path(directory) / "page-0001.jpg"
@@ -66,7 +88,7 @@ class DocLangTests(unittest.TestCase):
             xml = export_to_doclang(document)
 
         validate_doclang(xml)
-        self.assertIn("data:image/png;base64,", xml)
+        self.assertIn("data:image/jpeg;base64,", xml)
         self.assertIn("<text", xml)
 
     def test_export_produces_valid_doclang_and_keeps_image(self):
@@ -106,7 +128,7 @@ class DocLangTests(unittest.TestCase):
         document = ExportDocument("sample.pdf", [(self.image, [])])
         xml = export_to_doclang(document, include_page_images=True)
         validate_doclang(xml)
-        self.assertIn("data:image/png;base64,", xml)
+        self.assertIn("data:image/jpeg;base64,", xml)
         self.assertGreaterEqual(xml.count("<picture>"), 1)
         self.assertIn('class="page-break"', doclang_to_html(xml)) if "<page_break" in xml else None
 

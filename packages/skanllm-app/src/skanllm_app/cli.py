@@ -442,6 +442,26 @@ def _doclang(args) -> int:
     return 0
 
 
+def _shrink(args: argparse.Namespace) -> int:
+    from skanllm_core.doclang import shrink_doclang_images, validate_doclang
+
+    source = args.input.expanduser().resolve()
+    if not source.is_file():
+        raise RuntimeError(f"Plik nie istnieje: {source}")
+    target = (args.output or source.with_name(f"{source.stem}-small{source.suffix}")).expanduser().resolve()
+    if target == source:
+        raise RuntimeError("Plik wyjściowy nie może być tym samym plikiem.")
+    result = shrink_doclang_images(source, target)
+    if result["after"] <= 200_000_000:
+        validate_doclang(target.read_text(encoding="utf-8"))
+    else:
+        print("Pominięto pełną walidację dużego pliku.")
+    print(f"Przekonwertowano {result['converted']} obrazów strony na JPEG, pominięto {result['kept']}.")
+    print(f"Rozmiar: {result['before'] / 1e9:.2f} GB → {result['after'] / 1e9:.2f} GB")
+    print(f"Zapisano: {target}")
+    return 0
+
+
 def _prepare_streams() -> None:
     """Keep Polish output from crashing on a legacy Windows console code page."""
 
@@ -494,6 +514,11 @@ def _parser() -> argparse.ArgumentParser:
     recover.add_argument("--format", choices=["html", "doclang", *sorted(PANDOC_FORMATS)], default="html")
     recover.add_argument("--list", action="store_true", help="tylko pokaż, co da się odzyskać")
     recover.set_defaults(func=_recover)
+
+    shrink = commands.add_parser("shrink", help="zmniejsz obrazy stron w pliku .dclg")
+    shrink.add_argument("input", type=Path, help="plik .dclg")
+    shrink.add_argument("-o", "--output", type=Path, default=None, help="plik wyjściowy (domyślnie <nazwa>-small.dclg)")
+    shrink.set_defaults(func=_shrink)
 
     doclang = commands.add_parser("doclang", help="wyeksportuj DocLang XML do HTML/EPUB/DOCX/ODT")
     doclang.add_argument("input", type=Path, help="plik .dclg")
