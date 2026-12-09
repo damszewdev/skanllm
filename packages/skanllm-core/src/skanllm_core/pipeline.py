@@ -484,6 +484,8 @@ def _ocr_uploads(
     should_stop: Callable[[], bool] | None = None,
     should_pause: Callable[[], bool] | None = None,
     repair_empty: bool = True,
+    auto_edit: bool = True,
+    auto_export: bool = True,
 ) -> dict:
     from .server import _configure_surya, _natural_key, _server_info
 
@@ -858,7 +860,14 @@ def _ocr_uploads(
                                     for page in blocks
                                 ]
                             markdown = document_to_markdown(name, blocks)
-                            export_doc = ExportDocument(name, list(zip(images, blocks)), cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
+                            export_doc = ExportDocument(
+                                name,
+                                list(zip(images, blocks)),
+                                cover=images[0] if images else None,
+                                pdf_toc=_pdf_toc(path),
+                                source=path,
+                                source_dpi=render_dpi,
+                            )
                             if session is not None:
                                 session.save_blocks(index, name, blocks, complete=False, html=raw_html(export_doc))
                         elif engine == "lighton":
@@ -871,6 +880,8 @@ def _ocr_uploads(
                                     layout=False,
                                     cover=images[0] if images else None,
                                     pdf_toc=_pdf_toc(path),
+                                    source=path,
+                                    source_dpi=render_dpi,
                                 )
                             else:
                                 export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
@@ -960,7 +971,7 @@ def _ocr_uploads(
             document.metadata = metadata
     for document in documents:
         document["markdown"] = document_markdown(document["export"])
-    if fix_flow and export_data:
+    if fix_flow and export_data and auto_edit:
         if session is not None:
             session.log("fix-start", "poprawki po OCR", documents=len(export_data))
         validator = None
@@ -1019,6 +1030,20 @@ def _ocr_uploads(
             )
     if retain_exports:
         retain_exports(export_data)
+    if not auto_export:
+        finish_session()
+        if progress:
+            progress({"type": "ocr-done", "documents": len(export_data)})
+        return {
+            "ok": not errors,
+            "stage": "ocr",
+            "markdown": "",
+            "files": [document["name"] for document in documents],
+            "errors": errors,
+            "format": output_format,
+            "engine": engine,
+            "results": [],
+        }
     if batch:
         payload = {
             "ok": not errors,
@@ -1561,6 +1586,70 @@ def _load_ready_document(path: Path) -> ExportDocument:
     raise PipelineError(f"Nieobsługiwany plik gotowego OCR: {path.name}")
 
 
+def edit_documents(
+    documents,
+    *,
+    ocr_url: str,
+    model: str = SURYA_MODEL,
+    parallel: int = 4,
+    flow_qwen: bool = True,
+    flow_model: str = DEFAULT_EDITOR_MODEL,
+    fixes: dict | None = None,
+    progress: Callable[[dict], None] | None = None,
+    auto_unload: bool = True,
+) -> list:
+    """Run post-OCR fixes and the optional AI editor on already loaded documents."""
+
+    if not documents:
+        return []
+    validator = None
+    validator_started = False
+    ocr_was_running = False
+    editor = editor_model(flow_model)
+    if flow_qwen:
+        parsed = urlsplit(normalize_url(ocr_url))
+        if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}:
+            raise PipelineError("Redaktor AI wymaga lokalnego adresu serwera HTTP.")
+        healthy, models = _server_info(ocr_url)
+        ocr_was_running = healthy and model_alias(model) in models
+        if progress:
+            progress(
+                {
+                    "type": "flow-stage",
+                    "stage": f"Zwalniam pamięć i uruchamiam {editor.label}",
+                    "stage_key": "progress.editor_start",
+                    "model": editor.label,
+                }
+            )
+    try:
+        if flow_qwen:
+            try:
+                _stop_local_server()
+                _wait_server_down(ocr_url)
+                _start_local_server(editor.reference, ocr_url, ctx_size=editor.ctx_size, parallel=1, timeout=900)
+                validator_started = True
+                validator = FlowEditor(ocr_url, editor.reference, editor.label, spec=editor)
+            except Exception as error:
+                if progress:
+                    progress({"type": "flow-warning", "message": f"{editor.label} niedostępny: {error}. Używam tylko skryptów."})
+        reports = fix_documents_flow(
+            documents,
+            validator=validator,
+            fixes=fixes,
+            progress=lambda stage, current, total: progress(
+                {"type": "flow-progress", "stage": stage, "current": current, "total": total}
+            ) if progress else None,
+        )
+    finally:
+        if validator_started:
+            _stop_local_server()
+        if flow_qwen and ocr_was_running and not auto_unload:
+            _start_local_server(model, ocr_url)
+    if validator is not None and validator.last_error and progress:
+        progress({"type": "flow-warning", "message": f"{editor.label}: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
+    return reports
+
+
 def _import_ready(
     paths: list[Path],
     output_dir: Path,
@@ -1575,6 +1664,8 @@ def _import_ready(
     progress: Callable[[dict], None] | None = None,
     keep_ocr_formats: bool = True,
     fixes: dict | None = None,
+    auto_edit: bool = True,
+    auto_export: bool = True,
 ) -> dict:
     """Import several ready HTML/DocLang files as one document and export it."""
 
@@ -1590,7 +1681,8 @@ def _import_ready(
             progress({"type": "file-start", "index": index, "name": path.name})
         try:
             document = _load_ready_document(path)
-            fix_document_flow(document, fixes=fixes)
+            if auto_edit:
+                fix_document_flow(document, fixes=fixes)
             if metadata is not None:
                 document.metadata = metadata
             documents.append(document)
@@ -1613,6 +1705,10 @@ def _import_ready(
         "format": output_format,
         "engine": "ready",
     }
+    if not auto_export:
+        payload["stage"] = "import"
+        payload["markdown"] = ""
+        return payload
     if not documents:
         return payload
     stem = safe_stem(filename)

@@ -177,6 +177,33 @@ app.processEvents()
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_staged_workflow_exposes_edit_and_export(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from types import SimpleNamespace
+from PySide6.QtWidgets import QApplication
+from skanllm_app.qt import MainWindow
+from skanllm_core.export import ExportDocument
+app = QApplication([])
+window = MainWindow()
+document = ExportDocument("ksiazka.html", [(None, [])], layout=False)
+window.ocr_worker = SimpleNamespace(exports=[document], isRunning=lambda: False)
+window.on_ocr_result({"ok": True, "stage": "import", "errors": []})
+assert len(window.last_export_documents) == 1
+assert window.edit_button.isEnabled()
+assert window.reexport_button.isEnabled()
+assert "Gotowy OCR" in window.stage_status.text() or "wczytany" in window.stage_status.text()
+window.on_edit_result({"ok": True, "stage": "edit"})
+assert window.edited
+window.update_stage_controls()
+assert not window.edit_button.isEnabled()
+assert window.reexport_button.isEnabled()
+window.hide()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_slow_speed_is_shown_per_minute(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """

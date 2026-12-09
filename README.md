@@ -45,7 +45,7 @@ skanllm doclang output/book.dclg --format epub
 
 Every export also writes a `.dclg` file: standalone XML with images embedded as `data:` URIs, checked against XSD and Schematron. It is the canonical source for a later export without OCR.
 
-In the desktop app you pick documents in two tabs: “OCR import” and “Ready OCR (HTML/DocLang)”, where several files can be merged into one document. Output format, metadata (author, publisher, ISBN/DOI, language, cover) and post-OCR fixes are set in the main window and in Settings; every script or AI-redactor correction can be switched off separately. DOCX, ODT and EPUB need `pandoc` on `PATH` — the AppImage bundles it.
+The desktop workflow is staged: load OCR (or ready HTML/DocLang), optionally run AI editing, then export. “Load OCR”, “Run AI editing” and “Export” are separate buttons; ready files can be exported to another format without editing, and the format can be changed and exported again. Settings holds the defaults (engine, fixes, editor model, output format/folder), while the input and export rows hold the current document choices. Output format, metadata (author, publisher, ISBN/DOI, language, cover) and post-OCR fixes are set in the main window and in Settings; every script or AI-redactor correction can be switched off separately. DOCX, ODT and EPUB need `pandoc` on `PATH` — the AppImage bundles it.
 
 ## Engines
 

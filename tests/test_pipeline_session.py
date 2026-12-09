@@ -7,6 +7,7 @@ from unittest.mock import patch
 from PIL import Image
 
 import skanllm_core.pipeline as pipeline
+from skanllm_core.export import ExportDocument, export_documents
 from skanllm_core.ocr import LayoutBlock
 from skanllm_core.session import OcrSession
 
@@ -26,7 +27,21 @@ def page_block(text: str) -> LayoutBlock:
 
 
 class PipelineResumeTests(unittest.TestCase):
-    def run_pipeline(self, root: Path, *, resume: bool, total_images: int = 1, start: int = 0, uploads=None, progress=None, should_stop=None):
+    def run_pipeline(
+        self,
+        root: Path,
+        *,
+        resume: bool,
+        total_images: int = 1,
+        start: int = 0,
+        uploads=None,
+        progress=None,
+        should_stop=None,
+        fix_flow: bool = False,
+        auto_edit: bool = True,
+        auto_export: bool = True,
+        retain=None,
+    ):
         images = [Image.new("RGB", (400, 600), "white") for _ in range(total_images)]
 
         def fake_recognize(images_arg, recognizer, chunk, progress, on_pages=None, should_stop=None):
@@ -57,10 +72,13 @@ class PipelineResumeTests(unittest.TestCase):
                 "markdown",
                 root,
                 "wynik",
-                fix_flow=False,
+                fix_flow=fix_flow,
                 resume=resume,
                 progress=progress,
                 should_stop=should_stop,
+                auto_edit=auto_edit,
+                auto_export=auto_export,
+                retain_exports=retain,
             )
 
     def test_resume_continues_after_the_last_checkpoint(self):
@@ -321,6 +339,90 @@ class PipelineResumeTests(unittest.TestCase):
 
             self.assertTrue((root / ".skanllm-session" / "session.json").is_file())
             self.assertEqual(session.pages_done(0), 2)
+
+    def test_ocr_stage_can_defer_editing_and_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            captured = []
+            payload = self.run_pipeline(
+                root,
+                resume=False,
+                total_images=2,
+                auto_edit=False,
+                auto_export=False,
+                retain=captured.extend,
+            )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(payload.get("stage"), "ocr")
+            self.assertEqual(len(captured), 1)
+            self.assertEqual(len(captured[0].pages), 2)
+            self.assertTrue((root / "clean OCR" / "skan.html").is_file())
+
+    def test_ready_import_can_load_without_editing_or_exporting(self):
+        from skanllm_core.session import raw_html
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "gotowe.html"
+            source.write_text(
+                raw_html(
+                    ExportDocument(
+                        "gotowe.pdf",
+                        [(None, [page_block("gotowa strona")])],
+                        layout=False,
+                    )
+                ),
+                encoding="utf-8",
+            )
+            captured = []
+
+            payload = pipeline._import_ready(
+                [source],
+                root / "out",
+                "markdown",
+                "gotowe",
+                auto_edit=False,
+                auto_export=False,
+                retain_exports=captured.extend,
+            )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(payload.get("stage"), "import")
+            self.assertEqual(len(captured), 1)
+            self.assertFalse((root / "out" / "gotowe.md").exists())
+
+    def test_loaded_ready_documents_export_independently(self):
+        from skanllm_core.session import raw_html
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "gotowe.html"
+            source.write_text(
+                raw_html(
+                    ExportDocument(
+                        "gotowe.pdf",
+                        [(None, [page_block("gotowa strona")])],
+                        layout=False,
+                    )
+                ),
+                encoding="utf-8",
+            )
+            captured = []
+            pipeline._import_ready(
+                [source],
+                root / "out",
+                "html",
+                "gotowe",
+                auto_edit=False,
+                auto_export=False,
+                retain_exports=captured.extend,
+            )
+
+            target = export_documents(captured, root / "out", "html", "gotowe")
+
+            self.assertTrue(target.is_file())
+            self.assertIn("gotowa strona", target.read_text(encoding="utf-8"))
 
     def test_cancellation_keeps_the_checkpoint_for_the_next_start(self):
         with tempfile.TemporaryDirectory() as directory:

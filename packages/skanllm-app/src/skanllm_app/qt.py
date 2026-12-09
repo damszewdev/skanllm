@@ -57,6 +57,7 @@ from skanllm_core.pipeline import (
     _import_html,
     _import_ready,
     _ocr_uploads,
+    edit_documents,
     managed_local_server,
 )
 
@@ -487,6 +488,8 @@ class OcrWorker(QThread):
                     should_stop=self._cancel.is_set,
                     should_pause=self._pause.is_set,
                     repair_empty=self.settings.repair_empty,
+                    auto_edit=False,
+                    auto_export=False,
                 )
         except Exception as error:
             from skanllm_core.session import log_failure
@@ -495,6 +498,45 @@ class OcrWorker(QThread):
             self.failed.emit(str(error))
         else:
             self.result.emit(payload)
+
+
+class EditWorker(QThread):
+    progress = Signal(dict)
+    result = Signal(dict)
+    failed = Signal(str)
+
+    def __init__(self, documents: list[ExportDocument], settings: Settings):
+        super().__init__()
+        self.documents = documents
+        self.settings = settings
+
+    def run(self) -> None:
+        try:
+            reports = edit_documents(
+                self.documents,
+                ocr_url=self.settings.url,
+                model=self.settings.model,
+                parallel=self.settings.parallel,
+                flow_qwen=self.settings.flow_qwen,
+                flow_model=self.settings.flow_model,
+                fixes=self.settings.fixes.as_dict(),
+                progress=self.progress.emit,
+                auto_unload=True,
+            )
+        except Exception as error:  # noqa: BLE001 - shown to the user
+            self.failed.emit(str(error))
+        else:
+            self.result.emit(
+                {
+                    "ok": True,
+                    "stage": "edit",
+                    "reports": {
+                        "headings": sum(report.headings for report in reports),
+                        "merged": sum(report.blocks_merged for report in reports),
+                        "reordered": sum(report.pages_reordered for report in reports),
+                    },
+                }
+            )
 
 
 class HtmlWorker(QThread):
@@ -587,6 +629,8 @@ class ReadyWorker(QThread):
                 retain_exports=lambda documents: setattr(self, "exports", documents),
                 progress=self.progress.emit,
                 keep_ocr_formats=self.settings.export_ocr_formats,
+                auto_edit=False,
+                auto_export=False,
             )
         except Exception as error:
             from skanllm_core.session import log_failure
@@ -1163,6 +1207,9 @@ class MainWindow(QMainWindow):
         self.queue_total = 0
         self.paused = False
         self.pause_requested = False
+        self.edit_worker: EditWorker | None = None
+        self.edited = False
+        self.raw_documents: list[ExportDocument] = []
         self.closing = False
         self.build_ui()
         self.apply_settings(self.settings, save=False)
@@ -1331,12 +1378,18 @@ class MainWindow(QMainWindow):
         left_layout.addWidget(self.export_group)
 
         action_row = QHBoxLayout()
-        self.reexport_button = QPushButton(self.t("main.reexport"))
+        self.edit_button = QPushButton(self.t("main.run_edit"))
+        self.edit_button.setEnabled(False)
+        self.reexport_button = QPushButton(self.t("main.export_action"))
         self.reexport_button.setEnabled(False)
         self.run_button = QPushButton(self.t("main.run"))
         action_row.addStretch(1)
+        action_row.addWidget(self.edit_button)
         action_row.addWidget(self.reexport_button)
         action_row.addWidget(self.run_button)
+        self.stage_status = QLabel(self.t("main.stage_empty"))
+        self.stage_status.setWordWrap(True)
+        left_layout.addWidget(self.stage_status)
 
         self.progress_group = QGroupBox(self.t("main.progress"))
         progress_layout = QVBoxLayout(self.progress_group)
@@ -1417,6 +1470,7 @@ class MainWindow(QMainWindow):
         self.batch.toggled.connect(lambda checked: self.filename.setEnabled(not checked))
         self.metadata_type.currentIndexChanged.connect(self.update_metadata_kind)
         self.metadata_button.clicked.connect(self.edit_metadata)
+        self.edit_button.clicked.connect(self.run_edit)
         self.reexport_button.clicked.connect(self.reexport)
         self.run_button.clicked.connect(self.run_ocr)
         self.pause_button.clicked.connect(self.toggle_pause)
@@ -1522,7 +1576,8 @@ class MainWindow(QMainWindow):
         self.metadata_label.setText(self.t("main.metadata"))
         self.output_label.setText(self.t("main.output_folder"))
         self.export_help.setText(self.t("main.export_help"))
-        self.reexport_button.setText(self.t("main.reexport"))
+        self.edit_button.setText(self.t("main.run_edit"))
+        self.reexport_button.setText(self.t("main.export_action"))
         self.run_button.setText(self.t("main.run"))
         self.pause_button.setText(self.t("main.resume") if self.paused else self.t("main.pause"))
         self.pause_button.setToolTip(self.t("main.pause_help"))
@@ -1549,13 +1604,17 @@ class MainWindow(QMainWindow):
         if save:
             save_settings(settings)
         self.update_run_label()
+        if hasattr(self, "edit_button"):
+            self.update_stage_controls()
         if language_changed:
             self.retranslate_ui()
         else:
             self.update_status()
 
     def update_run_label(self) -> None:
-        self.run_button.setText(self.t("main.run_ai" if self.settings.fix_flow else "main.run"))
+        self.run_button.setText(
+            self.t("main.load_ready") if self.ready_files else self.t("main.run")
+        )
 
     def update_status(self) -> None:
         self.status_label.setText(model_label(self.settings))
@@ -1585,6 +1644,7 @@ class MainWindow(QMainWindow):
         return bool(
             (self.ocr_worker and self.ocr_worker.isRunning())
             or (self.task_worker and self.task_worker.isRunning())
+            or (self.edit_worker and self.edit_worker.isRunning())
         )
 
     def set_work_controls(self, enabled: bool) -> None:
@@ -1888,6 +1948,8 @@ class MainWindow(QMainWindow):
         self.output_paths = []
         self.last_markdown = ""
         self.last_export_documents = []
+        self.raw_documents = []
+        self.edited = False
         self.paused = False
         self.pause_requested = False
         self.last_names = []
@@ -1910,6 +1972,11 @@ class MainWindow(QMainWindow):
         filename = self.filename.text().strip() or self.t("main.untitled")
         self.pause_button.setText(self.t("main.pause"))
         self.pause_button.setEnabled(not self.ready_files)
+        self.edit_button.setEnabled(False)
+        self.reexport_button.setEnabled(False)
+        self.stage_status.setText(
+            self.t("main.stage_importing") if self.ready_files else self.t("main.stage_ocr")
+        )
         if self.ready_files:
             self.ocr_worker = ReadyWorker(
                 list(self.ready_files),
@@ -1955,6 +2022,7 @@ class MainWindow(QMainWindow):
         self.ready_list.clear()
         for path in self.ready_files:
             self.ready_list.addItem(path.name)
+        self.update_run_label()
 
     def choose_ready_files(self) -> None:
         if self.is_working():
@@ -2072,6 +2140,10 @@ class MainWindow(QMainWindow):
         self.progress_bar.setValue(100)
         self.progress_label.setText(self.t("common.ready"))
         self.metrics_label.setText(self.t("messages.export_saved", count=len(paths)))
+        self.stage_status.setText(
+            self.t("messages.stage_exported", count=len(paths), paths=", ".join(str(path) for path in paths[:3]))
+        )
+        self.update_stage_controls()
 
     def update_queue_eta(self, seconds) -> None:
         if seconds is None or float(seconds) <= 0:
@@ -2187,6 +2259,27 @@ class MainWindow(QMainWindow):
             self.pause_button.setText(self.t("main.resume"))
             self.pause_button.setEnabled(True)
             return
+        if payload.get("stage") in {"ocr", "import"}:
+            self.last_export_documents = list(self.ocr_worker.exports or []) if self.ocr_worker else []
+            self.raw_documents = list(self.last_export_documents)
+            self.edited = False
+            self.last_markdown = ""
+            self.last_names = [safe_stem(document.name) for document in self.last_export_documents]
+            self.output_paths = []
+            self.result.clear()
+            self.progress_bar.setRange(0, 100)
+            self.progress_bar.setValue(100)
+            count = len(self.last_export_documents)
+            message = self.t(
+                "messages.stage_loaded_ready" if payload["stage"] == "import" else "messages.stage_loaded_ocr",
+                count=count,
+            )
+            self.progress_label.setText(message)
+            self.stage_status.setText(message)
+            if payload.get("errors"):
+                QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
+            self.update_stage_controls()
+            return
         self.last_markdown = payload.get("markdown", "")
         self.last_export_documents = (self.ocr_worker.exports or []) if self.ocr_worker else []
         result_names = {
@@ -2210,6 +2303,64 @@ class MainWindow(QMainWindow):
         if payload.get("errors"):
             QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
 
+    def update_stage_controls(self) -> None:
+        has_documents = bool(self.last_export_documents)
+        busy = self.is_working()
+        self.edit_button.setEnabled(
+            has_documents and not self.edited and self.settings.fix_flow and not busy
+        )
+        self.reexport_button.setEnabled(has_documents and not busy)
+        if not has_documents:
+            self.edit_button.setToolTip(self.t("messages.stage_need_documents"))
+        elif self.edited:
+            self.edit_button.setToolTip(self.t("messages.stage_already_edited"))
+        elif not self.settings.fix_flow:
+            self.edit_button.setToolTip(self.t("messages.stage_edit_off"))
+        else:
+            self.edit_button.setToolTip(self.t("messages.stage_edit_help"))
+        self.reexport_button.setToolTip(self.t("messages.stage_export_help"))
+
+    def run_edit(self) -> None:
+        if (
+            not self.last_export_documents
+            or self.edited
+            or not self.settings.fix_flow
+            or self.is_working()
+        ):
+            return
+        self.edit_button.setEnabled(False)
+        self.reexport_button.setEnabled(False)
+        self.set_export_controls(False)
+        self.progress_bar.setRange(0, 0)
+        self.progress_label.setText(self.t("messages.stage_edit_running"))
+        self.stage_status.setText(self.t("messages.stage_edit_running"))
+        self.edit_worker = EditWorker(list(self.last_export_documents), self.settings)
+        self.edit_worker.progress.connect(self.on_progress)
+        self.edit_worker.result.connect(self.on_edit_result)
+        self.edit_worker.failed.connect(self.on_edit_failed)
+        self.edit_worker.finished.connect(self.edit_finished)
+        self.edit_worker.start()
+
+    def on_edit_result(self, payload: dict) -> None:
+        self.edited = True
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(100)
+        self.progress_label.setText(self.t("messages.stage_edit_done"))
+        self.stage_status.setText(self.t("messages.stage_edit_done"))
+
+    def on_edit_failed(self, message: str) -> None:
+        self.progress_label.setText(self.t("messages.error"))
+        self.stage_status.setText(self.t("messages.stage_edit_failed"))
+        QMessageBox.critical(self, self.t("messages.edit_failed"), message)
+
+    def edit_finished(self) -> None:
+        self.edit_worker = None
+        self.set_work_controls(True)
+        self.settings_button.setEnabled(True)
+        self.set_export_controls(True)
+        self.run_button.setEnabled(bool(self.files or self.ready_files))
+        self.update_stage_controls()
+
     def on_ocr_failed(self, message: str) -> None:
         if self.closing:
             return
@@ -2223,7 +2374,7 @@ class MainWindow(QMainWindow):
         self.settings_button.setEnabled(True)
         self.set_work_controls(True)
         self.set_export_controls(True)
-        self.reexport_button.setEnabled(bool(self.last_export_documents))
+        self.update_stage_controls()
         if self.paused:
             self.pause_button.setText(self.t("main.resume"))
             self.pause_button.setEnabled(True)
