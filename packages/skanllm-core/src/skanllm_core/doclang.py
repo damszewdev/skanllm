@@ -53,12 +53,15 @@ PAGE_IMAGE_SIZE = (1400, 1400)
 PAGE_IMAGE_QUALITY = 80
 
 
-def _page_image_data(image: Image.Image) -> str:
-    """Page scans are photos: JPEG is ~10x smaller than PNG for the same page."""
+def _page_image_data(image: Image.Image, webp: bool = False) -> str:
+    """Page scans are photos; WebP is smaller, JPEG is the safe fallback."""
 
     prepared = image.convert("RGB")
     prepared.thumbnail(PAGE_IMAGE_SIZE, Image.Resampling.LANCZOS)
     buffer = io.BytesIO()
+    if webp:
+        prepared.save(buffer, format="WEBP", quality=PAGE_IMAGE_QUALITY, method=4)
+        return "data:image/webp;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
     prepared.save(buffer, format="JPEG", quality=PAGE_IMAGE_QUALITY, optimize=True)
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
@@ -242,13 +245,13 @@ def _append_formula(parent: ET.Element, block, page_size, document_size) -> None
         formula.text = text
 
 
-def _append_page_image(parent: ET.Element, image: Image.Image, document_size: tuple[float, float]) -> None:
+def _append_page_image(parent: ET.Element, image: Image.Image, document_size: tuple[float, float], webp: bool = False) -> None:
     if image is None:
         return
     picture = ET.SubElement(parent, _q("picture"))
     for value in (0, 0, max(0, int(document_size[0]) - 1), max(0, int(document_size[1]) - 1)):
         ET.SubElement(picture, _q("location"), {"value": str(value)})
-    ET.SubElement(picture, _q("src"), {"uri": _page_image_data(image)})
+    ET.SubElement(picture, _q("src"), {"uri": _page_image_data(image, webp)})
 
 
 class _HtmlBlock:
@@ -385,7 +388,13 @@ def _append_blocks(parent, blocks, page_size, document_size, include_images: boo
         _append_text(parent, block, page_size, document_size)
 
 
-def export_to_doclang(document, *, include_images: bool = True, include_page_images: bool = True) -> str:
+def export_to_doclang(
+    document,
+    *,
+    include_images: bool = True,
+    include_page_images: bool = True,
+    page_webp: bool = False,
+) -> str:
     """Render an ``ExportDocument`` as a self-contained DocLang XML string."""
 
     ET.register_namespace("", DOCLANG_NS)
@@ -403,7 +412,7 @@ def export_to_doclang(document, *, include_images: bool = True, include_page_ima
     pages = getattr(document, "pages", [])
     if not pages and getattr(document, "markdown_pages", None):
         if cover is not None:
-            _append_page_image(root, cover, document_size)
+            _append_page_image(root, cover, document_size, page_webp)
         for page_index, page in enumerate(document.markdown_pages, start=1):
             if page_index > 1 or cover is not None:
                 ET.SubElement(root, _q("page_break"))
@@ -411,7 +420,7 @@ def export_to_doclang(document, *, include_images: bool = True, include_page_ima
         return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
 
     if cover is not None:
-        _append_page_image(root, cover, document_size)
+        _append_page_image(root, cover, document_size, page_webp)
         ET.SubElement(root, _q("page_break"))
 
     for page_index, (image, blocks) in enumerate(pages, start=1):
@@ -425,7 +434,7 @@ def export_to_doclang(document, *, include_images: bool = True, include_page_ima
             image = page_bitmap(document, page_index - 1)
         page_size = (float(image.width), float(image.height)) if image is not None else document_size
         if include_images and include_page_images and image is not None:
-            _append_page_image(root, image, document_size)
+            _append_page_image(root, image, document_size, page_webp)
         _append_blocks(root, blocks, page_size, document_size, include_images)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
 
@@ -437,7 +446,13 @@ def _chunk(element) -> str:
     return ET.tostring(element, encoding="unicode") + "\n"
 
 
-def iter_doclang_chunks(document, *, include_images: bool = True, include_page_images: bool = True):
+def iter_doclang_chunks(
+    document,
+    *,
+    include_images: bool = True,
+    include_page_images: bool = True,
+    page_webp: bool = False,
+):
     """Yield one DocLang fragment per page so huge documents stay out of RAM."""
 
     ET.register_namespace("", DOCLANG_NS)
@@ -461,7 +476,7 @@ def iter_doclang_chunks(document, *, include_images: bool = True, include_page_i
     if not pages and getattr(document, "markdown_pages", None):
         batch = ET.Element("batch")
         if cover is not None:
-            _append_page_image(batch, cover, document_size)
+            _append_page_image(batch, cover, document_size, page_webp)
         for page_index, page in enumerate(document.markdown_pages, start=1):
             if page_index > 1 or cover is not None:
                 ET.SubElement(batch, _q("page_break"))
@@ -473,7 +488,7 @@ def iter_doclang_chunks(document, *, include_images: bool = True, include_page_i
 
     batch = ET.Element("batch")
     if cover is not None:
-        _append_page_image(batch, cover, document_size)
+        _append_page_image(batch, cover, document_size, page_webp)
         ET.SubElement(batch, _q("page_break"))
     for element in list(batch):
         yield _chunk(element)
@@ -490,7 +505,7 @@ def iter_doclang_chunks(document, *, include_images: bool = True, include_page_i
             image = page_bitmap(document, page_index - 1)
         page_size = (float(image.width), float(image.height)) if image is not None else document_size
         if include_images and include_page_images and image is not None:
-            _append_page_image(batch, image, document_size)
+            _append_page_image(batch, image, document_size, page_webp)
         _append_blocks(batch, blocks, page_size, document_size, include_images)
         for element in list(batch):
             yield _chunk(element)
@@ -508,6 +523,8 @@ def shrink_doclang_images(
     min_bytes: int = 200_000,
     max_side: int = 1400,
     quality: int = 80,
+    webp: bool = False,
+    drop_page_images: bool = False,
 ) -> dict:
     """Rewrite a DocLang file, turning large page PNGs into small JPEGs.
 
@@ -516,9 +533,16 @@ def shrink_doclang_images(
 
     converted = 0
     kept = 0
+    dropped = 0
     before = Path(source).stat().st_size
     with Path(source).open("r", encoding="utf-8") as reader, Path(target).open("w", encoding="utf-8") as writer:
         for line in reader:
+            if drop_page_images and line.lstrip().startswith("<picture") and 'data:image/' in line:
+                full_page = '<location value="0" /><location value="0" />' in line
+                payload = re.search(r"base64,([A-Za-z0-9+/=]+)", line)
+                if full_page and payload is not None and len(payload.group(1)) >= 100_000:
+                    dropped += 1
+                    continue
             if "data:image/png;base64," not in line:
                 writer.write(line)
                 continue
@@ -537,6 +561,10 @@ def shrink_doclang_images(
                     return match.group(0)
                 prepared.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
                 buffer = io.BytesIO()
+                if webp:
+                    prepared.save(buffer, format="WEBP", quality=quality, method=4)
+                    converted += 1
+                    return "data:image/webp;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
                 prepared.save(buffer, format="JPEG", quality=quality, optimize=True)
                 converted += 1
                 return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
@@ -545,6 +573,7 @@ def shrink_doclang_images(
     return {
         "converted": converted,
         "kept": kept,
+        "dropped": dropped,
         "before": before,
         "after": Path(target).stat().st_size,
     }

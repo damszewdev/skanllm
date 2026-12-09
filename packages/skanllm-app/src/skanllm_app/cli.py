@@ -451,12 +451,15 @@ def _shrink(args: argparse.Namespace) -> int:
     target = (args.output or source.with_name(f"{source.stem}-small{source.suffix}")).expanduser().resolve()
     if target == source:
         raise RuntimeError("Plik wyjściowy nie może być tym samym plikiem.")
-    result = shrink_doclang_images(source, target)
+    result = shrink_doclang_images(source, target, webp=args.webp, drop_page_images=args.drop_page_images)
     if result["after"] <= 200_000_000:
         validate_doclang(target.read_text(encoding="utf-8"))
     else:
         print("Pominięto pełną walidację dużego pliku.")
-    print(f"Przekonwertowano {result['converted']} obrazów strony na JPEG, pominięto {result['kept']}.")
+    print(
+        f"Przekonwertowano {result['converted']} obrazów strony, pominięto {result['kept']}, "
+        f"usunięto skanów strony: {result['dropped']}."
+    )
     print(f"Rozmiar: {result['before'] / 1e9:.2f} GB → {result['after'] / 1e9:.2f} GB")
     print(f"Zapisano: {target}")
     return 0
@@ -518,6 +521,8 @@ def _parser() -> argparse.ArgumentParser:
     shrink = commands.add_parser("shrink", help="zmniejsz obrazy stron w pliku .dclg")
     shrink.add_argument("input", type=Path, help="plik .dclg")
     shrink.add_argument("-o", "--output", type=Path, default=None, help="plik wyjściowy (domyślnie <nazwa>-small.dclg)")
+    shrink.add_argument("--webp", action="store_true", help="użyj WebP zamiast JPEG (mniejszy plik)")
+    shrink.add_argument("--drop-page-images", action="store_true", help="usuń pełnostronicowe skany z .dclg")
     shrink.set_defaults(func=_shrink)
 
     doclang = commands.add_parser("doclang", help="wyeksportuj DocLang XML do HTML/EPUB/DOCX/ODT")

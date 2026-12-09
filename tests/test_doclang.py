@@ -41,6 +41,20 @@ class DocLangTests(unittest.TestCase):
         Image.new("RGB", (2, 2), "red").save(buffer, format="WEBP")
         self.image_uri = "data:image/webp;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
+    def test_large_documents_skip_page_scans_to_stay_compact(self):
+        text = block("Text", "<p>Treść</p>", 0, [10, 60, 300, 90])
+        document = ExportDocument("big.pdf", [(self.image, [text]) for _ in range(2)])
+
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "skanllm_core.export.DOCLANG_PAGE_IMAGE_LIMIT", 1
+        ):
+            target = _write_doclang(document, Path(directory), "big")
+            xml = target.read_text(encoding="utf-8")
+
+        validate_doclang(xml)
+        self.assertNotIn("data:image/", xml)
+        self.assertIn("<text", xml)
+
     def test_streaming_export_writes_valid_doclang_for_many_pages(self):
         text = block("Text", "<p>Treść</p>", 0, [10, 60, 300, 90])
         document = ExportDocument("big.pdf", [(self.image, [text]) for _ in range(4)])
@@ -74,6 +88,14 @@ class DocLangTests(unittest.TestCase):
             validate_doclang(xml)
             self.assertIn("data:image/jpeg;base64,", xml)
             self.assertNotIn("data:image/png;base64,", xml)
+
+    def test_page_scan_can_be_embedded_as_webp(self):
+        document = ExportDocument("sample.pdf", [(self.image, [])])
+
+        xml = export_to_doclang(document, page_webp=True)
+
+        validate_doclang(xml)
+        self.assertIn("data:image/webp;base64,", xml)
 
     def test_export_embeds_page_scan_loaded_from_disk(self):
         with tempfile.TemporaryDirectory() as directory:

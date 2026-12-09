@@ -911,18 +911,26 @@ def convert_html(
     return output_path
 
 
-def _write_doclang(document: ExportDocument, output_dir: Path, stem: str) -> Path:
+DOCLANG_PAGE_IMAGE_LIMIT = 1000
+
+
+def _write_doclang(document: ExportDocument, output_dir: Path, stem: str, *, webp_images: bool = False) -> Path:
     from .doclang import DOCLANG_STREAM_PAGES, export_to_doclang, iter_doclang_chunks, validate_doclang
     from .doclang_rules import normalize_doclang
 
     target = output_dir / f"{stem}.dclg"
     pages = len(getattr(document, "pages", None) or []) or len(getattr(document, "markdown_pages", None) or [])
+    include_page_images = pages <= DOCLANG_PAGE_IMAGE_LIMIT
     if pages > DOCLANG_STREAM_PAGES:
         with target.open("w", encoding="utf-8") as stream:
-            for chunk in iter_doclang_chunks(document):
+            for chunk in iter_doclang_chunks(
+                document, page_webp=webp_images, include_page_images=include_page_images
+            ):
                 stream.write(chunk)
         return target
-    xml = normalize_doclang(export_to_doclang(document))
+    xml = normalize_doclang(
+        export_to_doclang(document, page_webp=webp_images, include_page_images=include_page_images)
+    )
     validate_doclang(xml)
     target.write_text(xml, encoding="utf-8")
     return target
@@ -949,7 +957,7 @@ def export_document(
     from .flow import document_toc
 
     if output_format == "doclang":
-        return _write_doclang(document, output_dir, output_stem)
+        return _write_doclang(document, output_dir, output_stem, webp_images=webp_images)
 
     entries = document_toc(document)
     has_toc_block = any(
@@ -1015,7 +1023,7 @@ def _export_with_html(
     )
     if output_format == "html":
         if keep_ocr:
-            _write_doclang(document, output_dir, output_stem)
+            _write_doclang(document, output_dir, output_stem, webp_images=webp_images)
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
     cover_image = document_cover(document.metadata, [document])
@@ -1031,7 +1039,7 @@ def _export_with_html(
         heading_levels={entry.anchor: entry.level for entry in entries if entry.anchor},
     )
     if keep_ocr:
-        _write_doclang(document, output_dir, output_stem)
+        _write_doclang(document, output_dir, output_stem, webp_images=webp_images)
     return result
 
 
@@ -1069,7 +1077,7 @@ def export_documents(
             metadata=_metadata_from_documents(documents),
             page_images=[path for document in documents for path in (document.page_images or [])] or None,
         )
-        return _write_doclang(combined, output_dir, stem)
+        return _write_doclang(combined, output_dir, stem, webp_images=webp_images)
 
     toc_entries = [document_toc(document) for document in documents]
     has_toc_block = any(
@@ -1111,6 +1119,7 @@ def export_documents(
                 ExportDocument(name, pages, markdown_pages=markdown_pages or None, metadata=_metadata_from_documents(documents)),
                 output_dir,
                 stem,
+                webp_images=webp_images,
             )
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"
@@ -1133,6 +1142,7 @@ def export_documents(
             ExportDocument(name, pages, markdown_pages=markdown_pages or None, metadata=_metadata_from_documents(documents)),
             output_dir,
             stem,
+            webp_images=webp_images,
         )
     if temporary_dir is not None:
         temporary_dir.cleanup()
