@@ -1548,10 +1548,14 @@ class MainWindow(QMainWindow):
         self.settings = settings
         if save:
             save_settings(settings)
+        self.update_run_label()
         if language_changed:
             self.retranslate_ui()
         else:
             self.update_status()
+
+    def update_run_label(self) -> None:
+        self.run_button.setText(self.t("main.run_ai" if self.settings.fix_flow else "main.run"))
 
     def update_status(self) -> None:
         self.status_label.setText(model_label(self.settings))
