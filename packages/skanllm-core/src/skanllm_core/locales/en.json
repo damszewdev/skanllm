@@ -349,5 +349,7 @@
   "messages.stage_edit_done": "AI editing done — choose a format and click Export.",
   "messages.stage_edit_failed": "AI editing failed — documents stay at the OCR stage.",
   "messages.edit_failed": "AI editing error",
-  "messages.stage_exported": "Exported {count} file(s): {paths}"
+  "messages.stage_exported": "Exported {count} file(s): {paths}",
+  "settings.editor_thinking": "Model thinking",
+  "settings.editor_thinking_help": "Lets the editor model reason before answering. Slower and uses more tokens; useful for difficult documents."
 }

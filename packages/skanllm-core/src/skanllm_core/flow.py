@@ -52,6 +52,9 @@ class EditorModel:
     top_p: float | None = 0.8
     top_k: int | None = None
     repetition_penalty: float | None = None
+    draft_url: str = ""
+    draft_filename: str = ""
+    spec_type: str = ""
 
 
 EDITOR_MODELS = {
@@ -80,6 +83,9 @@ EDITOR_MODELS = {
         ctx_size=16384,
         temperature=0.2,
         top_p=0.8,
+        draft_url="https://huggingface.co/prithivMLmods/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-dflash2.Q8_0.gguf",
+        draft_filename="nanbeige-dflash2.Q8_0.gguf",
+        spec_type="draft-dflash",
     ),
 }
 DEFAULT_EDITOR_MODEL = "lfm3-1.7b"
@@ -2649,12 +2655,14 @@ class FlowEditor:
         label: str | None = None,
         spec: EditorModel | None = None,
         max_requests: int | None = None,
+        thinking: bool = False,
     ):
         self.endpoint = f"{normalize_url(url)}/chat/completions"
         self.model = model_alias(model)
         self.label = label or self.model
         self.spec = spec
         self.max_requests = max_requests
+        self.thinking = bool(thinking)
         self.last_error: str | None = None
         self.request_count = 0
         self.total_requests = 0
@@ -2722,7 +2730,7 @@ class FlowEditor:
                     "model": self.model,
                     "messages": [{"role": "user", "content": prompt}],
                     **self._generation(1024),
-                    "chat_template_kwargs": {"enable_thinking": False},
+                    "chat_template_kwargs": {"enable_thinking": self.thinking},
                 }
             )
         except RuntimeError as error:
@@ -2754,7 +2762,7 @@ class FlowEditor:
                     "model": self.model,
                     "messages": [{"role": "user", "content": prompt}],
                     **self._generation(256),
-                    "chat_template_kwargs": {"enable_thinking": False},
+                    "chat_template_kwargs": {"enable_thinking": self.thinking},
                 }
             )
         except RuntimeError as error:
@@ -2774,7 +2782,7 @@ class FlowEditor:
                     "model": self.model,
                     "messages": [{"role": "user", "content": prompt}],
                     **self._generation(512),
-                    "chat_template_kwargs": {"enable_thinking": False},
+                    "chat_template_kwargs": {"enable_thinking": self.thinking},
                 }
             )
         except RuntimeError as error:
@@ -2816,7 +2824,7 @@ class FlowEditor:
                         "model": self.model,
                         "messages": [{"role": "user", "content": prompt}],
                         **self._generation(512),
-                        "chat_template_kwargs": {"enable_thinking": False},
+                        "chat_template_kwargs": {"enable_thinking": self.thinking},
                     }
                 )
             except RuntimeError as error:
@@ -2872,7 +2880,7 @@ class FlowEditor:
                         "model": self.model,
                         "messages": [{"role": "user", "content": prompt}],
                         **self._generation(token_budget),
-                        "chat_template_kwargs": {"enable_thinking": False},
+                        "chat_template_kwargs": {"enable_thinking": self.thinking},
                     }
                 )
             except RuntimeError as error:
@@ -2913,7 +2921,7 @@ class FlowEditor:
                         "model": self.model,
                         "messages": [{"role": "user", "content": prompt}],
                         **self._generation(512),
-                        "chat_template_kwargs": {"enable_thinking": False},
+                        "chat_template_kwargs": {"enable_thinking": self.thinking},
                     }
                 )
             except RuntimeError as error:

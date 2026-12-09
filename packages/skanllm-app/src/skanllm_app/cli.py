@@ -313,6 +313,10 @@ def _serve(args: argparse.Namespace) -> int:
         command.extend(["--thinking", "off"])
         if args.mtp is not False:
             command.extend(["--spec-type", "draft-mtp", "--spec-draft-n-max", "3"])
+    if getattr(args, "model_draft", None):
+        command.extend(["--model-draft", str(args.model_draft)])
+    if getattr(args, "spec_type", None):
+        command.extend(["--spec-type", str(args.spec_type)])
     if args.detach:
         command.append("--detach")
     command.append(model)
@@ -500,6 +504,8 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument("--backend", choices=["auto", "vulkan", "rocm"], default="auto")
     serve.add_argument("--ngl", default="auto")
     serve.add_argument("--pull", choices=["always", "missing", "never", "newer"], default="missing")
+    serve.add_argument("--model-draft", default=None, help="model draft dla speculative decoding")
+    serve.add_argument("--spec-type", default=None, help="typ speculative decoding, np. draft-dflash")
     serve.set_defaults(func=_serve)
 
     ocr = commands.add_parser("ocr", help="przetwórz PDF lub folder i zapisz Markdown")

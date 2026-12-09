@@ -349,5 +349,7 @@
   "messages.stage_edit_done": "Redakcja AI gotowa — wybierz format i kliknij Eksportuj.",
   "messages.stage_edit_failed": "Redakcja AI nie powiodła się — dokumenty pozostały w wersji OCR.",
   "messages.edit_failed": "Błąd redakcji AI",
-  "messages.stage_exported": "Wyeksportowano {count} plik(ów): {paths}"
+  "messages.stage_exported": "Wyeksportowano {count} plik(ów): {paths}",
+  "settings.editor_thinking": "Myślenie modelu (thinking)",
+  "settings.editor_thinking_help": "Pozwala modelowi redaktora najpierw przemyśleć odpowiedź. Wolniejsze i zużywa więcej tokenów; przydatne w trudnych dokumentach."
 }

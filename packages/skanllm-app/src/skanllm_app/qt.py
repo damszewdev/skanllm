@@ -151,6 +151,7 @@ class Settings:
     grounding: bool = True
     fix_flow: bool = True
     flow_qwen: bool = True
+    flow_thinking: bool = False
     flow_model: str = DEFAULT_EDITOR_MODEL
     webp_images: bool = True
     export_ocr_formats: bool = True
@@ -208,6 +209,7 @@ def load_settings() -> Settings:
     settings.grounding = as_bool(settings.grounding)
     settings.fix_flow = as_bool(settings.fix_flow)
     settings.flow_qwen = as_bool(settings.flow_qwen)
+    settings.flow_thinking = as_bool(settings.flow_thinking)
     settings.flow_model = settings.flow_model if settings.flow_model in EDITOR_MODELS else DEFAULT_EDITOR_MODEL
     settings.webp_images = True
     settings.export_ocr_formats = as_bool(settings.export_ocr_formats)
@@ -490,6 +492,7 @@ class OcrWorker(QThread):
                     repair_empty=self.settings.repair_empty,
                     auto_edit=False,
                     auto_export=False,
+                    flow_thinking=self.settings.flow_thinking,
                 )
         except Exception as error:
             from skanllm_core.session import log_failure
@@ -522,6 +525,7 @@ class EditWorker(QThread):
                 fixes=self.settings.fixes.as_dict(),
                 progress=self.progress.emit,
                 auto_unload=True,
+                flow_thinking=self.settings.flow_thinking,
             )
         except Exception as error:  # noqa: BLE001 - shown to the user
             self.failed.emit(str(error))
@@ -1082,6 +1086,9 @@ class SettingsDialog(QDialog):
         self.fixes = settings.fixes
         self.editor_active = QCheckBox(self.t("settings.editor_active"))
         self.editor_active.setChecked(settings.flow_qwen)
+        self.editor_thinking = QCheckBox(self.t("settings.editor_thinking"))
+        self.editor_thinking.setChecked(settings.flow_thinking)
+        self.editor_thinking.setToolTip(self.t("settings.editor_thinking_help"))
         self.editor_model = QComboBox()
         for key, model in EDITOR_MODELS.items():
             self.editor_model.addItem(model.label, key)
@@ -1104,6 +1111,7 @@ class SettingsDialog(QDialog):
         form.addRow(self.export_ocr)
         form.addRow(self.repair_empty)
         form.addRow(self.editor_active)
+        form.addRow(self.editor_thinking)
         form.addRow(label("settings.editor_model"), self.editor_model)
         form.addRow(self.models_button)
         layout.addLayout(form)
@@ -1159,6 +1167,7 @@ class SettingsDialog(QDialog):
             grounding=self.grounding.isChecked(),
             fix_flow=self.fix_flow.isChecked(),
             flow_qwen=self.fix_flow.isChecked() and self.editor_active.isChecked(),
+            flow_thinking=self.editor_thinking.isChecked(),
             flow_model=self.editor_model.currentData(),
             webp_images=True,
             export_ocr_formats=self.export_ocr.isChecked(),
@@ -1173,6 +1182,7 @@ class SettingsDialog(QDialog):
         self.dpi.setEnabled(not lens)
         self.grounding.setEnabled(not lens)
         self.editor_active.setEnabled(self.fix_flow.isChecked())
+        self.editor_thinking.setEnabled(self.fix_flow.isChecked() and self.editor_active.isChecked())
         self.editor_model.setEnabled(self.fix_flow.isChecked() and self.editor_active.isChecked())
 
     def save(self) -> None:

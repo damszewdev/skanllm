@@ -1317,6 +1317,19 @@ class FlowTests(unittest.TestCase):
         self.assertIn("Nanbeige4.3-3B-GGUF", spec.reference)
         self.assertEqual(spec.ctx_size, 16384)
 
+    def test_editor_thinking_mode_is_sent_in_chat_template(self):
+        response = io.BytesIO(
+            json.dumps({"choices": [{"message": {"content": '{"order":[0]}'}}]}).encode("utf-8")
+        )
+        validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Test", thinking=True)
+        block = SimpleNamespace(label="Text", html="<p>x</p>", reading_order=0, bbox=[0, 0, 10, 10], polygon=[])
+
+        with patch("skanllm_core.flow.urlopen", return_value=response) as request:
+            validator.order_page(1, [block], (100, 100))
+
+        payload = json.loads(request.call_args.args[0].data)
+        self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": True})
+
     def test_lfm3_editor_uses_its_own_sampling_settings(self):
         response = io.BytesIO(
             json.dumps(

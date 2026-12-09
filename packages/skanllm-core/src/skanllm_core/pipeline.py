@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 from PIL import Image, ImageStat
 
@@ -486,6 +487,7 @@ def _ocr_uploads(
     repair_empty: bool = True,
     auto_edit: bool = True,
     auto_export: bool = True,
+    flow_thinking: bool = False,
 ) -> dict:
     from .server import _configure_surya, _natural_key, _server_info
 
@@ -991,9 +993,20 @@ def _ocr_uploads(
                 try:
                     _stop_local_server()
                     _wait_server_down(ocr_url)
-                    _start_local_server(editor.reference, ocr_url, ctx_size=editor.ctx_size, parallel=1, timeout=900)
+                    draft_model = ensure_editor_draft(editor, progress)
+                    _start_local_server(
+                        editor.reference,
+                        ocr_url,
+                        ctx_size=editor.ctx_size,
+                        parallel=1,
+                        timeout=900,
+                        draft_model=draft_model,
+                        spec_type=editor.spec_type if draft_model is not None else None,
+                    )
                     validator_started = True
-                    validator = FlowEditor(ocr_url, editor.reference, editor.label, spec=editor)
+                    validator = FlowEditor(
+                    ocr_url, editor.reference, editor.label, spec=editor, thinking=flow_thinking
+                )
                 except Exception as error:
                     if progress:
                         progress({"type": "flow-warning", "message": f"{editor.label} niedostępny: {error}. Używam tylko skryptów."})
@@ -1456,6 +1469,47 @@ def _server_port(url: str) -> int:
     return port
 
 
+EDITOR_MODEL_DIR = Path.home() / ".local" / "share" / "skanllm" / "models"
+
+
+def ensure_editor_draft(editor, progress: Callable[[dict], None] | None = None) -> Path | None:
+    """Download the optional speculative draft model and return its local path."""
+
+    if not editor.draft_url or not editor.draft_filename:
+        return None
+    target = EDITOR_MODEL_DIR / editor.draft_filename
+    if target.is_file() and target.stat().st_size > 0:
+        return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + ".part")
+    if progress:
+        progress({"type": "model-stage", "stage": f"Pobieram model draft: {editor.label}"})
+    try:
+        with urlopen(editor.draft_url, timeout=120) as response, temporary.open("wb") as stream:
+            total = int(response.headers.get("Content-Length", 0) or 0)
+            received = 0
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                stream.write(chunk)
+                received += len(chunk)
+                if progress and total:
+                    progress(
+                        {
+                            "type": "model-stage",
+                            "stage": f"Pobieram model draft: {editor.label} ({received * 100 // total}%)",
+                        }
+                    )
+        temporary.replace(target)
+        return target
+    except Exception as error:
+        temporary.unlink(missing_ok=True)
+        if progress:
+            progress({"type": "flow-warning", "message": f"Nie udało się pobrać modelu draft: {error}. Używam modelu bez draftu."})
+        return None
+
+
 def _start_local_server(
     model: str,
     url: str,
@@ -1463,6 +1517,8 @@ def _start_local_server(
     ctx_size: int | None = None,
     parallel: int = 4,
     timeout: int = 360,
+    draft_model: Path | None = None,
+    spec_type: str | None = None,
 ) -> None:
     from .server import _ramalama, _runtime
 
@@ -1483,6 +1539,10 @@ def _start_local_server(
     ]
     if ctx_size is not None:
         command.extend(["--ctx-size", str(ctx_size)])
+    if draft_model is not None:
+        command.extend(["--model-draft", f"file://{draft_model}"])
+    if spec_type:
+        command.extend(["--spec-type", spec_type])
     result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
     if result.returncode != 0:
         details = (result.stderr or result.stdout).strip()
@@ -1597,11 +1657,14 @@ def edit_documents(
     fixes: dict | None = None,
     progress: Callable[[dict], None] | None = None,
     auto_unload: bool = True,
+    flow_thinking: bool = False,
 ) -> list:
     """Run post-OCR fixes and the optional AI editor on already loaded documents."""
 
     if not documents:
         return []
+    from .server import _server_info
+
     validator = None
     validator_started = False
     ocr_was_running = False
@@ -1626,9 +1689,20 @@ def edit_documents(
             try:
                 _stop_local_server()
                 _wait_server_down(ocr_url)
-                _start_local_server(editor.reference, ocr_url, ctx_size=editor.ctx_size, parallel=1, timeout=900)
+                draft_model = ensure_editor_draft(editor, progress)
+                _start_local_server(
+                    editor.reference,
+                    ocr_url,
+                    ctx_size=editor.ctx_size,
+                    parallel=1,
+                    timeout=900,
+                    draft_model=draft_model,
+                    spec_type=editor.spec_type if draft_model is not None else None,
+                )
                 validator_started = True
-                validator = FlowEditor(ocr_url, editor.reference, editor.label, spec=editor)
+                validator = FlowEditor(
+                        ocr_url, editor.reference, editor.label, spec=editor, thinking=flow_thinking
+                    )
             except Exception as error:
                 if progress:
                     progress({"type": "flow-warning", "message": f"{editor.label} niedostępny: {error}. Używam tylko skryptów."})
