@@ -353,5 +353,20 @@
   "settings.editor_thinking": "Model thinking",
   "settings.editor_thinking_help": "Lets the editor model reason before answering. Slower and uses more tokens; useful for difficult documents.",
   "models.ocria_license_title": "OCRia-nano license",
-  "models.ocria_license": "OCRia-nano (LlamaIndex) has its own non-open-source license. Downloading means accepting it; commercial use and OCR products may require a separate LlamaIndex licence. Download the runtime and models (~134 MB)?"
+  "models.ocria_license": "OCRia-nano (LlamaIndex) has its own non-open-source license. Downloading means accepting it; commercial use and OCR products may require a separate LlamaIndex licence. Download the runtime and models (~134 MB)?",
+  "main.after_finish": "After finishing:",
+  "main.after_finish_help": "What to do after the current stage (OCR, AI editing or export).",
+  "main.after_nothing": "do nothing",
+  "main.after_quit": "quit the application",
+  "main.after_suspend": "suspend the computer",
+  "main.after_shutdown": "shut down the computer",
+  "settings.notifications": "Desktop notifications",
+  "settings.notifications_help": "Show a notification when OCR, AI editing or export finishes. No notification for every file.",
+  "notifications.ocr_title": "OCR finished",
+  "notifications.ocr_body": "Loaded {count} document(s). You can run AI editing or export.",
+  "notifications.edit_title": "AI editing finished",
+  "notifications.edit_body": "The document is ready to export.",
+  "notifications.export_title": "Export finished",
+  "notifications.export_body": "Saved {count} file(s).",
+  "notifications.after_failed": "Could not run the after-finish action"
 }

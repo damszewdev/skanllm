@@ -142,6 +142,19 @@ FIX_GROUPS = (
 )
 
 
+AFTER_FINISH_OPTIONS = ("nothing", "quit", "suspend", "shutdown")
+
+
+def load_after_finish() -> str:
+    store = QSettings("skanllm", "desktop")
+    value = str(store.value("after_finish", "nothing") or "nothing")
+    return value if value in AFTER_FINISH_OPTIONS else "nothing"
+
+
+def save_after_finish(value: str) -> None:
+    QSettings("skanllm", "desktop").setValue("after_finish", value if value in AFTER_FINISH_OPTIONS else "nothing")
+
+
 @dataclass
 class Settings:
     engine: str = "surya"
@@ -158,6 +171,7 @@ class Settings:
     webp_images: bool = True
     export_ocr_formats: bool = True
     repair_empty: bool = True
+    notifications: bool = True
     language: str = "system"
     fixes: Fixes = field(default_factory=Fixes)
 
@@ -1118,6 +1132,9 @@ class SettingsDialog(QDialog):
         self.export_ocr.setChecked(settings.export_ocr_formats)
         self.repair_empty = QCheckBox(self.t("settings.repair_empty"))
         self.repair_empty.setChecked(settings.repair_empty)
+        self.notifications = QCheckBox(self.t("settings.notifications"))
+        self.notifications.setChecked(settings.notifications)
+        self.notifications.setToolTip(self.t("settings.notifications_help"))
         self.fixes = settings.fixes
         self.editor_active = QCheckBox(self.t("settings.editor_active"))
         self.editor_active.setChecked(settings.flow_qwen)
@@ -1145,6 +1162,7 @@ class SettingsDialog(QDialog):
         form.addRow(self.fixes_button)
         form.addRow(self.export_ocr)
         form.addRow(self.repair_empty)
+        form.addRow(self.notifications)
         form.addRow(self.editor_active)
         form.addRow(self.editor_thinking)
         form.addRow(label("settings.editor_model"), self.editor_model)
@@ -1207,6 +1225,7 @@ class SettingsDialog(QDialog):
             webp_images=True,
             export_ocr_formats=self.export_ocr.isChecked(),
             repair_empty=self.repair_empty.isChecked(),
+            notifications=self.notifications.isChecked(),
             language=self.language.currentData(),
             fixes=self.fixes,
         )
@@ -1254,6 +1273,7 @@ class MainWindow(QMainWindow):
         self.pause_requested = False
         self.edit_worker: EditWorker | None = None
         self.edited = False
+        self.stage_success = False
         self.raw_documents: list[ExportDocument] = []
         self.closing = False
         self.build_ui()
@@ -1462,6 +1482,19 @@ class MainWindow(QMainWindow):
         pause_row.addStretch(1)
         pause_row.addWidget(self.pause_button)
         progress_layout.addLayout(pause_row)
+        after_row = QHBoxLayout()
+        self.after_finish_label = QLabel(self.t("main.after_finish"))
+        self.after_finish = QComboBox()
+        for key in AFTER_FINISH_OPTIONS:
+            self.after_finish.addItem(self.t(f"main.after_{key}"), key)
+        self.after_finish.setCurrentIndex(max(0, self.after_finish.findData(load_after_finish())))
+        self.after_finish.setToolTip(self.t("main.after_finish_help"))
+        self.after_finish.currentIndexChanged.connect(
+            lambda _index: save_after_finish(str(self.after_finish.currentData()))
+        )
+        after_row.addWidget(self.after_finish_label)
+        after_row.addWidget(self.after_finish, 1)
+        progress_layout.addLayout(after_row)
         left_scroll = QScrollArea()
         left_scroll.setWidgetResizable(True)
         left_scroll.setFrameShape(QFrame.NoFrame)
@@ -1962,6 +1995,7 @@ class MainWindow(QMainWindow):
         self.output_button.setEnabled(enabled)
 
     def task_failed(self, message: str) -> None:
+        self.stage_success = False
         if self.closing:
             return
         self.progress_label.setText(self.t("messages.error"))
@@ -2180,6 +2214,7 @@ class MainWindow(QMainWindow):
         return paths
 
     def export_finished(self, paths: list[Path]) -> None:
+        self.stage_success = True
         self.output_paths = paths
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(100)
@@ -2188,7 +2223,9 @@ class MainWindow(QMainWindow):
         self.stage_status.setText(
             self.t("messages.stage_exported", count=len(paths), paths=", ".join(str(path) for path in paths[:3]))
         )
+        self.notify(self.t("notifications.export_title"), self.t("notifications.export_body", count=len(paths)))
         self.update_stage_controls()
+        self._maybe_after_finish()
 
     def update_queue_eta(self, seconds) -> None:
         if seconds is None or float(seconds) <= 0:
@@ -2321,6 +2358,7 @@ class MainWindow(QMainWindow):
             )
             self.progress_label.setText(message)
             self.stage_status.setText(message)
+            self.stage_success = bool(payload.get("ok")) and not payload.get("errors")
             if payload.get("errors"):
                 QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
             self.update_stage_controls()
@@ -2347,6 +2385,42 @@ class MainWindow(QMainWindow):
         self.metrics_label.setText(self.t("main.saved_files", count=len(self.output_paths)))
         if payload.get("errors"):
             QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
+
+    def notify(self, title: str, body: str) -> None:
+        if not self.settings.notifications:
+            return
+        executable = shutil.which("notify-send")
+        if not executable:
+            return
+        try:
+            subprocess.Popen(
+                [executable, "-a", "skanLLM", title, body],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError:
+            pass
+
+    def _maybe_after_finish(self) -> None:
+        action = str(self.after_finish.currentData())
+        if action == "nothing":
+            return
+        self.after_finish.setCurrentIndex(0)
+        save_after_finish("nothing")
+        QTimer.singleShot(400, lambda: self._apply_after_finish(action))
+
+    def _apply_after_finish(self, action: str) -> None:
+        if action == "quit":
+            QApplication.instance().quit()
+        elif action in {"suspend", "shutdown"}:
+            command = ["systemctl", "suspend" if action == "suspend" else "poweroff"]
+            try:
+                result = subprocess.run(command, check=False)
+            except OSError as error:
+                self.notify(self.t("notifications.after_failed"), str(error))
+                return
+            if result.returncode != 0:
+                self.notify(self.t("notifications.after_failed"), " ".join(command))
 
     def update_stage_controls(self) -> None:
         has_documents = bool(self.last_export_documents)
@@ -2379,6 +2453,7 @@ class MainWindow(QMainWindow):
         self.progress_bar.setRange(0, 0)
         self.progress_label.setText(self.t("messages.stage_edit_running"))
         self.stage_status.setText(self.t("messages.stage_edit_running"))
+        self.stage_success = False
         self.edit_worker = EditWorker(list(self.last_export_documents), self.settings)
         self.edit_worker.progress.connect(self.on_progress)
         self.edit_worker.result.connect(self.on_edit_result)
@@ -2388,12 +2463,14 @@ class MainWindow(QMainWindow):
 
     def on_edit_result(self, payload: dict) -> None:
         self.edited = True
+        self.stage_success = True
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(100)
         self.progress_label.setText(self.t("messages.stage_edit_done"))
         self.stage_status.setText(self.t("messages.stage_edit_done"))
 
     def on_edit_failed(self, message: str) -> None:
+        self.stage_success = False
         self.progress_label.setText(self.t("messages.error"))
         self.stage_status.setText(self.t("messages.stage_edit_failed"))
         QMessageBox.critical(self, self.t("messages.edit_failed"), message)
@@ -2405,8 +2482,12 @@ class MainWindow(QMainWindow):
         self.set_export_controls(True)
         self.run_button.setEnabled(bool(self.files or self.ready_files))
         self.update_stage_controls()
+        if self.stage_success:
+            self.notify(self.t("notifications.edit_title"), self.t("notifications.edit_body"))
+            self._maybe_after_finish()
 
     def on_ocr_failed(self, message: str) -> None:
+        self.stage_success = False
         if self.closing:
             return
         self.progress_label.setText(self.t("messages.error"))
@@ -2426,6 +2507,12 @@ class MainWindow(QMainWindow):
         else:
             self.pause_button.setText(self.t("main.pause"))
             self.pause_button.setEnabled(False)
+            if self.stage_success:
+                self.notify(
+                    self.t("notifications.ocr_title"),
+                    self.t("notifications.ocr_body", count=len(self.last_export_documents)),
+                )
+                self._maybe_after_finish()
 
     def copy_result(self) -> None:
         QApplication.clipboard().setText(self.last_markdown or self.result.toPlainText())

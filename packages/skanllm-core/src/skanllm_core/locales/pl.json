@@ -353,5 +353,20 @@
   "settings.editor_thinking": "Myślenie modelu (thinking)",
   "settings.editor_thinking_help": "Pozwala modelowi redaktora najpierw przemyśleć odpowiedź. Wolniejsze i zużywa więcej tokenów; przydatne w trudnych dokumentach.",
   "models.ocria_license_title": "Licencja OCRia-nano",
-  "models.ocria_license": "OCRia-nano (LlamaIndex) ma własną licencję, nie open source. Pobieranie oznacza akceptację licencji; użycie komercyjne i w produktach OCR może wymagać osobnej zgody LlamaIndex. Pobrać runtime i modele (~134 MB)?"
+  "models.ocria_license": "OCRia-nano (LlamaIndex) ma własną licencję, nie open source. Pobieranie oznacza akceptację licencji; użycie komercyjne i w produktach OCR może wymagać osobnej zgody LlamaIndex. Pobrać runtime i modele (~134 MB)?",
+  "main.after_finish": "Po zakończeniu:",
+  "main.after_finish_help": "Co zrobić po zakończeniu bieżącego etapu (OCR, redakcja lub eksport).",
+  "main.after_nothing": "nic nie rób",
+  "main.after_quit": "wyjdź z aplikacji",
+  "main.after_suspend": "uśpij komputer",
+  "main.after_shutdown": "wyłącz komputer",
+  "settings.notifications": "Powiadomienia systemowe",
+  "settings.notifications_help": "Pokazuj powiadomienie po zakończeniu OCR, redakcji AI lub eksportu. Bez powiadomień dla każdego pliku.",
+  "notifications.ocr_title": "OCR zakończony",
+  "notifications.ocr_body": "Wczytano {count} dokument(ów). Możesz uruchomić redakcję AI lub eksport.",
+  "notifications.edit_title": "Redakcja AI zakończona",
+  "notifications.edit_body": "Dokument jest gotowy do eksportu.",
+  "notifications.export_title": "Eksport zakończony",
+  "notifications.export_body": "Zapisano {count} plik(ów).",
+  "notifications.after_failed": "Nie udało się wykonać akcji po zakończeniu"
 }

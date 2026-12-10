@@ -204,6 +204,33 @@ app.processEvents()
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_after_finish_options_and_notifications(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication
+from skanllm_app.qt import MainWindow
+app = QApplication([])
+window = MainWindow()
+keys = [window.after_finish.itemData(i) for i in range(window.after_finish.count())]
+assert keys == ["nothing", "quit", "suspend", "shutdown"], keys
+assert window.after_finish.currentData() == "nothing"
+window.settings.notifications = True
+with patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/notify-send"), \
+     patch("skanllm_app.qt.subprocess.Popen") as popen:
+    window.notify("Tytuł", "Treść")
+    assert popen.called
+window.settings.notifications = False
+with patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/notify-send"), \
+     patch("skanllm_app.qt.subprocess.Popen") as popen:
+    window.notify("Tytuł", "Treść")
+    assert not popen.called
+window.hide()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_slow_speed_is_shown_per_minute(self):
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """
