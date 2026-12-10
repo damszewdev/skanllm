@@ -728,11 +728,28 @@ def _ocr_uploads(
                                 }
                             )
 
-                    large_surya = (
-                        engine == "surya"
-                        and path.suffix.lower() in {".pdf", ".djvu", ".djv"}
-                        and page_count(path) > LARGE_DOCUMENT_PAGES
-                    )
+                    if engine == "ocria":
+                        from .ocria import parse_document
+
+                        total_pages = page_count(path) if path.suffix.lower() in {".pdf", ".djvu", ".djv"} else 1
+                        if progress:
+                            progress({"type": "file-pages", "index": index, "name": name, "pages": total_pages})
+                        markdown = parse_document(path, progress=None)
+                        report(1, 1, max(time.monotonic() - file_started, 0.001), 1.0, 0.0)
+                        export_doc = ExportDocument(
+                            name,
+                            [],
+                            markdown_pages=[markdown],
+                            cover=None,
+                            pdf_toc=_pdf_toc(path),
+                        )
+                        large_surya = False
+                    else:
+                        large_surya = (
+                            engine == "surya"
+                            and path.suffix.lower() in {".pdf", ".djvu", ".djv"}
+                            and page_count(path) > LARGE_DOCUMENT_PAGES
+                        )
                     if large_surya:
                         total_pages = page_count(path)
                         if progress:
@@ -754,6 +771,8 @@ def _ocr_uploads(
                             source=path,
                             source_dpi=render_dpi,
                         )
+                    elif engine == "ocria":
+                        pass
                     elif engine in {"lighton", "chrome-lens"} and path.suffix.lower() == ".pdf":
                         total_pages = page_count(path)
                         if not total_pages:
@@ -1585,7 +1604,7 @@ def managed_local_server(
     *,
     progress: Callable[[dict], None] | None = None,
 ):
-    if engine == "chrome-lens":
+    if engine in {"chrome-lens", "ocria"}:
         yield
         return
     from .server import _server_info
@@ -1611,6 +1630,15 @@ def managed_local_server(
 
 
 def _engine_status(engine: str, model: str, url: str) -> dict:
+    if engine == "ocria":
+        from .ocria import status
+
+        state = status()
+        return {
+            "ok": bool(state["installed"]),
+            "engine": engine,
+            "message": "OCRia-nano gotowa." if state["installed"] else "Zainstaluj OCRia-nano w Ustawienia → Modele.",
+        }
     if engine == "chrome-lens":
         try:
             __import__("chrome_lens_py")

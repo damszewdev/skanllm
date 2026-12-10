@@ -424,6 +424,29 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertTrue(target.is_file())
             self.assertIn("gotowa strona", target.read_text(encoding="utf-8"))
 
+    def test_ocria_engine_uses_liteparse_markdown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with (
+                patch.object(pipeline, "page_count", return_value=1),
+                patch("skanllm_core.ocria.parse_document", return_value="# Gazeta\n\nTreść strony."),
+            ):
+                payload = pipeline._ocr_uploads(
+                    [("gazeta.pdf", b"%PDF-fake")],
+                    "http://127.0.0.1:18080/v1",
+                    1,
+                    192,
+                    "markdown",
+                    root,
+                    "gazeta",
+                    engine="ocria",
+                    fix_flow=False,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            text = (root / "gazeta.md").read_text(encoding="utf-8")
+            self.assertIn("Treść strony.", text)
+
     def test_cancellation_keeps_the_checkpoint_for_the_next_start(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

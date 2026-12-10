@@ -68,14 +68,6 @@ EDITOR_MODELS = {
         top_k=50,
         repetition_penalty=1.1,
     ),
-    "qwen3.5-9b": EditorModel(
-        "qwen3.5-9b",
-        QWEN_MODEL,
-        "Qwen3.5 9B Q4_K_M",
-        ctx_size=16384,
-        temperature=0.2,
-        top_p=0.8,
-    ),
     "nanbeige-4.3-3b": EditorModel(
         "nanbeige-4.3-3b",
         "hf://prithivMLmods/Nanbeige4.3-3B-GGUF:Q4_K_M",

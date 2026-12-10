@@ -20,7 +20,7 @@ from .markdown import normalize_bullet_markers
 
 SURYA_MODEL = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0"
 LIGHTON_MODEL = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M"
-OCR_ENGINES = {"surya", "lighton", "chrome-lens"}
+OCR_ENGINES = {"surya", "lighton", "chrome-lens", "ocria"}
 GROUNDING_PROMPT = "grounding"
 
 ProgressCallback = Callable[[int, int, float, float, float], None]

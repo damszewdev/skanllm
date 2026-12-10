@@ -201,13 +201,13 @@
   "progress.editor_start": "Uruchamiam redakcję AI: {model}",
   "settings.editor_active": "Redakcja z modelem AI",
   "settings.editor_model": "Model redaktora",
-  "settings.editor_help": "Po OCR skanLLM poprawia strukturę dokumentu: kolejność bloków, tekst rozdzielony obrazem, dialogi, poziomy list, nagłówki i metadane. Zaznacz „Redakcja z modelem AI”, aby niejednoznaczne przypadki rozstrzygał model językowy; bez tego działają tylko reguły. LFM3 1.7B jest szybki i domyślny, Nanbeige 4.3 3B daje lepszy JSON, ale jest około dwa razy wolniejszy, a Qwen3.5 9B jest największy.",
+  "settings.editor_help": "Po OCR skanLLM poprawia strukturę dokumentu: kolejność bloków, tekst rozdzielony obrazem, dialogi, poziomy list, nagłówki i metadane. Zaznacz „Redakcja z modelem AI”, aby niejednoznaczne przypadki rozstrzygał model językowy; bez tego działają tylko reguły. LFM3 1.7B jest szybki i domyślny, Nanbeige 4.3 3B daje lepszy JSON dzięki DFlash 2, a model można usunąć lub pobrać w Ustawieniach → Modele.",
   "settings.ramalama_setup": "Instalacja Ramalama",
   "main.format_html": "HTML (edytowalny)",
   "browser.format_html_editable": "HTML (edytowalny)",
   "browser.editor_active": "Włącz redakcję AI",
   "browser.editor_model": "Model redaktora",
-  "browser.editor_help": "Polecany jest LFM3 1.7B. Qwen3.5 9B jest wolniejszy i zużywa więcej pamięci.",
+  "browser.editor_help": "LFM3 1.7B jest szybki i domyślny. Nanbeige 4.3 3B daje lepszy JSON dzięki DFlash 2, ale jest wolniejszy.",
   "browser.replace_result": "Wynik już istnieje. Ponowne OCR zastąpi go. Kontynuować?",
   "messages.replace_result": "Wynik już istnieje",
   "messages.replace_result_detail": "Ponowne OCR zastąpi bieżący wynik w pamięci. Kontynuować?",
@@ -351,5 +351,7 @@
   "messages.edit_failed": "Błąd redakcji AI",
   "messages.stage_exported": "Wyeksportowano {count} plik(ów): {paths}",
   "settings.editor_thinking": "Myślenie modelu (thinking)",
-  "settings.editor_thinking_help": "Pozwala modelowi redaktora najpierw przemyśleć odpowiedź. Wolniejsze i zużywa więcej tokenów; przydatne w trudnych dokumentach."
+  "settings.editor_thinking_help": "Pozwala modelowi redaktora najpierw przemyśleć odpowiedź. Wolniejsze i zużywa więcej tokenów; przydatne w trudnych dokumentach.",
+  "models.ocria_license_title": "Licencja OCRia-nano",
+  "models.ocria_license": "OCRia-nano (LlamaIndex) ma własną licencję, nie open source. Pobieranie oznacza akceptację licencji; użycie komercyjne i w produktach OCR może wymagać osobnej zgody LlamaIndex. Pobrać runtime i modele (~134 MB)?"
 }

@@ -201,13 +201,13 @@
   "progress.editor_start": "Starting AI editing: {model}",
   "settings.editor_active": "AI editing with a model",
   "settings.editor_model": "Editor model",
-  "settings.editor_help": "After OCR skanLLM repairs document structure: block order, text split by images, dialogue, list levels, headings and metadata. Tick “AI editing with a model” to let the language model decide ambiguous cases; otherwise only the rules run. LFM3 1.7B is the fast default, Nanbeige 4.3 3B produces better JSON but is about twice as slow, and Qwen3.5 9B is the largest.",
+  "settings.editor_help": "After OCR skanLLM repairs document structure: block order, text split by images, dialogue, list levels, headings and metadata. Tick “AI editing with a model” to let the language model decide ambiguous cases; otherwise only the rules run. LFM3 1.7B is the fast default; Nanbeige 4.3 3B gives better JSON with DFlash 2, and models can be downloaded or removed in Settings → Models.",
   "settings.ramalama_setup": "Ramalama setup",
   "main.format_html": "HTML (editable)",
   "browser.format_html_editable": "HTML (editable)",
   "browser.editor_active": "Enable AI editing",
   "browser.editor_model": "Editor model",
-  "browser.editor_help": "LFM3 1.7B is recommended. Qwen3.5 9B is slower and uses more memory.",
+  "browser.editor_help": "LFM3 1.7B is the fast default. Nanbeige 4.3 3B gives better JSON with DFlash 2, but is slower.",
   "browser.replace_result": "A result already exists. Starting OCR again will replace it. Continue?",
   "messages.replace_result": "Result already exists",
   "messages.replace_result_detail": "Starting OCR again will replace the current result in memory. Continue?",
@@ -351,5 +351,7 @@
   "messages.edit_failed": "AI editing error",
   "messages.stage_exported": "Exported {count} file(s): {paths}",
   "settings.editor_thinking": "Model thinking",
-  "settings.editor_thinking_help": "Lets the editor model reason before answering. Slower and uses more tokens; useful for difficult documents."
+  "settings.editor_thinking_help": "Lets the editor model reason before answering. Slower and uses more tokens; useful for difficult documents.",
+  "models.ocria_license_title": "OCRia-nano license",
+  "models.ocria_license": "OCRia-nano (LlamaIndex) has its own non-open-source license. Downloading means accepting it; commercial use and OCR products may require a separate LlamaIndex licence. Download the runtime and models (~134 MB)?"
 }

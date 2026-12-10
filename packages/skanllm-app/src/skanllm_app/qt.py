@@ -86,6 +86,8 @@ def default_model(engine: str, current: str = SURYA_MODEL) -> str:
         return LIGHTON_MODEL
     if engine == "surya":
         return SURYA_MODEL
+    if engine == "ocria":
+        return "ocria-nano"
     return current
 
 
@@ -198,7 +200,7 @@ def load_settings() -> Settings:
             if key in data:
                 setattr(fixes, key, as_bool(data[key]))
     settings = Settings(**values, fixes=fixes)
-    if settings.engine not in {"surya", "lighton", "chrome-lens"}:
+    if settings.engine not in {"surya", "lighton", "chrome-lens", "ocria"}:
         settings.engine = "surya"
     if settings.language != "system" and settings.language not in {language.code for language in available_languages()}:
         settings.language = "system"
@@ -386,6 +388,8 @@ def pick_directory(parent: QWidget | None, start: str, title: str) -> list[str]:
 
 
 def model_label(settings: Settings) -> str:
+    if settings.engine == "ocria":
+        return "OCRia-nano 1.5"
     if settings.engine == "chrome-lens":
         return "Chrome Lens"
     return MODEL_LABELS.get(settings.model, settings.model.removeprefix("hf://").split(":", 1)[0])
@@ -851,6 +855,7 @@ def model_catalog() -> list[tuple[str, str, str]]:
     entries = [
         (MODEL_ROLE_OCR, "Surya 2.5 Q8_0", SURYA_MODEL),
         (MODEL_ROLE_OCR, "LightOnOCR 0.8B Q4_K_M", LIGHTON_MODEL),
+        (MODEL_ROLE_OCR, "OCRia-nano 1.5 (LiteParse)", "ocria:nano"),
     ]
     entries.extend((MODEL_ROLE_EDITOR, model.label, model.reference) for model in EDITOR_MODELS.values())
     return entries
@@ -866,13 +871,21 @@ class ModelWorker(QThread):
         self.reference = reference
 
     def run(self) -> None:
-        from skanllm_core.server import pull_model, remove_model
-
         try:
-            if self.action == "pull":
-                pull_model(self.reference, self.line.emit)
+            if self.reference == "ocria:nano":
+                from skanllm_core import ocria
+
+                if self.action == "pull":
+                    ocria.install_all(self.line.emit)
+                else:
+                    ocria.remove_all()
             else:
-                remove_model(self.reference)
+                from skanllm_core.server import pull_model, remove_model
+
+                if self.action == "pull":
+                    pull_model(self.reference, self.line.emit)
+                else:
+                    remove_model(self.reference)
         except Exception as error:  # noqa: BLE001 - shown to the user
             self.done.emit(False, str(error))
         else:
@@ -945,13 +958,24 @@ class ModelManagerDialog(QDialog):
         rows = model_catalog()
         self.table.setRowCount(len(rows))
         for row, (role, label, reference) in enumerate(rows):
-            installed_model = installed.get(reference)
-            values = [
-                label,
-                self.t(role),
-                installed_model["size"] if installed_model else "—",
-                self.t("models.installed") if installed_model else self.t("models.missing"),
-            ]
+            if reference == "ocria:nano":
+                from skanllm_core import ocria
+
+                state = ocria.status()
+                values = [
+                    label,
+                    self.t(role),
+                    "~134 MB",
+                    self.t("models.installed") if state["installed"] else self.t("models.missing"),
+                ]
+            else:
+                installed_model = installed.get(reference)
+                values = [
+                    label,
+                    self.t(role),
+                    installed_model["size"] if installed_model else "—",
+                    self.t("models.installed") if installed_model else self.t("models.missing"),
+                ]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if column == 0:
@@ -983,6 +1007,16 @@ class ModelManagerDialog(QDialog):
         choice = self.selected()
         if choice is None or (self.worker is not None and self.worker.isRunning()):
             return
+        if choice["reference"] == "ocria:nano" and action == "pull" and not choice["installed"]:
+            reply = QMessageBox.question(
+                self,
+                self.t("models.ocria_license_title"),
+                self.t("models.ocria_license"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
         self.worker = ModelWorker(action, choice["reference"])
         self.progress.show()
         self.status.setText(
@@ -1060,6 +1094,7 @@ class SettingsDialog(QDialog):
         self.engine.addItem("Surya 2.5 Q8_0", "surya")
         self.engine.addItem("LightOnOCR 3 Q4_K_M", "lighton")
         self.engine.addItem("Chrome Lens", "chrome-lens")
+        self.engine.addItem("OCRia-nano (LiteParse, CPU)", "ocria")
         self.engine.setCurrentIndex(max(0, self.engine.findData(settings.engine)))
         self.language = QComboBox()
         self.language.addItem(self.t("settings.language_system"), "system")
