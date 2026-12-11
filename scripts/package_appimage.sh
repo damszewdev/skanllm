@@ -23,6 +23,15 @@ cat > /usr/bin/skanllm-desktop <<'EOF'
 exec python3 -m skanllm_app desktop "$@"
 EOF
 chmod +x /usr/bin/skanllm-desktop
+
+cat > /usr/bin/skanllm <<'EOF'
+#!/bin/sh
+if [ "$#" -eq 0 ]; then
+	exec python3 -m skanllm_app desktop
+fi
+exec python3 -m skanllm_app "$@"
+EOF
+chmod +x /usr/bin/skanllm
 install -Dm644 desktop/skanllm.desktop \
 	/usr/share/applications/skanllm.desktop
 for size in 32 128 256 512; do
@@ -38,7 +47,7 @@ export DESKTOP=/usr/share/applications/skanllm.desktop
 export ICON=/usr/share/icons/hicolor/256x256/apps/skanllm.png
 export OUTPATH="$root/dist"
 export OUTNAME="skanllm-$version-$arch-build.AppImage"
-export MAIN_BIN=skanllm-desktop
+export MAIN_BIN=skanllm
 export STARTUPWMCLASS=skanllm
 export DEPLOY_PYTHON=1
 export DEPLOY_QT=1
@@ -65,7 +74,7 @@ rm -rf "$QT_LOCATION/qml" \
 	"$QT_LOCATION/plugins/wayland-graphics-integration-server"
 rm -f "$QT_LOCATION/plugins/imageformats/libqpdf.so" \
 	"$QT_LOCATION/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.so"
-set -- /usr/bin/skanllm-desktop /usr/bin/zenity /usr/bin/pandoc /usr/bin/caesiumclt \
+set -- /usr/bin/skanllm /usr/bin/skanllm-desktop /usr/bin/zenity /usr/bin/pandoc /usr/bin/caesiumclt \
 	/usr/bin/ddjvu /usr/bin/djvused \
 	"$site_packages/skanllm-app/PySide6/QtCore.abi3.so" \
 	"$site_packages/skanllm-app/PySide6/QtGui.abi3.so" \

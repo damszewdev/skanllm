@@ -131,6 +131,8 @@ class OcrEngineTests(unittest.TestCase):
     def test_chrome_lens_uses_async_api_and_reports_pages(self):
         progress = []
 
+        formats = []
+
         class LensAPI:
             def __init__(self, max_concurrent, max_retries):
                 self.max_concurrent = max_concurrent
@@ -143,17 +145,35 @@ class OcrEngineTests(unittest.TestCase):
                 return False
 
             async def process_image(self, image, output_format):
-                return {"ocr_text": "Chrome Lens text"}
+                formats.append(output_format)
+                return {
+                    "detailed_blocks": [
+                        {
+                            "text": "Chrome Lens text",
+                            "geometry": {
+                                "center_x": 0.5,
+                                "center_y": 0.5,
+                                "width": 0.6,
+                                "height": 0.2,
+                                "angle_deg": 0,
+                            },
+                            "lines": [],
+                        }
+                    ]
+                }
 
         module = ModuleType("chrome_lens_py")
         module.LensAPI = LensAPI
         with patch.dict(sys.modules, {"chrome_lens_py": module}):
             result = recognize_chrome_lens(
-                [Image.new("RGB", (10, 10), "white")],
+                [Image.new("RGB", (100, 200), "white")],
                 lambda *args: progress.append(args),
             )
 
+        self.assertEqual(formats, ["detailed"])
         self.assertEqual(result.markdown_pages, ["Chrome Lens text"])
+        self.assertEqual(result.blocks[0][0].bbox, [20.0, 80.0, 80.0, 120.0])
+        self.assertEqual(result.blocks[0][0].html, "<p>Chrome Lens text</p>")
         self.assertEqual(progress[-1][:2], (1, 1))
 
     def test_model_alias_removes_quantization(self):

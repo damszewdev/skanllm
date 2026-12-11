@@ -88,6 +88,8 @@ def default_model(engine: str, current: str = SURYA_MODEL) -> str:
         return SURYA_MODEL
     if engine == "ocria":
         return "ocria-nano"
+    if engine == "paddle":
+        return "paddleocr-local"
     return current
 
 
@@ -214,7 +216,7 @@ def load_settings() -> Settings:
             if key in data:
                 setattr(fixes, key, as_bool(data[key]))
     settings = Settings(**values, fixes=fixes)
-    if settings.engine not in {"surya", "lighton", "chrome-lens", "ocria"}:
+    if settings.engine not in {"surya", "lighton", "chrome-lens", "ocria", "paddle"}:
         settings.engine = "surya"
     if settings.language != "system" and settings.language not in {language.code for language in available_languages()}:
         settings.language = "system"
@@ -406,6 +408,8 @@ def model_label(settings: Settings) -> str:
         return "OCRia-nano 1.5"
     if settings.engine == "chrome-lens":
         return "Chrome Lens"
+    if settings.engine == "paddle":
+        return "PaddleOCR"
     return MODEL_LABELS.get(settings.model, settings.model.removeprefix("hf://").split(":", 1)[0])
 
 
@@ -413,6 +417,8 @@ def settings_summary(settings: Settings) -> str:
     flags = []
     if settings.engine == "chrome-lens":
         flags.append("cloud")
+    elif settings.engine == "paddle":
+        flags.append("local")
     elif settings.grounding:
         flags.append("grounding")
     if settings.engine == "lighton":
@@ -870,6 +876,7 @@ def model_catalog() -> list[tuple[str, str, str]]:
         (MODEL_ROLE_OCR, "Surya 2.5 Q8_0", SURYA_MODEL),
         (MODEL_ROLE_OCR, "LightOnOCR 0.8B Q4_K_M", LIGHTON_MODEL),
         (MODEL_ROLE_OCR, "OCRia-nano 1.5 (LiteParse)", "ocria:nano"),
+        (MODEL_ROLE_OCR, "PaddleOCR (layout + det + rec)", "paddle:local"),
     ]
     entries.extend((MODEL_ROLE_EDITOR, model.label, model.reference) for model in EDITOR_MODELS.values())
     return entries
@@ -893,6 +900,13 @@ class ModelWorker(QThread):
                     ocria.install_all(self.line.emit)
                 else:
                     ocria.remove_all()
+            elif self.reference == "paddle:local":
+                from skanllm_core import paddleocr
+
+                if self.action == "pull":
+                    paddleocr.install_models(self.line.emit)
+                else:
+                    paddleocr.remove_models()
             else:
                 from skanllm_core.server import pull_model, remove_model
 
@@ -980,6 +994,16 @@ class ModelManagerDialog(QDialog):
                     label,
                     self.t(role),
                     "~134 MB",
+                    self.t("models.installed") if state["installed"] else self.t("models.missing"),
+                ]
+            elif reference == "paddle:local":
+                from skanllm_core import paddleocr
+
+                state = paddleocr.status()
+                values = [
+                    label,
+                    self.t(role),
+                    state["size"],
                     self.t("models.installed") if state["installed"] else self.t("models.missing"),
                 ]
             else:
@@ -1109,6 +1133,7 @@ class SettingsDialog(QDialog):
         self.engine.addItem("LightOnOCR 3 Q4_K_M", "lighton")
         self.engine.addItem("Chrome Lens", "chrome-lens")
         self.engine.addItem("OCRia-nano (LiteParse, CPU)", "ocria")
+        self.engine.addItem("PaddleOCR (layout + det + rec, CPU)", "paddle")
         self.engine.setCurrentIndex(max(0, self.engine.findData(settings.engine)))
         self.language = QComboBox()
         self.language.addItem(self.t("settings.language_system"), "system")
@@ -1231,10 +1256,11 @@ class SettingsDialog(QDialog):
         )
 
     def update_fields(self) -> None:
-        lens = self.engine.currentData() == "chrome-lens"
+        engine = self.engine.currentData()
+        lens = engine == "chrome-lens"
         self.parallel.setEnabled(not lens)
         self.dpi.setEnabled(not lens)
-        self.grounding.setEnabled(not lens)
+        self.grounding.setEnabled(not lens and engine != "paddle")
         self.editor_active.setEnabled(self.fix_flow.isChecked())
         self.editor_thinking.setEnabled(self.fix_flow.isChecked() and self.editor_active.isChecked())
         self.editor_model.setEnabled(self.fix_flow.isChecked() and self.editor_active.isChecked())

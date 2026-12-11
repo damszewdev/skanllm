@@ -6,15 +6,20 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from skanllm_core.export import ExportDocument
 from skanllm_core.ocr import LayoutBlock
 from skanllm_core.session import OcrSession
 from skanllm_app.cli import (
     _allocate_outputs,
     _combined_target,
     _configure_surya,
+    _fixes_from_args,
+    _metadata_from_args,
+    _model_for,
     _natural_key,
     _normalize_url,
     _ocr,
+    _parser,
     _port_number,
     _recover,
     _server_info,
@@ -165,6 +170,84 @@ class CliTests(unittest.TestCase):
         runtime_args = next(value for value in serve if value.startswith("--runtime-args="))
         self.assertNotIn("--special", runtime_args)
         self.assertEqual(serve[-1], args.model)
+
+
+    def test_fix_flags_override_only_selected_defaults(self):
+        args = SimpleNamespace(fix_merge_lines=False, fix_llm_order=True)
+        fixes = _fixes_from_args(args)
+
+        self.assertFalse(fixes["merge_lines"])
+        self.assertTrue(fixes["llm_order"])
+        self.assertTrue(fixes["toc"])
+
+    def test_metadata_flags_build_document_metadata(self):
+        args = SimpleNamespace(
+            kind="book",
+            title="Tytuł",
+            author="Autor",
+            publisher="",
+            year="1936",
+            identifier="",
+            cover="/tmp/okladka.jpg",
+            language="pl",
+        )
+        metadata = _metadata_from_args(args)
+
+        self.assertIsNotNone(metadata)
+        self.assertEqual(metadata.title, "Tytuł")
+        self.assertEqual(metadata.year, "1936")
+        self.assertTrue(metadata.cover.startswith("file:"))
+
+    def test_parser_accepts_full_ocr_workflow(self):
+        args = _parser().parse_args(
+            [
+                "ocr",
+                "input.pdf",
+                "--engine",
+                "paddle",
+                "--format",
+                "epub",
+                "--no-fix",
+                "--no-edit",
+                "--no-export",
+                "--author",
+                "Autor",
+            ]
+        )
+
+        self.assertEqual(args.engine, "paddle")
+        self.assertEqual(args.format, "epub")
+        self.assertFalse(args.fix_flow)
+        self.assertFalse(args.ai_edit)
+        self.assertTrue(args.no_export)
+        self.assertEqual(_model_for(args), "paddleocr-local")
+
+    def test_ocr_passes_engine_and_model_to_the_pipeline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "page.png"
+            source.write_bytes(b"image")
+            output = root / "out"
+            captured = []
+
+            def fake_uploads(uploads, url, parallel, dpi, fmt, output_dir, filename, **kwargs):
+                documents = [ExportDocument("page.png", [], markdown_pages=["# Strona"])]
+                kwargs["retain_exports"](documents)
+                return {"ok": True, "errors": [], "files": ["page.png"]}
+
+            args = _parser().parse_args(
+                ["ocr", str(source), "-o", str(output), "--engine", "paddle", "--no-fix", "--no-edit", "--no-export"]
+            )
+            with (
+                patch("skanllm_app.cli._ocr_uploads", side_effect=fake_uploads) as uploads,
+                patch("skanllm_app.cli._write_documents", return_value=output / "page.dclg"),
+            ):
+                code = _ocr(args)
+
+            self.assertEqual(code, 0)
+            call = uploads.call_args
+            self.assertEqual(call.kwargs["engine"], "paddle")
+            self.assertEqual(call.kwargs["model"], "paddleocr-local")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 [![Build AppImage](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml/badge.svg)](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml)
 
-Local OCR for scans and PDFs with Surya 2.5, LightOnOCR 3 or Chrome Lens. Everything runs on your machine by default, with no cloud and no API keys. Save the result as Markdown, HTML, DOCX, ODT or EPUB; a validated DocLang XML is always written next to it. MIT licensed, status: 0.4.x, actively maintained.
+Local OCR for scans and PDFs with Surya 2.5, LightOnOCR 3, PaddleOCR or Chrome Lens. Everything runs on your machine by default, with no cloud and no API keys. Save the result as Markdown, HTML, DOCX, ODT or EPUB; a validated DocLang XML is always written next to it. MIT licensed, status: 0.4.x, actively maintained.
 
 [Wersja polska](README.pl.md)
 
@@ -20,7 +20,7 @@ python3 -m venv .venv
 .venv/bin/skanllm desktop
 ```
 
-Below we use the `skanllm` shortcut. In a fresh venv activate it (`source .venv/bin/activate`) or keep typing `.venv/bin/skanllm`. `serve` pulls the Surya model through Ramalama and starts a local server at `http://127.0.0.1:8080/v1`; `desktop` opens the native Qt interface. Stop the server with `skanllm stop`; `doctor` checks dependencies, the model and the connection.
+Below we use the `skanllm` shortcut. In a fresh venv activate it (`source .venv/bin/activate`) or keep typing `.venv/bin/skanllm`. `serve` pulls the Surya model through Ramalama and starts a local server at `http://127.0.0.1:8080/v1`; `desktop` opens the native Qt interface. Stop the server with `skanllm stop`; `doctor` checks dependencies, the model and the connection. In the AppImage the same commands work directly (`./skanllm-*.AppImage ocr …`) from 0.4.39; older releases use `./skanllm-*.AppImage python3 -m skanllm_app ocr …`.
 
 ## OCR from the terminal
 
@@ -28,9 +28,18 @@ Below we use the `skanllm` shortcut. In a fresh venv activate it (`source .venv/
 skanllm ocr document.pdf                  # a single file
 skanllm ocr ./scans -o result             # a folder, searched recursively
 skanllm ocr document.pdf --format epub    # straight to EPUB
+skanllm ocr document.pdf --engine paddle --no-edit --no-fix
+skanllm ocr document.pdf --engine chrome-lens --no-export
+skanllm ready output/book.html -o out --format docx
+skanllm edit output/book.dclg --editor nanbeige-4.3-3b
+skanllm export output/book.dclg --format epub
+skanllm models list
+skanllm models install paddle
+skanllm models install ocria --accept-license
+skanllm models remove lighton
 ```
 
-Supported inputs: PDF, DjVu, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF and BMP. DjVu pages are rendered with DjVuLibre (`ddjvu`); install the `djvulibre` package if it is missing. Files are ordered naturally (`page2.png` before `page10.png`). A folder produces one document per file, an `index.md`, and a merged document named after the folder (`scans.md` for a folder called `scans`); PDFs get `## Page N` headings. Existing results are skipped — use `--overwrite` to replace them.
+Supported inputs: PDF, DjVu, PNG, JPG, JPEG, GIF, WEBP, TIFF, TIF and BMP. DjVu pages are rendered with DjVuLibre (`ddjvu`); install the `djvulibre` package if it is missing. Files are ordered naturally (`page2.png` before `page10.png`). A folder produces one document per file, an `index.md`, and a merged document named after the folder (`scans.md` for a folder called `scans`); PDFs get `## Page N` headings. Existing results are skipped — use `--overwrite` to replace them. `--engine` selects Surya, LightOnOCR, Chrome Lens, OCRia-nano or PaddleOCR. `--fix/--no-fix` controls script fixes, `--edit/--no-edit` controls the AI editor, and `--no-export` stops after OCR/editing with only a `.dclg`. `ready`, `edit` and `export` load an existing HTML/DocLang document without OCR; `models` lists, downloads and removes models.
 
 ## Crash recovery
 
@@ -51,9 +60,10 @@ The desktop workflow is staged: load OCR (or ready HTML/DocLang), optionally run
 
 - **Surya 2.5 Q8_0** — the default; keeps page layout and crops illustrations (grounding).
 - **LightOnOCR 3 Q4_K_M** — a faster text-only variant: `skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'`.
-- **Chrome Lens** — an optional cloud mode; images go to Google, so the app warns before enabling it. No grounding support.
+- **PaddleOCR local** — PP-DocLayoutV4 + PP-OCRv6 det + PP-OCRv6 rec on CPU through ONNX Runtime. It predicts layout classes, quadrilaterals and reading order, then recognises text lines. Models (~270 MB, Apache 2.0) are downloaded on demand from Settings → Models; no server and no cloud.
+- **Chrome Lens** — an optional cloud mode; images go to Google, so the app warns before enabling it. It uses one request per page in the `detailed` mode, so paragraphs, lines and pixel boxes are kept without extra requests. Tables are transcribed as text, not rebuilt as grids.
 
-Ramalama is needed for Surya and LightOnOCR (it runs the model locally); Chrome Lens works without it. Text-only engines use reflow, without block coordinates. The default PDF render resolution is 192 DPI (`--dpi`). The OCR model is not bundled — Ramalama downloads it separately. Settings → Models lists the OCR and AI-editor models, shows whether each one is installed and its size, streams download progress, and can delete a model to free disk. The editor can run LFM3 1.7B (fast default) or Nanbeige 4.3 3B (better JSON structure). Nanbeige downloads its DFlash 2 draft model on first edit and uses lossless speculative decoding; a Settings switch enables the model's thinking mode. Settings → Models also offers OCRia-nano (LiteParse, CPU): the optional runtime and models (~134 MB) are downloaded on demand after accepting LlamaIndex's model licence.
+Ramalama is needed for Surya and LightOnOCR (it runs the model locally); Chrome Lens and PaddleOCR work without it. Chrome Lens and PaddleOCR keep block coordinates and reading order; LightOnOCR without grounding uses pure reflow. The default PDF render resolution is 192 DPI (`--dpi`). The OCR model is not bundled — Ramalama downloads it separately. Settings → Models lists the OCR and AI-editor models, shows whether each one is installed and its size, streams download progress, and can delete a model to free disk. The editor can run LFM3 1.7B (fast default) or Nanbeige 4.3 3B (better JSON structure). Nanbeige downloads its DFlash 2 draft model on first edit and uses lossless speculative decoding; a Settings switch enables the model's thinking mode. Settings → Models also offers OCRia-nano (LiteParse, CPU): the optional runtime and models (~134 MB) are downloaded on demand after accepting LlamaIndex's model licence. PaddleOCR local models (layout, detector and recogniser, ~270 MB) are also downloaded there; the AppImage bundles the ONNX Runtime C library they need. Outside the AppImage, install ONNX Runtime for your distribution or point `SKANLLM_ONNXRUNTIME_LIB` at `libonnxruntime.so`.
 
 ## Project layout
 
@@ -84,4 +94,4 @@ Built packages: [Releases](https://github.com/damszewdev/skanllm/releases).
 
 ## Licence
 
-The code is MIT licensed ([`LICENSE`](LICENSE)). The [datalab-to/surya-ocr-2.5-gguf](https://huggingface.co/datalab-to/surya-ocr-2.5-gguf) weights use a modified OpenRAIL-M licence and Surya's code is Apache 2.0; check the model page for commercial terms. OCR can make mistakes on small or blurry scans — review the result before publishing.
+The code is MIT licensed ([`LICENSE`](LICENSE)). The [datalab-to/surya-ocr-2.5-gguf](https://huggingface.co/datalab-to/surya-ocr-2.5-gguf) weights use a modified OpenRAIL-M licence and Surya's code is Apache 2.0; check the model page for commercial terms. PP-DocLayoutV4 and PP-OCRv6 models are Apache 2.0, and ONNX Runtime is MIT licensed. OCR can make mistakes on small or blurry scans — review the result before publishing.

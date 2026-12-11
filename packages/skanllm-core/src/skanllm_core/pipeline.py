@@ -513,12 +513,17 @@ def _ocr_uploads(
 
     manager = None
     recognizer = None
+    paddle_processor = None
     if engine == "surya":
         from surya.inference import SuryaInferenceManager
         from surya.recognition import RecognitionPredictor
 
         manager = SuryaInferenceManager()
         recognizer = RecognitionPredictor(manager)
+    elif engine == "paddle":
+        from .paddleocr import PaddleOCR
+
+        paddle_processor = PaddleOCR()
 
     documents = []
     errors = []
@@ -773,6 +778,53 @@ def _ocr_uploads(
                         )
                     elif engine == "ocria":
                         pass
+                    elif engine == "paddle" and path.suffix.lower() in {".pdf", ".djvu", ".djv"}:
+                        total_pages = page_count(path)
+                        if not total_pages:
+                            raise RuntimeError("Dokument nie zawiera stron.")
+                        if progress:
+                            progress({"type": "file-pages", "index": index, "name": name, "pages": total_pages})
+                        done_pages = session.pages_done(index) if session is not None else 0
+                        page_blocks = session.load_blocks(index)[:done_pages] if session is not None and done_pages else []
+                        chunk_size = max(1, min(parallel, 2))
+                        started = time.monotonic()
+                        for offset in range(done_pages, total_pages, chunk_size):
+                            check_cancel()
+                            images = load_pages(
+                                path,
+                                render_dpi,
+                                page_range=list(range(offset, min(offset + chunk_size, total_pages))),
+                            )
+                            if not images:
+                                continue
+                            if cover is None:
+                                cover = images[0].copy()
+                            for image in images:
+                                check_cancel()
+                                page_blocks.append(paddle_processor.process_page(image))
+                                processed = len(page_blocks)
+                                elapsed = max(time.monotonic() - started, 0.001)
+                                speed = processed / elapsed if processed else 0
+                                eta = max(total_pages - processed, 0) / speed if speed else 0
+                                report(processed, total_pages, elapsed, speed, eta)
+                            if session is not None:
+                                partial = ExportDocument(
+                                    name,
+                                    [(None, page) for page in page_blocks],
+                                    layout=False,
+                                    pdf_toc=_pdf_toc(path),
+                                )
+                                session.save_blocks(index, name, page_blocks, complete=False, html=raw_html(partial))
+                            if should_pause is not None and should_pause():
+                                raise PipelinePaused("Wstrzymano OCR po zapisaniu ostatniej partii.")
+                        markdown = document_to_markdown(name, page_blocks)
+                        export_doc = ExportDocument(
+                            name,
+                            [(None, page) for page in page_blocks],
+                            layout=False,
+                            cover=cover,
+                            pdf_toc=_pdf_toc(path),
+                        )
                     elif engine in {"lighton", "chrome-lens"} and path.suffix.lower() == ".pdf":
                         total_pages = page_count(path)
                         if not total_pages:
@@ -802,16 +854,22 @@ def _ocr_uploads(
                             pages.extend(result.markdown_pages)
                             if engine == "lighton" and grounding and result.blocks:
                                 grounded_pages.extend((None, blocks) for blocks in result.blocks)
+                            elif engine == "chrome-lens" and result.blocks:
+                                grounded_pages.extend((None, blocks) for blocks in result.blocks)
                             processed += len(images)
                             elapsed = max(time.monotonic() - started, 0.001)
                             speed = processed / elapsed
                             eta = max(total_pages - processed, 0) / speed if speed else 0
                             report(processed, total_pages, elapsed, speed, eta)
                             del images
-                        markdown = text_pages_to_markdown(name, pages)
-                        if engine == "lighton" and grounding:
+                        if engine == "chrome-lens" and grounded_pages:
+                            markdown = document_to_markdown(name, (blocks for _, blocks in grounded_pages))
+                            export_doc = ExportDocument(name, grounded_pages, layout=False, cover=cover, pdf_toc=_pdf_toc(path))
+                        elif engine == "lighton" and grounding:
+                            markdown = text_pages_to_markdown(name, pages)
                             export_doc = ExportDocument(name, grounded_pages, layout=False, cover=cover, pdf_toc=_pdf_toc(path))
                         else:
+                            markdown = text_pages_to_markdown(name, pages)
                             export_doc = ExportDocument(name, [], markdown_pages=pages, cover=cover, pdf_toc=_pdf_toc(path))
                     else:
                         images = load_pages(path, render_dpi)
@@ -891,6 +949,26 @@ def _ocr_uploads(
                             )
                             if session is not None:
                                 session.save_blocks(index, name, blocks, complete=False, html=raw_html(export_doc))
+                        elif engine == "paddle":
+                            page_blocks = []
+                            started = time.monotonic()
+                            for page_number, image in enumerate(images, start=1):
+                                check_cancel()
+                                page_blocks.append(paddle_processor.process_page(image))
+                                elapsed = max(time.monotonic() - started, 0.001)
+                                speed = page_number / elapsed
+                                eta = max(len(images) - page_number, 0) / speed if speed else 0
+                                report(page_number, len(images), elapsed, speed, eta)
+                            markdown = document_to_markdown(name, page_blocks)
+                            export_doc = ExportDocument(
+                                name,
+                                [(None, page) for page in page_blocks],
+                                layout=False,
+                                cover=images[0] if images else None,
+                                pdf_toc=_pdf_toc(path),
+                                source=path,
+                                source_dpi=render_dpi,
+                            )
                         elif engine == "lighton":
                             result = recognize_lighton(images, model, ocr_url, report, grounding)
                             markdown = text_pages_to_markdown(name, result.markdown_pages)
@@ -908,8 +986,20 @@ def _ocr_uploads(
                                 export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
                         else:
                             result = recognize_chrome_lens(images, report)
-                            markdown = text_pages_to_markdown(name, result.markdown_pages)
-                            export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
+                            if result.blocks:
+                                markdown = document_to_markdown(name, result.blocks)
+                                export_doc = ExportDocument(
+                                    name,
+                                    [(None, page) for page in result.blocks],
+                                    layout=False,
+                                    cover=images[0] if images else None,
+                                    pdf_toc=_pdf_toc(path),
+                                    source=path,
+                                    source_dpi=render_dpi,
+                                )
+                            else:
+                                markdown = text_pages_to_markdown(name, result.markdown_pages)
+                                export_doc = ExportDocument(name, [], markdown_pages=result.markdown_pages, cover=images[0] if images else None, pdf_toc=_pdf_toc(path))
                     if export_doc.metadata is None:
                         export_doc.metadata = DocumentMetadata(title=Path(name).stem, language=system_language())
                     if batch and export_doc.cover is not None:
@@ -1604,7 +1694,7 @@ def managed_local_server(
     *,
     progress: Callable[[dict], None] | None = None,
 ):
-    if engine in {"chrome-lens", "ocria"}:
+    if engine in {"chrome-lens", "ocria", "paddle"}:
         yield
         return
     from .server import _server_info
@@ -1630,6 +1720,17 @@ def managed_local_server(
 
 
 def _engine_status(engine: str, model: str, url: str) -> dict:
+    if engine == "paddle":
+        from .paddleocr import status
+
+        state = status()
+        if state["installed"]:
+            message = "PaddleOCR lokalnie gotowy (CPU)."
+        elif not state["runtime"]:
+            message = "Brak biblioteki ONNX Runtime."
+        else:
+            message = "Pobierz modele PaddleOCR w Ustawienia → Modele (~270 MB)."
+        return {"ok": bool(state["installed"]), "engine": engine, "message": message}
     if engine == "ocria":
         from .ocria import status
 

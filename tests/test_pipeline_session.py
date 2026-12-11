@@ -8,7 +8,7 @@ from PIL import Image
 
 import skanllm_core.pipeline as pipeline
 from skanllm_core.export import ExportDocument, export_documents
-from skanllm_core.ocr import LayoutBlock
+from skanllm_core.ocr import LayoutBlock, OCRResult
 from skanllm_core.session import OcrSession
 
 MODEL = pipeline.SURYA_MODEL
@@ -446,6 +446,57 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertTrue(payload["ok"], payload.get("errors"))
             text = (root / "gazeta.md").read_text(encoding="utf-8")
             self.assertIn("Treść strony.", text)
+
+    def test_chrome_lens_detailed_blocks_keep_geometry_in_html(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = OCRResult(blocks=[[page_block("Lens blok")]], markdown_pages=["Lens blok"])
+            with (
+                patch.object(pipeline, "page_count", return_value=1),
+                patch.object(pipeline, "load_pages", return_value=[Image.new("RGB", (400, 600), "white")]),
+                patch.object(pipeline, "recognize_chrome_lens", return_value=result),
+            ):
+                payload = pipeline._ocr_uploads(
+                    [("skan.pdf", b"%PDF-fake")],
+                    "http://127.0.0.1:18080/v1",
+                    1,
+                    192,
+                    "html",
+                    root,
+                    "skan",
+                    engine="chrome-lens",
+                    fix_flow=False,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            html = (root / "skan.html").read_text(encoding="utf-8")
+            self.assertIn("Lens blok", html)
+            self.assertIn('data-bbox="10.00 10.00 200.00 50.00"', html)
+
+    def test_paddle_engine_uses_the_local_layout_processor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with (
+                patch.object(pipeline, "page_count", return_value=1),
+                patch.object(pipeline, "load_pages", return_value=[Image.new("RGB", (100, 150), "white")]),
+                patch("skanllm_core.paddleocr.PaddleOCR") as processor,
+            ):
+                processor.return_value.process_page.return_value = [page_block("Paddle lokalnie")]
+                payload = pipeline._ocr_uploads(
+                    [("gazeta.pdf", b"%PDF-fake")],
+                    "http://127.0.0.1:18080/v1",
+                    1,
+                    192,
+                    "markdown",
+                    root,
+                    "gazeta",
+                    engine="paddle",
+                    fix_flow=False,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            text = (root / "gazeta.md").read_text(encoding="utf-8")
+            self.assertIn("Paddle lokalnie", text)
 
     def test_cancellation_keeps_the_checkpoint_for_the_next_start(self):
         with tempfile.TemporaryDirectory() as directory:

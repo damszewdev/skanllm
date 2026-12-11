@@ -4,6 +4,7 @@ import asyncio
 import base64
 import io
 import json
+import math
 import os
 import re
 import time
@@ -20,7 +21,7 @@ from .markdown import normalize_bullet_markers
 
 SURYA_MODEL = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0"
 LIGHTON_MODEL = "hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M"
-OCR_ENGINES = {"surya", "lighton", "chrome-lens", "ocria"}
+OCR_ENGINES = {"surya", "lighton", "chrome-lens", "ocria", "paddle"}
 GROUNDING_PROMPT = "grounding"
 
 ProgressCallback = Callable[[int, int, float, float, float], None]
@@ -300,6 +301,77 @@ def recognize_lighton(
     return OCRResult(blocks=blocks, markdown_pages=pages)
 
 
+def _chrome_lens_page(image: Image.Image, detailed: list[dict]) -> tuple[list[LayoutBlock], str]:
+    """Turn Chrome Lens paragraphs into layout blocks with pixel geometry."""
+
+    width, height = image.size
+    paragraphs = []
+    for item in detailed:
+        text = str(item.get("text", "") or "").strip()
+        geometry = item.get("geometry") or {}
+        if not text:
+            continue
+        try:
+            center_x = float(geometry.get("center_x", 0.5))
+            center_y = float(geometry.get("center_y", 0.5))
+            block_width = float(geometry.get("width", 0.0))
+            block_height = float(geometry.get("height", 0.0))
+            angle = float(geometry.get("angle_deg", 0.0) or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if block_width <= 0 or block_height <= 0:
+            continue
+        paragraphs.append((text, center_x, center_y, block_width, block_height, angle))
+    if not paragraphs:
+        return [], ""
+    heights = sorted(item[4] for item in paragraphs)
+    median_height = heights[len(heights) // 2]
+    blocks: list[LayoutBlock] = []
+    markdown: list[str] = []
+    for order, (text, center_x, center_y, block_width, block_height, angle) in enumerate(paragraphs):
+        half_width = block_width * width / 2
+        half_height = block_height * height / 2
+        cx, cy = center_x * width, center_y * height
+        radians = math.radians(angle)
+        dx_x, dx_y = math.cos(radians) * half_width, math.sin(radians) * half_width
+        dy_x, dy_y = -math.sin(radians) * half_height, math.cos(radians) * half_height
+        polygon = [
+            [cx - dx_x - dy_x, cy - dx_y - dy_y],
+            [cx + dx_x - dy_x, cy + dx_y - dy_y],
+            [cx + dx_x + dy_x, cy + dx_y + dy_y],
+            [cx - dx_x + dy_x, cy - dx_y + dy_y],
+        ]
+        left = max(0.0, min(point[0] for point in polygon))
+        top = max(0.0, min(point[1] for point in polygon))
+        right = max(0.0, min(float(width), max(point[0] for point in polygon)))
+        bottom = max(0.0, min(float(height), max(point[1] for point in polygon)))
+        if right - left < 2 or bottom - top < 2:
+            continue
+        heading = len(text) <= 180 and block_height > median_height * 1.35
+        if heading:
+            html = f"<h2>{escape(text)}</h2>"
+            label = "SectionHeader"
+        else:
+            html = _markdown_html(text)
+            label = "Text"
+        if not html:
+            continue
+        blocks.append(
+            LayoutBlock(
+                label,
+                [left, top, right, bottom],
+                polygon,
+                html,
+                order,
+                width_percent=(right - left) / width * 100,
+                page_width=width,
+                page_height=height,
+            )
+        )
+        markdown.append(normalize_bullet_markers(text))
+    return blocks, "\n\n".join(part for part in markdown if part).strip()
+
+
 def recognize_chrome_lens(
     images: list[Image.Image],
     progress: ProgressCallback | None,
@@ -309,14 +381,18 @@ def recognize_chrome_lens(
     except ImportError as error:
         raise RuntimeError("Brak pakietu chrome-lens-py. Zainstaluj zależności aplikacji.") from error
 
-    async def recognize() -> list[str]:
-        pages = []
+    async def recognize() -> tuple[list[list[LayoutBlock]], list[str]]:
+        pages: list[list[LayoutBlock]] = []
+        markdown_pages: list[str] = []
         started = time.monotonic()
         async with LensAPI(max_concurrent=1, max_retries=2) as api:
             for index, image in enumerate(images, start=1):
-                result = await api.process_image(image, output_format="full_text")
-                pages.append(normalize_bullet_markers(str(result.get("ocr_text", "")).strip()))
+                result = await api.process_image(image, output_format="detailed")
+                blocks, markdown = _chrome_lens_page(image, result.get("detailed_blocks") or [])
+                pages.append(blocks)
+                markdown_pages.append(markdown)
                 _report(progress, index, len(images), started)
-        return pages
+        return pages, markdown_pages
 
-    return OCRResult(markdown_pages=asyncio.run(recognize()))
+    pages, markdown_pages = asyncio.run(recognize())
+    return OCRResult(blocks=pages, markdown_pages=markdown_pages)
