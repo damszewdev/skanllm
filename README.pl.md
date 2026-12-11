@@ -24,6 +24,8 @@ Dalej używamy skrótu `skanllm`. W świeżym venv aktywuj go (`source .venv/bin
 
 ## OCR z terminala
 
+Pełna dokumentacja poleceń, wszystkich flag i rozwiązywania problemów: [`docs/CLI.pl.md`](docs/CLI.pl.md).
+
 ```bash
 skanllm ocr dokument.pdf                  # pojedynczy plik
 skanllm ocr ./skany -o wynik              # folder, przeszukiwany rekurencyjnie
@@ -70,6 +72,7 @@ packages/
   skanllm-redactor/  reguły redaktora AI po OCR (skanllm_redactor)
   skanllm-scripts/   validate, export, toc, stats (skanllm_scripts)
 tests/               testy jednostkowe
+docs/                dokumentacja CLI (angielska i polska)
 bench/               replay benchmarku OCR: dane, baseline, diff
 ```
 

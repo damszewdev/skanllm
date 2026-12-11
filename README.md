@@ -24,6 +24,8 @@ Below we use the `skanllm` shortcut. In a fresh venv activate it (`source .venv/
 
 ## OCR from the terminal
 
+Full command reference, all flags and troubleshooting: [`docs/CLI.md`](docs/CLI.md).
+
 ```bash
 skanllm ocr document.pdf                  # a single file
 skanllm ocr ./scans -o result             # a folder, searched recursively
@@ -74,6 +76,7 @@ packages/
   skanllm-redactor/  AI redactor rules for post-OCR fixes (skanllm_redactor)
   skanllm-scripts/   validate, export, toc, stats (skanllm_scripts)
 tests/               unit tests
+docs/                CLI reference (English and Polish)
 bench/               OCR replay benchmark: corpus, baseline, diff
 ```
 
