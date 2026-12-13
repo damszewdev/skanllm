@@ -1843,6 +1843,7 @@ def edit_documents(
     progress: Callable[[dict], None] | None = None,
     auto_unload: bool = True,
     flow_thinking: bool = False,
+    should_pause: Callable[[], bool] | None = None,
 ) -> list:
     """Run post-OCR fixes and the optional AI editor on already loaded documents."""
 
@@ -1915,6 +1916,7 @@ def edit_documents(
                     "pages": len(document.pages) or len(document.markdown_pages or []),
                 }
             ) if progress else None,
+            should_pause=should_pause,
         )
         if progress and any(report.llm_skipped for report in reports):
             progress(

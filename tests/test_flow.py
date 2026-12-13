@@ -10,6 +10,7 @@ from PIL import Image
 from skanllm_core.export import DocumentMetadata, ExportDocument, TocEntry, render_html
 from skanllm_core.flow import (
     FlowEditor,
+    FlowPaused,
     QWEN_MODEL,
     _sentence_case,
     document_markdown,
@@ -1624,6 +1625,21 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(validator.heading_calls, [])
         self.assertFalse(report.llm_skipped)
         self.assertEqual(document.toc_entries, [])
+
+    def test_pause_stops_editing_before_the_next_page(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (image, [block("Text", f"<p>Strona {number}</p>", 0, (100, 100, 900, 160))])
+            for number in range(4)
+        ]
+        document = ExportDocument("pauza.pdf", pages)
+
+        with self.assertRaises(FlowPaused):
+            fix_document_flow(
+                document,
+                should_pause=lambda: True,
+                fixes={"toc": False, "page_furniture": False},
+            )
 
     def test_large_document_skips_llm_editing(self):
         image = Image.new("RGB", (1000, 1400), "white")

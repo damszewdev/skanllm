@@ -166,6 +166,15 @@ class FlowReport:
     llm_skipped: bool = False
 
 
+class FlowPaused(RuntimeError):
+    """Raised when the user pauses between editing pages."""
+
+
+def _check_pause(should_pause: Callable[[], bool] | None) -> None:
+    if should_pause is not None and should_pause():
+        raise FlowPaused("Wstrzymano redakcję po zapisaniu ostatniej strony.")
+
+
 def _llm_page_limit() -> int:
     try:
         return max(0, int(os.environ.get("SKANLLM_LLM_MAX_PAGES", "300")))
@@ -499,9 +508,16 @@ def _image_action(before: str, after: str) -> str:
     return "merge" if open_before else "keep"
 
 
-def _resolve_image_breaks(pages: list[tuple[object, list]], validator, report: FlowReport, progress: FlowProgress | None) -> None:
+def _resolve_image_breaks(
+    pages: list[tuple[object, list]],
+    validator,
+    report: FlowReport,
+    progress: FlowProgress | None,
+    should_pause: Callable[[], bool] | None = None,
+) -> None:
     candidates: list[tuple[int, int, str]] = []
     for page_index, (_, blocks) in enumerate(pages):
+        _check_pause(should_pause)
         for image_index in range(1, len(blocks) - 1):
             if not _is_image(blocks[image_index]):
                 continue
@@ -541,6 +557,7 @@ def _resolve_image_breaks(pages: list[tuple[object, list]], validator, report: F
                 page_index, image_index, _ = candidates[candidate_id]
                 candidates[candidate_id] = (page_index, image_index, action)
     for page_index, image_index, action in candidates:
+        _check_pause(should_pause)
         if action == "keep":
             continue
         blocks = pages[page_index][1]
@@ -1504,6 +1521,7 @@ def _collect_block_headings(
     anchor_prefix: str = "",
     validator=None,
     progress: FlowProgress | None = None,
+    should_pause: Callable[[], bool] | None = None,
 ) -> list[TocEntry]:
     """Return every heading in reading order, keeping duplicates (needed for PDF-outline matching).
 
@@ -1514,6 +1532,7 @@ def _collect_block_headings(
     entries: list[TocEntry] = []
     serial = 0
     for page_index, (_, blocks) in enumerate(pages):
+        _check_pause(should_pause)
         if progress:
             progress("Redaguję nagłówki", page_index + 1, len(pages))
         soups: list[tuple[object, object]] = []
@@ -1977,8 +1996,15 @@ def _dominant_column_gap(blocks: list, boxes: list[list[float]]) -> tuple[float,
     return best if best[2] >= min_gap else None
 
 
-def _reorder_pages(pages: list[tuple[object, list]], validator, report: FlowReport, progress: FlowProgress | None) -> None:
+def _reorder_pages(
+    pages: list[tuple[object, list]],
+    validator,
+    report: FlowReport,
+    progress: FlowProgress | None,
+    should_pause: Callable[[], bool] | None = None,
+) -> None:
     for page_index, (image, blocks) in enumerate(pages):
+        _check_pause(should_pause)
         if progress:
             progress("Porządkuję kolejność bloków", page_index + 1, len(pages))
         current = sorted(range(len(blocks)), key=lambda index: getattr(blocks[index], "reading_order", index))
@@ -2035,9 +2061,16 @@ def _merge_html(left: str, right: str) -> str:
     return f"{left_soup}{separator}{right_soup}"
 
 
-def _merge_blocks(pages: list[tuple[object, list]], validator, report: FlowReport, progress: FlowProgress | None) -> None:
+def _merge_blocks(
+    pages: list[tuple[object, list]],
+    validator,
+    report: FlowReport,
+    progress: FlowProgress | None,
+    should_pause: Callable[[], bool] | None = None,
+) -> None:
     candidates: list[tuple[int, int, int, int]] = []
     for page_index, (_, blocks) in enumerate(pages):
+        _check_pause(should_pause)
         for block_index in range(len(blocks) - 1):
             left, right = blocks[block_index : block_index + 2]
             if _is_image(left) or _is_image(right):
@@ -2089,6 +2122,7 @@ def _merge_blocks(pages: list[tuple[object, list]], validator, report: FlowRepor
         if validator.last_error:
             selected = set(range(len(candidates)))
     for candidate_index in sorted(selected, reverse=True):
+        _check_pause(should_pause)
         left_page, left_index, right_page, right_index = candidates[candidate_index]
         left = pages[left_page][1][left_index]
         right = pages[right_page][1][right_index]
@@ -2380,9 +2414,11 @@ def _resolve_block_lists(
     validator,
     report: FlowReport,
     progress: FlowProgress | None = None,
+    should_pause: Callable[[], bool] | None = None,
 ) -> int:
     candidates = []
     for page_index, (_, blocks) in enumerate(pages):
+        _check_pause(should_pause)
         if progress:
             progress("Redaguję listy", page_index + 1, len(pages))
         index = 0
@@ -2540,7 +2576,9 @@ def fix_document_flow(
     anchor_prefix: str = "",
     validate_order: bool = True,
     fixes: dict | None = None,
+    should_pause: Callable[[], bool] | None = None,
 ) -> FlowReport:
+    _check_pause(should_pause)
     report = FlowReport()
     if len(document.pages) > MAX_LLM_PAGES:
         report.llm_skipped = True
@@ -2599,7 +2637,13 @@ def fix_document_flow(
     if _enabled(fixes, "dialogue_lists"):
         report.dialogue_unlisted = _unlist_dialogue_blocks(document.pages)
     if validate_order and _enabled(fixes, "reorder_blocks"):
-        _reorder_pages(document.pages, validator if _enabled(fixes, "llm_order") else None, report, progress)
+        _reorder_pages(
+            document.pages,
+            validator if _enabled(fixes, "llm_order") else None,
+            report,
+            progress,
+            should_pause,
+        )
     if _enabled(fixes, "merge_lines"):
         report.blocks_merged += _merge_continued_table_blocks(document.pages)
     _resolve_block_lists(
@@ -2607,6 +2651,7 @@ def fix_document_flow(
         validator if _enabled(fixes, "llm_list_levels") else None,
         report,
         progress,
+        should_pause,
     )
     for _, blocks in document.pages:
         for block in blocks:
@@ -2614,9 +2659,19 @@ def fix_document_flow(
                 block.html = normalize_list_html(block.html)
                 block.html = _normalize_block_html(block.html, strip_tokens=_enabled(fixes, "strip_tokens"))
     if _enabled(fixes, "merge_lines"):
-        _merge_blocks(document.pages, validator if _enabled(fixes, "llm_merge") else None, report, progress)
+        _merge_blocks(
+            document.pages,
+            validator if _enabled(fixes, "llm_merge") else None,
+            report,
+            progress,
+            should_pause,
+        )
         _resolve_image_breaks(
-            document.pages, validator if _enabled(fixes, "llm_image_breaks") else None, report, progress
+            document.pages,
+            validator if _enabled(fixes, "llm_image_breaks") else None,
+            report,
+            progress,
+            should_pause,
         )
     document.pages = [
         (image, normalize_block_lists(blocks))
@@ -2629,6 +2684,7 @@ def fix_document_flow(
         anchor_prefix,
         validator if toc_enabled and _enabled(fixes, "llm_headings") else None,
         progress=progress,
+        should_pause=should_pause,
     )
     entries = _dedupe_headings(headings)
     if not toc_enabled:
@@ -2659,10 +2715,12 @@ def fix_documents_flow(
     document_progress: Callable[[int, int, ExportDocument], None] | None = None,
     validate_order: bool = True,
     fixes: dict | None = None,
+    should_pause: Callable[[], bool] | None = None,
 ) -> list[FlowReport]:
     reports: list[FlowReport] = []
     total = len(documents)
     for index, document in enumerate(documents):
+        _check_pause(should_pause)
         if document_progress is not None:
             document_progress(index, total, document)
         reports.append(
@@ -2673,6 +2731,7 @@ def fix_documents_flow(
                 anchor_prefix=f"doc{index}-" if index else "",
                 validate_order=validate_order,
                 fixes=fixes,
+                should_pause=should_pause,
             )
         )
     return reports

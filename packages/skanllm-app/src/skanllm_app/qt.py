@@ -44,15 +44,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from skanllm_core import __version__
+from skanllm_core import __version__, workflow
 from skanllm_core.export import DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
 from skanllm_core.formatting import format_eta, format_speed
-from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_markdown, editor_model
+from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, FlowPaused, document_markdown, editor_model
 from skanllm_core.i18n import Translator, available_languages
 from skanllm_core.markdown import combine_markdown
 from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL
 from skanllm_core.pipeline import (
     AUTO_BATCH_FILES,
+    PipelineCancelled,
     _import_doclang,
     _import_html,
     _import_ready,
@@ -525,6 +526,288 @@ class OcrWorker(QThread):
             self.failed.emit(str(error))
         else:
             self.result.emit(payload)
+
+
+class FullWorker(QThread):
+    """OCR/import → AI editing → export with pause and crash checkpoints."""
+
+    progress = Signal(dict)
+    result = Signal(dict)
+    failed = Signal(str)
+    paused = Signal(dict)
+
+    def __init__(
+        self,
+        paths: list[Path],
+        ready_files: list[Path],
+        base: Path | None,
+        output_dir: Path,
+        settings: Settings,
+        output_format: str,
+        filename: str,
+        batch: bool,
+        metadata: DocumentMetadata,
+        resume: bool = False,
+    ):
+        super().__init__()
+        self.paths = paths
+        self.ready_files = ready_files
+        self.base = base
+        self.output_dir = output_dir
+        self.settings = settings
+        self.output_format = output_format
+        self.filename = filename
+        self.batch = batch
+        self.metadata = metadata
+        self.resume = resume
+        self.documents: list[ExportDocument] = []
+        self.paths_out: list[Path] = []
+        self.errors: list[str] = []
+        self.stage = "ocr"
+        self._cancel = threading.Event()
+        self._pause = threading.Event()
+
+    def cancel(self) -> None:
+        self._cancel.set()
+
+    def pause(self) -> None:
+        self._pause.set()
+
+    def _cancel_check(self) -> None:
+        if self._cancel.is_set():
+            raise PipelineCancelled("Przerwano pełny przebieg.")
+
+    def _checkpoint(self, stage: str) -> None:
+        if self.documents:
+            self.progress.emit(
+                {"type": "flow-stage", "stage": "Zapisuję checkpoint", "stage_key": "progress.checkpoint"}
+            )
+            workflow.save(
+                self.output_dir,
+                self.documents,
+                stage=stage,
+                output_format=self.output_format,
+                filename=self.filename,
+                batch=self.batch,
+                metadata=self.metadata,
+            )
+
+    def _edit(self) -> None:
+        if not self.settings.fix_flow or not self.documents:
+            return
+        self.stage = "edit"
+        self._checkpoint("edit")
+        edit_documents(
+            self.documents,
+            ocr_url=self.settings.url,
+            model=self.settings.model,
+            parallel=self.settings.parallel,
+            flow_qwen=self.settings.flow_qwen,
+            flow_model=self.settings.flow_model,
+            fixes=self.settings.fixes.as_dict(),
+            progress=self.progress.emit,
+            auto_unload=True,
+            flow_thinking=self.settings.flow_thinking,
+            should_pause=lambda: self._pause.is_set() or self._cancel.is_set(),
+        )
+
+    def _export(self) -> None:
+        self.stage = "export"
+        self.progress.emit(
+            {"type": "flow-stage", "stage": "Eksportuję wynik", "stage_key": "progress.exporting"}
+        )
+        if self._pause.is_set():
+            raise FlowPaused("Wstrzymano przed eksportem.")
+        options = {
+            "chunk_pages": self.settings.pandoc_chunk_pages,
+            "webp_images": self.settings.webp_images,
+            "include_images": self.settings.grounding,
+            "toc": self.settings.fixes.toc,
+            "keep_ocr_formats": self.settings.export_ocr_formats,
+        }
+        if not self.batch:
+            stem = safe_stem(self.filename)
+            if self.output_format == "markdown":
+                target = self.output_dir / f"{stem}.md"
+                target.write_text(
+                    combine_markdown(document_markdown(document) for document in self.documents),
+                    encoding="utf-8",
+                )
+                export_documents(self.documents, self.output_dir, "doclang", stem, **options)
+            else:
+                target = export_documents(
+                    self.documents,
+                    self.output_dir,
+                    self.output_format,
+                    stem,
+                    metadata=self.metadata,
+                    **options,
+                )
+            self.paths_out = [target]
+            return
+        used: set[str] = set()
+        paths = []
+        for document in self.documents:
+            if self._pause.is_set():
+                raise FlowPaused("Wstrzymano przed eksportem kolejnego dokumentu.")
+            base = safe_stem(document.name)
+            stem = base
+            serial = 2
+            while stem.casefold() in used:
+                stem = f"{base}-{serial}"
+                serial += 1
+            used.add(stem.casefold())
+            if self.output_format == "markdown":
+                target = self.output_dir / f"{stem}.md"
+                target.write_text(document_markdown(document), encoding="utf-8")
+                export_document(document, self.output_dir, "doclang", stem=stem, **options)
+            else:
+                target = export_document(
+                    document,
+                    self.output_dir,
+                    self.output_format,
+                    stem=stem,
+                    **options,
+                )
+            paths.append(target)
+        self.paths_out = paths
+
+    def _load_resume(self) -> bool:
+        if not self.resume:
+            return False
+        loaded = workflow.load(self.output_dir)
+        if loaded is None:
+            return False
+        manifest, documents = loaded
+        self.documents = documents
+        self.output_format = str(manifest.get("format") or self.output_format)
+        self.filename = str(manifest.get("filename") or self.filename)
+        self.batch = bool(manifest.get("batch", self.batch))
+        metadata = manifest.get("metadata")
+        if isinstance(metadata, dict):
+            self.metadata = DocumentMetadata(**metadata)
+        self.stage = str(manifest.get("stage") or "edit")
+        return True
+
+    def run(self) -> None:
+        try:
+            self.output_dir.mkdir(parents=True, exist_ok=True)
+            if self._load_resume():
+                self.progress.emit(
+                    {
+                        "type": "workflow-stage",
+                        "stage": "Wznawiam pełny przebieg",
+                        "stage_key": "progress.workflow_resume",
+                        "detail": self.stage,
+                    }
+                )
+            else:
+                self.stage = "ocr"
+                self.documents = []
+                if self.ready_files:
+                    payload = _import_ready(
+                        self.ready_files,
+                        self.output_dir,
+                        self.output_format,
+                        self.filename,
+                        pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
+                        webp_images=self.settings.webp_images,
+                        include_images=self.settings.grounding,
+                        metadata=self.metadata,
+                        retain_exports=lambda documents: setattr(self, "documents", documents),
+                        progress=self.progress.emit,
+                        keep_ocr_formats=self.settings.export_ocr_formats,
+                        fixes=self.settings.fixes.as_dict(),
+                        auto_edit=False,
+                        auto_export=False,
+                    )
+                    self.errors.extend(payload.get("errors", []))
+                else:
+                    uploads = [
+                        (path.relative_to(self.base).as_posix() if self.base else path.name, path)
+                        for path in self.paths
+                    ]
+                    with managed_local_server(
+                        self.settings.engine,
+                        self.settings.model,
+                        self.settings.url,
+                        self.settings.parallel,
+                        progress=self.progress.emit,
+                    ):
+                        payload = _ocr_uploads(
+                            uploads,
+                            self.settings.url,
+                            self.settings.parallel,
+                            self.settings.dpi,
+                            self.output_format,
+                            self.output_dir,
+                            self.filename,
+                            batch=self.batch,
+                            engine=self.settings.engine,
+                            model=self.settings.model,
+                            pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
+                            webp_images=self.settings.webp_images,
+                            grounding=self.settings.grounding,
+                            fix_flow=False,
+                            flow_qwen=False,
+                            flow_model=self.settings.flow_model,
+                            auto_unload=True,
+                            metadata=self.metadata,
+                            retain_exports=lambda documents: setattr(self, "documents", documents),
+                            progress=self.progress.emit,
+                            keep_ocr_formats=self.settings.export_ocr_formats,
+                            fixes=self.settings.fixes.as_dict(),
+                            resume=self.resume,
+                            should_stop=self._cancel_check,
+                            should_pause=self._pause.is_set,
+                            repair_empty=self.settings.repair_empty,
+                            auto_edit=False,
+                            auto_export=False,
+                            flow_thinking=self.settings.flow_thinking,
+                        )
+                    self.errors.extend(payload.get("errors", []))
+                if self._pause.is_set():
+                    self._checkpoint("ocr" if not self.documents else "edit")
+                    self.paused.emit({"stage": "ocr", "documents": len(self.documents)})
+                    return
+                self._checkpoint("edit")
+                self.stage = "edit"
+                if self._pause.is_set():
+                    self.paused.emit({"stage": "edit", "documents": len(self.documents)})
+                    return
+            if not self.documents:
+                raise RuntimeError("Nie ma dokumentów do redakcji.")
+            if self.stage == "edit":
+                self._edit()
+                self.stage = "export"
+                self._checkpoint("export")
+            if self._pause.is_set():
+                self._checkpoint(self.stage)
+                self.paused.emit({"stage": self.stage, "documents": len(self.documents)})
+                return
+            self._export()
+            workflow.clear(self.output_dir)
+        except FlowPaused:
+            if self.stage != "edit":
+                self._checkpoint(self.stage)
+            self.paused.emit({"stage": self.stage, "documents": len(self.documents)})
+        except PipelineCancelled:
+            self.failed.emit("Przerwano pełny przebieg.")
+        except Exception as error:  # noqa: BLE001 - shown to the user
+            from skanllm_core.session import log_failure
+
+            log_failure(self.output_dir, "Pełny przebieg nie powiódł się", error)
+            self.failed.emit(str(error))
+        else:
+            self.result.emit(
+                {
+                    "ok": not self.errors,
+                    "stage": "done",
+                    "documents": len(self.documents),
+                    "paths": [str(path) for path in self.paths_out],
+                    "errors": self.errors,
+                }
+            )
 
 
 class EditWorker(QThread):
@@ -1285,6 +1568,7 @@ class MainWindow(QMainWindow):
         self.ready_files: list[Path] = []
         self.base_dir: Path | None = None
         self.ocr_worker: OcrWorker | HtmlWorker | None = None
+        self.full_worker: FullWorker | None = None
         self.task_worker: TaskWorker | None = None
         self.output_paths: list[Path] = []
         self.last_markdown = ""
@@ -1296,6 +1580,7 @@ class MainWindow(QMainWindow):
         self.queue_done = 0
         self.queue_total = 0
         self.paused = False
+        self.paused_mode = "ocr"
         self.pause_requested = False
         self.edit_worker: EditWorker | None = None
         self.edited = False
@@ -1468,12 +1753,20 @@ class MainWindow(QMainWindow):
         export_layout.addWidget(self.export_help)
         left_layout.addWidget(self.export_group)
 
+        self.workflow_hint = QLabel(self.t("main.workflow_hint"))
+        self.workflow_hint.setWordWrap(True)
+        left_layout.addWidget(self.workflow_hint)
         action_row = QHBoxLayout()
+        self.run_all_button = QPushButton(self.t("main.run_all"))
+        self.run_all_button.setObjectName("primary-action")
+        self.run_all_button.setToolTip(self.t("main.run_all_help"))
+        self.run_all_button.setEnabled(False)
         self.edit_button = QPushButton(self.t("main.run_edit"))
         self.edit_button.setEnabled(False)
         self.reexport_button = QPushButton(self.t("main.export_action"))
         self.reexport_button.setEnabled(False)
         self.run_button = QPushButton(self.t("main.run"))
+        action_row.addWidget(self.run_all_button)
         action_row.addStretch(1)
         action_row.addWidget(self.edit_button)
         action_row.addWidget(self.reexport_button)
@@ -1574,6 +1867,7 @@ class MainWindow(QMainWindow):
         self.batch.toggled.connect(lambda checked: self.filename.setEnabled(not checked))
         self.metadata_type.currentIndexChanged.connect(self.update_metadata_kind)
         self.metadata_button.clicked.connect(self.edit_metadata)
+        self.run_all_button.clicked.connect(self.run_all)
         self.edit_button.clicked.connect(self.run_edit)
         self.reexport_button.clicked.connect(self.reexport)
         self.run_button.clicked.connect(self.run_ocr)
@@ -1596,7 +1890,33 @@ class MainWindow(QMainWindow):
             return
         if QApplication.platformName() == "offscreen":
             return
+        if self.offer_workflow_recovery():
+            return
         self.offer_session_recovery()
+
+    def offer_workflow_recovery(self) -> bool:
+        output = Path(self.output_dir.text()).expanduser()
+        if not output.is_dir():
+            return False
+        manifest = workflow.read_manifest(output)
+        if manifest is None or self.is_working():
+            return False
+        reply = QMessageBox.question(
+            self,
+            self.t("main.workflow_resume_title"),
+            self.t(
+                "main.workflow_resume_question",
+                stage=manifest.get("stage", "?"),
+                files=len(manifest.get("documents", [])),
+            ),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
+        )
+        if reply == QMessageBox.StandardButton.Yes:
+            self.run_all(resume=True)
+        else:
+            workflow.clear(output)
+        return True
 
     def offer_session_recovery(self) -> None:
         """Offer raw OCR pages left in the output folder by a crashed run."""
@@ -1680,6 +2000,9 @@ class MainWindow(QMainWindow):
         self.metadata_label.setText(self.t("main.metadata"))
         self.output_label.setText(self.t("main.output_folder"))
         self.export_help.setText(self.t("main.export_help"))
+        self.run_all_button.setText(self.t("main.run_all"))
+        self.run_all_button.setToolTip(self.t("main.run_all_help"))
+        self.workflow_hint.setText(self.t("main.workflow_hint"))
         self.edit_button.setText(self.t("main.run_edit"))
         self.reexport_button.setText(self.t("main.export_action"))
         self.run_button.setText(self.t("main.run"))
@@ -1719,6 +2042,7 @@ class MainWindow(QMainWindow):
         self.run_button.setText(
             self.t("main.load_ready") if self.ready_files else self.t("main.run")
         )
+        self.run_all_button.setEnabled(bool(self.files or self.ready_files) and not self.is_working())
 
     def update_status(self) -> None:
         self.status_label.setText(model_label(self.settings))
@@ -1743,10 +2067,12 @@ class MainWindow(QMainWindow):
             self.filename.setText(auto_filename)
             self.auto_filename = auto_filename or None
         self.run_button.setEnabled(bool(self.files) and not (self.ocr_worker and self.ocr_worker.isRunning()))
+        self.update_run_label()
 
     def is_working(self) -> bool:
         return bool(
             (self.ocr_worker and self.ocr_worker.isRunning())
+            or (self.full_worker and self.full_worker.isRunning())
             or (self.task_worker and self.task_worker.isRunning())
             or (self.edit_worker and self.edit_worker.isRunning())
         )
@@ -1766,6 +2092,7 @@ class MainWindow(QMainWindow):
             self.metadata_type,
             self.metadata_button,
             self.settings_button,
+            self.run_all_button,
         ):
             widget.setEnabled(enabled)
 
@@ -1960,7 +2287,12 @@ class MainWindow(QMainWindow):
         self.metadata_summary.setText(details or type_label)
 
     def closeEvent(self, event) -> None:
-        if (self.ocr_worker and self.ocr_worker.isRunning()) or (self.task_worker and self.task_worker.isRunning()):
+        if (
+            (self.ocr_worker and self.ocr_worker.isRunning())
+            or (self.full_worker and self.full_worker.isRunning())
+            or (self.task_worker and self.task_worker.isRunning())
+            or (self.edit_worker and self.edit_worker.isRunning())
+        ):
             reply = QMessageBox.question(
                 self,
                 self.t("messages.close_working"),
@@ -1977,6 +2309,14 @@ class MainWindow(QMainWindow):
                 if not self.ocr_worker.wait(8000):
                     self.ocr_worker.terminate()
                     self.ocr_worker.wait(2000)
+            if self.full_worker and self.full_worker.isRunning():
+                self.full_worker.cancel()
+                if not self.full_worker.wait(8000):
+                    self.full_worker.terminate()
+                    self.full_worker.wait(2000)
+            if self.edit_worker and self.edit_worker.isRunning():
+                self.edit_worker.terminate()
+                self.edit_worker.wait(2000)
             if self.task_worker and self.task_worker.isRunning():
                 self.task_worker.terminate()
                 self.task_worker.wait(2000)
@@ -2001,6 +2341,7 @@ class MainWindow(QMainWindow):
         if button:
             button.setEnabled(False)
         self.reexport_button.setEnabled(False)
+        self.run_all_button.setEnabled(False)
         self.task_worker = TaskWorker(function)
         self.task_worker.result.connect(on_result or (lambda _result: None))
         self.task_worker.failed.connect(self.task_failed)
@@ -2013,6 +2354,7 @@ class MainWindow(QMainWindow):
         ocr_running = bool(self.ocr_worker and self.ocr_worker.isRunning())
         self.set_export_controls(not ocr_running)
         self.reexport_button.setEnabled(not ocr_running and bool(self.last_export_documents))
+        self.update_run_label()
 
     def set_export_controls(self, enabled: bool) -> None:
         self.format.setEnabled(enabled)
@@ -2026,6 +2368,147 @@ class MainWindow(QMainWindow):
             return
         self.progress_label.setText(self.t("messages.error"))
         QMessageBox.critical(self, self.t("messages.error"), message)
+
+    def run_all(self, resume: bool = False) -> None:
+        if self.is_working():
+            return
+        if not resume and not (self.files or self.ready_files):
+            return
+        output = Path(self.output_dir.text()).expanduser()
+        if not output.is_dir():
+            QMessageBox.warning(self, self.t("messages.no_output_folder"), self.t("messages.no_output_folder_detail"))
+            return
+        if not resume and workflow.exists(output):
+            manifest = workflow.read_manifest(output) or {}
+            reply = QMessageBox.question(
+                self,
+                self.t("main.workflow_resume_title"),
+                self.t(
+                    "main.workflow_resume_question",
+                    stage=manifest.get("stage", "?"),
+                    files=len(manifest.get("documents", [])),
+                ),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+            if reply == QMessageBox.StandardButton.Yes:
+                resume = True
+            else:
+                workflow.clear(output)
+        self.output_paths = []
+        self.last_markdown = ""
+        self.last_export_documents = []
+        self.raw_documents = []
+        self.edited = False
+        self.paused = False
+        self.paused_mode = "full"
+        self.pause_requested = False
+        self.last_names = []
+        self.result.clear()
+        self.queue_done = 0
+        self.queue_total = max(1, len(self.ready_files) if self.ready_files else len(self.files))
+        self.queue_bar.setRange(0, self.queue_total)
+        self.queue_bar.setValue(0)
+        self.queue_label.setText(self.t("main.queue", current=0, total=self.queue_total))
+        self.queue_eta.setText("")
+        self.progress_bar.setRange(0, 0)
+        self.progress_label.setText(self.t("progress.workflow_start"))
+        self.metrics_label.clear()
+        self.set_work_controls(False)
+        self.set_export_controls(False)
+        self.run_button.setEnabled(False)
+        self.run_all_button.setEnabled(False)
+        self.edit_button.setEnabled(False)
+        self.reexport_button.setEnabled(False)
+        self.pause_button.setText(self.t("main.pause"))
+        self.pause_button.setEnabled(True)
+        self.stage_success = False
+        self.stage_status.setText(self.t("main.stage_full"))
+        filename = self.filename.text().strip() or self.t("main.untitled")
+        self.full_worker = FullWorker(
+            list(self.files),
+            list(self.ready_files),
+            self.base_dir,
+            output,
+            self.settings,
+            self.format.currentData(),
+            filename,
+            self.batch.isChecked(),
+            self.metadata,
+            resume=resume,
+        )
+        self.full_worker.progress.connect(self.on_progress)
+        self.full_worker.result.connect(self.on_full_result)
+        self.full_worker.failed.connect(self.on_full_failed)
+        self.full_worker.paused.connect(self.on_full_paused)
+        self.full_worker.finished.connect(self.full_finished)
+        self.full_worker.start()
+
+    def on_full_result(self, payload: dict) -> None:
+        self.stage_success = bool(payload.get("ok"))
+        self.edited = True
+        self.last_export_documents = list(self.full_worker.documents) if self.full_worker else []
+        self.output_paths = [Path(path) for path in payload.get("paths", [])]
+        self.last_names = [safe_stem(document.name) for document in self.last_export_documents]
+        if self.last_export_documents:
+            self.last_markdown = combine_markdown(
+                document_markdown(document) for document in self.last_export_documents
+            )
+            self.result.setPlainText(self.last_markdown[:200000])
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(100)
+        self.queue_bar.setRange(0, max(1, self.queue_bar.maximum()))
+        self.queue_bar.setValue(self.queue_bar.maximum())
+        self.queue_label.setText(
+            self.t("main.edit_queue", current=self.queue_bar.value(), total=self.queue_bar.maximum())
+        )
+        self.queue_eta.setText("")
+        self.progress_label.setText(self.t("messages.stage_full_done"))
+        self.stage_status.setText(
+            self.t("messages.stage_exported", count=len(self.output_paths), paths=", ".join(str(path) for path in self.output_paths[:3]))
+            if self.output_paths
+            else self.t("messages.stage_full_done")
+        )
+        if payload.get("errors"):
+            QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
+        self.update_stage_controls()
+
+    def on_full_paused(self, payload: dict) -> None:
+        self.paused = True
+        self.paused_mode = "full"
+        self.pause_requested = False
+        self.pause_button.setText(self.t("main.resume"))
+        self.pause_button.setEnabled(True)
+        stage = str(payload.get("stage", ""))
+        stage_label = {
+            "ocr": self.t("main.stage_ocr"),
+            "edit": self.t("main.run_edit"),
+            "export": self.t("main.export_action"),
+        }.get(stage, stage)
+        self.progress_label.setText(self.t("messages.paused_full", stage=stage_label))
+        self.stage_status.setText(self.t("messages.paused_full", stage=stage_label))
+
+    def on_full_failed(self, message: str) -> None:
+        self.stage_success = False
+        if self.closing:
+            return
+        self.progress_label.setText(self.t("messages.error"))
+        QMessageBox.critical(self, self.t("messages.full_failed"), message)
+
+    def full_finished(self) -> None:
+        self.full_worker = None
+        self.set_work_controls(True)
+        self.settings_button.setEnabled(True)
+        self.set_export_controls(True)
+        self.run_button.setEnabled(bool(self.files or self.ready_files))
+        self.update_run_label()
+        self.update_stage_controls()
+        if not self.paused:
+            self.pause_button.setText(self.t("main.pause"))
+            self.pause_button.setEnabled(False)
+        if self.stage_success and not self.paused:
+            self.notify(self.t("notifications.export_title"), self.t("notifications.export_body", count=len(self.output_paths)))
+            self._maybe_after_finish()
 
     def run_ocr(self, resume: bool = False) -> None:
         if (
@@ -2056,6 +2539,7 @@ class MainWindow(QMainWindow):
         self.raw_documents = []
         self.edited = False
         self.paused = False
+        self.paused_mode = "ocr"
         self.pause_requested = False
         self.last_names = []
         self.result.clear()
@@ -2329,6 +2813,9 @@ class MainWindow(QMainWindow):
         elif kind == "flow-warning":
             self.metrics_label.setText(event.get("message", ""))
             self.progress_label.setText(event.get("message", ""))
+        elif kind == "workflow-stage":
+            stage_key = event.get("stage_key")
+            self.progress_label.setText(self.t(stage_key) if stage_key else event.get("stage", ""))
         elif kind == "edit-start":
             total = max(1, int(event.get("documents", 0) or 0))
             pages = max(1, int(event.get("pages", 0) or 0))
@@ -2376,8 +2863,15 @@ class MainWindow(QMainWindow):
             )
 
     def toggle_pause(self) -> None:
+        if self.full_worker and self.full_worker.isRunning():
+            self.pause_requested = True
+            self.full_worker.pause()
+            self.pause_button.setEnabled(False)
+            self.progress_label.setText(self.t("messages.pausing"))
+            return
         if self.ocr_worker and self.ocr_worker.isRunning() and hasattr(self.ocr_worker, "pause"):
             self.pause_requested = True
+            self.paused_mode = "ocr"
             self.ocr_worker.pause()
             self.pause_button.setEnabled(False)
             self.progress_label.setText(self.t("messages.pausing"))
@@ -2385,11 +2879,15 @@ class MainWindow(QMainWindow):
         if self.paused:
             self.paused = False
             self.pause_button.setText(self.t("main.pause"))
-            self.run_ocr(resume=True)
+            if self.paused_mode == "full":
+                self.run_all(resume=True)
+            else:
+                self.run_ocr(resume=True)
 
     def on_ocr_result(self, payload: dict) -> None:
         if payload.get("paused"):
             self.paused = True
+            self.paused_mode = "ocr"
             self.pause_requested = False
             self.progress_label.setText(self.t("messages.paused"))
             self.pause_button.setText(self.t("main.resume"))
@@ -2503,6 +3001,7 @@ class MainWindow(QMainWindow):
             return
         self.edit_button.setEnabled(False)
         self.reexport_button.setEnabled(False)
+        self.run_all_button.setEnabled(False)
         self.set_export_controls(False)
         self.progress_bar.setRange(0, 0)
         self.progress_label.setText(self.t("messages.stage_edit_running"))
@@ -2541,6 +3040,7 @@ class MainWindow(QMainWindow):
         self.settings_button.setEnabled(True)
         self.set_export_controls(True)
         self.run_button.setEnabled(bool(self.files or self.ready_files))
+        self.update_run_label()
         self.update_stage_controls()
         if self.stage_success:
             self.notify(self.t("notifications.edit_title"), self.t("notifications.edit_body"))
@@ -2560,6 +3060,7 @@ class MainWindow(QMainWindow):
         self.settings_button.setEnabled(True)
         self.set_work_controls(True)
         self.set_export_controls(True)
+        self.update_run_label()
         self.update_stage_controls()
         if self.paused:
             self.pause_button.setText(self.t("main.resume"))

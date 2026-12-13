@@ -52,7 +52,7 @@ skanllm doclang output/ksiazka.dclg --format epub
 
 Przy każdym eksporcie powstaje `.dclg`: samodzielny XML z obrazami w `data:` URI, sprawdzany XSD i Schematronem. To kanoniczne źródło do późniejszego eksportu bez OCR.
 
-W aplikacji desktopowej wybierasz dokumenty w dwóch zakładkach: „Import do OCR” oraz „Gotowy OCR (HTML/DocLang)”, gdzie kilka plików można scalić w jeden dokument. Format wyjściowy, metadane (autor, wydawca, ISBN/DOI, język, okładka) i poprawki po OCR ustawiasz w oknie głównym i w Ustawieniach; każdą poprawkę skryptu lub redaktora AI można wyłączyć osobno. DOCX, ODT i EPUB wymagają `pandoc` w `PATH` — AppImage ma go w środku.
+W aplikacji desktopowej wybierasz dokumenty w dwóch zakładkach: „Import do OCR” oraz „Gotowy OCR (HTML/DocLang)”, gdzie kilka plików można scalić w jeden dokument. Przycisk „Pełny przebieg” uruchamia OCR, redakcję AI i eksport w jednej sekwencji; „Uruchom OCR”, „Uruchom redakcję AI” i „Eksportuj” pozostają osobnymi etapami do ręcznej kontroli. Pełny przebieg zapisuje checkpoint `.skanllm-workflow/` po OCR i po redakcji, pozwala wstrzymać się między etapami/stronami i oferuje wznowienie po awarii lub restarcie. Format wyjściowy, metadane (autor, wydawca, ISBN/DOI, język, okładka) i poprawki po OCR ustawiasz w oknie głównym i w Ustawieniach; każdą poprawkę skryptu lub redaktora AI można wyłączyć osobno. DOCX, ODT i EPUB wymagają `pandoc` w `PATH` — AppImage ma go w środku.
 
 ## Silniki
 

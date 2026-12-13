@@ -4,6 +4,7 @@
 
 - Local OCR for PDFs and image folders with Surya 2.5 Q8_0 served by Ramalama; output is Markdown.
 - CLI, local browser UI and PySide6 desktop app share the same OCR path. The UI is a one-screen utility, not a marketing site.
+- Desktop “Full workflow” runs OCR/import → fixes/AI editing → export as one worker. It writes `.skanllm-workflow/manifest.json` plus per-document DocLang checkpoints after OCR and after editing, pauses between stages/pages, resumes from the checkpoint or the OCR session, and keeps the separate stage buttons for manual control. Both progress bars show page and document progress.
 
 ## Architecture decisions
 
