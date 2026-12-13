@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import html
 import json
+import os
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -162,6 +163,17 @@ class FlowReport:
     model_requests: int = 0
     dialogue_unlisted: int = 0
     demoted: int = 0
+    llm_skipped: bool = False
+
+
+def _llm_page_limit() -> int:
+    try:
+        return max(0, int(os.environ.get("SKANLLM_LLM_MAX_PAGES", "300")))
+    except ValueError:
+        return 300
+
+
+MAX_LLM_PAGES = _llm_page_limit()
 
 
 def _normalized(text: str) -> str:
@@ -1680,9 +1692,7 @@ def _apply_pdf_toc(
         if document.markdown_pages is not None:
             headings = _process_markdown_headings(document.markdown_pages, anchor_prefix)
         else:
-            headings = _collect_block_headings(
-        document.pages, anchor_prefix, validator if _enabled(fixes, "llm_headings") else None
-    )
+            headings = _collect_block_headings(document.pages, anchor_prefix)
     used: set[str] = set()
     result: list[TocEntry] = []
     for position, entry in enumerate(entries):
@@ -2520,6 +2530,9 @@ def fix_document_flow(
     fixes: dict | None = None,
 ) -> FlowReport:
     report = FlowReport()
+    if len(document.pages) > MAX_LLM_PAGES:
+        report.llm_skipped = True
+        validator = None
     if document.metadata is not None:
         from .metadata import apply_metadata, metadata_text
 
@@ -2595,7 +2608,9 @@ def fix_document_flow(
     ]
     document.layout = False
     headings = _collect_block_headings(
-        document.pages, anchor_prefix, validator if _enabled(fixes, "llm_headings") else None
+        document.pages,
+        anchor_prefix,
+        validator if toc_enabled and _enabled(fixes, "llm_headings") else None,
     )
     entries = _dedupe_headings(headings)
     if not toc_enabled:

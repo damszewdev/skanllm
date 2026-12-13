@@ -1578,5 +1578,57 @@ class FlowTests(unittest.TestCase):
             self.assertIn(f'id="{entry.anchor}"', html)
 
 
+    def test_toc_off_does_not_ask_editor_for_heading_levels(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        document = ExportDocument(
+            "bez-spisu.pdf",
+            [(image, [block("SectionHeader", "<p>Rozdział</p>", 0, (100, 100, 900, 160))])],
+        )
+
+        class FakeHeadingValidator(FakeListValidator):
+            def __init__(self):
+                super().__init__()
+                self.heading_calls = []
+
+            def headings(self, blocks):
+                self.heading_calls.append(blocks)
+                return {0: 1}
+
+        validator = FakeHeadingValidator()
+        report = fix_document_flow(
+            document,
+            validator=validator,
+            fixes={"toc": False, "llm_headings": True},
+        )
+
+        self.assertEqual(validator.heading_calls, [])
+        self.assertFalse(report.llm_skipped)
+        self.assertEqual(document.toc_entries, [])
+
+    def test_large_document_skips_llm_editing(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (image, [block("Text", f"<p>Strona {number}</p>", 0, (100, 100, 900, 160))])
+            for number in range(301)
+        ]
+        document = ExportDocument("duzy.pdf", pages)
+
+        class FakeValidator(FakeListValidator):
+            def __init__(self):
+                super().__init__()
+                self.heading_calls = []
+
+            def headings(self, blocks):
+                self.heading_calls.append(blocks)
+                return {}
+
+        validator = FakeValidator()
+        report = fix_document_flow(document, validator=validator)
+
+        self.assertTrue(report.llm_skipped)
+        self.assertEqual(validator.heading_calls, [])
+        self.assertEqual(validator.calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()

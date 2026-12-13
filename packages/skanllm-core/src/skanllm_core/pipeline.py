@@ -24,7 +24,15 @@ from urllib.request import urlopen
 from PIL import Image, ImageStat
 
 from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocument, export_document, export_documents, import_html_document, safe_stem
-from .flow import DEFAULT_EDITOR_MODEL, FlowEditor, document_markdown, editor_model, fix_document_flow, fix_documents_flow
+from .flow import (
+    DEFAULT_EDITOR_MODEL,
+    MAX_LLM_PAGES,
+    FlowEditor,
+    document_markdown,
+    editor_model,
+    fix_document_flow,
+    fix_documents_flow,
+)
 from .i18n import available_languages, load_catalog, system_language
 from .markdown import combine_markdown, document_to_markdown, text_pages_to_markdown
 from .djvu import DJVU_SUFFIXES, load_pages, page_count
@@ -1132,6 +1140,13 @@ def _ocr_uploads(
                 _stop_local_server()
             if flow_qwen and ocr_was_running and not auto_unload:
                 _start_local_server(model, ocr_url)
+        if progress and any(report.llm_skipped for report in reports):
+            progress(
+                {
+                    "type": "flow-warning",
+                    "message": f"Duży dokument: pominięto poprawki LLM (limit {MAX_LLM_PAGES} stron).",
+                }
+            )
         if session is not None:
             session.log("fix-done", "poprawki po OCR zakończone", documents=len(export_data))
         if validator is not None and validator.last_error and progress:
@@ -1477,6 +1492,13 @@ def _import_html(
                 _stop_local_server()
         if validator is not None and validator.last_error and progress:
             progress({"type": "flow-warning", "message": f"{editor.label}: {validator.last_error}. Pozostałe decyzje podjęły skrypty."})
+        if progress and any(report.llm_skipped for report in reports):
+            progress(
+                {
+                    "type": "flow-warning",
+                    "message": f"Duży dokument: pominięto poprawki LLM (limit {MAX_LLM_PAGES} stron).",
+                }
+            )
         markdown = document_markdown(document)
         if progress:
             progress(
@@ -1843,6 +1865,13 @@ def edit_documents(
                 {"type": "flow-progress", "stage": stage, "current": current, "total": total}
             ) if progress else None,
         )
+        if progress and any(report.llm_skipped for report in reports):
+            progress(
+                {
+                    "type": "flow-warning",
+                    "message": f"Duży dokument: pominięto poprawki LLM (limit {MAX_LLM_PAGES} stron).",
+                }
+            )
     finally:
         if validator_started:
             _stop_local_server()
