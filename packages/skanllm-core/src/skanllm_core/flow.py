@@ -1503,6 +1503,7 @@ def _collect_block_headings(
     pages: list[tuple[object, list]],
     anchor_prefix: str = "",
     validator=None,
+    progress: FlowProgress | None = None,
 ) -> list[TocEntry]:
     """Return every heading in reading order, keeping duplicates (needed for PDF-outline matching).
 
@@ -1513,6 +1514,8 @@ def _collect_block_headings(
     entries: list[TocEntry] = []
     serial = 0
     for page_index, (_, blocks) in enumerate(pages):
+        if progress:
+            progress("Redaguję nagłówki", page_index + 1, len(pages))
         soups: list[tuple[object, object]] = []
         candidates: list[tuple[TocEntry, object]] = []
         for block in blocks:
@@ -1976,6 +1979,8 @@ def _dominant_column_gap(blocks: list, boxes: list[list[float]]) -> tuple[float,
 
 def _reorder_pages(pages: list[tuple[object, list]], validator, report: FlowReport, progress: FlowProgress | None) -> None:
     for page_index, (image, blocks) in enumerate(pages):
+        if progress:
+            progress("Porządkuję kolejność bloków", page_index + 1, len(pages))
         current = sorted(range(len(blocks)), key=lambda index: getattr(blocks[index], "reading_order", index))
         size = _page_size(image, blocks)
         spatial = _spatial_order(blocks, size)
@@ -2012,8 +2017,6 @@ def _reorder_pages(pages: list[tuple[object, list]], validator, report: FlowRepo
             block.reading_order = reading_order
         pages[page_index] = (image, reordered)
         report.pages_reordered += 1
-        if progress:
-            progress("Porządkuję kolejność bloków", page_index + 1, len(pages))
 
 
 def _merge_html(left: str, right: str) -> str:
@@ -2076,6 +2079,8 @@ def _merge_blocks(pages: list[tuple[object, list]], validator, report: FlowRepor
                     candidates.append((page_index, len(left_page) - 1, page_index + 1, 0))
     if not candidates:
         return
+    if progress:
+        progress("Łączę fragmenty zdań", 0, len(candidates))
     selected = set(range(len(candidates)))
     if validator:
         selected = validator.merge_pairs(candidates, pages)
@@ -2370,9 +2375,16 @@ def _group_has_geometry_levels(page_index: int, group: list[tuple[int, list[str]
     return max(lefts) - min(lefts) > tolerance
 
 
-def _resolve_block_lists(pages: list[tuple[object, list]], validator, report: FlowReport) -> int:
+def _resolve_block_lists(
+    pages: list[tuple[object, list]],
+    validator,
+    report: FlowReport,
+    progress: FlowProgress | None = None,
+) -> int:
     candidates = []
     for page_index, (_, blocks) in enumerate(pages):
+        if progress:
+            progress("Redaguję listy", page_index + 1, len(pages))
         index = 0
         while index < len(blocks):
             lines = _plain_list_lines(blocks[index])
@@ -2590,7 +2602,12 @@ def fix_document_flow(
         _reorder_pages(document.pages, validator if _enabled(fixes, "llm_order") else None, report, progress)
     if _enabled(fixes, "merge_lines"):
         report.blocks_merged += _merge_continued_table_blocks(document.pages)
-    _resolve_block_lists(document.pages, validator if _enabled(fixes, "llm_list_levels") else None, report)
+    _resolve_block_lists(
+        document.pages,
+        validator if _enabled(fixes, "llm_list_levels") else None,
+        report,
+        progress,
+    )
     for _, blocks in document.pages:
         for block in blocks:
             if not _is_image(block) and getattr(block, "html", ""):
@@ -2611,6 +2628,7 @@ def fix_document_flow(
         document.pages,
         anchor_prefix,
         validator if toc_enabled and _enabled(fixes, "llm_headings") else None,
+        progress=progress,
     )
     entries = _dedupe_headings(headings)
     if not toc_enabled:
@@ -2638,20 +2656,26 @@ def fix_documents_flow(
     *,
     validator=None,
     progress: FlowProgress | None = None,
+    document_progress: Callable[[int, int, ExportDocument], None] | None = None,
     validate_order: bool = True,
     fixes: dict | None = None,
 ) -> list[FlowReport]:
-    return [
-        fix_document_flow(
-            document,
-            validator=validator,
-            progress=progress,
-            anchor_prefix=f"doc{index}-" if index else "",
-            validate_order=validate_order,
-            fixes=fixes,
+    reports: list[FlowReport] = []
+    total = len(documents)
+    for index, document in enumerate(documents):
+        if document_progress is not None:
+            document_progress(index, total, document)
+        reports.append(
+            fix_document_flow(
+                document,
+                validator=validator,
+                progress=progress,
+                anchor_prefix=f"doc{index}-" if index else "",
+                validate_order=validate_order,
+                fixes=fixes,
+            )
         )
-        for index, document in enumerate(documents)
-    ]
+    return reports
 
 
 class FlowEditor:

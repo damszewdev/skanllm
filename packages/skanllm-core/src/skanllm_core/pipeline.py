@@ -1093,6 +1093,14 @@ def _ocr_uploads(
     if fix_flow and export_data and auto_edit:
         if session is not None:
             session.log("fix-start", "poprawki po OCR", documents=len(export_data))
+        if progress:
+            progress(
+                {
+                    "type": "edit-start",
+                    "documents": len(export_data),
+                    "pages": sum(len(document.pages) or len(document.markdown_pages or []) for document in export_data),
+                }
+            )
         validator = None
         validator_started = False
         ocr_was_running = False
@@ -1133,6 +1141,15 @@ def _ocr_uploads(
                 fixes=fixes,
                 progress=lambda stage, current, total: progress(
                     {"type": "flow-progress", "stage": stage, "current": current, "total": total}
+                ) if progress else None,
+                document_progress=lambda index, total, document: progress(
+                    {
+                        "type": "edit-document",
+                        "index": index,
+                        "total": total,
+                        "name": document.name,
+                        "pages": len(document.pages) or len(document.markdown_pages or []),
+                    }
                 ) if progress else None,
             )
         finally:
@@ -1460,6 +1477,14 @@ def _import_html(
         progress({"type": "file-start", "index": 0, "name": name})
     markdown = document_markdown(document)
     if fix_flow:
+        if progress:
+            progress(
+                {
+                    "type": "edit-start",
+                    "documents": 1,
+                    "pages": len(document.pages) or len(document.markdown_pages or []),
+                }
+            )
         validator = None
         validator_started = False
         editor = editor_model(flow_model)
@@ -1485,6 +1510,15 @@ def _import_html(
                 validate_order=False,
                 progress=lambda stage, current, total: progress(
                     {"type": "flow-progress", "stage": stage, "current": current, "total": total}
+                ) if progress else None,
+                document_progress=lambda index, total, document: progress(
+                    {
+                        "type": "edit-document",
+                        "index": index,
+                        "total": total,
+                        "name": document.name,
+                        "pages": len(document.pages) or len(document.markdown_pages or []),
+                    }
                 ) if progress else None,
             )
         finally:
@@ -1814,6 +1848,14 @@ def edit_documents(
 
     if not documents:
         return []
+    if progress:
+        progress(
+            {
+                "type": "edit-start",
+                "documents": len(documents),
+                "pages": sum(len(document.pages) or len(document.markdown_pages or []) for document in documents),
+            }
+        )
     from .server import _server_info
 
     validator = None
@@ -1863,6 +1905,15 @@ def edit_documents(
             fixes=fixes,
             progress=lambda stage, current, total: progress(
                 {"type": "flow-progress", "stage": stage, "current": current, "total": total}
+            ) if progress else None,
+            document_progress=lambda index, total, document: progress(
+                {
+                    "type": "edit-document",
+                    "index": index,
+                    "total": total,
+                    "name": document.name,
+                    "pages": len(document.pages) or len(document.markdown_pages or []),
+                }
             ) if progress else None,
         )
         if progress and any(report.llm_skipped for report in reports):

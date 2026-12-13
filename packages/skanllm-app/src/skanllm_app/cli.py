@@ -209,6 +209,19 @@ def _progress_printer(args: argparse.Namespace):
         if page_line[0]:
             print()
             page_line[0] = False
+        if kind == "edit-start":
+            print(
+                f"Redakcja: {event.get('documents', 0)} dok., {event.get('pages', 0)} stron",
+                flush=True,
+            )
+            return
+        if kind == "edit-document":
+            print(
+                f"  dokument {int(event.get('index', 0)) + 1}/{event.get('total', 0)}: "
+                f"{event.get('name', '')} ({event.get('pages', 0)} str.)",
+                flush=True,
+            )
+            return
         if kind in {"file-start", "file-done", "file-error", "flow-stage", "flow-warning", "model-stage", "output-stage", "ocr-done", "paused"}:
             name = event.get("name") or event.get("stage") or event.get("message") or ""
             if kind == "file-start":

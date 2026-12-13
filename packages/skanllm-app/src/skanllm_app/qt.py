@@ -2329,6 +2329,30 @@ class MainWindow(QMainWindow):
         elif kind == "flow-warning":
             self.metrics_label.setText(event.get("message", ""))
             self.progress_label.setText(event.get("message", ""))
+        elif kind == "edit-start":
+            total = max(1, int(event.get("documents", 0) or 0))
+            pages = max(1, int(event.get("pages", 0) or 0))
+            self.queue_bar.setRange(0, total)
+            self.queue_bar.setValue(0)
+            self.queue_label.setText(self.t("main.edit_queue", current=0, total=total))
+            self.queue_eta.setText("")
+            self.progress_bar.setRange(0, pages)
+            self.progress_bar.setValue(0)
+            self.progress_label.setText(self.t("progress.fix_flow"))
+        elif kind == "edit-document":
+            total = max(1, int(event.get("total", 0) or 0))
+            index = max(0, int(event.get("index", 0) or 0))
+            pages = max(1, int(event.get("pages", 0) or 0))
+            name = event.get("name", "")
+            self.queue_bar.setRange(0, total)
+            self.queue_bar.setValue(index)
+            self.queue_label.setText(
+                self.t("main.edit_document", current=index + 1, total=total, name=name, pages=pages)
+            )
+            self.queue_eta.setText("")
+            self.progress_bar.setRange(0, pages)
+            self.progress_bar.setValue(0)
+            self.progress_label.setText(name)
         elif kind == "flow-progress":
             self.progress_bar.setRange(0, max(1, event.get("total", 1)))
             self.progress_bar.setValue(event.get("current", 0))
@@ -2336,6 +2360,10 @@ class MainWindow(QMainWindow):
             stage_keys = {
                 "Porządkuję kolejność bloków": "progress.ordering",
                 "Łączę fragmenty zdań": "progress.merging",
+                "Redaguję nagłówki": "progress.headings",
+                "Redaguję listy": "progress.lists",
+                "Łączę zdania rozdzielone obrazem": "progress.image_breaks",
+                "Przenoszę krótki tekst przed obraz": "progress.image_breaks",
             }
             self.progress_label.setText(self.t(stage_keys[stage]) if stage in stage_keys else stage)
         elif kind == "flow-done":
@@ -2492,6 +2520,12 @@ class MainWindow(QMainWindow):
         self.stage_success = True
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(100)
+        self.queue_bar.setRange(0, max(1, self.queue_bar.maximum()))
+        self.queue_bar.setValue(self.queue_bar.maximum())
+        self.queue_label.setText(
+            self.t("main.edit_queue", current=self.queue_bar.value(), total=self.queue_bar.maximum())
+        )
+        self.queue_eta.setText("")
         self.progress_label.setText(self.t("messages.stage_edit_done"))
         self.stage_status.setText(self.t("messages.stage_edit_done"))
 

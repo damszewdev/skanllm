@@ -1578,6 +1578,26 @@ class FlowTests(unittest.TestCase):
             self.assertIn(f'id="{entry.anchor}"', html)
 
 
+    def test_editing_reports_page_progress_and_document_progress(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (image, [block("Text", f"<p>Strona {number}</p>", 0, (100, 100, 900, 160))])
+            for number in range(8)
+        ]
+        document = ExportDocument("postep.pdf", pages)
+        events = []
+
+        report = fix_document_flow(
+            document,
+            progress=lambda stage, current, total: events.append((stage, current, total)),
+            fixes={"toc": False, "page_furniture": False},
+        )
+
+        self.assertFalse(report.llm_skipped)
+        self.assertIn(("Redaguję nagłówki", 1, 8), events)
+        self.assertIn(("Redaguję nagłówki", 8, 8), events)
+        self.assertIn(("Porządkuję kolejność bloków", 1, 8), events)
+
     def test_toc_off_does_not_ask_editor_for_heading_levels(self):
         image = Image.new("RGB", (1000, 1400), "white")
         document = ExportDocument(
