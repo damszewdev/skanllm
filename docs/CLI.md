@@ -44,7 +44,7 @@ skanllm ocr skan.pdf -o wynik --format epub \
   --title "Tytuł" --author "Autor" --year 1936
 ```
 
-This runs Surya, script fixes, AI editing (LFM3 1.7B by default) and writes EPUB, HTML, DocLang and Markdown files.
+This runs Surya, script fixes, AI editing (LFM3 1.7B by default) and writes EPUB, edited HTML/DocLang and Markdown files.
 
 ### OCR only, edit and export later
 
@@ -114,7 +114,7 @@ Main options:
 | `--resume` | Resume an interrupted session from the output directory. |
 | `--no-export` | Stop after OCR/editing and write only `.dclg`. |
 | `--webp-images/--no-webp-images` | Convert cropped images to WebP. |
-| `--keep-ocr-formats/--no-keep-ocr-formats` | Keep HTML and DocLang next to DOCX/ODT/EPUB. |
+| `--doclang/--no-doclang` | Write the edited `.dclg` to `redaction/` (default on). The edited HTML in `redaction/` is always written. `--keep-ocr-formats` is an alias. |
 | `--pandoc-chunk-pages N` | Page chunk size for Pandoc exports. |
 | `--verbose` / `--quiet` | Show page progress / suppress progress messages. |
 
@@ -305,7 +305,8 @@ Outside the AppImage, ONNX Runtime must be available. Install it for your distri
 A single-file run writes:
 
 - `export/skan.md`, `export/skan.html`, `export/skan.docx` — the selected final format,
-- `redaction/skan.html` and `redaction/skan.dclg` — the edited OCR and its canonical re-export source (when `--keep-ocr-formats` is on),
+- `redaction/skan.html` — the edited OCR HTML,
+- `redaction/skan.dclg` — the edited canonical source for re-export (with `--doclang`, the default; use `--no-doclang` to skip it),
 - `clean OCR/skan.html` — the raw output of the selected OCR engine, before fixes and AI editing,
 - `.skanllm-session/` or `.skanllm-archive/<date>/` with blocks, raw pages and `events.jsonl`,
 - `.skanllm-logs/skanllm-errors.log` when a worker fails.

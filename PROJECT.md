@@ -39,7 +39,7 @@
 
 ## DocLang artifact and editor rules
 
-- User-facing output is split into `clean OCR/` (raw OCR from the selected engine, before fixes/editing), `redaction/` (edited HTML plus the self-contained `.dclg` DocLang source) and `export/` (the chosen final Markdown/HTML/DOCX/ODT/EPUB). The `keep OCR formats` switch controls whether `redaction/` is written. Hidden sessions, archives and `.skanllm-workflow` checkpoints stay at the output root.
+- User-facing output is split into `clean OCR/` (raw OCR from the selected engine, before fixes/editing), `redaction/` (edited HTML plus an optional self-contained `.dclg` DocLang source) and `export/` (the chosen final Markdown/HTML/DOCX/ODT/EPUB). The “Export DocLang” switch controls whether the extra `.dclg` is written; edited HTML in `redaction/` is always written. Hidden sessions, archives and `.skanllm-workflow` checkpoints stay at the output root.
 - Images are embedded in the XML as `data:` URIs, so scan crops never disappear between OCR, editing and re-export. The document is validated with the full DocLang XSD + Schematron rules before an export is accepted.
 - The editor treats DocLang headings as the only table-of-contents candidates. Page headers/footers are furniture, never TOC entries. Pages are counted from `<page_break/>`. Heading levels stay contiguous, duplicate/running headings collapse, and a bare number heading is merged with the short title that follows it.
 - TOC conventions are inferred per document, never hard-coded: part style (`Część I.` / `Księga pierwsza`), chapter numbering (Arabic or Roman), subsection depth, and titles from running headers. `pdf_toc` from an embedded PDF outline is an optional authoritative override; the OCR-derived profile remains the fallback.

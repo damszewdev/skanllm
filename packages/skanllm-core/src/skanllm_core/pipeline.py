@@ -270,20 +270,20 @@ def export_bundle(
         )
         if output_format == "html":
             (export_dir / f"{stem}.dclg").unlink(missing_ok=True)
+    redaction_dir.mkdir(parents=True, exist_ok=True)
+    export_documents(
+        documents,
+        redaction_dir,
+        "html",
+        stem,
+        chunk_pages=chunk_pages,
+        webp_images=webp_images,
+        include_images=include_images,
+        keep_ocr_formats=False,
+        metadata=metadata,
+        toc=toc,
+    )
     if keep_ocr_formats:
-        redaction_dir.mkdir(parents=True, exist_ok=True)
-        export_documents(
-            documents,
-            redaction_dir,
-            "html",
-            stem,
-            chunk_pages=chunk_pages,
-            webp_images=webp_images,
-            include_images=include_images,
-            keep_ocr_formats=False,
-            metadata=metadata,
-            toc=toc,
-        )
         export_documents(
             documents,
             redaction_dir,
@@ -295,6 +295,8 @@ def export_bundle(
             metadata=metadata,
             toc=toc,
         )
+    else:
+        (redaction_dir / f"{stem}.dclg").unlink(missing_ok=True)
     return target
 
 

@@ -1428,6 +1428,7 @@ class SettingsDialog(QDialog):
         self.fix_flow.setChecked(settings.fix_flow)
         self.export_ocr = QCheckBox(self.t("settings.export_ocr"))
         self.export_ocr.setChecked(settings.export_ocr_formats)
+        self.export_ocr.setToolTip(self.t("settings.export_ocr_help"))
         self.repair_empty = QCheckBox(self.t("settings.repair_empty"))
         self.repair_empty.setChecked(settings.repair_empty)
         self.notifications = QCheckBox(self.t("settings.notifications"))

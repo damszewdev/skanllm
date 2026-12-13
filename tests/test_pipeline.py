@@ -47,7 +47,8 @@ class ReadyImportTests(unittest.TestCase):
 
             self.assertTrue((output / "export" / "ksiazka.md").is_file())
             self.assertFalse((output / "export" / "ksiazka.dclg").exists())
-            self.assertFalse((output / "redaction").exists())
+            self.assertTrue((output / "redaction" / "ksiazka.html").is_file())
+            self.assertFalse((output / "redaction" / "ksiazka.dclg").exists())
 
     def test_rejects_unknown_ready_file_types(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -2,7 +2,7 @@
 
 [![Build AppImage](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml/badge.svg)](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml)
 
-Lokalny OCR skanów i PDF-ów: Surya 2.5, LightOnOCR 3, PaddleOCR albo Chrome Lens. Domyślnie wszystko działa na Twojej maszynie, bez chmury i kluczy API. Wynik zapiszesz jako Markdown, HTML, DOCX, ODT lub EPUB, a obok zawsze powstaje walidowany DocLang XML. Licencja MIT, status: 0.4.x, aktywnie rozwijany.
+Lokalny OCR skanów i PDF-ów: Surya 2.5, LightOnOCR 3, PaddleOCR albo Chrome Lens. Domyślnie wszystko działa na Twojej maszynie, bez chmury i kluczy API. Wynik zapiszesz jako Markdown, HTML, DOCX, ODT lub EPUB, a w `redaction/` możesz zachować walidowany DocLang XML. Licencja MIT, status: 0.4.x, aktywnie rozwijany.
 
 [English version](README.md)
 
@@ -52,7 +52,7 @@ skanllm doclang output/ksiazka.dclg --format epub
 
 Przy każdym eksporcie powstaje `.dclg`: samodzielny XML z obrazami w `data:` URI, sprawdzany XSD i Schematronem. To kanoniczne źródło do późniejszego eksportu bez OCR.
 
-W aplikacji desktopowej wybierasz dokumenty w dwóch zakładkach: „Import do OCR” oraz „Gotowy OCR (HTML/DocLang)”, gdzie kilka plików można scalić w jeden dokument. Przycisk „Pełny przebieg” uruchamia OCR, redakcję AI i eksport w jednej sekwencji; „Uruchom OCR”, „Uruchom redakcję AI” i „Eksportuj” pozostają osobnymi etapami do ręcznej kontroli. Pełny przebieg zapisuje checkpoint `.skanllm-workflow/` po OCR i po redakcji, pozwala wstrzymać się między etapami/stronami i oferuje wznowienie po awarii lub restarcie. Folder `clean OCR/` zawsze zawiera surowy wynik wybranego silnika OCR, sprzed poprawek i redakcji AI; HTML i DocLang po redakcji trafiają do `redaction/`, a wybrany format końcowy do `export/`. Format wyjściowy, metadane (autor, wydawca, ISBN/DOI, język, okładka) i poprawki po OCR ustawiasz w oknie głównym i w Ustawieniach; każdą poprawkę skryptu lub redaktora AI można wyłączyć osobno. DOCX, ODT i EPUB wymagają `pandoc` w `PATH` — AppImage ma go w środku.
+W aplikacji desktopowej wybierasz dokumenty w dwóch zakładkach: „Import do OCR” oraz „Gotowy OCR (HTML/DocLang)”, gdzie kilka plików można scalić w jeden dokument. Przycisk „Pełny przebieg” uruchamia OCR, redakcję AI i eksport w jednej sekwencji; „Uruchom OCR”, „Uruchom redakcję AI” i „Eksportuj” pozostają osobnymi etapami do ręcznej kontroli. Pełny przebieg zapisuje checkpoint `.skanllm-workflow/` po OCR i po redakcji, pozwala wstrzymać się między etapami/stronami i oferuje wznowienie po awarii lub restarcie. Folder `clean OCR/` zawsze zawiera surowy wynik wybranego silnika OCR, sprzed poprawek i redakcji AI; HTML po redakcji trafia do `redaction/`, opcjonalny `.dclg` również (przełącznik „Eksportuj DocLang”), a wybrany format końcowy do `export/`. Format wyjściowy, metadane (autor, wydawca, ISBN/DOI, język, okładka) i poprawki po OCR ustawiasz w oknie głównym i w Ustawieniach; każdą poprawkę skryptu lub redaktora AI można wyłączyć osobno. DOCX, ODT i EPUB wymagają `pandoc` w `PATH` — AppImage ma go w środku.
 
 ## Silniki
 

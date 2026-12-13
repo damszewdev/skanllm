@@ -886,7 +886,14 @@ def _add_output_options(parser: argparse.ArgumentParser, *, stageable: bool = Tr
     parser.add_argument("--format", choices=sorted(EXPORT_FORMATS), default="markdown", help="format dokumentu wyjściowego")
     parser.add_argument("--name", default=None, help="nazwa dokumentu wyjściowego")
     parser.add_argument("--webp-images", action=argparse.BooleanOptionalAction, default=True, help="konwertuj obrazy do WebP")
-    parser.add_argument("--keep-ocr-formats", action=argparse.BooleanOptionalAction, default=True, help="zostaw HTML i DocLang obok DOCX/ODT/EPUB")
+    parser.add_argument(
+        "--doclang",
+        "--keep-ocr-formats",
+        dest="keep_ocr_formats",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="zapisz dodatkowy .dclg w redaction/ (HTML po redakcji powstaje zawsze)",
+    )
     parser.add_argument("--pandoc-chunk-pages", type=_positive_int, default=50)
     if stageable:
         parser.add_argument("--no-export", action="store_true", help="zatrzymaj na OCR/edycji i zapisz tylko DocLang")

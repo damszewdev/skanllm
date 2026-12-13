@@ -44,7 +44,7 @@ skanllm ocr skan.pdf -o wynik --format epub \
   --title "Tytuł" --author "Autor" --year 1936
 ```
 
-To uruchamia Suryę, poprawki skryptów, redaktora AI (domyślnie LFM3 1.7B) i zapisuje EPUB, HTML, DocLang oraz Markdown.
+To uruchamia Suryę, poprawki skryptów, redaktora AI (domyślnie LFM3 1.7B) i zapisuje EPUB, HTML/DocLang po redakcji oraz Markdown.
 
 ### Sam OCR, edycja i eksport później
 
@@ -114,7 +114,7 @@ Najważniejsze opcje:
 | `--resume` | Wznów przerwaną sesję z katalogu wyników. |
 | `--no-export` | Zatrzymaj się po OCR/edycji i zapisz tylko `.dclg`. |
 | `--webp-images/--no-webp-images` | Konwertuj wycięte obrazy do WebP. |
-| `--keep-ocr-formats/--no-keep-ocr-formats` | Zostaw HTML i DocLang obok DOCX/ODT/EPUB. |
+| `--doclang/--no-doclang` | Zapisz `.dclg` po redakcji w `redaction/` (domyślnie włączone). HTML po redakcji w `redaction/` powstaje zawsze. `--keep-ocr-formats` to alias. |
 | `--pandoc-chunk-pages N` | Rozmiar chunka stron dla eksportów Pandoca. |
 | `--verbose` / `--quiet` | Pokazuj postęp stron / wycisz komunikaty postępu. |
 
@@ -305,7 +305,8 @@ Poza AppImage ONNX Runtime musi być dostępny. Zainstaluj go dla swojego system
 Przebieg jednego pliku zapisuje:
 
 - `export/skan.md`, `export/skan.html`, `export/skan.docx` — wybrany format końcowy,
-- `redaction/skan.html` i `redaction/skan.dclg` — OCR po redakcji i jego kanoniczne źródło do ponownego eksportu (gdy `--keep-ocr-formats` jest włączone),
+- `redaction/skan.html` — HTML po redakcji,
+- `redaction/skan.dclg` — kanoniczne źródło do ponownego eksportu (z `--doclang`, domyślnie; `--no-doclang` pomija),
 - `clean OCR/skan.html` — surowy wynik wybranego silnika OCR, sprzed poprawek i redakcji AI,
 - `.skanllm-session/` albo `.skanllm-archive/<data>/` z blokami, surowymi stronami i `events.jsonl`,
 - `.skanllm-logs/skanllm-errors.log`, gdy worker zgłosi błąd.
