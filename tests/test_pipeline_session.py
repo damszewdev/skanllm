@@ -571,6 +571,59 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertTrue(clean.is_file())
             self.assertIn("strona 1", clean.read_text(encoding="utf-8"))
 
+    def test_clean_ocr_stays_raw_when_export_is_edited(self):
+        def ocr_block(text: str, label: str = "Text", order: int = 0) -> LayoutBlock:
+            top = 10 if order == 0 else 200
+            return LayoutBlock(
+                label=label,
+                bbox=[10, top, 200, top + 40],
+                polygon=[[10, top], [200, top], [200, top + 40], [10, top + 40]],
+                html=f"<p>{text}</p>",
+                reading_order=order,
+                page_width=400,
+                page_height=600,
+            )
+
+        class FakePaddle:
+            def __init__(self):
+                self.page = 0
+
+            def process_page(self, _image):
+                self.page += 1
+                return [
+                    ocr_block("NAGŁÓWEK", "PageHeader", 0),
+                    ocr_block(f"Treść strony {self.page}", "Text", 1),
+                ]
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with (
+                patch("skanllm_core.paddleocr.PaddleOCR", return_value=FakePaddle()),
+                patch.object(pipeline, "load_pages", return_value=[Image.new("RGB", (400, 600), "white") for _ in range(2)]),
+            ):
+                payload = pipeline._ocr_uploads(
+                    [("skan.png", b"fake")],
+                    "http://127.0.0.1:1/v1",
+                    1,
+                    192,
+                    "markdown",
+                    root,
+                    "wynik",
+                    engine="paddle",
+                    fix_flow=True,
+                    flow_qwen=False,
+                    auto_edit=True,
+                    auto_export=True,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            clean = root / "clean OCR" / "skan.html"
+            self.assertTrue(clean.is_file())
+            self.assertIn("NAGŁÓWEK", clean.read_text(encoding="utf-8"))
+            exported = (root / "wynik.md").read_text(encoding="utf-8")
+            self.assertNotIn("NAGŁÓWEK", exported)
+            self.assertIn("Treść strony 1", exported)
+
     def test_resume_republishes_clean_ocr_html_from_the_checkpoint(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
