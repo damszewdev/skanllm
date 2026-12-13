@@ -21,9 +21,9 @@ python3 -m venv .venv
 W AppImage od 0.4.39 polecenie `skanllm` jest dostępne wprost:
 
 ```bash
-./skanllm-0.4.39-x86_64.AppImage --help
-./skanllm-0.4.39-x86_64.AppImage doctor
-./skanllm-0.4.39-x86_64.AppImage ocr dokument.pdf --engine paddle
+./skanllm-0.4.40-x86_64.AppImage --help
+./skanllm-0.4.40-x86_64.AppImage doctor
+./skanllm-0.4.40-x86_64.AppImage ocr dokument.pdf --engine paddle
 ```
 
 Starsze AppImage wymagają wejścia przez moduł:
@@ -330,4 +330,4 @@ Przebieg folderu zapisuje dodatkowo `export/index.md` i scalony dokument nazwany
 - **Chrome Lens** — silnik wysyła obrazy stron do Google; nie używaj go do dokumentów, które muszą zostać lokalnie.
 - **OCRia-nano** — pobranie wymaga `--accept-license`; użycie komercyjne może wymagać osobnej licencji LlamaIndex.
 - **DOCX/ODT/EPUB** — wymagany jest Pandoc; AppImage ma go w środku.
-- **Brak polecenia CLI w starym AppImage** — użyj `python3 -m skanllm_app` albo zaktualizuj do 0.4.39.
+- **Brak polecenia CLI w starym AppImage** — użyj `python3 -m skanllm_app` albo zaktualizuj do bieżącego wydania.

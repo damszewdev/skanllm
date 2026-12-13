@@ -21,9 +21,9 @@ python3 -m venv .venv
 In the AppImage from 0.4.39 the `skanllm` command is exposed directly:
 
 ```bash
-./skanllm-0.4.39-x86_64.AppImage --help
-./skanllm-0.4.39-x86_64.AppImage doctor
-./skanllm-0.4.39-x86_64.AppImage ocr document.pdf --engine paddle
+./skanllm-0.4.40-x86_64.AppImage --help
+./skanllm-0.4.40-x86_64.AppImage doctor
+./skanllm-0.4.40-x86_64.AppImage ocr document.pdf --engine paddle
 ```
 
 Older AppImages use the module entry point:
@@ -330,4 +330,4 @@ A folder run also writes `export/index.md` and a merged document named after the
 - **Chrome Lens** — the engine sends page images to Google; do not use it for documents that must stay local.
 - **OCRia-nano** — download requires `--accept-license`; commercial use may need a separate LlamaIndex licence.
 - **DOCX/ODT/EPUB** — Pandoc must be installed; the AppImage bundles it.
-- **No CLI command in an old AppImage** — use `python3 -m skanllm_app` or upgrade to 0.4.39.
+- **No CLI command in an old AppImage** — use `python3 -m skanllm_app` or upgrade to the current release.
