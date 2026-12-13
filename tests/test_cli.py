@@ -109,10 +109,12 @@ class CliTests(unittest.TestCase):
             output_dir = root / "output"
             source_dir.mkdir()
             output_dir.mkdir()
+            export_dir = output_dir / "export"
+            export_dir.mkdir()
             (source_dir / "index.png").write_bytes(b"existing")
-            (output_dir / "index-png.md").write_text("# Istniejący wynik\n", encoding="utf-8")
-            (output_dir / "index.md").write_text("stary index", encoding="utf-8")
-            (output_dir / "input.md").write_text("stary dokument", encoding="utf-8")
+            (export_dir / "index-png.md").write_text("# Istniejący wynik\n", encoding="utf-8")
+            (export_dir / "index.md").write_text("stary index", encoding="utf-8")
+            (export_dir / "input.md").write_text("stary dokument", encoding="utf-8")
             args = SimpleNamespace(
                 input=source_dir,
                 output=output_dir,
@@ -125,8 +127,8 @@ class CliTests(unittest.TestCase):
                 webp_images=False,
             )
             self.assertEqual(_ocr(args), 0)
-            self.assertIn("index-png.md", (output_dir / "index.md").read_text(encoding="utf-8"))
-            self.assertIn("# Istniejący wynik", (output_dir / "input.md").read_text(encoding="utf-8"))
+            self.assertIn("index-png.md", (export_dir / "index.md").read_text(encoding="utf-8"))
+            self.assertIn("# Istniejący wynik", (export_dir / "input.md").read_text(encoding="utf-8"))
 
     def test_malformed_models_response_is_unhealthy(self):
         with patch("skanllm_core.server._get_json", side_effect=[{}, []]):
