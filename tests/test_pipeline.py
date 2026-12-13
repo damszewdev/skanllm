@@ -31,7 +31,7 @@ class ReadyImportTests(unittest.TestCase):
             payload = _import_ready([first, second], output, "markdown", "ksiazka")
 
             self.assertTrue(payload["ok"])
-            markdown = (output / "ksiazka.md").read_text(encoding="utf-8")
+            markdown = (output / "export" / "ksiazka.md").read_text(encoding="utf-8")
             self.assertIn("Treść pierwszej części.", markdown)
             self.assertIn("Treść drugiej części.", markdown)
 
@@ -45,9 +45,9 @@ class ReadyImportTests(unittest.TestCase):
 
             _import_ready([source], output, "markdown", "ksiazka", keep_ocr_formats=False)
 
-            self.assertTrue((output / "ksiazka.md").is_file())
-            self.assertFalse((output / "ksiazka.dclg").exists())
-            self.assertFalse(list(output.glob("*.html")))
+            self.assertTrue((output / "export" / "ksiazka.md").is_file())
+            self.assertFalse((output / "export" / "ksiazka.dclg").exists())
+            self.assertFalse((output / "redaction").exists())
 
     def test_rejects_unknown_ready_file_types(self):
         with tempfile.TemporaryDirectory() as directory:

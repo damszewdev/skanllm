@@ -14,13 +14,13 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from skanllm_core import __version__
-from skanllm_core.export import EXPORT_FORMATS, PANDOC_FORMATS, DocumentMetadata, ExportDocument, convert_html, export_documents, safe_stem
+from skanllm_core.export import EXPORT_FORMATS, PANDOC_FORMATS, DocumentMetadata, ExportDocument, convert_html, safe_stem
 from skanllm_core.djvu import DJVU_SUFFIXES, load_pages
-from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, document_markdown
+from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS
 from skanllm_core.i18n import system_language
-from skanllm_core.markdown import combine_markdown, index_to_markdown
+from skanllm_core.markdown import index_to_markdown
 from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL, model_alias
-from skanllm_core.pipeline import _import_ready, _load_ready_document, _ocr_uploads, edit_documents
+from skanllm_core.pipeline import EXPORT_DIR, _import_ready, _load_ready_document, _ocr_uploads, edit_documents, export_bundle
 from skanllm_core.server import (
     CONTAINER_NAME,
     DEFAULT_URL,
@@ -145,10 +145,6 @@ def _write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
-def _target_for(target_md: Path, output_format: str) -> Path:
-    return target_md.with_suffix(".md" if output_format == "markdown" else f".{output_format}")
-
-
 def _source_name(source: Path, input_path: Path) -> str:
     return source.name if input_path.is_file() else source.relative_to(input_path).as_posix()
 
@@ -249,27 +245,11 @@ def _write_documents(
 ) -> Path | None:
     if not documents:
         return None
-    output_dir.mkdir(parents=True, exist_ok=True)
-    stem = safe_stem(name)
-    if output_format == "markdown":
-        markdown = combine_markdown(document_markdown(document) for document in documents)
-        target = output_dir / f"{stem}.md"
-        target.write_text(markdown, encoding="utf-8")
-        export_documents(
-            documents,
-            output_dir,
-            "doclang",
-            stem,
-            webp_images=bool(getattr(args, "webp_images", True)),
-            include_images=bool(getattr(args, "grounding", True)),
-            keep_ocr_formats=bool(getattr(args, "keep_ocr_formats", True)),
-        )
-        return target
-    return export_documents(
+    return export_bundle(
         documents,
         output_dir,
         output_format,
-        stem,
+        name,
         chunk_pages=int(getattr(args, "pandoc_chunk_pages", 50)),
         webp_images=bool(getattr(args, "webp_images", True)),
         include_images=bool(getattr(args, "grounding", True)),
@@ -277,16 +257,32 @@ def _write_documents(
     )
 
 
-def _load_skipped_document(target_md: Path) -> ExportDocument | None:
-    for candidate in (target_md.with_suffix(".dclg"), target_md.with_suffix(".html")):
+def _export_target(output_root: Path, target_md: Path, output_format: str) -> Path:
+    relative = target_md.relative_to(output_root) if target_md.is_relative_to(output_root) else Path(target_md.name)
+    suffix = ".md" if output_format == "markdown" else f".{output_format}"
+    return output_root / EXPORT_DIR / relative.with_suffix(suffix)
+
+
+def _load_skipped_document(output_root: Path, target_md: Path) -> ExportDocument | None:
+    stem = safe_stem(target_md.stem)
+    candidates = [
+        output_root / "redaction" / f"{stem}.dclg",
+        output_root / "redaction" / f"{stem}.html",
+        target_md.with_suffix(".dclg"),
+        target_md.with_suffix(".html"),
+    ]
+    for candidate in candidates:
         if candidate.is_file():
             try:
                 return _load_ready_document(candidate)
             except Exception:
                 continue
-    markdown = target_md.with_suffix(".md")
-    if markdown.is_file():
-        return ExportDocument(target_md.name, [], markdown_pages=[markdown.read_text(encoding="utf-8")])
+    for candidate in (
+        output_root / EXPORT_DIR / f"{stem}.md",
+        target_md.with_suffix(".md"),
+    ):
+        if candidate.is_file():
+            return ExportDocument(target_md.name, [], markdown_pages=[candidate.read_text(encoding="utf-8")])
     return None
 
 
@@ -316,7 +312,7 @@ def _ocr(args: argparse.Namespace) -> int:
     pending: list[tuple[Path, Path, str]] = []
     skipped: list[tuple[Path, Path, str]] = []
     for source, target_md in zip(files, outputs):
-        target = _target_for(target_md, output_format)
+        target = _export_target(output_root, target_md, output_format)
         item = (source, target_md, _source_name(source, input_path))
         if overwrite or not target.exists():
             pending.append(item)
@@ -400,7 +396,7 @@ def _ocr(args: argparse.Namespace) -> int:
             _source, target_md = by_name.get(document.name, (None, None))
             if target_md is None:
                 continue
-            target = _write_documents([document], target_md.parent, "doclang", _document_stem(target_md), args)
+            target = _write_documents([document], output_root, "doclang", _document_stem(target_md), args)
             if target:
                 print(f"DocLang: {target}", flush=True)
         if not captured and skipped:
@@ -411,27 +407,36 @@ def _ocr(args: argparse.Namespace) -> int:
     written = 0
     if batch:
         documents_by_name = {document.name: document for document in captured}
+        used_stems: set[str] = set()
         for source, target_md, name in [*pending, *skipped]:
             document = documents_by_name.get(name)
             if document is None:
-                if (target := _target_for(target_md, output_format)).exists():
+                if (target := _export_target(output_root, target_md, output_format)).exists():
                     completed.append((name, target))
                 continue
-            target = _write_documents([document], target_md.parent, output_format, _document_stem(target_md), args)
+            stem = _document_stem(target_md)
+            base = stem
+            serial = 2
+            while stem.casefold() in used_stems:
+                stem = f"{base}-{serial}"
+                serial += 1
+            used_stems.add(stem.casefold())
+            target = _write_documents([document], output_root, output_format, stem, args)
             if target is not None:
                 completed.append((name, target))
                 written += 1
                 print(f"Zapisano: {target}", flush=True)
         if input_path.is_dir() and completed:
-            index = index_to_markdown(input_path.name, completed, output_root)
-            _write(output_root / "index.md", index)
-            print(f"Indeks: {output_root / 'index.md'}", flush=True)
+            export_root = output_root / EXPORT_DIR
+            index = index_to_markdown(input_path.name, completed, export_root)
+            _write(export_root / "index.md", index)
+            print(f"Indeks: {export_root / 'index.md'}", flush=True)
     else:
         documents: list[ExportDocument] = []
         for source, target_md, name in [*pending, *skipped]:
             document = next((item for item in captured if item.name == name), None)
             if document is None:
-                document = _load_skipped_document(target_md)
+                document = _load_skipped_document(output_root, target_md)
             if document is not None:
                 documents.append(document)
         combined_name = getattr(args, "name", None) or (input_path.name if input_path.is_dir() else Path(files[0].name).stem)
@@ -445,7 +450,7 @@ def _ocr(args: argparse.Namespace) -> int:
         for source, target_md, name in [*pending, *skipped]:
             document = next((item for item in captured if item.name == name), None)
             if document is None:
-                document = _load_skipped_document(target_md)
+                document = _load_skipped_document(output_root, target_md)
             if document is not None:
                 documents.append(document)
         combined_name = getattr(args, "name", None) or input_path.name

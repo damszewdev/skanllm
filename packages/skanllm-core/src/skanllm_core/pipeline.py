@@ -196,6 +196,8 @@ def _batch_stems(
 
 PAGES_DIR = ".skanllm-pages"
 CLEAN_DIR = "clean OCR"
+REDACTION_DIR = "redaction"
+EXPORT_DIR = "export"
 
 
 def _drop_page_cache(document) -> None:
@@ -224,6 +226,75 @@ def _publish_clean_html(output_dir: Path | None, name: str, source: Path | str |
         shutil.copyfile(source, target)
     except OSError:
         return None
+    return target
+
+
+def export_bundle(
+    documents: list[ExportDocument],
+    output_dir: Path,
+    output_format: str,
+    name: str,
+    *,
+    chunk_pages: int = 50,
+    webp_images: bool = False,
+    include_images: bool = True,
+    keep_ocr_formats: bool = True,
+    metadata: DocumentMetadata | None = None,
+    toc: bool = True,
+) -> Path:
+    """Write the final format to ``export/`` and edited OCR to ``redaction/``."""
+
+    output_dir = Path(output_dir)
+    export_dir = output_dir / EXPORT_DIR
+    redaction_dir = output_dir / REDACTION_DIR
+    export_dir.mkdir(parents=True, exist_ok=True)
+    stem = safe_stem(name)
+    if output_format == "markdown":
+        target = export_dir / f"{stem}.md"
+        target.write_text(
+            combine_markdown(document_markdown(document) for document in documents),
+            encoding="utf-8",
+        )
+    else:
+        target = export_documents(
+            documents,
+            export_dir,
+            output_format,
+            stem,
+            chunk_pages=chunk_pages,
+            webp_images=webp_images,
+            include_images=include_images,
+            keep_ocr_formats=False,
+            metadata=metadata,
+            toc=toc,
+        )
+        if output_format == "html":
+            (export_dir / f"{stem}.dclg").unlink(missing_ok=True)
+    if keep_ocr_formats:
+        redaction_dir.mkdir(parents=True, exist_ok=True)
+        export_documents(
+            documents,
+            redaction_dir,
+            "html",
+            stem,
+            chunk_pages=chunk_pages,
+            webp_images=webp_images,
+            include_images=include_images,
+            keep_ocr_formats=False,
+            metadata=metadata,
+            toc=toc,
+        )
+        export_documents(
+            documents,
+            redaction_dir,
+            "doclang",
+            stem,
+            webp_images=webp_images,
+            include_images=include_images,
+            keep_ocr_formats=False,
+            metadata=metadata,
+            toc=toc,
+        )
     return target
 
 
@@ -1230,28 +1301,23 @@ def _ocr_uploads(
                             zip(images, [blocks for _, blocks in export_doc.pages])
                         )
                 document["markdown"] = document_markdown(export_doc)
-                if output_format == "markdown":
-                    content = document["markdown"]
-                    if output_dir is not None:
-                        target = output_dir / f"{stem}.md"
-                        target.write_text(content, encoding="utf-8")
-                    else:
-                        token = secrets.token_hex(16)
-                        target = DOWNLOAD_ROOT / token / f"{stem}.md"
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_text(content, encoding="utf-8")
-                    export_document(export_doc, target.parent, "doclang", stem=stem, include_images=grounding, keep_ocr_formats=keep_ocr_formats)
-                elif output_dir is not None:
-                    target = export_document(
-                        export_doc,
+                if output_dir is not None:
+                    target = export_bundle(
+                        [export_doc],
                         output_dir,
                         output_format,
-                        stem=stem,
+                        stem,
                         chunk_pages=pandoc_chunk_pages,
                         webp_images=webp_images,
                         include_images=grounding,
-                keep_ocr_formats=keep_ocr_formats,
-            )
+                        keep_ocr_formats=keep_ocr_formats,
+                    )
+                elif output_format == "markdown":
+                    token = secrets.token_hex(16)
+                    target = DOWNLOAD_ROOT / token / f"{stem}.md"
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(document["markdown"], encoding="utf-8")
+                    export_document(export_doc, target.parent, "doclang", stem=stem, include_images=grounding, keep_ocr_formats=keep_ocr_formats)
                 else:
                     token = secrets.token_hex(16)
                     target = export_document(
@@ -1306,14 +1372,8 @@ def _ocr_uploads(
     if session is not None:
         session.log("export-start", "eksport", format=output_format)
     try:
-        if output_format == "markdown":
-            if output_dir is not None:
-                target = output_dir / f"{stem}.md"
-                target.write_text(markdown, encoding="utf-8")
-                payload["saved_path"] = str(target)
-                export_documents(export_data, output_dir, "doclang", stem, include_images=grounding, keep_ocr_formats=keep_ocr_formats)
-        elif output_dir is not None:
-            target = export_documents(
+        if output_dir is not None:
+            target = export_bundle(
                 export_data,
                 output_dir,
                 output_format,
@@ -1326,16 +1386,30 @@ def _ocr_uploads(
             payload["saved_path"] = str(target)
         else:
             token = secrets.token_hex(16)
-            target = export_documents(
-                export_data,
-                DOWNLOAD_ROOT / token,
-                output_format,
-                stem,
-                chunk_pages=pandoc_chunk_pages,
-                webp_images=webp_images,
-                include_images=grounding,
-                keep_ocr_formats=keep_ocr_formats,
-            )
+            root = DOWNLOAD_ROOT / token
+            root.mkdir(parents=True, exist_ok=True)
+            if output_format == "markdown":
+                target = root / f"{stem}.md"
+                target.write_text(markdown, encoding="utf-8")
+                export_documents(
+                    export_data,
+                    root,
+                    "doclang",
+                    stem,
+                    include_images=grounding,
+                    keep_ocr_formats=keep_ocr_formats,
+                )
+            else:
+                target = export_documents(
+                    export_data,
+                    root,
+                    output_format,
+                    stem,
+                    chunk_pages=pandoc_chunk_pages,
+                    webp_images=webp_images,
+                    include_images=grounding,
+                    keep_ocr_formats=keep_ocr_formats,
+                )
             payload["download_id"] = token
             payload["download_url"] = f"/api/download/{token}/{target.name}"
     except Exception as error:
@@ -1384,25 +1458,16 @@ def _import_doclang(
     stem = safe_stem(filename or Path(name).stem)
 
     if output_dir is not None:
-        output_dir.mkdir(parents=True, exist_ok=True)
-        if output_format == "doclang":
-            target = output_dir / f"{stem}.dclg"
-            target.write_text(xml, encoding="utf-8")
-        elif output_format == "markdown":
-            target = output_dir / f"{stem}.md"
-            target.write_text(markdown, encoding="utf-8")
-            (output_dir / f"{stem}.dclg").write_text(xml, encoding="utf-8")
-        else:
-            target = export_document(
-                document,
-                output_dir,
-                output_format,
-                stem=stem,
-                chunk_pages=pandoc_chunk_pages,
-                webp_images=webp_images,
-                include_images=include_images,
-                keep_ocr_formats=keep_ocr_formats,
-            )
+        target = export_bundle(
+            [document],
+            output_dir,
+            output_format,
+            filename or Path(name).stem,
+            chunk_pages=pandoc_chunk_pages,
+            webp_images=webp_images,
+            include_images=include_images,
+            keep_ocr_formats=keep_ocr_formats,
+        )
         payload = {
             "ok": True,
             "markdown": markdown,
@@ -1412,8 +1477,10 @@ def _import_doclang(
             "engine": "doclang",
             "saved_path": str(target),
         }
-        if output_format != "doclang" and (output_dir / f"{stem}.dclg").exists():
-            payload["doclang_path"] = str(output_dir / f"{stem}.dclg")
+        if keep_ocr_formats:
+            payload["doclang_path"] = str(output_dir / REDACTION_DIR / f"{stem}.dclg")
+        elif output_format == "doclang":
+            payload["doclang_path"] = str(target)
         return payload
 
     token = secrets.token_hex(16)
@@ -1559,25 +1626,20 @@ def _import_html(
     }
     if progress:
         progress({"type": "output-stage", "stage": "Zapisuję wynik", "stage_key": "progress.saving_result"})
-    if output_format == "markdown":
-        if output_dir is not None:
-            target = output_dir / f"{stem}.md"
-            target.write_text(markdown, encoding="utf-8")
-            payload["saved_path"] = str(target)
-            export_document(document, output_dir, "doclang", stem=stem, include_images=include_images, keep_ocr_formats=keep_ocr_formats)
-        return payload
     if output_dir is not None:
-        target = export_document(
-            document,
+        target = export_bundle(
+            [document],
             output_dir,
             output_format,
-            stem=stem,
+            stem,
             chunk_pages=pandoc_chunk_pages,
             webp_images=webp_images,
             include_images=include_images,
             keep_ocr_formats=keep_ocr_formats,
         )
         payload["saved_path"] = str(target)
+    elif output_format == "markdown":
+        return payload
     else:
         token = secrets.token_hex(16)
         target = export_document(
@@ -1996,19 +2058,11 @@ def _import_ready(
         return payload
     if not documents:
         return payload
-    stem = safe_stem(filename)
-    if output_format == "markdown":
-        target = output_dir / f"{stem}.md"
-        target.write_text(markdown, encoding="utf-8")
-        payload["saved_path"] = str(target)
-        if keep_ocr_formats:
-            export_documents(documents, output_dir, "doclang", stem, include_images=include_images, keep_ocr_formats=keep_ocr_formats)
-        return payload
-    target = export_documents(
+    target = export_bundle(
         documents,
         output_dir,
         output_format,
-        stem,
+        filename,
         chunk_pages=pandoc_chunk_pages,
         webp_images=webp_images,
         include_images=include_images,

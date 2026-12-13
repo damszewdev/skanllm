@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (
 )
 
 from skanllm_core import __version__, workflow
-from skanllm_core.export import DocumentMetadata, ExportDocument, export_document, export_documents, safe_stem
+from skanllm_core.export import DocumentMetadata, ExportDocument, safe_stem
 from skanllm_core.formatting import format_eta, format_speed
 from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, FlowPaused, document_markdown, editor_model
 from skanllm_core.i18n import Translator, available_languages
@@ -59,6 +59,7 @@ from skanllm_core.pipeline import (
     _import_ready,
     _ocr_uploads,
     edit_documents,
+    export_bundle,
     managed_local_server,
 )
 
@@ -626,24 +627,16 @@ class FullWorker(QThread):
             "keep_ocr_formats": self.settings.export_ocr_formats,
         }
         if not self.batch:
-            stem = safe_stem(self.filename)
-            if self.output_format == "markdown":
-                target = self.output_dir / f"{stem}.md"
-                target.write_text(
-                    combine_markdown(document_markdown(document) for document in self.documents),
-                    encoding="utf-8",
-                )
-                export_documents(self.documents, self.output_dir, "doclang", stem, **options)
-            else:
-                target = export_documents(
+            self.paths_out = [
+                export_bundle(
                     self.documents,
                     self.output_dir,
                     self.output_format,
-                    stem,
+                    self.filename,
                     metadata=self.metadata,
                     **options,
                 )
-            self.paths_out = [target]
+            ]
             return
         used: set[str] = set()
         paths = []
@@ -657,19 +650,16 @@ class FullWorker(QThread):
                 stem = f"{base}-{serial}"
                 serial += 1
             used.add(stem.casefold())
-            if self.output_format == "markdown":
-                target = self.output_dir / f"{stem}.md"
-                target.write_text(document_markdown(document), encoding="utf-8")
-                export_document(document, self.output_dir, "doclang", stem=stem, **options)
-            else:
-                target = export_document(
-                    document,
+            paths.append(
+                export_bundle(
+                    [document],
                     self.output_dir,
                     self.output_format,
-                    stem=stem,
+                    stem,
+                    metadata=self.metadata,
                     **options,
                 )
-            paths.append(target)
+            )
         self.paths_out = paths
 
     def _load_resume(self) -> bool:
@@ -2684,17 +2674,12 @@ class MainWindow(QMainWindow):
             "webp_images": self.settings.webp_images,
             "include_images": self.settings.grounding,
             "toc": self.settings.fixes.toc,
+            "keep_ocr_formats": self.settings.export_ocr_formats,
         }
         if not self.batch.isChecked():
             stem = safe_stem(self.filename.text().strip() or self.t("main.untitled"))
-            if output_format == "markdown":
-                target = output / f"{stem}.md"
-                content = combine_markdown(document_markdown(document) for document in self.last_export_documents)
-                target.write_text(content, encoding="utf-8")
-                export_documents(self.last_export_documents, output, "doclang", stem, **options)
-                return [target]
             return [
-                export_documents(
+                export_bundle(
                     self.last_export_documents,
                     output,
                     output_format,
@@ -2714,13 +2699,16 @@ class MainWindow(QMainWindow):
                 stem = f"{base}-{serial}"
                 serial += 1
             used.add(stem.casefold())
-            if output_format == "markdown":
-                target = output / f"{stem}.md"
-                target.write_text(document_markdown(document), encoding="utf-8")
-                export_document(document, output, "doclang", stem=stem, **options)
-            else:
-                target = export_document(document, output, output_format, stem=stem, **options)
-            paths.append(target)
+            paths.append(
+                export_bundle(
+                    [document],
+                    output,
+                    output_format,
+                    stem,
+                    metadata=self.metadata,
+                    **options,
+                )
+            )
         return paths
 
     def export_finished(self, paths: list[Path]) -> None:

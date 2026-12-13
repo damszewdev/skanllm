@@ -304,13 +304,13 @@ Outside the AppImage, ONNX Runtime must be available. Install it for your distri
 
 A single-file run writes:
 
-- the selected format, e.g. `skan.md`, `skan.html`, `skan.docx`,
-- `skan.dclg` (unless `--no-export` already produced it), the canonical source for re-export,
-- `clean OCR/` with raw, uncorrected OCR HTML,
+- `export/skan.md`, `export/skan.html`, `export/skan.docx` — the selected final format,
+- `redaction/skan.html` and `redaction/skan.dclg` — the edited OCR and its canonical re-export source (when `--keep-ocr-formats` is on),
+- `clean OCR/skan.html` — the raw output of the selected OCR engine, before fixes and AI editing,
 - `.skanllm-session/` or `.skanllm-archive/<date>/` with blocks, raw pages and `events.jsonl`,
 - `.skanllm-logs/skanllm-errors.log` when a worker fails.
 
-A folder run also writes `index.md` and a merged document named after the folder. Existing outputs are skipped unless `--overwrite` or `--resume` is used.
+A folder run also writes `export/index.md` and a merged document named after the folder in `export/`. Existing outputs are skipped unless `--overwrite` or `--resume` is used.
 
 ## Exit codes
 

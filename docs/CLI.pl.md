@@ -304,13 +304,13 @@ Poza AppImage ONNX Runtime musi być dostępny. Zainstaluj go dla swojego system
 
 Przebieg jednego pliku zapisuje:
 
-- wybrany format, np. `skan.md`, `skan.html`, `skan.docx`,
-- `skan.dclg` (jeśli `--no-export` już go nie zapisał), kanoniczne źródło do ponownego eksportu,
-- `clean OCR/` z surowym, niepoprawionym HTML OCR,
+- `export/skan.md`, `export/skan.html`, `export/skan.docx` — wybrany format końcowy,
+- `redaction/skan.html` i `redaction/skan.dclg` — OCR po redakcji i jego kanoniczne źródło do ponownego eksportu (gdy `--keep-ocr-formats` jest włączone),
+- `clean OCR/skan.html` — surowy wynik wybranego silnika OCR, sprzed poprawek i redakcji AI,
 - `.skanllm-session/` albo `.skanllm-archive/<data>/` z blokami, surowymi stronami i `events.jsonl`,
 - `.skanllm-logs/skanllm-errors.log`, gdy worker zgłosi błąd.
 
-Przebieg folderu zapisuje dodatkowo `index.md` i scalony dokument nazwany jak folder. Istniejące wyniki są pomijane, chyba że użyjesz `--overwrite` albo `--resume`.
+Przebieg folderu zapisuje dodatkowo `export/index.md` i scalony dokument nazwany jak folder w `export/`. Istniejące wyniki są pomijane, chyba że użyjesz `--overwrite` albo `--resume`.
 
 ## Kody wyjścia
 

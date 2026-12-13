@@ -710,8 +710,8 @@ with TemporaryDirectory() as directory:
     worker = HtmlWorker(source, root, Settings(flow_qwen=False), "html", "result")
     worker.run()
     assert worker.exports
-    assert (root / "result.html").exists()
-    assert "Treść z importu." in (root / "result.html").read_text(encoding="utf-8")
+    assert (root / "export" / "result.html").exists()
+    assert "Treść z importu." in (root / "export" / "result.html").read_text(encoding="utf-8")
 app.processEvents()
 """
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
@@ -740,8 +740,8 @@ with TemporaryDirectory() as directory:
     worker = HtmlWorker(source, root, Settings(flow_qwen=False), "html", "result")
     worker.run()
     assert worker.exports
-    assert (root / "result.html").exists()
-    assert "Treść z DocLang." in (root / "result.html").read_text(encoding="utf-8")
+    assert (root / "export" / "result.html").exists()
+    assert "Treść z DocLang." in (root / "export" / "result.html").read_text(encoding="utf-8")
 app.processEvents()
 """
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
@@ -799,20 +799,20 @@ with TemporaryDirectory() as directory:
     window.filename.setText("polaczony")
     window.format.setCurrentIndex(window.format.findData("markdown"))
     paths = window.export_again()
-    assert paths == [root / "polaczony.md"]
+    assert paths == [root / "export" / "polaczony.md"]
     assert "Rozpoznany tekst." in paths[0].read_text(encoding="utf-8")
 
     window.format.setCurrentIndex(window.format.findData("html"))
-    target = root / "polaczony.html"
-    with patch("skanllm_app.qt.export_documents", return_value=target) as export:
+    target = root / "export" / "polaczony.html"
+    with patch("skanllm_app.qt.export_bundle", return_value=target) as export:
         assert window.export_again() == [target]
     assert export.call_args.args[0] is documents
     assert export.call_args.args[1:4] == (root, "html", "polaczony")
 
     window.batch.setChecked(True)
     window.format.setCurrentIndex(window.format.findData("markdown"))
-    assert window.export_again() == [root / "scan.md"]
-    window.output_paths = [root / "scan.md"]
+    assert window.export_again() == [root / "export" / "scan.md"]
+    window.output_paths = [root / "export" / "scan.md"]
 window.close()
 app.processEvents()
 """

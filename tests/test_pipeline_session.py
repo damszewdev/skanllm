@@ -92,7 +92,7 @@ class PipelineResumeTests(unittest.TestCase):
             payload = self.run_pipeline(root, resume=True, total_images=2, start=1)
 
             self.assertTrue(payload["ok"], payload.get("errors"))
-            text = (root / "wynik.md").read_text(encoding="utf-8")
+            text = (root / "export" / "wynik.md").read_text(encoding="utf-8")
             self.assertIn("strona 1", text)
             self.assertIn("strona 2", text)
             self.assertFalse((root / ".skanllm-session").exists())
@@ -444,7 +444,7 @@ class PipelineResumeTests(unittest.TestCase):
                 )
 
             self.assertTrue(payload["ok"], payload.get("errors"))
-            text = (root / "gazeta.md").read_text(encoding="utf-8")
+            text = (root / "export" / "gazeta.md").read_text(encoding="utf-8")
             self.assertIn("Treść strony.", text)
 
     def test_chrome_lens_detailed_blocks_keep_geometry_in_html(self):
@@ -469,7 +469,7 @@ class PipelineResumeTests(unittest.TestCase):
                 )
 
             self.assertTrue(payload["ok"], payload.get("errors"))
-            html = (root / "skan.html").read_text(encoding="utf-8")
+            html = (root / "export" / "skan.html").read_text(encoding="utf-8")
             self.assertIn("Lens blok", html)
             self.assertIn('data-bbox="10.00 10.00 200.00 50.00"', html)
 
@@ -495,7 +495,7 @@ class PipelineResumeTests(unittest.TestCase):
                 )
 
             self.assertTrue(payload["ok"], payload.get("errors"))
-            text = (root / "gazeta.md").read_text(encoding="utf-8")
+            text = (root / "export" / "gazeta.md").read_text(encoding="utf-8")
             self.assertIn("Paddle lokalnie", text)
 
     def test_cancellation_keeps_the_checkpoint_for_the_next_start(self):
@@ -516,7 +516,7 @@ class PipelineResumeTests(unittest.TestCase):
             payload = self.run_pipeline(out, resume=False, total_images=1, uploads=[("duzy.pdf", source)])
 
             self.assertTrue(payload["ok"], payload.get("errors"))
-            self.assertTrue((out / "wynik.md").is_file())
+            self.assertTrue((out / "export" / "wynik.md").is_file())
 
     def test_queue_reports_eta_for_the_whole_batch(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -557,7 +557,7 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertEqual(len(payload["files"]), 51)
             self.assertEqual(len(payload["results"]), 51)
             self.assertTrue(all(result.get("saved_path") for result in payload["results"]))
-            written = sorted(path.name for path in root.glob("*.md"))
+            written = sorted(path.name for path in (root / "export").glob("*.md"))
             self.assertEqual(len(written), 51)
             self.assertIn("skan-00.md", written)
 
@@ -620,7 +620,7 @@ class PipelineResumeTests(unittest.TestCase):
             clean = root / "clean OCR" / "skan.html"
             self.assertTrue(clean.is_file())
             self.assertIn("NAGŁÓWEK", clean.read_text(encoding="utf-8"))
-            exported = (root / "wynik.md").read_text(encoding="utf-8")
+            exported = (root / "export" / "wynik.md").read_text(encoding="utf-8")
             self.assertNotIn("NAGŁÓWEK", exported)
             self.assertIn("Treść strony 1", exported)
 
