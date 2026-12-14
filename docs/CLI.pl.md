@@ -21,9 +21,9 @@ python3 -m venv .venv
 W AppImage od 0.4.39 polecenie `skanllm` jest dostępne wprost:
 
 ```bash
-./skanllm-0.4.40-x86_64.AppImage --help
-./skanllm-0.4.40-x86_64.AppImage doctor
-./skanllm-0.4.40-x86_64.AppImage ocr dokument.pdf --engine paddle
+./skanllm-0.4.41-x86_64.AppImage --help
+./skanllm-0.4.41-x86_64.AppImage doctor
+./skanllm-0.4.41-x86_64.AppImage ocr dokument.pdf --engine paddle
 ```
 
 Starsze AppImage wymagają wejścia przez moduł:

@@ -21,9 +21,9 @@ python3 -m venv .venv
 In the AppImage from 0.4.39 the `skanllm` command is exposed directly:
 
 ```bash
-./skanllm-0.4.40-x86_64.AppImage --help
-./skanllm-0.4.40-x86_64.AppImage doctor
-./skanllm-0.4.40-x86_64.AppImage ocr document.pdf --engine paddle
+./skanllm-0.4.41-x86_64.AppImage --help
+./skanllm-0.4.41-x86_64.AppImage doctor
+./skanllm-0.4.41-x86_64.AppImage ocr document.pdf --engine paddle
 ```
 
 Older AppImages use the module entry point:
