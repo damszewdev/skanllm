@@ -1,5 +1,6 @@
 import io
 import json
+import re
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -1641,29 +1642,108 @@ class FlowTests(unittest.TestCase):
                 fixes={"toc": False, "page_furniture": False},
             )
 
-    def test_large_document_skips_llm_editing(self):
+    def test_large_document_edits_in_page_chunks(self):
         image = Image.new("RGB", (1000, 1400), "white")
         pages = [
-            (image, [block("Text", f"<p>Strona {number}</p>", 0, (100, 100, 900, 160))])
-            for number in range(301)
+            (
+                image,
+                [
+                    block("Text", "<p>Zdanie bez</p>", 0, (100, 100, 900, 160)),
+                    block("Text", "<p>kropki na końcu</p>", 1, (100, 200, 900, 260)),
+                ],
+            )
+            for _ in range(301)
         ]
         document = ExportDocument("duzy.pdf", pages)
 
-        class FakeValidator(FakeListValidator):
+        class FakeChunkValidator(FakeListValidator):
+            def __init__(self):
+                super().__init__()
+                self.page_counts = []
+
+            def merge_pairs(self, candidates, pages):
+                self.page_counts.append(len(pages))
+                self.request_count += 1
+                return set()
+
+        validator = FakeChunkValidator()
+        report = fix_document_flow(
+            document,
+            validator=validator,
+            fixes={"toc": False, "page_furniture": False},
+        )
+
+        self.assertFalse(report.llm_skipped)
+        self.assertGreater(len(validator.page_counts), 1)
+        self.assertLessEqual(max(validator.page_counts), 301)
+
+    def test_chunked_merge_joins_sentences_across_the_border(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        pages = [
+            (image, [block("Text", f"<p>Strona {number}.</p>", 0, (100, 100, 900, 160))])
+            for number in range(300)
+        ]
+        pages[299] = (image, [block("Text", "<p>Zdanie bez</p>", 0, (100, 100, 900, 160))])
+        pages.append((image, [block("Text", "<p>kropki na końcu</p>", 0, (100, 100, 900, 160))]))
+        document = ExportDocument("granica.pdf", pages)
+
+        class MergeAllValidator(FakeListValidator):
+            def merge_pairs(self, candidates, pages):
+                self.request_count += 1
+                return set(range(len(candidates)))
+
+        fix_document_flow(
+            document,
+            validator=MergeAllValidator(),
+            fixes={"toc": False, "page_furniture": False},
+        )
+
+        self.assertEqual(len(document.pages), 300)
+        self.assertIn("kropki na końcu", document.pages[299][1][0].html)
+        self.assertIn("Zdanie bez", document.pages[299][1][0].html)
+
+    def test_zero_page_limit_disables_llm_editing(self):
+        image = Image.new("RGB", (1000, 1400), "white")
+        document = ExportDocument(
+            "bez-llm.pdf",
+            [(image, [block("SectionHeader", "<p>Rozdział</p>", 0, (100, 100, 900, 160))])],
+        )
+
+        class FakeHeadingValidator(FakeListValidator):
             def __init__(self):
                 super().__init__()
                 self.heading_calls = []
 
             def headings(self, blocks):
                 self.heading_calls.append(blocks)
-                return {}
+                return {0: 1}
 
-        validator = FakeValidator()
-        report = fix_document_flow(document, validator=validator)
+        validator = FakeHeadingValidator()
+        with patch("skanllm_core.flow.MAX_LLM_PAGES", 0):
+            report = fix_document_flow(document, validator=validator)
 
         self.assertTrue(report.llm_skipped)
         self.assertEqual(validator.heading_calls, [])
         self.assertEqual(validator.calls, [])
+
+    def test_heading_requests_are_batched(self):
+        validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Test")
+        blocks = [{"id": index, "text": f"Rozdział {index}"} for index in range(60)]
+        batches = []
+
+        def fake_request(payload):
+            prompt = payload["messages"][0]["content"]
+            found = [item["id"] for item in blocks if f'"Rozdział {item["id"]}"' in prompt]
+            batches.append(len(found))
+            return {"headings": [{"id": value, "level": 1} for value in found]}
+
+        with patch.object(validator, "_request", side_effect=fake_request):
+            levels = validator.headings(blocks)
+
+        self.assertEqual(sum(batches), 60)
+        self.assertLessEqual(max(batches), 24)
+        self.assertGreater(len(batches), 1)
+        self.assertEqual(sorted(levels), list(range(60)))
 
 
 if __name__ == "__main__":

@@ -136,7 +136,7 @@ Fixes and editing:
 | `--editor lfm3-1.7b, nanbeige-4.3-3b` | Editor model; default LFM3 1.7B. |
 | `--thinking/--no-thinking` | Editor thinking mode; default off. |
 
-Documents above 300 pages automatically skip the LLM fixes and keep the script fixes; the limit can be raised with `SKANLLM_LLM_MAX_PAGES`. This prevents multi-hour editor runs on large scans.
+Large documents are edited in chunks of 300 pages, so an 800-page book runs the editor in three chunks instead of being skipped. `SKANLLM_LLM_MAX_PAGES` changes the chunk size and `SKANLLM_LLM_MAX_PAGES=0` disables LLM fixes entirely, leaving only the script fixes.
 
 Every script/LLM correction can be switched independently. The flags follow the internal names, with `--no-` to disable:
 

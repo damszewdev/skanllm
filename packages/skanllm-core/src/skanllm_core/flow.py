@@ -2002,11 +2002,14 @@ def _reorder_pages(
     report: FlowReport,
     progress: FlowProgress | None,
     should_pause: Callable[[], bool] | None = None,
+    page_offset: int = 0,
+    page_total: int | None = None,
 ) -> None:
+    total = page_total or len(pages)
     for page_index, (image, blocks) in enumerate(pages):
         _check_pause(should_pause)
         if progress:
-            progress("Porządkuję kolejność bloków", page_index + 1, len(pages))
+            progress("Porządkuję kolejność bloków", page_offset + page_index + 1, total)
         current = sorted(range(len(blocks)), key=lambda index: getattr(blocks[index], "reading_order", index))
         size = _page_size(image, blocks)
         spatial = _spatial_order(blocks, size)
@@ -2030,7 +2033,7 @@ def _reorder_pages(
             ):
                 continue
             fallback = spatial
-        order = validator.order_page(page_index + 1, blocks, size) if validator else None
+        order = validator.order_page(page_offset + page_index + 1, blocks, size) if validator else None
         if validator:
             report.model_requests += validator.request_count
             validator.request_count = 0
@@ -2415,12 +2418,15 @@ def _resolve_block_lists(
     report: FlowReport,
     progress: FlowProgress | None = None,
     should_pause: Callable[[], bool] | None = None,
+    page_offset: int = 0,
+    page_total: int | None = None,
 ) -> int:
     candidates = []
+    total = page_total or len(pages)
     for page_index, (_, blocks) in enumerate(pages):
         _check_pause(should_pause)
         if progress:
-            progress("Redaguję listy", page_index + 1, len(pages))
+            progress("Redaguję listy", page_offset + page_index + 1, total)
         index = 0
         while index < len(blocks):
             lines = _plain_list_lines(blocks[index])
@@ -2580,8 +2586,8 @@ def fix_document_flow(
 ) -> FlowReport:
     _check_pause(should_pause)
     report = FlowReport()
-    if len(document.pages) > MAX_LLM_PAGES:
-        report.llm_skipped = True
+    if MAX_LLM_PAGES == 0:
+        report.llm_skipped = validator is not None
         validator = None
     if document.metadata is not None:
         from .metadata import apply_metadata, metadata_text
@@ -2636,43 +2642,59 @@ def fix_document_flow(
         report.demoted = _demote_numbered_runs(document.pages)
     if _enabled(fixes, "dialogue_lists"):
         report.dialogue_unlisted = _unlist_dialogue_blocks(document.pages)
-    if validate_order and _enabled(fixes, "reorder_blocks"):
-        _reorder_pages(
-            document.pages,
-            validator if _enabled(fixes, "llm_order") else None,
+    # Large books are edited in page chunks, so the editor still runs instead of
+    # being skipped wholesale. Merge passes get one page of lookahead so a
+    # sentence split across a chunk border is still joined.
+    window_size = MAX_LLM_PAGES or len(document.pages) or 1
+    total_pages = len(document.pages)
+    windows = [
+        (start, document.pages[start : start + window_size])
+        for start in range(0, total_pages, window_size)
+    ]
+    for start, window in windows:
+        span = document.pages[start : start + len(window) + 1]
+        if validate_order and _enabled(fixes, "reorder_blocks"):
+            _reorder_pages(
+                window,
+                validator if _enabled(fixes, "llm_order") else None,
+                report,
+                progress,
+                should_pause,
+                page_offset=start,
+                page_total=total_pages,
+            )
+        if _enabled(fixes, "merge_lines"):
+            report.blocks_merged += _merge_continued_table_blocks(window)
+        _resolve_block_lists(
+            window,
+            validator if _enabled(fixes, "llm_list_levels") else None,
             report,
             progress,
             should_pause,
+            page_offset=start,
+            page_total=total_pages,
         )
-    if _enabled(fixes, "merge_lines"):
-        report.blocks_merged += _merge_continued_table_blocks(document.pages)
-    _resolve_block_lists(
-        document.pages,
-        validator if _enabled(fixes, "llm_list_levels") else None,
-        report,
-        progress,
-        should_pause,
-    )
-    for _, blocks in document.pages:
-        for block in blocks:
-            if not _is_image(block) and getattr(block, "html", ""):
-                block.html = normalize_list_html(block.html)
-                block.html = _normalize_block_html(block.html, strip_tokens=_enabled(fixes, "strip_tokens"))
-    if _enabled(fixes, "merge_lines"):
-        _merge_blocks(
-            document.pages,
-            validator if _enabled(fixes, "llm_merge") else None,
-            report,
-            progress,
-            should_pause,
-        )
-        _resolve_image_breaks(
-            document.pages,
-            validator if _enabled(fixes, "llm_image_breaks") else None,
-            report,
-            progress,
-            should_pause,
-        )
+        for _, blocks in window:
+            for block in blocks:
+                if not _is_image(block) and getattr(block, "html", ""):
+                    block.html = normalize_list_html(block.html)
+                    block.html = _normalize_block_html(block.html, strip_tokens=_enabled(fixes, "strip_tokens"))
+        if _enabled(fixes, "merge_lines"):
+            _merge_blocks(
+                span,
+                validator if _enabled(fixes, "llm_merge") else None,
+                report,
+                progress,
+                should_pause,
+            )
+            _resolve_image_breaks(
+                span,
+                validator if _enabled(fixes, "llm_image_breaks") else None,
+                report,
+                progress,
+                should_pause,
+            )
+        document.pages[start : start + len(window)] = window
     document.pages = [
         (image, normalize_block_lists(blocks))
         for image, blocks in document.pages
@@ -2865,32 +2887,37 @@ class FlowEditor:
         """Ask the editor which blocks are headings and at which level."""
 
         self.last_error = None
-        prompt = build_heading_prompt(blocks, language="")
-        try:
-            data = self._request(
-                {
-                    "model": self.model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    **self._generation(512),
-                    "chat_template_kwargs": {"enable_thinking": self.thinking},
-                }
-            )
-        except RuntimeError as error:
-            self.last_error = str(error)
-            return None
-        items = data.get("headings")
-        if not isinstance(items, list):
-            return None
         result: dict[int, int] = {}
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            identifier = item.get("id")
-            level = item.get("level")
-            if isinstance(identifier, str) and identifier.isdigit():
-                identifier = int(identifier)
-            if isinstance(identifier, int) and isinstance(level, int):
-                result[identifier] = level
+        previous_level = 0
+        for offset in range(0, len(blocks), 24):
+            batch = blocks[offset : offset + 24]
+            prompt = build_heading_prompt(batch, previous_level=previous_level, language="")
+            try:
+                data = self._request(
+                    {
+                        "model": self.model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        **self._generation(512),
+                        "chat_template_kwargs": {"enable_thinking": self.thinking},
+                    }
+                )
+            except RuntimeError as error:
+                self.last_error = str(error)
+                return None
+            items = data.get("headings")
+            if not isinstance(items, list):
+                return None
+            batch_ids = {item["id"] for item in batch}
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                identifier = item.get("id")
+                level = item.get("level")
+                if isinstance(identifier, str) and identifier.isdigit():
+                    identifier = int(identifier)
+                if isinstance(identifier, int) and not isinstance(identifier, bool) and identifier in batch_ids and isinstance(level, int):
+                    result[identifier] = level
+                    previous_level = level
         return result
 
     def image_breaks(self, candidates: list[dict]) -> dict[int, str]:

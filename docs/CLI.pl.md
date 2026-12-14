@@ -136,7 +136,7 @@ Poprawki i edycja:
 | `--editor lfm3-1.7b, nanbeige-4.3-3b` | Model redaktora; domyślnie LFM3 1.7B. |
 | `--thinking/--no-thinking` | Tryb myślenia redaktora; domyślnie wyłączony. |
 
-Dokumenty powyżej 300 stron automatycznie pomijają poprawki LLM i zachowują poprawki skryptów; limit można podnieść przez `SKANLLM_LLM_MAX_PAGES`. Zapobiega to wielogodzinnym przebiegom redaktora na dużych skanach.
+Duże dokumenty są redagowane w chunkach po 300 stron, więc 800-stronicowa książka przechodzi przez redaktora w trzech chunkach zamiast być pomijana. `SKANLLM_LLM_MAX_PAGES` zmienia rozmiar chunka, a `SKANLLM_LLM_MAX_PAGES=0` całkowicie wyłącza poprawki LLM i zostawia tylko skrypty.
 
 Każdą poprawkę skryptu/LLM można wyłączyć osobno. Nazwy flag odpowiadają kluczom wewnętrznym, a `--no-` wyłącza:
 

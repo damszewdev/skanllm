@@ -26,7 +26,6 @@ from PIL import Image, ImageStat
 from .export import EXPORT_FORMATS, IMAGE_LABELS, DocumentMetadata, ExportDocument, export_document, export_documents, import_html_document, safe_stem
 from .flow import (
     DEFAULT_EDITOR_MODEL,
-    MAX_LLM_PAGES,
     FlowEditor,
     document_markdown,
     editor_model,
@@ -1234,7 +1233,7 @@ def _ocr_uploads(
             progress(
                 {
                     "type": "flow-warning",
-                    "message": f"Duży dokument: pominięto poprawki LLM (limit {MAX_LLM_PAGES} stron).",
+                    "message": "Poprawki LLM wyłączone (SKANLLM_LLM_MAX_PAGES=0); działają tylko skrypty.",
                 }
             )
         if session is not None:
@@ -1599,7 +1598,7 @@ def _import_html(
             progress(
                 {
                     "type": "flow-warning",
-                    "message": f"Duży dokument: pominięto poprawki LLM (limit {MAX_LLM_PAGES} stron).",
+                    "message": "Poprawki LLM wyłączone (SKANLLM_LLM_MAX_PAGES=0); działają tylko skrypty.",
                 }
             )
         markdown = document_markdown(document)
@@ -1986,7 +1985,7 @@ def edit_documents(
             progress(
                 {
                     "type": "flow-warning",
-                    "message": f"Duży dokument: pominięto poprawki LLM (limit {MAX_LLM_PAGES} stron).",
+                    "message": "Poprawki LLM wyłączone (SKANLLM_LLM_MAX_PAGES=0); działają tylko skrypty.",
                 }
             )
     finally:
