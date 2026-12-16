@@ -63,6 +63,25 @@ class OnnxRuntimeShimTests(unittest.TestCase):
             self.assertIn(np.dtype(dtype), onnx_runtime._NUMPY_TO_ORT)
         self.assertIn(onnx_runtime._NUMPY_TO_ORT[np.dtype(np.bool_)], onnx_runtime._ORT_TO_NUMPY)
 
+    def test_numeric_locale_is_forced_to_c_for_onnx_runtime(self):
+        calls = []
+
+        def fake_setlocale(category, value):
+            calls.append((category, value))
+            return "pl_PL.UTF-8" if value is None else "C"
+
+        with patch.object(onnx_runtime.locale, "setlocale", side_effect=fake_setlocale):
+            onnx_runtime._use_c_numeric_locale()
+        self.assertEqual(
+            calls,
+            [(onnx_runtime.locale.LC_NUMERIC, None), (onnx_runtime.locale.LC_NUMERIC, "C")],
+        )
+
+    def test_numeric_locale_stays_c_when_already_set(self):
+        with patch.object(onnx_runtime.locale, "setlocale", return_value="C") as setlocale:
+            onnx_runtime._use_c_numeric_locale()
+        setlocale.assert_called_once_with(onnx_runtime.locale.LC_NUMERIC, None)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,6 +14,7 @@ from __future__ import annotations
 import ctypes as C
 import ctypes.util
 import glob
+import locale
 import os
 import sys
 from pathlib import Path
@@ -133,6 +134,18 @@ def available() -> bool:
     return True
 
 
+def _use_c_numeric_locale() -> None:
+    # ONNX Runtime reads model values with the C numeric locale; in locales
+    # with a decimal comma (for example pl_PL.UTF-8) it returns constant
+    # outputs. anylinux's AppImage preload applies LANG/LC_ALL before Python
+    # starts, so reset only LC_NUMERIC and keep the UI language unchanged.
+    try:
+        if locale.setlocale(locale.LC_NUMERIC, None) != "C":
+            locale.setlocale(locale.LC_NUMERIC, "C")
+    except locale.Error:
+        pass
+
+
 class _ApiBase(C.Structure):
     _fields_ = [
         ("GetApi", C.CFUNCTYPE(C.c_void_p, C.c_uint32)),
@@ -142,6 +155,7 @@ class _ApiBase(C.Structure):
 
 class _Runtime:
     def __init__(self) -> None:
+        _use_c_numeric_locale()
         path = library_path()
         if path is None:
             raise OrtUnavailable(
@@ -269,6 +283,7 @@ class Session:
     """One ONNX Runtime session with a numpy-friendly ``run`` method."""
 
     def __init__(self, model_path: str | Path, *, threads: int = 0):
+        _use_c_numeric_locale()
         runtime = _get_api()
         self.runtime = runtime
         self.path = str(model_path)
@@ -287,6 +302,7 @@ class Session:
         self.output_names = runtime._names(session, runtime.session_get_output_count, runtime.session_get_output_name)
 
     def run(self, inputs: dict[str, np.ndarray], output_names: list[str] | None = None) -> list[np.ndarray]:
+        _use_c_numeric_locale()
         runtime = self.runtime
         names = output_names or self.output_names
         input_values: list[Tensor] = []
@@ -471,6 +487,7 @@ def ensure_onnxruntime():
 # (DocLang Schematron validation) is used earlier in the same process, ONNX
 # sessions created afterwards incorrectly return constant outputs; initializing
 # the environment first keeps PaddleOCR/Pleias working after an export/validate.
+_use_c_numeric_locale()
 try:
     _get_api()
 except OrtUnavailable:

@@ -53,6 +53,7 @@ scripts/build_appimage.sh
 - OCR API defaults to `http://127.0.0.1:8080/v1`. `ramalama serve` has no native `--parallel`; pass it through `--runtime-args`. Configure Surya environment variables before importing Surya; suppress progress with `DISABLE_TQDM=true`.
 - Existing OCR outputs are skipped unless `--overwrite`; directory aggregates are still refreshed. Surya server restarts are retried; persistent empty answers stop instead of saving blank pages.
 - AppImage uses an Arch container and PkgForge `quick-sharun` (no host Qt/GTK development packages needed). The `desktop` extra supplies PySide6 Essentials; wheel-provided Qt libs/plugins deploy with `DEPLOY_QT=1`, WebEngine disabled. Pandoc, CaesiumCLT and ONNX Runtime are bundled.
+- AppImage `anylinux` preload applies `LANG`/`LC_ALL` before Python starts; ONNX Runtime returns constant outputs in decimal-comma locales (`pl_PL.UTF-8`), leaving Pleias OCR empty. `skanllm_core.onnx_runtime` resets only `LC_NUMERIC` to `C` before loading/running models; keep that guard when changing the runtime.
 
 ## Rejected approaches
 
