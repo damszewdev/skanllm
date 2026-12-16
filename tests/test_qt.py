@@ -62,6 +62,91 @@ class QtTests(unittest.TestCase):
             self.assertIn("LFM3 1.7B Q4_K_M", summary)
             self.assertIn("WebP", summary)
 
+    def test_first_time_setup_dialog_uses_hardware_recommendations(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication
+from skanllm_app.qt import FirstRunDialog, Settings, default_model
+from skanllm_core.hardware import GpuInfo, HardwareProfile
+from skanllm_core.i18n import Translator
+app = QApplication([])
+gpu = HardwareProfile(cpu="AMD Ryzen 7 7700", cores=16, ram_gb=32.0, gpus=(GpuInfo("Radeon RX 9060 XT", "AMD", 16.0),))
+with patch("skanllm_app.qt.detect_hardware", return_value=gpu):
+    dialog = FirstRunDialog(Settings(), Translator("pl"))
+assert dialog.engine.currentData() == "surya"
+assert dialog.editor_model.currentData() == "nanbeige-4.3-3b"
+assert dialog.editor_active.isChecked()
+assert "Radeon RX 9060 XT" in dialog._gpu_text()
+assert "do 9060" not in dialog._gpu_text()
+values = dialog.values()
+assert values.engine == "surya"
+assert values.model == default_model("surya", values.model)
+assert values.flow_qwen is True
+assert values.flow_model == "nanbeige-4.3-3b"
+dialog.engine.setCurrentIndex(dialog.engine.findData("pleias"))
+dialog.editor_model.setCurrentIndex(dialog.editor_model.findData("lfm3-1.7b"))
+values = dialog.values()
+assert values.engine == "pleias" and values.model == default_model("pleias", values.model)
+assert values.flow_model == "lfm3-1.7b"
+dialog.close()
+low = HardwareProfile(cpu="CPU", cores=4, ram_gb=4.0)
+with patch("skanllm_app.qt.detect_hardware", return_value=low):
+    dialog = FirstRunDialog(Settings(), Translator("en"))
+assert dialog.engine.currentData() == "pleias"
+assert not dialog.editor_active.isChecked()
+assert not dialog.editor_model.isEnabled()
+dialog.editor_active.setChecked(True)
+assert dialog.editor_model.isEnabled()
+dialog.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_first_time_setup_flag_and_window_hook(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
+        code = """
+import os
+import tempfile
+from unittest.mock import patch
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication
+from skanllm_app.qt import MainWindow, Settings, mark_setup_done, needs_first_time_setup
+app = QApplication([])
+with tempfile.TemporaryDirectory() as directory:
+    store = QSettings(os.path.join(directory, "settings.ini"), QSettings.Format.IniFormat)
+    with patch("skanllm_app.qt.QSettings", return_value=store):
+        assert needs_first_time_setup()
+        mark_setup_done()
+        assert not needs_first_time_setup()
+        store.clear()
+        store.setValue("engine", "surya")
+        store.sync()
+        assert not needs_first_time_setup()
+window = MainWindow()
+class FakeDialog:
+    def __init__(self, *args, **kwargs):
+        pass
+    def exec(self):
+        return 1
+    def values(self):
+        return Settings(engine="pleias", flow_qwen=False, flow_model="lfm3-1.7b")
+with (
+    patch("skanllm_app.qt.FirstRunDialog", FakeDialog),
+    patch("skanllm_app.qt.mark_setup_done") as mark,
+    patch("skanllm_app.qt.save_settings"),
+):
+    assert window.run_first_time_setup() is True
+    mark.assert_called_once()
+assert window.settings.engine == "pleias"
+assert window.settings.flow_qwen is False
+window.close()
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_native_picker_uses_zenity_and_preserves_paths(self):
         result = SimpleNamespace(returncode=0, stdout="/tmp/a.pdf\n/tmp/b.png\n", stderr="")
         with (

@@ -24,7 +24,7 @@ python3 -m venv .venv
 .venv/bin/skanllm desktop
 ```
 
-`serve` pulls Surya and starts `http://127.0.0.1:8080/v1`; `stop` shuts it down. The AppImage runs the same commands directly: `./skanllm-0.5.0-x86_64.AppImage ocr …` (no arguments opens the desktop UI). Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu.
+`serve` pulls Surya and starts `http://127.0.0.1:8080/v1`; `stop` shuts it down. The AppImage runs the same commands directly: `./skanllm-0.5.0-x86_64.AppImage ocr …` (no arguments opens the desktop UI). On first launch a setup wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both; the wizard can be reopened from Settings. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu.
 
 ## CLI
 

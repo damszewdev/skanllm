@@ -21,7 +21,7 @@ QT_SOURCE = ROOT / "packages/skanllm-app/src/skanllm_app/qt.py"
 
 LAYOUT_PROBE = """
 from PySide6.QtWidgets import QApplication, QAbstractButton, QComboBox, QLabel, QLineEdit, QScrollArea, QWidget
-from skanllm_app.qt import Fixes, FixesDialog, MainWindow, MetadataDialog, ModelManagerDialog, SettingsDialog
+from skanllm_app.qt import FirstRunDialog, Fixes, FixesDialog, MainWindow, MetadataDialog, ModelManagerDialog, SettingsDialog
 from skanllm_core.export import DocumentMetadata
 from skanllm_core.i18n import Translator
 
@@ -77,6 +77,7 @@ problems += audit("main-en", window, [(980, 680), (1440, 900)])
 dialogs = [
     ("metadata", MetadataDialog(DocumentMetadata(cover=LONG_COVER), translator, window)),
     ("settings", SettingsDialog(window.settings, translator, window)),
+    ("setup", FirstRunDialog(window.settings, translator, window)),
     ("fixes", FixesDialog(Fixes(), translator, window)),
     ("models", ModelManagerDialog(translator, window)),
 ]

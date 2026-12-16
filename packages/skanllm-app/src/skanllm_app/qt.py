@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import json
 import threading
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
@@ -49,6 +49,7 @@ from skanllm_core.config import RunConfig
 from skanllm_core.errors import WORKFLOW_CANCELLED
 from skanllm_core.export import DocumentMetadata, ExportDocument, safe_stem
 from skanllm_core.formatting import format_eta, format_speed
+from skanllm_core.hardware import detect_hardware, recommend_models
 from skanllm_core.editors import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, editor_model
 from skanllm_core.flow import document_markdown
 from skanllm_core.i18n import Translator, available_languages
@@ -284,6 +285,26 @@ def save_settings(settings: Settings) -> None:
             continue
         store.setValue(key, value)
     store.setValue("fixes", json.dumps(settings.fixes.as_dict(), ensure_ascii=False))
+    store.setValue("setup_done", True)
+    store.sync()
+
+
+def needs_first_time_setup() -> bool:
+    """True on a fresh profile, but not for existing installations."""
+
+    store = QSettings("skanllm", "desktop")
+    if as_bool(store.value("setup_done", False)):
+        return False
+    if any(store.contains(key) for key in ("engine", "model", "flow_model")):
+        store.setValue("setup_done", True)
+        store.sync()
+        return False
+    return True
+
+
+def mark_setup_done() -> None:
+    store = QSettings("skanllm", "desktop")
+    store.setValue("setup_done", True)
     store.sync()
 
 
@@ -1211,6 +1232,8 @@ class SettingsDialog(QDialog):
         self.editor_model.setCurrentIndex(max(0, self.editor_model.findData(settings.flow_model)))
         self.models_button = QPushButton(self.t("settings.models"))
         self.models_button.clicked.connect(self.manage_models)
+        self.setup_button = QPushButton(self.t("settings.first_run"))
+        self.setup_button.clicked.connect(self.open_first_run)
         form.addRow(label("settings.engine"), self.engine)
         form.addRow(label("settings.language"), self.language)
         form.addRow(label("settings.parallel"), self.parallel)
@@ -1267,6 +1290,13 @@ class SettingsDialog(QDialog):
     def manage_models(self) -> None:
         ModelManagerDialog(self.t, self).exec()
 
+    def open_first_run(self) -> None:
+        dialog = FirstRunDialog(self.values(), self.t, self, use_current=True)
+        if dialog.exec():
+            self.settings = dialog.values()
+            self.parent().apply_settings(self.settings)
+            self.accept()
+
     def edit_fixes(self) -> None:
         dialog = FixesDialog(self.fixes, self.t, self)
         if dialog.exec():
@@ -1307,6 +1337,146 @@ class SettingsDialog(QDialog):
         self.settings = self.values()
         self.parent().apply_settings(self.settings)
         self.accept()
+
+
+class FirstRunDialog(QDialog):
+    """First-start wizard: hardware summary, model recommendation and choices."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        translator: Translator,
+        parent: QWidget | None = None,
+        *,
+        use_current: bool = False,
+    ):
+        super().__init__(parent)
+        self.t = translator
+        self.settings = settings
+        self.hardware = detect_hardware()
+        self.recommendation = recommend_models(self.hardware)
+        self.setWindowTitle(self.t("setup.title"))
+        self.resize(680, 660)
+        content, layout, buttons = _scroll_body(self, 640)
+        intro = QLabel(self.t("setup.intro"))
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+
+        hardware_group = QGroupBox(self.t("setup.hardware"))
+        hardware_form = QFormLayout(hardware_group)
+        hardware_form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        hardware_form.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        for key, text in (
+            ("setup.cpu", self._cpu_text()),
+            ("setup.ram", self._ram_text()),
+            ("setup.gpu", self._gpu_text()),
+        ):
+            value = QLabel(text)
+            value.setWordWrap(True)
+            hardware_form.addRow(self.t(key), value)
+        layout.addWidget(hardware_group)
+
+        ocr_group = QGroupBox(self.t("setup.ocr"))
+        ocr_layout = QVBoxLayout(ocr_group)
+        self.engine = QComboBox()
+        for engine in engines.all():
+            self.engine.addItem(engine.settings_label or engine.label, engine.key)
+        engine_key = self.settings.engine if use_current else self.recommendation.engine
+        self.engine.setCurrentIndex(max(0, self.engine.findData(engine_key)))
+        ocr_layout.addWidget(self.engine)
+        recommended_engine = engines.get(self.recommendation.engine)
+        self.ocr_recommendation = QLabel(
+            self.t("setup.recommended", model=recommended_engine.settings_label or recommended_engine.label)
+            + "\n"
+            + self.t(self.recommendation.ocr_reason)
+        )
+        self.ocr_recommendation.setWordWrap(True)
+        ocr_layout.addWidget(self.ocr_recommendation)
+        layout.addWidget(ocr_group)
+
+        editor_group = QGroupBox(self.t("setup.editor"))
+        editor_layout = QVBoxLayout(editor_group)
+        self.editor_active = QCheckBox(self.t("settings.editor_active"))
+        self.editor_active.setChecked(self.settings.flow_qwen if use_current else self.recommendation.editor_enabled)
+        editor_layout.addWidget(self.editor_active)
+        self.editor_model = QComboBox()
+        for key, model in EDITOR_MODELS.items():
+            self.editor_model.addItem(model.label, key)
+        editor_key = self.settings.flow_model if use_current else self.recommendation.editor_model
+        self.editor_model.setCurrentIndex(max(0, self.editor_model.findData(editor_key)))
+        editor_form = QFormLayout()
+        editor_form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        editor_form.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        editor_form.addRow(self.t("settings.editor_model"), self.editor_model)
+        editor_layout.addLayout(editor_form)
+        recommended_editor = EDITOR_MODELS.get(self.recommendation.editor_model, EDITOR_MODELS[DEFAULT_EDITOR_MODEL])
+        self.editor_recommendation = QLabel(
+            self.t("setup.recommended", model=recommended_editor.label)
+            + "\n"
+            + self.t(self.recommendation.editor_reason)
+        )
+        self.editor_recommendation.setWordWrap(True)
+        editor_layout.addWidget(self.editor_recommendation)
+        layout.addWidget(editor_group)
+
+        models_row = QHBoxLayout()
+        self.models_button = QPushButton(self.t("settings.models"))
+        self.models_button.clicked.connect(self.manage_models)
+        models_row.addWidget(self.models_button)
+        models_row.addStretch(1)
+        layout.addLayout(models_row)
+        models_hint = QLabel(self.t("setup.models_hint"))
+        models_hint.setWordWrap(True)
+        layout.addWidget(models_hint)
+
+        self.skip_button = QPushButton(self.t("setup.skip"))
+        self.save_button = QPushButton(self.t("setup.finish"))
+        self.save_button.setDefault(True)
+        buttons.addStretch(1)
+        buttons.addWidget(self.skip_button)
+        buttons.addWidget(self.save_button)
+        self.skip_button.clicked.connect(self.reject)
+        self.save_button.clicked.connect(self.accept)
+        self.editor_active.toggled.connect(self.update_fields)
+        self.update_fields()
+        _fit_dialog(self, content)
+
+    def _cpu_text(self) -> str:
+        if not self.hardware.cpu:
+            return self.t("setup.unknown")
+        return self.t("setup.cpu_value", model=self.hardware.cpu, cores=self.hardware.cores)
+
+    def _ram_text(self) -> str:
+        if self.hardware.ram_gb is None:
+            return self.t("setup.unknown")
+        return f"{self.hardware.ram_gb:.1f} GB"
+
+    def _gpu_text(self) -> str:
+        if not self.hardware.gpus:
+            return self.t("setup.no_gpu")
+        parts = []
+        for gpu in self.hardware.gpus:
+            if gpu.vram_gb is not None:
+                parts.append(f"{gpu.name} ({gpu.vram_gb:.1f} GB)")
+            else:
+                parts.append(gpu.name)
+        return " · ".join(parts)
+
+    def update_fields(self) -> None:
+        self.editor_model.setEnabled(self.editor_active.isChecked())
+
+    def manage_models(self) -> None:
+        ModelManagerDialog(self.t, self).exec()
+
+    def values(self) -> Settings:
+        engine_key = self.engine.currentData()
+        return replace(
+            self.settings,
+            engine=engine_key,
+            model=default_model(engine_key, self.settings.model),
+            flow_qwen=self.editor_active.isChecked(),
+            flow_model=self.editor_model.currentData(),
+        )
 
 
 class MainWindow(QMainWindow):
@@ -1779,6 +1949,16 @@ class MainWindow(QMainWindow):
                 self.metadata_type.setCurrentIndex(index)
         self.refresh_metadata_summary()
         self.update_status()
+
+    def run_first_time_setup(self) -> bool:
+        if os.environ.get("SKANLLM_NO_SETUP"):
+            return False
+        dialog = FirstRunDialog(self.settings, self.t, self)
+        accepted = bool(dialog.exec())
+        if accepted:
+            self.apply_settings(dialog.values())
+        mark_setup_done()
+        return accepted
 
     def apply_settings(self, settings: Settings, save: bool = True) -> None:
         language_changed = settings.language != self.settings.language
@@ -2845,4 +3025,6 @@ def main() -> int:
     app.setOrganizationName("skanllm")
     window = MainWindow()
     window.show()
+    if needs_first_time_setup():
+        window.run_first_time_setup()
     return app.exec()

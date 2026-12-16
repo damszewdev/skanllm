@@ -24,7 +24,7 @@ python3 -m venv .venv
 .venv/bin/skanllm desktop
 ```
 
-`serve` pobiera Suryę i uruchamia `http://127.0.0.1:8080/v1`; `stop` go zatrzymuje. AppImage wykonuje te same polecenia wprost: `./skanllm-0.5.0-x86_64.AppImage ocr …` (bez argumentów otwiera UI desktop). Ze źródeł potrzebne są: `pandoc` do DOCX/ODT/EPUB, `caesiumclt` do WebP i `djvulibre` do DjVu.
+`serve` pobiera Suryę i uruchamia `http://127.0.0.1:8080/v1`; `stop` go zatrzymuje. AppImage wykonuje te same polecenia wprost: `./skanllm-0.5.0-x86_64.AppImage ocr …` (bez argumentów otwiera UI desktop). Przy pierwszym uruchomieniu kreator wykrywa CPU, RAM i GPU, rekomenduje silnik OCR i model redakcji AI dla tego sprzętu i pozwala wybrać oba; kreator można ponownie otworzyć z Ustawień. Ze źródeł potrzebne są: `pandoc` do DOCX/ODT/EPUB, `caesiumclt` do WebP i `djvulibre` do DjVu.
 
 ## CLI
 
