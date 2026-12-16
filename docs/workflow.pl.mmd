@@ -1,0 +1,16 @@
+%%{init: {"theme": "neutral", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial, sans-serif", "fontSize": "15px"}}}%%
+flowchart LR
+    pdf["PDF / DjVu / obraz / folder"] -->|"nowy skan"| ocr["Silnik OCR<br/>Surya · LightOnOCR · Chrome Lens<br/>OCRia · PaddleOCR · Pleias<br/>zapisuje clean OCR/&lt;nazwa&gt;.html"]
+    ready["Gotowy OCR: .html / .dclg"] -->|"pomiń OCR"| fix["Poprawki + opcjonalny redaktor AI<br/>skrypty · tabele · spis treści · decyzje AI<br/>checkpoint · pauza / wznowienie"]
+    ocr --> fix
+    fix --> redaction["redaction/&lt;nazwa&gt;.html<br/>+ opcjonalny &lt;nazwa&gt;.dclg"]
+    fix --> export["export/&lt;nazwa&gt;.md .html .docx .odt .epub<br/>wybrany format końcowy"]
+
+    classDef inp fill:#f4f1ea,stroke:#5a5142,color:#231f18;
+    classDef ocr fill:#e8f1fb,stroke:#2b5f94,color:#132a42;
+    classDef fix fill:#eef6ea,stroke:#3e6b35,color:#193015;
+    classDef out fill:#f7eef6,stroke:#7a466d,color:#3d1f36;
+    class pdf,ready inp;
+    class ocr ocr;
+    class fix fix;
+    class redaction,export out;

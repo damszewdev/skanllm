@@ -8,26 +8,7 @@ Local OCR for scans and PDFs, with script fixes, an optional AI editor and expor
 
 ## How it works
 
-```text
-  PDF / DjVu / image / folder                    ready .html / .dclg
-               │                                            │
-               ▼                                            │
-  ┌──────────────────────────────┐                          │
-  │ OCR engine                   │  Surya, LightOnOCR,      │
-  │ clean OCR/<name>.html        │  Chrome Lens, OCRia,     │
-  └──────────────┬───────────────┘  PaddleOCR, Pleias       │
-                 └──────────────────────────┬───────────────┘
-                                            ▼
-  ┌──────────────────────────────────────────────────────────────────┐
-  │ Fix flow: script fixes + optional AI editor                      │
-  │ checkpoints in .skanllm-workflow/, pause / resume                │
-  └──────────────────────────────────┬───────────────────────────────┘
-                                     ▼
-  ┌──────────────────────────────────────────────────────────────────┐
-  │ redaction/<name>.html  (+ .dclg when "Export DocLang" is on)     │
-  │ export/<name>.md .html .docx .odt .epub  (chosen final format)   │
-  └──────────────────────────────────────────────────────────────────┘
-```
+![skanLLM workflow](docs/workflow.png)
 
 `clean OCR/` always keeps the raw engine output. `redaction/` gets the edited HTML and optional DocLang `.dclg`; `export/` gets the chosen final format. Hidden `.skanllm-session/`, `.skanllm-archive/` and `.skanllm-workflow/` hold raw pages, session logs and resumable checkpoints; `skanllm recover` rebuilds documents from them. Paused runs and crashes resume from the last saved page/stage. Large PDFs are processed page by page or in chunks.
 

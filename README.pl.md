@@ -8,26 +8,7 @@ Lokalny OCR skanów i PDF-ów z poprawkami skryptów, opcjonalnym redaktorem AI 
 
 ## Jak działa program
 
-```text
-  PDF / DjVu / obraz / folder                   gotowy .html / .dclg
-               │                                            │
-               ▼                                            │
-  ┌──────────────────────────────┐                          │
-  │ Silnik OCR                   │  Surya, LightOnOCR,      │
-  │ clean OCR/<nazwa>.html       │  Chrome Lens, OCRia,     │
-  └──────────────┬───────────────┘  PaddleOCR, Pleias       │
-                 └──────────────────────────┬───────────────┘
-                                            ▼
-  ┌──────────────────────────────────────────────────────────────────┐
-  │ Poprawki: skrypty + opcjonalny redaktor AI                       │
-  │ checkpointy w .skanllm-workflow/, pauza / wznowienie             │
-  └──────────────────────────────────┬───────────────────────────────┘
-                                     ▼
-  ┌──────────────────────────────────────────────────────────────────┐
-  │ redaction/<nazwa>.html  (+ .dclg przy „Eksportuj DocLang”)       │
-  │ export/<nazwa>.md .html .docx .odt .epub  (format końcowy)       │
-  └──────────────────────────────────────────────────────────────────┘
-```
+![Działanie skanLLM](docs/workflow.pl.png)
 
 `clean OCR/` zawsze przechowuje surowy wynik wybranego silnika. `redaction/` dostaje HTML po redakcji i opcjonalny `.dclg` DocLang; `export/` dostaje wybrany format końcowy. Ukryte `.skanllm-session/`, `.skanllm-archive/` i `.skanllm-workflow/` trzymają surowe strony, dzienniki sesji i checkpointy wznowienia; `skanllm recover` odbudowuje dokumenty z checkpointów. Wstrzymane przebiegi i awarie wznawiają się od ostatniej zapisanej strony/etapu. Duże PDF-y są przetwarzane strona po stronie lub w partiach.
 
