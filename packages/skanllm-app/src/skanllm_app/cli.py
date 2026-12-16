@@ -3,30 +3,27 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import shutil
-import socket
 import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.error import URLError
-from urllib.request import Request, urlopen
-
-from skanllm_core import __version__
+from skanllm_core import __version__, catalog, engines, runner
+from skanllm_core.config import RunConfig
 from skanllm_core.export import EXPORT_FORMATS, PANDOC_FORMATS, DocumentMetadata, ExportDocument, convert_html, safe_stem
 from skanllm_core.djvu import DJVU_SUFFIXES, load_pages
-from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS
+from skanllm_core.editors import DEFAULT_EDITOR_MODEL, EDITOR_MODELS
 from skanllm_core.i18n import system_language
 from skanllm_core.markdown import index_to_markdown
-from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL, model_alias
-from skanllm_core.pipeline import EXPORT_DIR, _import_ready, _load_ready_document, _ocr_uploads, edit_documents, export_bundle
+from skanllm_core.llm import model_alias
+from skanllm_core.ocr import SURYA_MODEL
+from skanllm_core.paths import export_root, export_target, redaction_file
+from skanllm_core.pipeline import _load_ready_document, export_bundle
 from skanllm_core.server import (
     CONTAINER_NAME,
     DEFAULT_URL,
     MODEL,
     MODEL_ID,
-    _configure_surya,
     _natural_key,
     _normalize_url,
     _port_in_use,
@@ -38,14 +35,6 @@ from skanllm_core.server import (
 MODEL = SURYA_MODEL
 MODEL_ID = model_alias(MODEL)
 
-OCR_ENGINES = ("surya", "lighton", "chrome-lens", "ocria", "paddle")
-ENGINE_MODELS = {
-    "surya": SURYA_MODEL,
-    "lighton": LIGHTON_MODEL,
-    "chrome-lens": "chrome-lens",
-    "ocria": "ocria-nano",
-    "paddle": "paddleocr-local",
-}
 FIX_DEFAULTS = {
     "strip_tokens": True,
     "page_furniture": True,
@@ -62,13 +51,6 @@ FIX_DEFAULTS = {
     "llm_headings": True,
     "llm_metadata": True,
 }
-MODEL_CATALOG = [
-    ("OCR", "Surya 2.5 Q8_0", SURYA_MODEL),
-    ("OCR", "LightOnOCR 3 Q4_K_M", LIGHTON_MODEL),
-    ("OCR", "OCRia-nano 1.5 (LiteParse)", "ocria:nano"),
-    ("OCR", "PaddleOCR (layout + det + rec)", "paddle:local"),
-    *[("AI editing", editor.label, editor.reference) for editor in EDITOR_MODELS.values()],
-]
 def _positive_int(value: str) -> int:
     number = int(value)
     if number < 1:
@@ -151,7 +133,7 @@ def _source_name(source: Path, input_path: Path) -> str:
 
 def _model_for(args: argparse.Namespace) -> str:
     engine = getattr(args, "engine", "surya")
-    return getattr(args, "model", None) or ENGINE_MODELS.get(engine, SURYA_MODEL)
+    return getattr(args, "model", None) or engines.default_model(engine)
 
 
 def _fixes_from_args(args: argparse.Namespace) -> dict:
@@ -236,38 +218,71 @@ def _progress_printer(args: argparse.Namespace):
     return report
 
 
-def _write_documents(
-    documents: list[ExportDocument],
-    output_dir: Path,
-    output_format: str,
-    name: str,
+def _run_config(
     args: argparse.Namespace,
-) -> Path | None:
-    if not documents:
+    *,
+    output_dir: Path,
+    filename: str,
+    batch: bool = False,
+    fix_flow: bool = False,
+    auto_edit: bool = True,
+    auto_export: bool = True,
+) -> RunConfig:
+    """Translate parsed CLI arguments into the one pipeline configuration."""
+
+    return RunConfig(
+        output_format=getattr(args, "format", "markdown"),
+        output_dir=output_dir,
+        filename=filename,
+        engine=getattr(args, "engine", "surya"),
+        model=_model_for(args),
+        ocr_url=getattr(args, "url", DEFAULT_URL),
+        parallel=getattr(args, "parallel", 4),
+        dpi=getattr(args, "dpi", 192),
+        batch=batch,
+        pandoc_chunk_pages=getattr(args, "pandoc_chunk_pages", 50),
+        webp_images=bool(getattr(args, "webp_images", True)),
+        grounding=bool(getattr(args, "grounding", True)),
+        fix_flow=fix_flow,
+        flow_qwen=bool(getattr(args, "ai_edit", True)),
+        flow_model=getattr(args, "editor", DEFAULT_EDITOR_MODEL),
+        flow_thinking=bool(getattr(args, "thinking", False)),
+        auto_unload=True,
+        keep_ocr_formats=bool(getattr(args, "keep_ocr_formats", True)),
+        fixes=_fixes_from_args(args),
+        metadata=_metadata_from_args(args),
+        resume=bool(getattr(args, "resume", False)),
+        repair_empty=bool(getattr(args, "repair_empty", True)),
+        auto_edit=auto_edit,
+        auto_export=auto_export,
+    )
+
+
+def _write_documents(documents: list[ExportDocument], config: RunConfig, name: str) -> Path | None:
+    if not documents or config.output_dir is None:
         return None
     return export_bundle(
         documents,
-        output_dir,
-        output_format,
+        config.output_dir,
+        config.output_format,
         name,
-        chunk_pages=int(getattr(args, "pandoc_chunk_pages", 50)),
-        webp_images=bool(getattr(args, "webp_images", True)),
-        include_images=bool(getattr(args, "grounding", True)),
-        keep_ocr_formats=bool(getattr(args, "keep_ocr_formats", True)),
+        chunk_pages=config.pandoc_chunk_pages,
+        webp_images=config.webp_images,
+        include_images=config.grounding,
+        keep_ocr_formats=config.keep_ocr_formats,
     )
 
 
 def _export_target(output_root: Path, target_md: Path, output_format: str) -> Path:
     relative = target_md.relative_to(output_root) if target_md.is_relative_to(output_root) else Path(target_md.name)
-    suffix = ".md" if output_format == "markdown" else f".{output_format}"
-    return output_root / EXPORT_DIR / relative.with_suffix(suffix)
+    return export_target(output_root, relative, output_format)
 
 
 def _load_skipped_document(output_root: Path, target_md: Path) -> ExportDocument | None:
     stem = safe_stem(target_md.stem)
     candidates = [
-        output_root / "redaction" / f"{stem}.dclg",
-        output_root / "redaction" / f"{stem}.html",
+        redaction_file(output_root, stem, ".dclg"),
+        redaction_file(output_root, stem, ".html"),
         target_md.with_suffix(".dclg"),
         target_md.with_suffix(".html"),
     ]
@@ -278,7 +293,7 @@ def _load_skipped_document(output_root: Path, target_md: Path) -> ExportDocument
             except Exception:
                 continue
     for candidate in (
-        output_root / EXPORT_DIR / f"{stem}.md",
+        export_root(output_root) / f"{stem}.md",
         target_md.with_suffix(".md"),
     ):
         if candidate.is_file():
@@ -298,7 +313,6 @@ def _ocr(args: argparse.Namespace) -> int:
 
     output_format = getattr(args, "format", "markdown")
     engine = getattr(args, "engine", "surya")
-    model = _model_for(args)
     overwrite = bool(getattr(args, "overwrite", False))
     recursive = bool(getattr(args, "recursive", True))
     batch = getattr(args, "batch", None)
@@ -319,40 +333,27 @@ def _ocr(args: argparse.Namespace) -> int:
         else:
             skipped.append(item)
 
-    captured: list[ExportDocument] = []
     errors: list[str] = []
     report = _progress_printer(args)
+    config = _run_config(
+        args,
+        output_dir=output_root,
+        filename=getattr(args, "name", None) or (input_path.name if input_path.is_dir() else files[0].stem),
+        batch=batch and len(pending) > 1,
+        fix_flow=bool(getattr(args, "fix_flow", True)),
+        auto_edit=False,
+        auto_export=False,
+    ).replace(resume=bool(getattr(args, "resume", False)) and not overwrite)
+    state = runner.RunState(config=config)
+
     if pending:
-        payload = _ocr_uploads(
+        runner.ocr_stage(
+            state,
             [(name, source) for source, _target, name in pending],
-            getattr(args, "url", DEFAULT_URL),
-            getattr(args, "parallel", 4),
-            getattr(args, "dpi", 192),
-            output_format,
-            output_root,
-            filename=getattr(args, "name", None) or (input_path.name if input_path.is_dir() else files[0].stem),
-            batch=batch and len(pending) > 1,
-            engine=engine,
-            model=model,
-            pandoc_chunk_pages=getattr(args, "pandoc_chunk_pages", 50),
-            webp_images=bool(getattr(args, "webp_images", True)),
-            grounding=bool(getattr(args, "grounding", True)),
-            fix_flow=False,
-            flow_qwen=False,
-            flow_model=getattr(args, "editor", DEFAULT_EDITOR_MODEL),
-            auto_unload=True,
-            metadata=_metadata_from_args(args),
-            retain_exports=lambda documents: captured.extend(documents),
             progress=report,
-            keep_ocr_formats=bool(getattr(args, "keep_ocr_formats", True)),
-            fixes=_fixes_from_args(args),
-            resume=bool(getattr(args, "resume", False)) and not overwrite,
-            repair_empty=bool(getattr(args, "repair_empty", True)),
-            auto_edit=False,
-            auto_export=False,
-            flow_thinking=bool(getattr(args, "thinking", False)),
         )
-        errors.extend(payload.get("errors", []))
+        errors.extend(state.errors)
+    captured = state.documents
 
     by_name = {name: (source, target_md) for source, target_md, name in pending}
     for document in captured:
@@ -372,18 +373,7 @@ def _ocr(args: argparse.Namespace) -> int:
 
     if getattr(args, "fix_flow", True) and captured:
         try:
-            edit_documents(
-                captured,
-                ocr_url=getattr(args, "url", DEFAULT_URL),
-                model=model,
-                parallel=getattr(args, "parallel", 4),
-                flow_qwen=bool(getattr(args, "ai_edit", True)),
-                flow_model=getattr(args, "editor", DEFAULT_EDITOR_MODEL),
-                fixes=_fixes_from_args(args),
-                progress=report,
-                auto_unload=True,
-                flow_thinking=bool(getattr(args, "thinking", False)),
-            )
+            runner.edit_stage(state, progress=report)
         except Exception as error:
             errors.append(f"poprawki: {error}")
 
@@ -396,7 +386,7 @@ def _ocr(args: argparse.Namespace) -> int:
             _source, target_md = by_name.get(document.name, (None, None))
             if target_md is None:
                 continue
-            target = _write_documents([document], output_root, "doclang", _document_stem(target_md), args)
+            target = _write_documents([document], config.replace(output_format="doclang"), _document_stem(target_md))
             if target:
                 print(f"DocLang: {target}", flush=True)
         if not captured and skipped:
@@ -421,16 +411,16 @@ def _ocr(args: argparse.Namespace) -> int:
                 stem = f"{base}-{serial}"
                 serial += 1
             used_stems.add(stem.casefold())
-            target = _write_documents([document], output_root, output_format, stem, args)
+            target = _write_documents([document], config, stem)
             if target is not None:
                 completed.append((name, target))
                 written += 1
                 print(f"Zapisano: {target}", flush=True)
         if input_path.is_dir() and completed:
-            export_root = output_root / EXPORT_DIR
-            index = index_to_markdown(input_path.name, completed, export_root)
-            _write(export_root / "index.md", index)
-            print(f"Indeks: {export_root / 'index.md'}", flush=True)
+            results_root = export_root(output_root)
+            index = index_to_markdown(input_path.name, completed, results_root)
+            _write(results_root / "index.md", index)
+            print(f"Indeks: {results_root / 'index.md'}", flush=True)
     else:
         documents: list[ExportDocument] = []
         for source, target_md, name in [*pending, *skipped]:
@@ -440,7 +430,7 @@ def _ocr(args: argparse.Namespace) -> int:
             if document is not None:
                 documents.append(document)
         combined_name = getattr(args, "name", None) or (input_path.name if input_path.is_dir() else Path(files[0].name).stem)
-        target = _write_documents(documents, output_root, output_format, combined_name, args)
+        target = _write_documents(documents, config, combined_name)
         if target is not None:
             written = 1
             print(f"Zapisano: {target}", flush=True)
@@ -454,7 +444,7 @@ def _ocr(args: argparse.Namespace) -> int:
             if document is not None:
                 documents.append(document)
         combined_name = getattr(args, "name", None) or input_path.name
-        combined = _write_documents(documents, output_root, output_format, combined_name, args)
+        combined = _write_documents(documents, config, combined_name)
         if combined is not None:
             print(f"Scalono: {combined}", flush=True)
 
@@ -485,49 +475,31 @@ def _run_ready(args: argparse.Namespace, *, do_edit: bool) -> int:
     output_root.mkdir(parents=True, exist_ok=True)
     filename = getattr(args, "name", None) or paths[0].stem
     report = _progress_printer(args)
-    captured: list[ExportDocument] = []
-    payload = _import_ready(
-        paths,
-        output_root,
-        getattr(args, "format", "markdown"),
-        filename,
-        pandoc_chunk_pages=getattr(args, "pandoc_chunk_pages", 50),
-        webp_images=bool(getattr(args, "webp_images", True)),
-        include_images=bool(getattr(args, "grounding", True)),
-        metadata=_metadata_from_args(args),
-        retain_exports=lambda documents: captured.extend(documents),
-        progress=report,
-        keep_ocr_formats=bool(getattr(args, "keep_ocr_formats", True)),
-        fixes=_fixes_from_args(args),
+    config = _run_config(
+        args,
+        output_dir=output_root,
+        filename=filename,
+        fix_flow=bool(getattr(args, "fix_flow", True)),
         auto_edit=False,
         auto_export=False,
     )
-    errors = list(payload.get("errors", []))
-    if do_edit and getattr(args, "fix_flow", True) and captured:
+    state = runner.RunState(config=config)
+    runner.import_stage(state, paths, progress=report)
+    errors = list(state.errors)
+    if do_edit and getattr(args, "fix_flow", True) and state.documents:
         try:
-            edit_documents(
-                captured,
-                ocr_url=getattr(args, "url", DEFAULT_URL),
-                model=getattr(args, "model", None) or SURYA_MODEL,
-                parallel=getattr(args, "parallel", 4),
-                flow_qwen=bool(getattr(args, "ai_edit", True)),
-                flow_model=getattr(args, "editor", DEFAULT_EDITOR_MODEL),
-                fixes=_fixes_from_args(args),
-                progress=report,
-                auto_unload=True,
-                flow_thinking=bool(getattr(args, "thinking", False)),
-            )
+            runner.edit_stage(state, progress=report)
         except Exception as error:
             errors.append(f"poprawki: {error}")
 
-    if not captured:
+    if not state.documents:
         for error in errors:
             print(f"Błąd: {error}", file=sys.stderr)
         return 1
     if getattr(args, "no_export", False):
-        target = _write_documents(captured, output_root, "doclang", filename, args)
+        target = _write_documents(state.documents, config.replace(output_format="doclang"), filename)
     else:
-        target = _write_documents(captured, output_root, getattr(args, "format", "markdown"), filename, args)
+        target = _write_documents(state.documents, config, filename)
     if target is not None:
         print(f"Zapisano: {target}", flush=True)
     for error in errors:
@@ -543,111 +515,30 @@ def _export(args: argparse.Namespace) -> int:
     return _run_ready(args, do_edit=False)
 
 
-def _model_reference(name: str) -> str:
-    if name in EDITOR_MODELS:
-        return EDITOR_MODELS[name].reference
-    if name in {"surya", "surya-2.5"}:
-        return SURYA_MODEL
-    if name in {"lighton", "lighton-3"}:
-        return LIGHTON_MODEL
-    if name in {"ocria", "ocria-nano"}:
-        return "ocria:nano"
-    if name in {"paddle", "paddleocr"}:
-        return "paddle:local"
-    if "://" in name:
-        return name
-    raise RuntimeError(f"Nieznany model: {name}")
-
-
-def _install_model(name: str, *, accept_license: bool = False) -> None:
-    reference = _model_reference(name)
-    if reference == "ocria:nano":
-        if not accept_license:
-            raise RuntimeError(
-                "OCRia-nano ma własną licencję LlamaIndex. Użyj "
-                "`skanllm models install ocria --accept-license`, aby ją zaakceptować."
-            )
-        from skanllm_core import ocria
-
-        ocria.install_all(lambda text: print(text, flush=True))
-        return
-    if reference == "paddle:local":
-        from skanllm_core import paddleocr
-
-        paddleocr.install_models(lambda text: print(text, flush=True))
-        return
-    from skanllm_core.server import pull_model
-
-    pull_model(reference, lambda text: print(text, flush=True))
-
-
-def _remove_model(name: str) -> None:
-    reference = _model_reference(name)
-    if reference == "ocria:nano":
-        from skanllm_core import ocria
-
-        ocria.remove_all()
-        return
-    if reference == "paddle:local":
-        from skanllm_core import paddleocr
-
-        paddleocr.remove_models()
-        return
-    from skanllm_core.server import remove_model
-
-    remove_model(reference)
-
-
 def _models(args: argparse.Namespace) -> int:
     action = getattr(args, "action", "list")
     if action == "install":
-        _install_model(args.name, accept_license=bool(getattr(args, "accept_license", False)))
+        catalog.install_model(
+            args.name,
+            lambda text: print(text, flush=True),
+            accept_license=bool(getattr(args, "accept_license", False)),
+        )
         print(f"Model gotowy: {args.name}", flush=True)
         return 0
     if action == "remove":
-        _remove_model(args.name)
+        catalog.remove_model(args.name)
         print(f"Usunięto model: {args.name}", flush=True)
         return 0
 
-    from skanllm_core.server import list_models
-
-    installed = list_models()
-    rows = []
-    for role, label, reference in MODEL_CATALOG:
-        if reference == "ocria:nano":
-            from skanllm_core import ocria
-
-            state = ocria.status()
-            rows.append(
-                {
-                    "model": label,
-                    "role": role,
-                    "size": "~134 MB",
-                    "status": "installed" if state["installed"] else "missing",
-                }
-            )
-        elif reference == "paddle:local":
-            from skanllm_core import paddleocr
-
-            state = paddleocr.status()
-            rows.append(
-                {
-                    "model": label,
-                    "role": role,
-                    "size": state["size"],
-                    "status": "installed" if state["installed"] else "missing",
-                }
-            )
-        else:
-            info = installed.get(reference)
-            rows.append(
-                {
-                    "model": label,
-                    "role": role,
-                    "size": info["size"] if info else "—",
-                    "status": "installed" if info else "missing",
-                }
-            )
+    rows = [
+        {
+            "model": entry["label"],
+            "role": "OCR" if entry["role"] == "ocr" else "AI editing",
+            "size": entry["size"],
+            "status": "installed" if entry["installed"] else "missing",
+        }
+        for entry in catalog.catalog_entries()
+    ]
     if getattr(args, "json", False):
         print(json.dumps(rows, ensure_ascii=False, indent=2))
         return 0
@@ -754,35 +645,11 @@ def _doctor(_args: argparse.Namespace) -> int:
     print(f"Serwer {DEFAULT_URL}: {'OK' if healthy else 'niedostępny'}")
     if models:
         print(f"Modele: {', '.join(models)}")
-    if ramalama:
+    for engine in engines.all():
         try:
-            result = subprocess.run([ramalama, "ls"], capture_output=True, text=True, timeout=15)
-        except (OSError, subprocess.TimeoutExpired):
-            print(f"Model {MODEL}: nie sprawdzono")
-        else:
-            if result.returncode == 0:
-                print(f"Model {MODEL}: {'pobrany' if MODEL in result.stdout else 'niepobrany'}")
-    try:
-        import chrome_lens_py  # noqa: F401
-    except ImportError:
-        print("Chrome Lens: brak pakietu chrome-lens-py")
-    else:
-        print("Chrome Lens: gotowy (obrazy trafiają do Google)")
-    try:
-        from skanllm_core import ocria
-
-        state = ocria.status()
-        print(f"OCRia-nano: {'gotowa' if state['installed'] else 'brak modeli/runtime'}")
-    except Exception as error:
-        print(f"OCRia-nano: nie sprawdzono ({error})")
-    try:
-        from skanllm_core import paddleocr
-
-        state = paddleocr.status()
-        version = state.get("runtime_version") or "brak"
-        print(f"PaddleOCR: {'gotowy' if state['installed'] else 'brak modeli'} (ONNX Runtime {version})")
-    except Exception as error:
-        print(f"PaddleOCR: nie sprawdzono ({error})")
+            print(engine.doctor_line(), flush=True)
+        except Exception as error:
+            print(f"{engine.label}: nie sprawdzono ({error})")
     return 0 if ramalama and runtime else 1
 
 
@@ -900,7 +767,7 @@ def _add_output_options(parser: argparse.ArgumentParser, *, stageable: bool = Tr
 
 
 def _add_ocr_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--engine", choices=OCR_ENGINES, default="surya", help="silnik OCR")
+    parser.add_argument("--engine", choices=engines.NAMES, default="surya", help="silnik OCR")
     parser.add_argument("--model", default=None, help="model (domyślnie zależny od silnika)")
     parser.add_argument("--url", default=os.environ.get("SURYA_INFERENCE_URL", DEFAULT_URL))
     parser.add_argument("--dpi", type=_positive_int, default=192, help="DPI podczas renderowania PDF")
@@ -953,7 +820,7 @@ def _add_output_verbosity(parser: argparse.ArgumentParser) -> None:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="skanllm",
-        description="Lokalny OCR, redakcja AI i eksport dokumentów (Surya, LightOnOCR, Chrome Lens, OCRia, PaddleOCR).",
+        description="Lokalny OCR, redakcja AI i eksport dokumentów (Surya, LightOnOCR, Chrome Lens, OCRia, PaddleOCR, Pleias-OCR).",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1012,7 +879,7 @@ def _parser() -> argparse.ArgumentParser:
     model_list = model_commands.add_parser("list", help="pokaż modele i ich stan")
     model_list.add_argument("--json", action="store_true", help="wyjście JSON")
     model_install = model_commands.add_parser("install", help="pobierz model")
-    model_install.add_argument("name", help="surya, lighton, ocria, paddle, lfm3-1.7b, nanbeige-4.3-3b lub pełny reference")
+    model_install.add_argument("name", help="surya, lighton, ocria, paddle, pleias, pleias-extended, lfm3-1.7b, nanbeige-4.3-3b lub pełny reference")
     model_install.add_argument("--accept-license", action="store_true", help="akceptuj licencję OCRia-nano")
     model_remove = model_commands.add_parser("remove", help="usuń model")
     model_remove.add_argument("name", help="nazwa modelu")

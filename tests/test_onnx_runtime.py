@@ -1,0 +1,64 @@
+import unittest
+from unittest.mock import patch
+
+from skanllm_core import onnx_runtime
+
+
+class FakeSession:
+    def __init__(self, path, *, threads=0):
+        self.path = path
+        self.threads = threads
+        self.input_names = ["image", "scale"]
+        self.output_names = ["det", "prob"]
+        self.calls = []
+
+    def run(self, inputs, output_names=None):
+        self.calls.append((inputs, output_names))
+        return [inputs["image"] + inputs["scale"]]
+
+
+class OnnxRuntimeShimTests(unittest.TestCase):
+    def test_shim_exposes_the_api_pleias_ocr_uses(self):
+        module = onnx_runtime._onnxruntime_shim_module()
+        self.assertEqual(module.get_available_providers(), ["CPUExecutionProvider"])
+        self.assertEqual(module.GraphOptimizationLevel.ORT_ENABLE_ALL, 99)
+        options = module.SessionOptions()
+        options.intra_op_num_threads = 3
+        options.inter_op_num_threads = 1
+        options.graph_optimization_level = module.GraphOptimizationLevel.ORT_ENABLE_ALL
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        self.assertEqual(options.intra_op_num_threads, 3)
+
+        created = {}
+
+        def make_session(path, *, threads=0):
+            session = FakeSession(path, threads=threads)
+            created["session"] = session
+            return session
+
+        with patch.object(onnx_runtime, "Session", side_effect=make_session):
+            session = module.InferenceSession("/tmp/model.onnx", options, providers=["CPUExecutionProvider"])
+            inputs = session.get_inputs()
+            outputs = session.get_outputs()
+            result = session.run(None, {"image": 2, "scale": 3})
+            selected = session.run(["det"], {"image": 4, "scale": 5})
+
+        self.assertEqual([item.name for item in inputs], ["image", "scale"])
+        self.assertEqual([item.name for item in outputs], ["det", "prob"])
+        self.assertEqual(created["session"].path, "/tmp/model.onnx")
+        self.assertEqual(created["session"].threads, 3)
+        self.assertEqual(result, [5])
+        self.assertEqual(created["session"].calls[0], ({"image": 2, "scale": 3}, None))
+        self.assertEqual(selected, [9])
+        self.assertEqual(created["session"].calls[1], ({"image": 4, "scale": 5}, ["det"]))
+
+    def test_numpy_type_maps_cover_bool_and_half_inputs(self):
+        import numpy as np
+
+        for dtype in (np.float16, np.bool_, np.uint32, np.uint64):
+            self.assertIn(np.dtype(dtype), onnx_runtime._NUMPY_TO_ORT)
+        self.assertIn(onnx_runtime._NUMPY_TO_ORT[np.dtype(np.bool_)], onnx_runtime._ORT_TO_NUMPY)
+
+
+if __name__ == "__main__":
+    unittest.main()

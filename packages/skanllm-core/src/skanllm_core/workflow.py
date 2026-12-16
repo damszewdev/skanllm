@@ -10,8 +10,8 @@ from pathlib import Path
 
 from .doclang import doclang_to_export, validate_doclang
 from .export import DocumentMetadata, ExportDocument, export_document, safe_stem
+from .paths import WORKFLOW_DIR
 
-WORKFLOW_DIR = ".skanllm-workflow"
 MANIFEST = "manifest.json"
 DOCUMENTS = "documents"
 

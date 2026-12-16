@@ -44,13 +44,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from skanllm_core import __version__, workflow
+from skanllm_core import __version__, catalog, engines, runner, workflow
+from skanllm_core.config import RunConfig
+from skanllm_core.errors import WORKFLOW_CANCELLED
 from skanllm_core.export import DocumentMetadata, ExportDocument, safe_stem
 from skanllm_core.formatting import format_eta, format_speed
-from skanllm_core.flow import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, FlowPaused, document_markdown, editor_model
+from skanllm_core.editors import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, editor_model
+from skanllm_core.flow import document_markdown
 from skanllm_core.i18n import Translator, available_languages
 from skanllm_core.markdown import combine_markdown
-from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL
+from skanllm_core.ocr import SURYA_MODEL
 from skanllm_core.pipeline import (
     AUTO_BATCH_FILES,
     PipelineCancelled,
@@ -65,10 +68,6 @@ from skanllm_core.pipeline import (
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
 FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub", "doclang": "dclg"}
-MODEL_LABELS = {
-    SURYA_MODEL: "Surya 2.5 Q8_0",
-    LIGHTON_MODEL: "LightOnOCR 3 Q4_K_M",
-}
 METADATA_TYPES = (
     ("", "metadata.none"),
     ("book", "metadata.book"),
@@ -84,15 +83,10 @@ def metadata_type_label(translator: Translator, kind: str) -> str:
 
 
 def default_model(engine: str, current: str = SURYA_MODEL) -> str:
-    if engine == "lighton":
-        return LIGHTON_MODEL
-    if engine == "surya":
-        return SURYA_MODEL
-    if engine == "ocria":
-        return "ocria-nano"
-    if engine == "paddle":
-        return "paddleocr-local"
-    return current
+    try:
+        return engines.default_model(engine)
+    except Exception:
+        return current
 
 
 @dataclass
@@ -184,6 +178,51 @@ def as_bool(value) -> bool:
     return value is True or str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
+def run_config(
+    settings: Settings,
+    *,
+    output_dir: Path | None = None,
+    filename: str = "document",
+    output_format: str = "markdown",
+    metadata: DocumentMetadata | None = None,
+    batch: bool = False,
+    fix_flow: bool | None = None,
+    flow_qwen: bool | None = None,
+    auto_edit: bool = True,
+    auto_export: bool = True,
+    resume: bool = False,
+    webp_images: bool | None = None,
+) -> RunConfig:
+    """Translate desktop settings plus per-run choices into the pipeline config."""
+
+    return RunConfig(
+        output_format=output_format,
+        output_dir=output_dir,
+        filename=filename,
+        engine=settings.engine,
+        model=settings.model,
+        ocr_url=settings.url,
+        parallel=settings.parallel,
+        dpi=settings.dpi,
+        batch=batch,
+        pandoc_chunk_pages=settings.pandoc_chunk_pages,
+        webp_images=settings.webp_images if webp_images is None else webp_images,
+        grounding=settings.grounding,
+        fix_flow=settings.fix_flow if fix_flow is None else fix_flow,
+        flow_qwen=settings.flow_qwen if flow_qwen is None else flow_qwen,
+        flow_model=settings.flow_model,
+        flow_thinking=settings.flow_thinking,
+        auto_unload=True,
+        keep_ocr_formats=settings.export_ocr_formats,
+        fixes=settings.fixes.as_dict(),
+        metadata=metadata,
+        resume=resume,
+        repair_empty=settings.repair_empty,
+        auto_edit=auto_edit,
+        auto_export=auto_export,
+    )
+
+
 def load_output_dir() -> str:
     """Last folder picked for results, kept across sessions."""
 
@@ -218,7 +257,7 @@ def load_settings() -> Settings:
             if key in data:
                 setattr(fixes, key, as_bool(data[key]))
     settings = Settings(**values, fixes=fixes)
-    if settings.engine not in {"surya", "lighton", "chrome-lens", "ocria", "paddle"}:
+    if settings.engine not in engines.NAMES:
         settings.engine = "surya"
     if settings.language != "system" and settings.language not in {language.code for language in available_languages()}:
         settings.language = "system"
@@ -234,6 +273,7 @@ def load_settings() -> Settings:
     settings.webp_images = True
     settings.export_ocr_formats = as_bool(settings.export_ocr_formats)
     settings.repair_empty = as_bool(settings.repair_empty)
+    settings.notifications = as_bool(settings.notifications)
     return settings
 
 
@@ -406,24 +446,17 @@ def pick_directory(parent: QWidget | None, start: str, title: str) -> list[str]:
 
 
 def model_label(settings: Settings) -> str:
-    if settings.engine == "ocria":
-        return "OCRia-nano 1.5"
-    if settings.engine == "chrome-lens":
-        return "Chrome Lens"
-    if settings.engine == "paddle":
-        return "PaddleOCR"
-    return MODEL_LABELS.get(settings.model, settings.model.removeprefix("hf://").split(":", 1)[0])
+    return engines.get(settings.engine).label_for(settings.model)
 
 
 def settings_summary(settings: Settings) -> str:
+    adapter = engines.get(settings.engine)
     flags = []
-    if settings.engine == "chrome-lens":
-        flags.append("cloud")
-    elif settings.engine == "paddle":
-        flags.append("local")
-    elif settings.grounding:
+    if adapter.mode:
+        flags.append(adapter.mode)
+    elif adapter.supports_grounding and settings.grounding:
         flags.append("grounding")
-    if settings.engine == "lighton":
+    if adapter.supports_mtp:
         flags.append("MTP")
     if settings.fix_flow:
         flags.append("fix-flow")
@@ -482,43 +515,25 @@ class OcrWorker(QThread):
             for path in self.paths:
                 name = path.relative_to(self.base).as_posix() if self.base else path.name
                 uploads.append((name, path))
-            with managed_local_server(
-                self.settings.engine,
-                self.settings.model,
-                self.settings.url,
-                self.settings.parallel,
-                progress=self.progress.emit,
-            ):
+            config = run_config(
+                self.settings,
+                output_dir=self.output_dir,
+                filename=self.filename,
+                output_format=self.output_format,
+                metadata=self.metadata,
+                batch=self.batch,
+                resume=self.resume,
+                auto_edit=False,
+                auto_export=False,
+            )
+            with managed_local_server(config, progress=self.progress.emit):
                 payload = _ocr_uploads(
+                    config,
                     uploads,
-                    self.settings.url,
-                    self.settings.parallel,
-                    self.settings.dpi,
-                    self.output_format,
-                    self.output_dir,
-                    self.filename,
-                    batch=self.batch,
-                    engine=self.settings.engine,
-                    model=self.settings.model,
-                    pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
-                    webp_images=True,
-                    grounding=self.settings.grounding,
-                    fix_flow=self.settings.fix_flow,
-                    flow_qwen=self.settings.flow_qwen,
-                    flow_model=self.settings.flow_model,
-                    auto_unload=True,
-                    metadata=self.metadata,
                     retain_exports=lambda documents: setattr(self, "exports", documents),
                     progress=self.progress.emit,
-                    keep_ocr_formats=self.settings.export_ocr_formats,
-                    fixes=self.settings.fixes.as_dict(),
-                    resume=self.resume,
                     should_stop=self._cancel.is_set,
                     should_pause=self._pause.is_set,
-                    repair_empty=self.settings.repair_empty,
-                    auto_edit=False,
-                    auto_export=False,
-                    flow_thinking=self.settings.flow_thinking,
                 )
         except Exception as error:
             from skanllm_core.session import log_failure
@@ -564,7 +579,7 @@ class FullWorker(QThread):
         self.documents: list[ExportDocument] = []
         self.paths_out: list[Path] = []
         self.errors: list[str] = []
-        self.stage = "ocr"
+        self.stage = runner.OCR
         self._cancel = threading.Event()
         self._pause = threading.Event()
 
@@ -576,228 +591,57 @@ class FullWorker(QThread):
 
     def _cancel_check(self) -> None:
         if self._cancel.is_set():
-            raise PipelineCancelled("Przerwano pełny przebieg.")
+            raise PipelineCancelled(code=WORKFLOW_CANCELLED)
 
-    def _checkpoint(self, stage: str) -> None:
-        if self.documents:
-            self.progress.emit(
-                {"type": "flow-stage", "stage": "Zapisuję checkpoint", "stage_key": "progress.checkpoint"}
-            )
-            workflow.save(
-                self.output_dir,
-                self.documents,
-                stage=stage,
-                output_format=self.output_format,
-                filename=self.filename,
-                batch=self.batch,
-                metadata=self.metadata,
-            )
-
-    def _edit(self) -> None:
-        if not self.settings.fix_flow or not self.documents:
-            return
-        self.stage = "edit"
-        self._checkpoint("edit")
-        edit_documents(
-            self.documents,
-            ocr_url=self.settings.url,
-            model=self.settings.model,
-            parallel=self.settings.parallel,
-            flow_qwen=self.settings.flow_qwen,
-            flow_model=self.settings.flow_model,
-            fixes=self.settings.fixes.as_dict(),
-            progress=self.progress.emit,
-            auto_unload=True,
-            flow_thinking=self.settings.flow_thinking,
-            should_pause=lambda: self._pause.is_set() or self._cancel.is_set(),
-        )
-
-    def _export(self) -> None:
-        self.stage = "export"
-        self.progress.emit(
-            {"type": "flow-stage", "stage": "Eksportuję wynik", "stage_key": "progress.exporting"}
-        )
-        if self._pause.is_set():
-            raise FlowPaused("Wstrzymano przed eksportem.")
-        options = {
-            "chunk_pages": self.settings.pandoc_chunk_pages,
-            "webp_images": self.settings.webp_images,
-            "include_images": self.settings.grounding,
-            "toc": self.settings.fixes.toc,
-            "keep_ocr_formats": self.settings.export_ocr_formats,
-        }
-        if not self.batch:
-            self.paths_out = [
-                export_bundle(
-                    self.documents,
-                    self.output_dir,
-                    self.output_format,
-                    self.filename,
-                    metadata=self.metadata,
-                    **options,
-                )
-            ]
-            return
-        used: set[str] = set()
-        paths = []
-        for document in self.documents:
-            if self._pause.is_set():
-                raise FlowPaused("Wstrzymano przed eksportem kolejnego dokumentu.")
-            base = safe_stem(document.name)
-            stem = base
-            serial = 2
-            while stem.casefold() in used:
-                stem = f"{base}-{serial}"
-                serial += 1
-            used.add(stem.casefold())
-            paths.append(
-                export_bundle(
-                    [document],
-                    self.output_dir,
-                    self.output_format,
-                    stem,
-                    metadata=self.metadata,
-                    **options,
-                )
-            )
-        self.paths_out = paths
-
-    def _load_resume(self) -> bool:
-        if not self.resume:
-            return False
-        loaded = workflow.load(self.output_dir)
-        if loaded is None:
-            return False
-        manifest, documents = loaded
-        self.documents = documents
-        self.output_format = str(manifest.get("format") or self.output_format)
-        self.filename = str(manifest.get("filename") or self.filename)
-        self.batch = bool(manifest.get("batch", self.batch))
-        metadata = manifest.get("metadata")
-        if isinstance(metadata, dict):
-            self.metadata = DocumentMetadata(**metadata)
-        self.stage = str(manifest.get("stage") or "edit")
-        return True
+    def _adopt(self, state: runner.RunState) -> None:
+        self.documents = state.documents
+        self.paths_out = state.paths_out
+        self.errors = state.errors
+        self.stage = state.stage
+        self.output_format = state.config.output_format
+        self.filename = state.config.filename
+        self.batch = state.config.batch
+        if state.config.metadata is not None:
+            self.metadata = state.config.metadata
 
     def run(self) -> None:
         try:
-            self.output_dir.mkdir(parents=True, exist_ok=True)
-            if self._load_resume():
-                self.progress.emit(
-                    {
-                        "type": "workflow-stage",
-                        "stage": "Wznawiam pełny przebieg",
-                        "stage_key": "progress.workflow_resume",
-                        "detail": self.stage,
-                    }
-                )
-            else:
-                self.stage = "ocr"
-                self.documents = []
-                if self.ready_files:
-                    payload = _import_ready(
-                        self.ready_files,
-                        self.output_dir,
-                        self.output_format,
-                        self.filename,
-                        pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
-                        webp_images=self.settings.webp_images,
-                        include_images=self.settings.grounding,
-                        metadata=self.metadata,
-                        retain_exports=lambda documents: setattr(self, "documents", documents),
-                        progress=self.progress.emit,
-                        keep_ocr_formats=self.settings.export_ocr_formats,
-                        fixes=self.settings.fixes.as_dict(),
-                        auto_edit=False,
-                        auto_export=False,
-                    )
-                    self.errors.extend(payload.get("errors", []))
-                else:
-                    uploads = [
-                        (path.relative_to(self.base).as_posix() if self.base else path.name, path)
-                        for path in self.paths
-                    ]
-                    with managed_local_server(
-                        self.settings.engine,
-                        self.settings.model,
-                        self.settings.url,
-                        self.settings.parallel,
-                        progress=self.progress.emit,
-                    ):
-                        payload = _ocr_uploads(
-                            uploads,
-                            self.settings.url,
-                            self.settings.parallel,
-                            self.settings.dpi,
-                            self.output_format,
-                            self.output_dir,
-                            self.filename,
-                            batch=self.batch,
-                            engine=self.settings.engine,
-                            model=self.settings.model,
-                            pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
-                            webp_images=self.settings.webp_images,
-                            grounding=self.settings.grounding,
-                            fix_flow=False,
-                            flow_qwen=False,
-                            flow_model=self.settings.flow_model,
-                            auto_unload=True,
-                            metadata=self.metadata,
-                            retain_exports=lambda documents: setattr(self, "documents", documents),
-                            progress=self.progress.emit,
-                            keep_ocr_formats=self.settings.export_ocr_formats,
-                            fixes=self.settings.fixes.as_dict(),
-                            resume=self.resume,
-                            should_stop=self._cancel_check,
-                            should_pause=self._pause.is_set,
-                            repair_empty=self.settings.repair_empty,
-                            auto_edit=False,
-                            auto_export=False,
-                            flow_thinking=self.settings.flow_thinking,
-                        )
-                    self.errors.extend(payload.get("errors", []))
-                if self._pause.is_set():
-                    self._checkpoint("ocr" if not self.documents else "edit")
-                    self.paused.emit({"stage": "ocr", "documents": len(self.documents)})
-                    return
-                self._checkpoint("edit")
-                self.stage = "edit"
-                if self._pause.is_set():
-                    self.paused.emit({"stage": "edit", "documents": len(self.documents)})
-                    return
-            if not self.documents:
-                raise RuntimeError("Nie ma dokumentów do redakcji.")
-            if self.stage == "edit":
-                self._edit()
-                self.stage = "export"
-                self._checkpoint("export")
-            if self._pause.is_set():
-                self._checkpoint(self.stage)
-                self.paused.emit({"stage": self.stage, "documents": len(self.documents)})
-                return
-            self._export()
-            workflow.clear(self.output_dir)
-        except FlowPaused:
-            if self.stage != "edit":
-                self._checkpoint(self.stage)
-            self.paused.emit({"stage": self.stage, "documents": len(self.documents)})
-        except PipelineCancelled:
-            self.failed.emit("Przerwano pełny przebieg.")
+            uploads = [
+                (path.relative_to(self.base).as_posix() if self.base else path.name, path)
+                for path in self.paths
+            ]
+            config = run_config(
+                self.settings,
+                output_dir=self.output_dir,
+                filename=self.filename,
+                output_format=self.output_format,
+                metadata=self.metadata,
+                batch=self.batch,
+                resume=self.resume,
+            )
+            state = runner.run(
+                config,
+                uploads=uploads,
+                ready_paths=list(self.ready_files) or None,
+                resume=self.resume,
+                progress=self.progress.emit,
+                should_stop=self._cancel_check,
+                should_pause=self._pause.is_set,
+                manage_server=True,
+            )
+        except runner.RunPaused as paused:
+            self._adopt(paused.state)
+            self.paused.emit({"stage": paused.stage, "documents": len(self.documents)})
+        except PipelineCancelled as error:
+            self.failed.emit(str(error))
         except Exception as error:  # noqa: BLE001 - shown to the user
             from skanllm_core.session import log_failure
 
             log_failure(self.output_dir, "Pełny przebieg nie powiódł się", error)
             self.failed.emit(str(error))
         else:
-            self.result.emit(
-                {
-                    "ok": not self.errors,
-                    "stage": "done",
-                    "documents": len(self.documents),
-                    "paths": [str(path) for path in self.paths_out],
-                    "errors": self.errors,
-                }
-            )
+            self._adopt(state)
+            self.result.emit(state.result())
 
 
 class EditWorker(QThread):
@@ -814,15 +658,8 @@ class EditWorker(QThread):
         try:
             reports = edit_documents(
                 self.documents,
-                ocr_url=self.settings.url,
-                model=self.settings.model,
-                parallel=self.settings.parallel,
-                flow_qwen=self.settings.flow_qwen,
-                flow_model=self.settings.flow_model,
-                fixes=self.settings.fixes.as_dict(),
+                run_config(self.settings),
                 progress=self.progress.emit,
-                auto_unload=True,
-                flow_thinking=self.settings.flow_thinking,
             )
         except Exception as error:  # noqa: BLE001 - shown to the user
             self.failed.emit(str(error))
@@ -856,39 +693,28 @@ class HtmlWorker(QThread):
 
     def run(self) -> None:
         try:
+            config = run_config(
+                self.settings,
+                output_dir=self.output_dir,
+                filename=self.filename,
+                output_format=self.output_format,
+                webp_images=True,
+            )
             if self.path.suffix.lower() == ".dclg":
                 payload = _import_doclang(
                     self.path.read_bytes(),
                     self.path.name,
-                    self.output_format,
-                    self.output_dir,
-                    self.filename,
-                    pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
-                    webp_images=True,
-                    include_images=self.settings.grounding,
+                    config,
                     retain_exports=lambda documents: setattr(self, "exports", documents),
                     progress=self.progress.emit,
-                    keep_ocr_formats=self.settings.export_ocr_formats,
-                    fixes=self.settings.fixes.as_dict(),
                 )
             else:
                 payload = _import_html(
                     self.path.read_bytes(),
                     self.path.name,
-                    self.settings.url,
-                    self.output_format,
-                    self.output_dir,
-                    self.filename,
-                    pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
-                    webp_images=True,
-                    include_images=self.settings.grounding,
-                    fix_flow=self.settings.fix_flow,
-                    flow_qwen=self.settings.flow_qwen,
-                    flow_model=self.settings.flow_model,
+                    config,
                     retain_exports=lambda documents: setattr(self, "exports", documents),
                     progress=self.progress.emit,
-                    keep_ocr_formats=self.settings.export_ocr_formats,
-                    fixes=self.settings.fixes.as_dict(),
                 )
         except Exception as error:
             from skanllm_core.session import log_failure
@@ -920,18 +746,18 @@ class ReadyWorker(QThread):
         try:
             payload = _import_ready(
                 self.paths,
-                self.output_dir,
-                self.output_format,
-                self.filename,
-                pandoc_chunk_pages=self.settings.pandoc_chunk_pages,
-                webp_images=True,
-                include_images=self.settings.grounding,
-                metadata=self.metadata,
+                run_config(
+                    self.settings,
+                    output_dir=self.output_dir,
+                    filename=self.filename,
+                    output_format=self.output_format,
+                    metadata=self.metadata,
+                    webp_images=True,
+                    auto_edit=False,
+                    auto_export=False,
+                ),
                 retain_exports=lambda documents: setattr(self, "exports", documents),
                 progress=self.progress.emit,
-                keep_ocr_formats=self.settings.export_ocr_formats,
-                auto_edit=False,
-                auto_export=False,
             )
         except Exception as error:
             from skanllm_core.session import log_failure
@@ -1140,21 +966,6 @@ class FixesDialog(QDialog):
         return Fixes(**{key: checkbox.isChecked() for key, checkbox in self.boxes.items()})
 
 
-MODEL_ROLE_OCR = "models.role_ocr"
-MODEL_ROLE_EDITOR = "models.role_editor"
-
-
-def model_catalog() -> list[tuple[str, str, str]]:
-    entries = [
-        (MODEL_ROLE_OCR, "Surya 2.5 Q8_0", SURYA_MODEL),
-        (MODEL_ROLE_OCR, "LightOnOCR 0.8B Q4_K_M", LIGHTON_MODEL),
-        (MODEL_ROLE_OCR, "OCRia-nano 1.5 (LiteParse)", "ocria:nano"),
-        (MODEL_ROLE_OCR, "PaddleOCR (layout + det + rec)", "paddle:local"),
-    ]
-    entries.extend((MODEL_ROLE_EDITOR, model.label, model.reference) for model in EDITOR_MODELS.values())
-    return entries
-
-
 class ModelWorker(QThread):
     line = Signal(str)
     done = Signal(bool, str)
@@ -1166,27 +977,10 @@ class ModelWorker(QThread):
 
     def run(self) -> None:
         try:
-            if self.reference == "ocria:nano":
-                from skanllm_core import ocria
-
-                if self.action == "pull":
-                    ocria.install_all(self.line.emit)
-                else:
-                    ocria.remove_all()
-            elif self.reference == "paddle:local":
-                from skanllm_core import paddleocr
-
-                if self.action == "pull":
-                    paddleocr.install_models(self.line.emit)
-                else:
-                    paddleocr.remove_models()
+            if self.action == "pull":
+                catalog.install_model(self.reference, self.line.emit, accept_license=True)
             else:
-                from skanllm_core.server import pull_model, remove_model
-
-                if self.action == "pull":
-                    pull_model(self.reference, self.line.emit)
-                else:
-                    remove_model(self.reference)
+                catalog.remove_model(self.reference)
         except Exception as error:  # noqa: BLE001 - shown to the user
             self.done.emit(False, str(error))
         else:
@@ -1202,6 +996,7 @@ class ModelManagerDialog(QDialog):
 
         self.t = translator
         self._list_models = list_models
+        self.entries: list[dict] = []
         self.worker: ModelWorker | None = None
         self.setWindowTitle(self.t("models.title"))
         self.resize(760, 420)
@@ -1256,56 +1051,29 @@ class ModelManagerDialog(QDialog):
 
     def refresh(self) -> None:
         installed = self._list_models()
-        rows = model_catalog()
-        self.table.setRowCount(len(rows))
-        for row, (role, label, reference) in enumerate(rows):
-            if reference == "ocria:nano":
-                from skanllm_core import ocria
-
-                state = ocria.status()
-                values = [
-                    label,
-                    self.t(role),
-                    "~134 MB",
-                    self.t("models.installed") if state["installed"] else self.t("models.missing"),
-                ]
-            elif reference == "paddle:local":
-                from skanllm_core import paddleocr
-
-                state = paddleocr.status()
-                values = [
-                    label,
-                    self.t(role),
-                    state["size"],
-                    self.t("models.installed") if state["installed"] else self.t("models.missing"),
-                ]
-            else:
-                installed_model = installed.get(reference)
-                values = [
-                    label,
-                    self.t(role),
-                    installed_model["size"] if installed_model else "—",
-                    self.t("models.installed") if installed_model else self.t("models.missing"),
-                ]
+        self.entries = catalog.catalog_entries(installed)
+        self.table.setRowCount(len(self.entries))
+        for row, entry in enumerate(self.entries):
+            role_key = "models.role_ocr" if entry["role"] == "ocr" else "models.role_editor"
+            values = [
+                entry["label"],
+                self.t(role_key),
+                entry["size"],
+                self.t("models.installed") if entry["installed"] else self.t("models.missing"),
+            ]
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if column == 0:
-                    item.setData(Qt.UserRole, reference)
-                    item.setToolTip(reference)
+                    item.setData(Qt.UserRole, entry["reference"])
+                    item.setToolTip(entry["reference"])
                 self.table.setItem(row, column, item)
         self.update_buttons()
 
     def selected(self) -> dict | None:
         row = self.table.currentRow()
-        if row < 0:
+        if row < 0 or row >= len(self.entries):
             return None
-        name = self.table.item(row, 0)
-        if name is None:
-            return None
-        return {
-            "reference": name.data(Qt.UserRole),
-            "installed": self.table.item(row, 3).text() == self.t("models.installed"),
-        }
+        return self.entries[row]
 
     def update_buttons(self) -> None:
         busy = self.worker is not None and self.worker.isRunning()
@@ -1318,11 +1086,11 @@ class ModelManagerDialog(QDialog):
         choice = self.selected()
         if choice is None or (self.worker is not None and self.worker.isRunning()):
             return
-        if choice["reference"] == "ocria:nano" and action == "pull" and not choice["installed"]:
+        if choice.get("license_required") and action == "pull" and not choice["installed"]:
             reply = QMessageBox.question(
                 self,
-                self.t("models.ocria_license_title"),
-                self.t("models.ocria_license"),
+                self.t(choice["license_title"]),
+                self.t(choice["license_text"]),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -1402,11 +1170,8 @@ class SettingsDialog(QDialog):
             widget.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             return widget
         self.engine = QComboBox()
-        self.engine.addItem("Surya 2.5 Q8_0", "surya")
-        self.engine.addItem("LightOnOCR 3 Q4_K_M", "lighton")
-        self.engine.addItem("Chrome Lens", "chrome-lens")
-        self.engine.addItem("OCRia-nano (LiteParse, CPU)", "ocria")
-        self.engine.addItem("PaddleOCR (layout + det + rec, CPU)", "paddle")
+        for engine in engines.all():
+            self.engine.addItem(engine.settings_label or engine.label, engine.key)
         self.engine.setCurrentIndex(max(0, self.engine.findData(settings.engine)))
         self.language = QComboBox()
         self.language.addItem(self.t("settings.language_system"), "system")
@@ -1530,11 +1295,10 @@ class SettingsDialog(QDialog):
         )
 
     def update_fields(self) -> None:
-        engine = self.engine.currentData()
-        lens = engine == "chrome-lens"
-        self.parallel.setEnabled(not lens)
-        self.dpi.setEnabled(not lens)
-        self.grounding.setEnabled(not lens and engine != "paddle")
+        adapter = engines.get(self.engine.currentData())
+        self.parallel.setEnabled(adapter.uses_parallel)
+        self.dpi.setEnabled(adapter.uses_dpi)
+        self.grounding.setEnabled(adapter.supports_grounding)
         self.editor_active.setEnabled(self.fix_flow.isChecked())
         self.editor_thinking.setEnabled(self.fix_flow.isChecked() and self.editor_active.isChecked())
         self.editor_model.setEnabled(self.fix_flow.isChecked() and self.editor_active.isChecked())

@@ -7,6 +7,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+# Keep QSettings out of the developer's real profile, so defaults stay defaults.
+os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp(prefix="skanllm-test-config-")
+
 try:
     from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication
@@ -742,6 +745,37 @@ with TemporaryDirectory() as directory:
     assert worker.exports
     assert (root / "export" / "result.html").exists()
     assert "Treść z DocLang." in (root / "export" / "result.html").read_text(encoding="utf-8")
+app.processEvents()
+"""
+        result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_full_worker_runs_the_shared_runner(self):
+        environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        code = """
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from PySide6.QtWidgets import QApplication
+from skanllm_core.export import DocumentMetadata
+from skanllm_app.qt import FullWorker, Settings
+app = QApplication([])
+with TemporaryDirectory() as directory:
+    root = Path(directory)
+    source = root / "import.html"
+    source.write_text(
+        '<!doctype html><html><head><title>Import</title></head><body>'
+        '<section class="ocr-page reflow"><article class="ocr-block" data-label="Text" '
+        'data-bbox="10 10 200 40"><p>Treść przez runner.</p></article></section></body></html>',
+        encoding="utf-8",
+    )
+    worker = FullWorker(
+        [], [source], None, root, Settings(flow_qwen=False, fix_flow=False),
+        "html", "result", False, DocumentMetadata(title="Import"),
+    )
+    worker.run()
+    assert worker.documents, "runner did not keep the imported document"
+    assert (root / "export" / "result.html").exists()
+    assert "Treść przez runner." in (root / "export" / "result.html").read_text(encoding="utf-8")
 app.processEvents()
 """
         result = subprocess.run([sys.executable, "-c", code], env=environment, capture_output=True, text=True)

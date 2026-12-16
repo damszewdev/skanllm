@@ -9,12 +9,13 @@ from unittest.mock import patch
 from skanllm_core.export import ExportDocument
 from skanllm_core.ocr import LayoutBlock
 from skanllm_core.session import OcrSession
+from skanllm_core.engines.surya import configure_surya as _configure_surya
 from skanllm_app.cli import (
     _allocate_outputs,
     _combined_target,
-    _configure_surya,
     _fixes_from_args,
     _metadata_from_args,
+    _models,
     _model_for,
     _natural_key,
     _normalize_url,
@@ -224,6 +225,22 @@ class CliTests(unittest.TestCase):
         self.assertTrue(args.no_export)
         self.assertEqual(_model_for(args), "paddleocr-local")
 
+    def test_models_command_reads_the_shared_catalog(self):
+        entries = [
+            {"role": "ocr", "label": "Surya 2.5 Q8_0", "size": "797 MB", "installed": True},
+            {"role": "editor", "label": "LFM3 1.7B Q4_K_M", "size": "—", "installed": False},
+        ]
+        with patch("skanllm_app.cli.catalog.catalog_entries", return_value=entries):
+            code = _models(SimpleNamespace(action="list", json=False))
+        self.assertEqual(code, 0)
+
+    def test_models_install_forwards_license_acceptance(self):
+        args = SimpleNamespace(action="install", name="ocria", accept_license=True)
+        with patch("skanllm_app.cli.catalog.install_model") as install:
+            code = _models(args)
+        self.assertEqual(code, 0)
+        self.assertTrue(install.call_args.kwargs["accept_license"])
+
     def test_ocr_passes_engine_and_model_to_the_pipeline(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -232,7 +249,7 @@ class CliTests(unittest.TestCase):
             output = root / "out"
             captured = []
 
-            def fake_uploads(uploads, url, parallel, dpi, fmt, output_dir, filename, **kwargs):
+            def fake_uploads(config, uploads, **kwargs):
                 documents = [ExportDocument("page.png", [], markdown_pages=["# Strona"])]
                 kwargs["retain_exports"](documents)
                 return {"ok": True, "errors": [], "files": ["page.png"]}
@@ -241,15 +258,37 @@ class CliTests(unittest.TestCase):
                 ["ocr", str(source), "-o", str(output), "--engine", "paddle", "--no-fix", "--no-edit", "--no-export"]
             )
             with (
-                patch("skanllm_app.cli._ocr_uploads", side_effect=fake_uploads) as uploads,
+                patch("skanllm_core.runner._ocr_uploads", side_effect=fake_uploads) as uploads,
                 patch("skanllm_app.cli._write_documents", return_value=output / "page.dclg"),
             ):
                 code = _ocr(args)
 
             self.assertEqual(code, 0)
-            call = uploads.call_args
-            self.assertEqual(call.kwargs["engine"], "paddle")
-            self.assertEqual(call.kwargs["model"], "paddleocr-local")
+            config = uploads.call_args.args[0]
+            self.assertEqual(config.engine, "paddle")
+            self.assertEqual(config.model, "paddleocr-local")
+
+    def test_ocr_edits_by_default_and_respects_no_fix(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "page.png"
+            source.write_bytes(b"image")
+            output = root / "out"
+
+            def fake_uploads(config, uploads, **kwargs):
+                kwargs["retain_exports"]([ExportDocument("page.png", [], markdown_pages=["# Strona"])])
+                return {"ok": True, "errors": [], "files": ["page.png"]}
+
+            for extra, expected in ((["--no-export"], 1), (["--no-export", "--no-fix"], 0)):
+                args = _parser().parse_args(["ocr", str(source), "-o", str(output), *extra])
+                with (
+                    patch("skanllm_core.runner._ocr_uploads", side_effect=fake_uploads),
+                    patch("skanllm_core.runner.edit_documents") as edit,
+                    patch("skanllm_app.cli._write_documents", return_value=None),
+                ):
+                    code = _ocr(args)
+                self.assertEqual(code, 0)
+                self.assertEqual(edit.call_count, expected, extra)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from skanllm_core.config import RunConfig
 from skanllm_core.export import DocumentMetadata, ExportDocument, render_html
 from skanllm_core.pipeline import _import_ready
 
@@ -28,7 +29,7 @@ class ReadyImportTests(unittest.TestCase):
             output = root / "out"
             output.mkdir()
 
-            payload = _import_ready([first, second], output, "markdown", "ksiazka")
+            payload = _import_ready([first, second], RunConfig(output_dir=output, filename="ksiazka"))
 
             self.assertTrue(payload["ok"])
             markdown = (output / "export" / "ksiazka.md").read_text(encoding="utf-8")
@@ -43,7 +44,10 @@ class ReadyImportTests(unittest.TestCase):
             output = root / "out"
             output.mkdir()
 
-            _import_ready([source], output, "markdown", "ksiazka", keep_ocr_formats=False)
+            _import_ready(
+                [source],
+                RunConfig(output_dir=output, filename="ksiazka", keep_ocr_formats=False),
+            )
 
             self.assertTrue((output / "export" / "ksiazka.md").is_file())
             self.assertFalse((output / "export" / "ksiazka.dclg").exists())
@@ -56,7 +60,7 @@ class ReadyImportTests(unittest.TestCase):
             source = root / "notatka.txt"
             source.write_text("treść", encoding="utf-8")
 
-            payload = _import_ready([source], root, "markdown", "test")
+            payload = _import_ready([source], RunConfig(output_dir=root, filename="test"))
 
             self.assertFalse(payload["ok"])
             self.assertTrue(payload["errors"])

@@ -16,9 +16,8 @@ import time
 import traceback
 from pathlib import Path
 
-SESSION_DIR = ".skanllm-session"
-ARCHIVE_DIR = ".skanllm-archive"
-LOG_DIR = ".skanllm-logs"
+from .paths import ARCHIVE_DIR, LOG_DIR, SESSION_DIR
+
 MANIFEST = "session.json"
 
 _TEMP = ".tmp"

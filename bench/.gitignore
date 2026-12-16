@@ -1,3 +1,4 @@
-corpus/_cache/
+corpus/
+results/
 __pycache__/
 *.pyc

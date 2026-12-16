@@ -74,6 +74,7 @@ def main() -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    from skanllm_core.config import RunConfig
     from skanllm_core.flow import document_markdown
     from skanllm_core.markdown import document_to_markdown
     from skanllm_core.pipeline import _ocr_uploads
@@ -84,18 +85,17 @@ def main() -> int:
     started = time.time()
     try:
         payload = _ocr_uploads(
+            RunConfig(
+                ocr_url=args.url,
+                parallel=args.parallel,
+                dpi=args.dpi,
+                filename=page.stem,
+                fix_flow=True,
+                flow_qwen=False,
+                webp_images=False,
+                keep_ocr_formats=False,
+            ),
             [(page.name, page.read_bytes())],
-            ocr_url=args.url,
-            parallel=args.parallel,
-            dpi=args.dpi,
-            output_format="markdown",
-            output_dir=None,
-            filename=page.stem,
-            fix_flow=True,
-            flow_qwen=False,
-            grounding=True,
-            webp_images=False,
-            keep_ocr_formats=False,
             retain_exports=lambda documents: captured.setdefault("exports", documents),
             progress=events.append,
         )

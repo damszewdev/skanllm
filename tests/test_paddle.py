@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from PIL import Image, ImageDraw
 
-from skanllm_core.paddleocr import _layout_detections, _projection_crops
+from skanllm_core.engines.paddle import _layout_detections, _projection_crops
 
 
 class PaddleLayoutTests(unittest.TestCase):

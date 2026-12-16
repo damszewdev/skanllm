@@ -63,7 +63,11 @@ _NUMPY_TO_ORT = {
     np.dtype(np.int16): 5,
     np.dtype(np.int32): 6,
     np.dtype(np.int64): 7,
+    np.dtype(np.bool_): 9,
+    np.dtype(np.float16): 10,
     np.dtype(np.float64): 11,
+    np.dtype(np.uint32): 12,
+    np.dtype(np.uint64): 13,
 }
 _ORT_TO_NUMPY = {
     1: np.float32,
@@ -73,8 +77,11 @@ _ORT_TO_NUMPY = {
     5: np.int16,
     6: np.int32,
     7: np.int64,
+    9: np.bool_,
     10: np.float16,
     11: np.float64,
+    12: np.uint32,
+    13: np.uint64,
 }
 
 
@@ -380,3 +387,80 @@ def version() -> str:
         return _get_api().version
     except OrtUnavailable:
         return ""
+
+
+class _ShimTensorInfo:
+    __slots__ = ("name", "shape", "type")
+
+    def __init__(self, name: str):
+        self.name = name
+        self.shape = None
+        self.type = None
+
+
+class _ShimSessionOptions:
+    def __init__(self) -> None:
+        self.intra_op_num_threads = 0
+        self.inter_op_num_threads = 0
+        self.enable_cpu_mem_arena = True
+        self.graph_optimization_level = 0
+
+    def add_session_config_entry(self, _key: str, _value: str) -> None:
+        return None
+
+
+class _ShimGraphOptimizationLevel:
+    ORT_DISABLE_ALL = 0
+    ORT_ENABLE_BASIC = 1
+    ORT_ENABLE_EXTENDED = 2
+    ORT_ENABLE_ALL = 99
+
+
+class _ShimRunOptions:
+    def add_run_config_entry(self, _key: str, _value: str) -> None:
+        return None
+
+
+class _ShimInferenceSession:
+    """Minimal ``onnxruntime.InferenceSession`` on top of the ctypes ``Session``."""
+
+    def __init__(self, path, sess_options=None, providers=None, **_kwargs):
+        threads = int(getattr(sess_options, "intra_op_num_threads", 0) or 0)
+        self._session = Session(path, threads=threads)
+
+    def get_inputs(self) -> list[_ShimTensorInfo]:
+        return [_ShimTensorInfo(name) for name in self._session.input_names]
+
+    def get_outputs(self) -> list[_ShimTensorInfo]:
+        return [_ShimTensorInfo(name) for name in self._session.output_names]
+
+    def run(self, output_names, input_feed, run_options=None):
+        names = list(output_names) if output_names is not None else None
+        return self._session.run(input_feed, names)
+
+
+def _onnxruntime_shim_module():
+    import types
+
+    module = types.ModuleType("onnxruntime")
+    module.__version__ = f"shim-{version()}".rstrip("-")
+    module.SessionOptions = _ShimSessionOptions
+    module.InferenceSession = _ShimInferenceSession
+    module.GraphOptimizationLevel = _ShimGraphOptimizationLevel
+    module.RunOptions = _ShimRunOptions
+    module.get_available_providers = lambda: ["CPUExecutionProvider"]
+    return module
+
+
+def ensure_onnxruntime():
+    """Return a usable ``onnxruntime`` module, falling back to the C API shim."""
+
+    try:
+        import onnxruntime  # noqa: F401
+
+        return sys.modules["onnxruntime"]
+    except (ImportError, OSError):
+        _get_api()
+        module = _onnxruntime_shim_module()
+        sys.modules["onnxruntime"] = module
+        return module

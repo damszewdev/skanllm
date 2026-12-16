@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skanllm"
-version = "0.4.41"
+version = "0.5.0"
 description = "Lokalny OCR PDF-ów i obrazów: desktop, redaktor AI, narzędzia naprawy"
 license = { text = "MIT" }
 readme = "README.md"
@@ -19,6 +19,7 @@ dependencies = [
     "doclang[schematron-saxon]>=0.8,<0.9",
     "opencv-python-headless>=4.10,<6",
     "PyYAML>=6,<7",
+    "huggingface-hub>=0.24,<2",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +33,8 @@ skanllm-scripts = "skanllm_scripts.cli:main"
 [tool.setuptools]
 packages = [
     "skanllm_core",
+    "skanllm_core.engines",
+    "skanllm_core.editors",
     "skanllm_app",
     "skanllm_redactor",
     "skanllm_scripts",

@@ -1,16 +1,8 @@
 # skanLLM CLI
 
-The command line exposes the same stages as the desktop app:
+The CLI exposes the same stages as the desktop app: OCR (or import ready HTML/DocLang) → script fixes + optional AI editing → export to Markdown, HTML, DOCX, ODT, EPUB or DocLang. See the [README](README.md) for the workflow diagram and engines.
 
-1. OCR (or import a ready HTML/DocLang file),
-2. optional script fixes and AI editing,
-3. export to Markdown, HTML, DocLang, DOCX, ODT or EPUB.
-
-You can stop after OCR (`--no-export`), edit an existing `.dclg`/`.html` later, and export it again without repeating OCR.
-
-## Installation and AppImage
-
-From source:
+## Install
 
 ```bash
 python3 -m venv .venv
@@ -18,114 +10,89 @@ python3 -m venv .venv
 .venv/bin/skanllm --help
 ```
 
-In the AppImage from 0.4.39 the `skanllm` command is exposed directly:
+In the AppImage the `skanllm` command is exposed directly; no arguments opens the desktop UI:
 
 ```bash
-./skanllm-0.4.41-x86_64.AppImage --help
-./skanllm-0.4.41-x86_64.AppImage doctor
-./skanllm-0.4.41-x86_64.AppImage ocr document.pdf --engine paddle
+./skanllm-0.5.0-x86_64.AppImage --help
+./skanllm-0.5.0-x86_64.AppImage ocr document.pdf --engine paddle
+./skanllm-0.5.0-x86_64.AppImage pandoc --version
 ```
-
-Older AppImages use the module entry point:
-
-```bash
-./skanllm-0.4.38-x86_64.AppImage python3 -m skanllm_app --help
-```
-
-Running the AppImage without arguments opens the desktop interface. It can also launch bundled tools, for example `./skanllm-*.AppImage pandoc --version`.
 
 ## Typical workflows
 
-### One file, full workflow
-
 ```bash
+# one file: Surya + fixes + AI editor (LFM3 1.7B) + EPUB
 skanllm serve --detach
-skanllm ocr skan.pdf -o wynik --format epub \
-  --title "Tytuł" --author "Autor" --year 1936
-```
+skanllm ocr skan.pdf -o wynik --format epub --title "Tytuł" --author "Autor" --year 1936
 
-This runs Surya, script fixes, AI editing (LFM3 1.7B by default) and writes EPUB, edited HTML/DocLang and Markdown files.
-
-### OCR only, edit and export later
-
-```bash
+# OCR/editing only, later edit/export without repeating OCR
 skanllm ocr skan.pdf -o wynik --no-export
 skanllm edit wynik/skan.dclg -o final --format docx
-```
 
-`--no-export` stops after OCR/editing and writes only the canonical `.dclg`.
+# local engine, no AI editor or no fixes
+skanllm ocr skan.pdf --engine paddle --no-edit
+skanllm ocr skan.pdf --engine paddle --no-fix --no-edit
 
-### No AI editing, or no fixes at all
-
-```bash
-skanllm ocr skan.pdf --engine paddle --no-edit       # script fixes only
-skanllm ocr skan.pdf --engine paddle --no-fix --no-edit  # raw OCR
-```
-
-### A folder
-
-```bash
+# folder: per-file documents + index.md + combined document; --no-batch for one document
 skanllm ocr ./skany -o wynik --format html
-```
 
-By default a folder produces one document per input file, an `index.md`, and a merged document named after the folder. Use `--no-batch` for one combined document instead:
-
-```bash
-skanllm ocr ./skany -o wynik --no-batch --name calosc
-```
-
-### Ready HTML/DocLang without OCR
-
-```bash
+# ready HTML/DocLang without OCR
 skanllm ready book.html -o out --format docx
 skanllm edit book.dclg --editor nanbeige-4.3-3b --format epub
 skanllm export book.dclg -o final --format html
 ```
 
-`ready` and `edit` run fixes and optionally the AI editor. `export` only converts the document.
-
 ## Commands
 
-### `skanllm ocr`
+| Command | Purpose |
+| --- | --- |
+| `ocr INPUT` | OCR a PDF, DjVu, image or folder, then fix/edit/export. |
+| `ready INPUT...` | Load `.html`/`.htm`/`.dclg` files as one document, fix/edit/export. |
+| `edit INPUT...` | Same as `ready`; supports `--no-edit`, `--no-fix`, `--no-export`. |
+| `export INPUT...` | Convert ready HTML/DocLang without OCR, fixes or AI editing. |
+| `serve` | Start the Surya or LightOnOCR server through Ramalama. |
+| `stop` | Stop the Ramalama container used by skanLLM. |
+| `models list/install/remove` | Inspect, download and delete OCR/editor models. |
+| `doctor` | Check Ramalama, Podman/Docker, server, engines and ONNX Runtime. |
+| `recover` | List or restore checkpoints from `.skanllm-session/` / archive. |
+| `shrink` | Rewrite an old PNG-heavy `.dclg` with smaller page images. |
+| `doclang` | Convert `.dclg` to HTML or a Pandoc format. |
+| `desktop` | Open the native Qt interface. |
 
-```text
-skanllm ocr INPUT [-o DIR] [--engine ENGINE] [--format FORMAT] [options]
-```
+## `skanllm ocr` options
 
-`INPUT` is a PDF, DjVu, image or a folder. Supported images: PNG, JPG/JPEG, GIF, WEBP, TIFF/TIF, BMP.
-
-Main options:
+`INPUT` is a PDF, DjVu, image (PNG, JPG/JPEG, GIF, WEBP, TIFF/TIF, BMP) or folder.
 
 | Option | Meaning |
 | --- | --- |
-| `--engine surya, lighton, chrome-lens, ocria, paddle` | OCR engine; default `surya`. |
-| `--model MODEL` | Model reference; defaults to the selected engine. For LightOnOCR it must match the running server. |
+| `--engine surya, lighton, chrome-lens, ocria, paddle, pleias, pleias-extended` | OCR engine; default `surya`. |
+| `--model MODEL` | Engine model reference; defaults to the selected engine. |
 | `--url URL` | OCR/editor server; default `http://127.0.0.1:8080/v1` or `SURYA_INFERENCE_URL`. |
 | `--dpi N` | PDF/DjVu render resolution; default 192. |
-| `--parallel N` | Parallel requests or chunk size; default 4. |
+| `--parallel N` | Parallel requests, chunk size or ONNX threads; default 4. |
 | `--format markdown, html, doclang, docx, odt, epub` | Final format; default `markdown`. |
 | `-o, --output DIR` | Output directory; default `output`. |
 | `--name NAME` | Name of the combined document. |
 | `--grounding/--no-grounding` | Keep/crop illustrations and send the grounding prompt where supported. |
 | `--repair-empty/--no-repair-empty` | Retry empty Surya pages. |
 | `--recursive/--no-recursive` | Search folders recursively; default on. |
-| `--batch/--no-batch` | One document per file or one combined document. Default: per file for a folder. |
+| `--batch/--no-batch` | One document per file or one combined document; default per-file for a folder. |
 | `--overwrite` | Re-run files whose output already exists. |
 | `--resume` | Resume an interrupted session from the output directory. |
 | `--no-export` | Stop after OCR/editing and write only `.dclg`. |
 | `--webp-images/--no-webp-images` | Convert cropped images to WebP. |
-| `--doclang/--no-doclang` | Write the edited `.dclg` to `redaction/` (default on). The edited HTML in `redaction/` is always written. `--keep-ocr-formats` is an alias. |
+| `--doclang/--no-doclang` | Write the extra edited `.dclg` to `redaction/` (default on; `--keep-ocr-formats` alias). Edited HTML in `redaction/` is always written. |
 | `--pandoc-chunk-pages N` | Page chunk size for Pandoc exports. |
 | `--verbose` / `--quiet` | Show page progress / suppress progress messages. |
 
-Metadata:
+Metadata and cover:
 
 ```bash
---kind book --title "..." --author "..." --publisher "..." \
---year 1936 --identifier "ISBN..." --language pl --cover cover.jpg
+--kind book --title "..." --author "..." --publisher "..." --year 1936 \
+--identifier "ISBN..." --language pl --cover cover.jpg
 ```
 
-`--cover` accepts a path, `file:/path`, or `url:https://...`. `--language system` uses the system language.
+`--cover` accepts a path, `file:/path` or `url:https://...`. `--language system` uses the system language.
 
 Fixes and editing:
 
@@ -136,184 +103,53 @@ Fixes and editing:
 | `--editor lfm3-1.7b, nanbeige-4.3-3b` | Editor model; default LFM3 1.7B. |
 | `--thinking/--no-thinking` | Editor thinking mode; default off. |
 
-Large documents are edited in chunks of 300 pages, so an 800-page book runs the editor in three chunks instead of being skipped. `SKANLLM_LLM_MAX_PAGES` changes the chunk size and `SKANLLM_LLM_MAX_PAGES=0` disables LLM fixes entirely, leaving only the script fixes.
+Each script/LLM correction can be toggled independently with `--flag/--no-flag`: `--strip-tokens`, `--page-furniture`, `--generate-metadata`, `--numbered-runs`, `--dialogue-lists`, `--merge-lines`, `--reorder-blocks`, `--toc`, `--llm-order`, `--llm-image-breaks`, `--llm-list-levels`, `--llm-merge`, `--llm-headings`, `--llm-metadata`. Long books are edited in 300-page chunks; `SKANLLM_LLM_MAX_PAGES` changes the chunk size and `0` disables LLM fixes.
 
-Every script/LLM correction can be switched independently. The flags follow the internal names, with `--no-` to disable:
-
-```text
---strip-tokens --page-furniture --generate-metadata --numbered-runs
---dialogue-lists --merge-lines --reorder-blocks --toc
---llm-order --llm-image-breaks --llm-list-levels --llm-merge
---llm-headings --llm-metadata
-```
-
-Examples:
-
-```bash
-# local PaddleOCR, no AI, EPUB
-skanllm ocr gazeta.pdf --engine paddle --no-edit --format epub
-
-# cloud Chrome Lens, geometry kept, one request per page
-skanllm ocr strona.png --engine chrome-lens --no-fix --no-edit
-
-# local OCRia-nano
-skanllm ocr dokument.pdf --engine ocria --no-edit
-
-# LightOnOCR server
-skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'
-skanllm ocr dokument.pdf --engine lighton --no-edit
-
-# selective fixes
-skanllm ocr dokument.pdf --no-llm-order --no-toc --merge-lines
-```
-
-### `skanllm ready`
-
-```text
-skanllm ready INPUT... [-o DIR] [--format FORMAT] [--name NAME] [options]
-```
-
-Loads one or more `.html`, `.htm` or `.dclg` files as one document, runs fixes/AI editing, and exports. It accepts the same metadata, fix, editor and output options as `ocr`, except OCR-specific options.
-
-### `skanllm edit`
-
-Same as `ready`: load ready HTML/DocLang, run fixes/AI editing, export. Use `--no-edit` for script fixes only, `--no-fix` to skip all fixes, and `--no-export` to write only `.dclg`.
-
-```bash
-skanllm edit book.dclg -o out --no-edit --format markdown
-skanllm edit book.dclg --no-export
-```
-
-### `skanllm export`
-
-```text
-skanllm export INPUT... [-o DIR] [--format FORMAT] [--name NAME] [options]
-```
-
-Converts ready HTML/DocLang files without OCR, fixes or AI editing.
-
-```bash
-skanllm export book.dclg -o final --format epub
-skanllm export book.html -o final --format docx
-```
-
-### `skanllm serve`
-
-Starts the Surya or LightOnOCR server through Ramalama.
-
-```bash
-skanllm serve --detach
-skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'
-skanllm serve --port 8080 --backend auto --ngl auto
-```
-
-Options: `--detach`, `--port`, `--model`, `--mtp/--no-mtp`, `--ctx-size`, `--parallel`, `--backend auto|vulkan|rocm`, `--ngl`, `--pull always|missing|never|newer`, `--model-draft`, `--spec-type`.
-
-### `skanllm stop`
-
-Stops the Ramalama container used by skanLLM.
-
-```bash
-skanllm stop
-```
-
-### `skanllm models`
+## Models and engines
 
 ```bash
 skanllm models list
 skanllm models list --json
-skanllm models install surya
-skanllm models install lighton
 skanllm models install paddle
 skanllm models install ocria --accept-license
+skanllm models install pleias
+skanllm models install pleias-extended
 skanllm models install lfm3-1.7b
 skanllm models install nanbeige-4.3-3b
 skanllm models remove lighton
 ```
 
-Names: `surya`, `lighton`, `ocria`, `paddle`, `lfm3-1.7b`, `nanbeige-4.3-3b`, or a full model reference. OCRia-nano requires the explicit `--accept-license` flag because it uses LlamaIndex's own licence.
+Names: `surya`, `lighton`, `ocria`, `paddle`, `pleias`, `pleias-extended`, `lfm3-1.7b`, `nanbeige-4.3-3b`, or a full model reference (e.g. `hf://…`). OCRia-nano requires explicit `--accept-license` (LlamaIndex licence). Pleias bundles are pinned Hugging Face ONNX downloads (~110 MB and ~233 MB) and need no server.
 
-### `skanllm doctor`
+| Engine | `--engine` | Requirements | Notes |
+| --- | --- | --- | --- |
+| Surya 2.5 Q8_0 | `surya` | Ramalama server (`serve --detach`) | Default; layout + grounding. |
+| LightOnOCR 3 Q4_K_M | `lighton` | `serve --model '<LightOnOCR reference>'` | Text/reflow or grounded blocks; use matching `--model`. |
+| Chrome Lens | `chrome-lens` | `chrome-lens-py` + network | Cloud; images go to Google; no server. |
+| OCRia-nano | `ocria` | LiteParse runtime/models | CPU; `models install ocria --accept-license`. |
+| PaddleOCR | `paddle` | PaddleOCR models + ONNX Runtime | CPU; layout + detector + recogniser; no server/cloud. |
+| Pleias-OCR | `pleias` | Pleias bundle + ONNX Runtime | CPU ONNX/NumPy modular OCR; no server/cloud. |
+| Pleias-OCR-Extended | `pleias-extended` | Extended bundle + ONNX Runtime | Adds lazy non-Latin handwriting readers and specialists. |
 
-Prints the state of Ramalama, Podman/Docker, the Surya server, Chrome Lens, OCRia-nano, PaddleOCR and the ONNX Runtime version.
+Outside the AppImage, ONNX Runtime must be available for PaddleOCR/Pleias; install it or point `SKANLLM_ONNXRUNTIME_LIB` at `libonnxruntime.so`.
 
-```bash
-skanllm doctor
-```
+## `skanllm serve` / `stop`
 
-Returns `0` when Ramalama and Podman/Docker are present; a missing OCR server is reported but is not fatal for local PaddleOCR or Chrome Lens.
-
-### `skanllm recover`
-
-Inspects or restores checkpoints left after a crash or a paused run.
-
-```bash
-skanllm recover --list
-skanllm recover -o recovered
-skanllm recover -o recovered --format epub
-```
-
-Formats: `html`, `doclang`, `docx`, `odt`, `epub`.
-
-### `skanllm shrink`
-
-Rewrites an old PNG-heavy `.dclg` with smaller page images.
+Starts the Surya or LightOnOCR server through Ramalama. Options: `--detach`, `--port`, `--model`, `--mtp/--no-mtp`, `--ctx-size`, `--parallel`, `--backend auto|vulkan|rocm`, `--ngl`, `--pull always|missing|never|newer`, `--model-draft`, `--spec-type`.
 
 ```bash
-skanllm shrink book.dclg
-skanllm shrink book.dclg --webp
-skanllm shrink book.dclg --drop-page-images
+skanllm serve --detach
+skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'
+skanllm stop
 ```
 
-### `skanllm doclang`
+## Output and recovery
 
-Converts a `.dclg` directly to HTML or a Pandoc format.
+A single-file run writes `export/<name>.<format>` (or `index.md` inside a folder), `redaction/<name>.html`, optional `redaction/<name>.dclg`, `clean OCR/<name>.html`, and the hidden `.skanllm-session/` or `.skanllm-archive/<date>/` with blocks, raw pages and `events.jsonl`. `.skanllm-logs/skanllm-errors.log` receives worker failures. A folder also writes `export/index.md` and a combined document. Existing outputs are skipped unless `--overwrite` or `--resume` is used.
 
-```bash
-skanllm doclang book.dclg -o out --format html
-skanllm doclang book.dclg -o out --format epub --chunk-pages 50
-```
+`skanllm recover --list` shows checkpoints; `skanllm recover -o recovered [--format html|doclang|docx|odt|epub]` rebuilds documents. `skanllm shrink book.dclg [--webp] [--drop-page-images]` shrinks old embedded page images. `skanllm doclang book.dclg -o out --format epub` converts directly.
 
-### `skanllm desktop`
-
-Opens the native Qt interface.
-
-```bash
-skanllm desktop
-```
-
-## Engines and required services
-
-| Engine | Requirements | Notes |
-| --- | --- | --- |
-| `surya` | Ramalama server from `skanllm serve` | Default; layout and illustration crops. |
-| `lighton` | `skanllm serve --model '<LightOnOCR reference>'` | Text-only; use the same model in `ocr --model`. |
-| `chrome-lens` | `chrome-lens-py`; network | Cloud; images go to Google. No server. |
-| `ocria` | OCRia-nano runtime and models | LiteParse on CPU; install with `models install ocria --accept-license`. |
-| `paddle` | PaddleOCR models and ONNX Runtime | Layout + detector + recogniser on CPU; no server and no cloud. |
-
-Install PaddleOCR models with:
-
-```bash
-skanllm models install paddle
-```
-
-Outside the AppImage, ONNX Runtime must be available. Install it for your distribution or point `SKANLLM_ONNXRUNTIME_LIB` at `libonnxruntime.so`.
-
-## Output files and sessions
-
-A single-file run writes:
-
-- `export/skan.md`, `export/skan.html`, `export/skan.docx` — the selected final format,
-- `redaction/skan.html` — the edited OCR HTML,
-- `redaction/skan.dclg` — the edited canonical source for re-export (with `--doclang`, the default; use `--no-doclang` to skip it),
-- `clean OCR/skan.html` — the raw output of the selected OCR engine, before fixes and AI editing,
-- `.skanllm-session/` or `.skanllm-archive/<date>/` with blocks, raw pages and `events.jsonl`,
-- `.skanllm-logs/skanllm-errors.log` when a worker fails.
-
-A folder run also writes `export/index.md` and a merged document named after the folder in `export/`. Existing outputs are skipped unless `--overwrite` or `--resume` is used.
-
-## Exit codes
+## Exit codes and troubleshooting
 
 | Code | Meaning |
 | --- | --- |
@@ -322,12 +158,9 @@ A folder run also writes `export/index.md` and a merged document named after the
 | `2` | Invalid command-line arguments. |
 | `130` | Interrupted with Ctrl+C. |
 
-## Troubleshooting
-
 - **`Serwer OCR nie odpowiada`** — run `skanllm serve --detach` for Surya, or start LightOnOCR with the matching `--model`.
-- **PaddleOCR: `Modele PaddleOCR nie są pobrane`** — run `skanllm models install paddle`.
-- **PaddleOCR: `Brak biblioteki ONNX Runtime`** — use the AppImage or set `SKANLLM_ONNXRUNTIME_LIB`.
-- **Chrome Lens** — the engine sends page images to Google; do not use it for documents that must stay local.
+- **Missing PaddleOCR/Pleias models** — run `skanllm models install paddle` / `pleias` / `pleias-extended`, or set them up in Settings → Models.
+- **`Brak biblioteki ONNX Runtime`** — use the AppImage or set `SKANLLM_ONNXRUNTIME_LIB`.
+- **Chrome Lens** — sends page images to Google; do not use for confidential documents.
 - **OCRia-nano** — download requires `--accept-license`; commercial use may need a separate LlamaIndex licence.
 - **DOCX/ODT/EPUB** — Pandoc must be installed; the AppImage bundles it.
-- **No CLI command in an old AppImage** — use `python3 -m skanllm_app` or upgrade to the current release.

@@ -11,8 +11,8 @@ python3 -m pip install --break-system-packages --ignore-installed \
 	--target "$site_packages/skanllm-app" '.[desktop]'
 printf '%s\n' skanllm-app > "$site_packages/skanllm-app.pth"
 
-# ONNX Runtime C library for the local PaddleOCR engine (Python wheels lag
-# behind the Arch Python version, the C API does not).
+# ONNX Runtime C library for the local PaddleOCR and Pleias engines (Python
+# wheels lag behind the Arch Python version, the C API does not).
 ort_version=1.26.0
 ort_sha=1254da24fb389cf39dc0ff3451ab48301740ffbfcbaf646849df92f80ee92c57
 ort_tar=/tmp/onnxruntime-linux-x64-$ort_version.tgz

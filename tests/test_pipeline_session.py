@@ -7,11 +7,14 @@ from unittest.mock import patch
 from PIL import Image
 
 import skanllm_core.pipeline as pipeline
+from skanllm_core import server as server_module
+from skanllm_core.engines import surya as surya_engine
+from skanllm_core.config import RunConfig
 from skanllm_core.export import ExportDocument, export_documents
-from skanllm_core.ocr import LayoutBlock, OCRResult
+from skanllm_core.ocr import SURYA_MODEL, LayoutBlock, OCRResult
 from skanllm_core.session import OcrSession
 
-MODEL = pipeline.SURYA_MODEL
+MODEL = SURYA_MODEL
 
 
 def page_block(text: str) -> LayoutBlock:
@@ -55,29 +58,29 @@ class PipelineResumeTests(unittest.TestCase):
             return SimpleNamespace(blocks=pages)
 
         with (
-            patch("skanllm_core.server._configure_surya"),
+            patch("skanllm_core.engines.surya.configure_surya"),
             patch("skanllm_core.server._server_info", return_value=(True, [pipeline.model_alias(MODEL)])),
             patch("surya.inference.SuryaInferenceManager"),
             patch("surya.recognition.RecognitionPredictor"),
             patch("surya.input.load.load_from_file", return_value=(images, None)),
             patch("surya.input.load.SUPPORTED_FILE_EXTENSIONS", {".pdf", ".png"}),
-            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
-            patch.object(pipeline, "page_count", return_value=1),
+            patch("skanllm_core.engines.surya.recognize_surya", side_effect=fake_recognize),
+            patch("skanllm_core.engines.surya.page_count", return_value=1),
         ):
             return pipeline._ocr_uploads(
+                RunConfig(
+                    output_dir=root,
+                    filename="wynik",
+                    parallel=1,
+                    dpi=192,
+                    fix_flow=fix_flow,
+                    resume=resume,
+                    auto_edit=auto_edit,
+                    auto_export=auto_export,
+                ),
                 uploads or [("skan.pdf", b"%PDF-fake")],
-                "http://127.0.0.1:18080/v1",
-                1,
-                192,
-                "markdown",
-                root,
-                "wynik",
-                fix_flow=fix_flow,
-                resume=resume,
                 progress=progress,
                 should_stop=should_stop,
-                auto_edit=auto_edit,
-                auto_export=auto_export,
                 retain_exports=retain,
             )
 
@@ -112,13 +115,13 @@ class PipelineResumeTests(unittest.TestCase):
             return SimpleNamespace(blocks=pages)
 
         with (
-            patch.object(pipeline, "page_count", return_value=50),
-            patch.object(pipeline, "load_pages", side_effect=fake_load),
-            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+            patch("skanllm_core.engines.surya.page_count", return_value=50),
+            patch("skanllm_core.engines.surya.load_pages", side_effect=fake_load),
+            patch("skanllm_core.engines.surya.recognize_surya", side_effect=fake_recognize),
         ):
             with tempfile.TemporaryDirectory() as directory:
                 pages_dir = Path(directory) / "pages"
-                blocks, cover, total, page_images = pipeline._surya_batched(
+                blocks, cover, total, page_images = surya_engine._surya_batched(
                     Path("big.pdf"),
                     192,
                     object(),
@@ -146,12 +149,12 @@ class PipelineResumeTests(unittest.TestCase):
             return SimpleNamespace(blocks=[[] for _ in images])
 
         with (
-            patch.object(pipeline, "page_count", return_value=4),
-            patch.object(pipeline, "load_pages", side_effect=noisy),
-            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+            patch("skanllm_core.engines.surya.page_count", return_value=4),
+            patch("skanllm_core.engines.surya.load_pages", side_effect=noisy),
+            patch("skanllm_core.engines.surya.recognize_surya", side_effect=fake_recognize),
         ):
             with self.assertRaises(pipeline.OcrUnavailable):
-                pipeline._surya_batched(
+                surya_engine._surya_batched(
                     Path("big.pdf"), 192, object(), 1, lambda *args: None, lambda: None, None, 0, "big.pdf"
                 )
 
@@ -163,11 +166,11 @@ class PipelineResumeTests(unittest.TestCase):
             return SimpleNamespace(blocks=[[] for _ in images])
 
         with (
-            patch.object(pipeline, "page_count", return_value=2),
-            patch.object(pipeline, "load_pages", side_effect=blank),
-            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+            patch("skanllm_core.engines.surya.page_count", return_value=2),
+            patch("skanllm_core.engines.surya.load_pages", side_effect=blank),
+            patch("skanllm_core.engines.surya.recognize_surya", side_effect=fake_recognize),
         ):
-            blocks, _cover, total, _images = pipeline._surya_batched(
+            blocks, _cover, total, _images = surya_engine._surya_batched(
                 Path("blank.pdf"), 192, object(), 1, lambda *args: None, lambda: None, None, 0, "blank.pdf"
             )
 
@@ -183,11 +186,11 @@ class PipelineResumeTests(unittest.TestCase):
 
         calls = []
         with (
-            patch.object(pipeline, "page_count", return_value=3),
-            patch.object(pipeline, "load_pages", side_effect=noisy),
-            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+            patch("skanllm_core.engines.surya.page_count", return_value=3),
+            patch("skanllm_core.engines.surya.load_pages", side_effect=noisy),
+            patch("skanllm_core.engines.surya.recognize_surya", side_effect=fake_recognize),
         ):
-            blocks, _cover, _total, _images = pipeline._surya_batched(
+            blocks, _cover, _total, _images = surya_engine._surya_batched(
                 Path("ads.pdf"), 192, object(), 1, lambda *args: None, lambda: None, None, 0, "ads.pdf",
                 ensure_server=lambda force=False: calls.append(force) or False,
             )
@@ -209,11 +212,11 @@ class PipelineResumeTests(unittest.TestCase):
             return SimpleNamespace(blocks=[[page_block("strona 1")] for _ in images])
 
         with (
-            patch.object(pipeline, "page_count", return_value=3),
-            patch.object(pipeline, "load_pages", side_effect=noisy),
-            patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+            patch("skanllm_core.engines.surya.page_count", return_value=3),
+            patch("skanllm_core.engines.surya.load_pages", side_effect=noisy),
+            patch("skanllm_core.engines.surya.recognize_surya", side_effect=fake_recognize),
         ):
-            blocks, _cover, _total, _images = pipeline._surya_batched(
+            blocks, _cover, _total, _images = surya_engine._surya_batched(
                 Path("big.pdf"), 192, object(), 1, lambda *args: None, lambda: None, None, 0, "big.pdf",
                 ensure_server=lambda force=False: (restarted.append(force) or True),
             )
@@ -240,11 +243,11 @@ class PipelineResumeTests(unittest.TestCase):
                 return SimpleNamespace(blocks=pages)
 
             with (
-                patch.object(pipeline, "page_count", return_value=2),
-                patch.object(pipeline, "load_pages", side_effect=noisy),
-                patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+                patch("skanllm_core.engines.surya.page_count", return_value=2),
+                patch("skanllm_core.engines.surya.load_pages", side_effect=noisy),
+                patch("skanllm_core.engines.surya.recognize_surya", side_effect=fake_recognize),
             ):
-                blocks, _cover, _total, _images = pipeline._surya_batched(
+                blocks, _cover, _total, _images = surya_engine._surya_batched(
                     Path("big.pdf"), 192, object(), 1, lambda *args: None, lambda: None, session, 0, "big.pdf"
                 )
 
@@ -275,16 +278,15 @@ class PipelineResumeTests(unittest.TestCase):
 
             events = []
             with (
-                patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
-                patch.object(
-                    pipeline,
-                    "load_pages",
+                patch("skanllm_core.engines.surya.recognize_surya", side_effect=fake_recognize),
+                patch(
+                    "skanllm_core.engines.surya.load_pages",
                     side_effect=lambda _path, _dpi, page_range=None: [
                         Image.effect_noise((120, 160), 64).convert("RGB") for _ in (page_range or [])
                     ],
                 ),
             ):
-                repaired_blocks, count = pipeline._repair_empty_pages(
+                repaired_blocks, count = surya_engine._repair_empty_pages(
                     Path("big.pdf"),
                     192,
                     blocks,
@@ -327,12 +329,12 @@ class PipelineResumeTests(unittest.TestCase):
                 return SimpleNamespace(blocks=pages)
 
             with (
-                patch.object(pipeline, "page_count", return_value=2),
-                patch.object(pipeline, "load_pages", side_effect=noisy),
-                patch.object(pipeline, "recognize_surya", side_effect=fake_recognize),
+                patch("skanllm_core.engines.surya.page_count", return_value=2),
+                patch("skanllm_core.engines.surya.load_pages", side_effect=noisy),
+                patch("skanllm_core.engines.surya.recognize_surya", side_effect=fake_recognize),
             ):
                 with self.assertRaises(pipeline.PipelinePaused):
-                    pipeline._surya_batched(
+                    surya_engine._surya_batched(
                         Path("big.pdf"), 192, object(), 1, lambda *args: None, lambda: None, session, 0, "big.pdf",
                         should_pause=lambda: state["paused"],
                     )
@@ -379,11 +381,7 @@ class PipelineResumeTests(unittest.TestCase):
 
             payload = pipeline._import_ready(
                 [source],
-                root / "out",
-                "markdown",
-                "gotowe",
-                auto_edit=False,
-                auto_export=False,
+                RunConfig(output_dir=root / "out", filename="gotowe", auto_edit=False, auto_export=False),
                 retain_exports=captured.extend,
             )
 
@@ -411,11 +409,13 @@ class PipelineResumeTests(unittest.TestCase):
             captured = []
             pipeline._import_ready(
                 [source],
-                root / "out",
-                "html",
-                "gotowe",
-                auto_edit=False,
-                auto_export=False,
+                RunConfig(
+                    output_dir=root / "out",
+                    filename="gotowe",
+                    output_format="html",
+                    auto_edit=False,
+                    auto_export=False,
+                ),
                 retain_exports=captured.extend,
             )
 
@@ -428,19 +428,12 @@ class PipelineResumeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with (
-                patch.object(pipeline, "page_count", return_value=1),
-                patch("skanllm_core.ocria.parse_document", return_value="# Gazeta\n\nTreść strony."),
+                patch("skanllm_core.engines.ocria.page_count", return_value=1),
+                patch("skanllm_core.engines.ocria.parse_document", return_value="# Gazeta\n\nTreść strony."),
             ):
                 payload = pipeline._ocr_uploads(
+                    RunConfig(output_dir=root, filename="gazeta", parallel=1, engine="ocria"),
                     [("gazeta.pdf", b"%PDF-fake")],
-                    "http://127.0.0.1:18080/v1",
-                    1,
-                    192,
-                    "markdown",
-                    root,
-                    "gazeta",
-                    engine="ocria",
-                    fix_flow=False,
                 )
 
             self.assertTrue(payload["ok"], payload.get("errors"))
@@ -452,20 +445,19 @@ class PipelineResumeTests(unittest.TestCase):
             root = Path(directory)
             result = OCRResult(blocks=[[page_block("Lens blok")]], markdown_pages=["Lens blok"])
             with (
-                patch.object(pipeline, "page_count", return_value=1),
-                patch.object(pipeline, "load_pages", return_value=[Image.new("RGB", (400, 600), "white")]),
-                patch.object(pipeline, "recognize_chrome_lens", return_value=result),
+                patch("skanllm_core.engines.chrome_lens.page_count", return_value=1),
+                patch("skanllm_core.engines.chrome_lens.load_pages", return_value=[Image.new("RGB", (400, 600), "white")]),
+                patch("skanllm_core.engines.chrome_lens.recognize_chrome_lens", return_value=result),
             ):
                 payload = pipeline._ocr_uploads(
+                    RunConfig(
+                        output_dir=root,
+                        filename="skan",
+                        output_format="html",
+                        parallel=1,
+                        engine="chrome-lens",
+                    ),
                     [("skan.pdf", b"%PDF-fake")],
-                    "http://127.0.0.1:18080/v1",
-                    1,
-                    192,
-                    "html",
-                    root,
-                    "skan",
-                    engine="chrome-lens",
-                    fix_flow=False,
                 )
 
             self.assertTrue(payload["ok"], payload.get("errors"))
@@ -477,21 +469,14 @@ class PipelineResumeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with (
-                patch.object(pipeline, "page_count", return_value=1),
-                patch.object(pipeline, "load_pages", return_value=[Image.new("RGB", (100, 150), "white")]),
-                patch("skanllm_core.paddleocr.PaddleOCR") as processor,
+                patch("skanllm_core.engines.paddle.page_count", return_value=1),
+                patch("skanllm_core.engines.paddle.load_pages", return_value=[Image.new("RGB", (100, 150), "white")]),
+                patch("skanllm_core.engines.paddle.PaddleOCR") as processor,
             ):
                 processor.return_value.process_page.return_value = [page_block("Paddle lokalnie")]
                 payload = pipeline._ocr_uploads(
+                    RunConfig(output_dir=root, filename="gazeta", parallel=1, engine="paddle"),
                     [("gazeta.pdf", b"%PDF-fake")],
-                    "http://127.0.0.1:18080/v1",
-                    1,
-                    192,
-                    "markdown",
-                    root,
-                    "gazeta",
-                    engine="paddle",
-                    fix_flow=False,
                 )
 
             self.assertTrue(payload["ok"], payload.get("errors"))
@@ -541,9 +526,9 @@ class PipelineResumeTests(unittest.TestCase):
         answers = iter([(True, ["surya"]), (True, ["surya"]), (False, [])])
         with (
             patch("skanllm_core.server._server_info", side_effect=lambda url: next(answers)),
-            patch.object(pipeline.time, "sleep", return_value=None) as sleep,
+            patch.object(server_module.time, "sleep", return_value=None) as sleep,
         ):
-            pipeline._wait_server_down("http://127.0.0.1:18080/v1", timeout=5)
+            server_module._wait_server_down("http://127.0.0.1:18080/v1", timeout=5)
 
         self.assertEqual(sleep.call_count, 2)
 
@@ -598,22 +583,21 @@ class PipelineResumeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             with (
-                patch("skanllm_core.paddleocr.PaddleOCR", return_value=FakePaddle()),
-                patch.object(pipeline, "load_pages", return_value=[Image.new("RGB", (400, 600), "white") for _ in range(2)]),
+                patch("skanllm_core.engines.paddle.PaddleOCR", return_value=FakePaddle()),
+                patch("skanllm_core.engines.paddle.load_pages", return_value=[Image.new("RGB", (400, 600), "white") for _ in range(2)]),
             ):
                 payload = pipeline._ocr_uploads(
+                    RunConfig(
+                        output_dir=root,
+                        filename="wynik",
+                        parallel=1,
+                        engine="paddle",
+                        fix_flow=True,
+                        flow_qwen=False,
+                        auto_edit=True,
+                        auto_export=True,
+                    ),
                     [("skan.png", b"fake")],
-                    "http://127.0.0.1:1/v1",
-                    1,
-                    192,
-                    "markdown",
-                    root,
-                    "wynik",
-                    engine="paddle",
-                    fix_flow=True,
-                    flow_qwen=False,
-                    auto_edit=True,
-                    auto_export=True,
                 )
 
             self.assertTrue(payload["ok"], payload.get("errors"))

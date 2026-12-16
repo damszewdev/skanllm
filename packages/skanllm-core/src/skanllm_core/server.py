@@ -1,19 +1,28 @@
-"""Local OCR server helpers shared by the desktop app and the pipeline."""
+"""Local OCR server helpers shared by the desktop app, engines and the pipeline."""
 
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import socket
 import subprocess
+import sys
+import time
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from .ocr import SURYA_MODEL, model_alias
+from .errors import (
+    SERVER_LOCAL_ONLY,
+    SERVER_PORT_INVALID,
+    SERVER_START_FAILED,
+    SERVER_STOP_FAILED,
+    PipelineError,
+)
+from .llm import auth_headers, model_alias, normalize_url as _normalize_url
+from .ocr import SURYA_MODEL
 
 MODEL = SURYA_MODEL
 MODEL_ID = model_alias(MODEL)
@@ -103,17 +112,8 @@ def remove_model(name: str) -> None:
         raise RuntimeError(details or f"Nie udało się usunąć {name}.")
 
 
-def _normalize_url(url: str) -> str:
-    url = url.rstrip("/")
-    return url if url.endswith("/v1") else f"{url}/v1"
-
-
 def _get_json(url: str, timeout: float = 5) -> dict:
-    headers = {}
-    api_key = os.environ.get("SURYA_INFERENCE_API_KEY")
-    if api_key and api_key != "EMPTY":
-        headers["Authorization"] = f"Bearer {api_key}"
-    request = Request(url, headers=headers)
+    request = Request(url, headers=auth_headers())
     with urlopen(request, timeout=timeout) as response:
         return json.load(response)
 
@@ -139,25 +139,75 @@ def _server_info(url: str, timeout: float = 5) -> tuple[bool, list[str]]:
     return True, models
 
 
-def _configure_surya(url: str, parallel: int) -> None:
-    normalized = _normalize_url(url)
-    os.environ["SURYA_INFERENCE_BACKEND"] = "llamacpp"
-    os.environ["SURYA_INFERENCE_URL"] = normalized
-    os.environ["SURYA_MODEL_CHECKPOINT"] = MODEL_ID
-    os.environ["SURYA_INFERENCE_PARALLEL"] = str(parallel)
-    os.environ["DISABLE_TQDM"] = "true"
-    os.environ.setdefault("SURYA_INFERENCE_LOGPROBS", "false")
-    try:
-        from surya.settings import settings
-
-        settings.SURYA_INFERENCE_BACKEND = "llamacpp"
-        settings.SURYA_INFERENCE_URL = normalized
-        settings.SURYA_MODEL_CHECKPOINT = MODEL_ID
-        settings.SURYA_INFERENCE_PARALLEL = parallel
-        settings.DISABLE_TQDM = True
-    except ImportError:
-        pass
-
-
 def _natural_key(path: Path) -> list:
     return [int(part) if part.isdigit() else part.casefold() for part in re.split(r"(\d+)", str(path))]
+
+
+def _server_port(url: str) -> int:
+    parsed = urlsplit(_normalize_url(url))
+    if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}:
+        raise PipelineError(code=SERVER_LOCAL_ONLY)
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    if not 1 <= port <= 65535:
+        raise PipelineError(code=SERVER_PORT_INVALID)
+    return port
+
+
+def _start_local_server(
+    model: str,
+    url: str,
+    *,
+    ctx_size: int | None = None,
+    parallel: int = 4,
+    timeout: int = 360,
+    draft_model: Path | None = None,
+    spec_type: str | None = None,
+) -> None:
+    _ramalama()
+    _runtime()
+    command = [
+        sys.executable,
+        "-m",
+        "skanllm_app",
+        "serve",
+        "--detach",
+        "--port",
+        str(_server_port(url)),
+        "--model",
+        model,
+        "--parallel",
+        str(parallel),
+    ]
+    if ctx_size is not None:
+        command.extend(["--ctx-size", str(ctx_size)])
+    if draft_model is not None:
+        command.extend(["--model-draft", f"file://{draft_model}"])
+    if spec_type:
+        command.extend(["--spec-type", spec_type])
+    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    if result.returncode != 0:
+        details = (result.stderr or result.stdout).strip()
+        raise PipelineError(details, code=SERVER_START_FAILED)
+
+
+def _wait_server_down(url: str, timeout: float = 60.0) -> None:
+    """Give the old model time to leave RAM before another one starts."""
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        healthy, _ = _server_info(url)
+        if not healthy:
+            return
+        time.sleep(0.5)
+
+
+def _stop_local_server() -> None:
+    result = subprocess.run(
+        [_ramalama(), "stop", CONTAINER_NAME, "--ignore"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if result.returncode != 0:
+        details = (result.stderr or result.stdout).strip()
+        raise PipelineError(details, code=SERVER_STOP_FAILED)
