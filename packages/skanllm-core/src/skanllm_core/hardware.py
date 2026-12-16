@@ -23,7 +23,6 @@ _PCI_ID = re.compile(r"\[([0-9a-fA-F]{4})\]\s*$")
 @dataclass(frozen=True)
 class GpuInfo:
     name: str
-    vendor: str = ""
     vram_gb: float | None = None
 
 
@@ -33,10 +32,6 @@ class HardwareProfile:
     cores: int = 1
     ram_gb: float | None = None
     gpus: tuple[GpuInfo, ...] = ()
-
-    @property
-    def has_gpu(self) -> bool:
-        return bool(self.gpus)
 
     @property
     def vram_gb(self) -> float | None:
@@ -101,15 +96,15 @@ def _nvidia_gpus() -> list[GpuInfo]:
             vram = round(float(parts[1]) / 1024, 1)
         except ValueError:
             vram = None
-        gpus.append(GpuInfo(parts[0], "NVIDIA", vram))
+        gpus.append(GpuInfo(parts[0], vram))
     return gpus
 
 
-def _lspci_gpu_names() -> dict[str, tuple[str, str]]:
+def _lspci_gpu_names() -> dict[str, str]:
     if not shutil.which("lspci"):
         return {}
     output = _run(["lspci", "-mm", "-nn"])
-    names: dict[str, tuple[str, str]] = {}
+    names: dict[str, str] = {}
     for line in output.splitlines():
         lowered = line.lower()
         if not any(kind in lowered for kind in ("vga compatible controller", "3d controller", "display controller")):
@@ -126,7 +121,7 @@ def _lspci_gpu_names() -> dict[str, tuple[str, str]]:
         device_id = device_match.group(1).lower()
         vendor = _VENDOR_NAMES.get(vendor_id, vendor_field.strip())
         device_name = _PCI_ID.sub("", device_field).strip()
-        names[f"{vendor_id}:{device_id}"] = (f"{vendor} {device_name}".strip(), vendor)
+        names[f"{vendor_id}:{device_id}"] = f"{vendor} {device_name}".strip()
     return names
 
 
@@ -151,11 +146,11 @@ def _linux_gpus(drm_root: Path = Path("/sys/class/drm")) -> list[GpuInfo]:
                 vram = round(total / 1024**3, 1)
         except (OSError, ValueError):
             pass
-        name, vendor = names.get(key, (f"{_VENDOR_NAMES.get(vendor_id, 'PCI')} GPU ({key})", _VENDOR_NAMES.get(vendor_id, "PCI")))
-        gpus.append(GpuInfo(name, vendor, vram))
+        name = names.get(key, f"{_VENDOR_NAMES.get(vendor_id, 'PCI')} GPU ({key})")
+        gpus.append(GpuInfo(name, vram))
     if not gpus:
-        for name, vendor in names.values():
-            gpus.append(GpuInfo(name, vendor, None))
+        for name in names.values():
+            gpus.append(GpuInfo(name))
     return gpus
 
 
@@ -176,7 +171,7 @@ def recommend_models(profile: HardwareProfile) -> ModelRecommendation:
 
     vram = profile.vram_gb
     ram = profile.ram_gb
-    if profile.has_gpu:
+    if profile.gpus:
         if vram is None or vram >= 6:
             engine, ocr_reason = "surya", "setup.reason_ocr_gpu"
         else:

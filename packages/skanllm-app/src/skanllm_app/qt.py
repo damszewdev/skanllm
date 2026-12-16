@@ -1232,8 +1232,6 @@ class SettingsDialog(QDialog):
         self.editor_model.setCurrentIndex(max(0, self.editor_model.findData(settings.flow_model)))
         self.models_button = QPushButton(self.t("settings.models"))
         self.models_button.clicked.connect(self.manage_models)
-        self.setup_button = QPushButton(self.t("settings.first_run"))
-        self.setup_button.clicked.connect(self.open_first_run)
         form.addRow(label("settings.engine"), self.engine)
         form.addRow(label("settings.language"), self.language)
         form.addRow(label("settings.parallel"), self.parallel)
@@ -1290,13 +1288,6 @@ class SettingsDialog(QDialog):
     def manage_models(self) -> None:
         ModelManagerDialog(self.t, self).exec()
 
-    def open_first_run(self) -> None:
-        dialog = FirstRunDialog(self.values(), self.t, self, use_current=True)
-        if dialog.exec():
-            self.settings = dialog.values()
-            self.parent().apply_settings(self.settings)
-            self.accept()
-
     def edit_fixes(self) -> None:
         dialog = FixesDialog(self.fixes, self.t, self)
         if dialog.exec():
@@ -1347,8 +1338,6 @@ class FirstRunDialog(QDialog):
         settings: Settings,
         translator: Translator,
         parent: QWidget | None = None,
-        *,
-        use_current: bool = False,
     ):
         super().__init__(parent)
         self.t = translator
@@ -1381,8 +1370,7 @@ class FirstRunDialog(QDialog):
         self.engine = QComboBox()
         for engine in engines.all():
             self.engine.addItem(engine.settings_label or engine.label, engine.key)
-        engine_key = self.settings.engine if use_current else self.recommendation.engine
-        self.engine.setCurrentIndex(max(0, self.engine.findData(engine_key)))
+        self.engine.setCurrentIndex(max(0, self.engine.findData(self.recommendation.engine)))
         ocr_layout.addWidget(self.engine)
         recommended_engine = engines.get(self.recommendation.engine)
         self.ocr_recommendation = QLabel(
@@ -1397,13 +1385,12 @@ class FirstRunDialog(QDialog):
         editor_group = QGroupBox(self.t("setup.editor"))
         editor_layout = QVBoxLayout(editor_group)
         self.editor_active = QCheckBox(self.t("settings.editor_active"))
-        self.editor_active.setChecked(self.settings.flow_qwen if use_current else self.recommendation.editor_enabled)
+        self.editor_active.setChecked(self.recommendation.editor_enabled)
         editor_layout.addWidget(self.editor_active)
         self.editor_model = QComboBox()
         for key, model in EDITOR_MODELS.items():
             self.editor_model.addItem(model.label, key)
-        editor_key = self.settings.flow_model if use_current else self.recommendation.editor_model
-        self.editor_model.setCurrentIndex(max(0, self.editor_model.findData(editor_key)))
+        self.editor_model.setCurrentIndex(max(0, self.editor_model.findData(self.recommendation.editor_model)))
         editor_form = QFormLayout()
         editor_form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         editor_form.setRowWrapPolicy(QFormLayout.WrapLongRows)

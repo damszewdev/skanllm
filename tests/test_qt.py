@@ -71,7 +71,7 @@ from skanllm_app.qt import FirstRunDialog, Settings, default_model
 from skanllm_core.hardware import GpuInfo, HardwareProfile
 from skanllm_core.i18n import Translator
 app = QApplication([])
-gpu = HardwareProfile(cpu="AMD Ryzen 7 7700", cores=16, ram_gb=32.0, gpus=(GpuInfo("Radeon RX 9060 XT", "AMD", 16.0),))
+gpu = HardwareProfile(cpu="AMD Ryzen 7 7700", cores=16, ram_gb=32.0, gpus=(GpuInfo("Radeon RX 9060 XT", 16.0),))
 with patch("skanllm_app.qt.detect_hardware", return_value=gpu):
     dialog = FirstRunDialog(Settings(), Translator("pl"))
 assert dialog.engine.currentData() == "surya"

@@ -431,6 +431,5 @@
   "setup.reason_editor_off": "Less than 6 GB RAM — you can enable AI editing later; scripts still run.",
   "setup.models_hint": "Download missing models with Models… or later in Settings → Models.",
   "setup.skip": "Skip",
-  "setup.finish": "Save and start",
-  "settings.first_run": "First-time setup…"
+  "setup.finish": "Save and start"
 }

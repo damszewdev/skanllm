@@ -28,7 +28,6 @@ class HardwareDetectionTests(unittest.TestCase):
         ):
             gpus = hardware._nvidia_gpus()
         self.assertEqual(len(gpus), 1)
-        self.assertEqual(gpus[0].vendor, "NVIDIA")
         self.assertEqual(gpus[0].vram_gb, 12.0)
 
     def test_linux_gpus_read_drm_vendor_and_vram(self):
@@ -41,7 +40,7 @@ class HardwareDetectionTests(unittest.TestCase):
             (device / "mem_info_vram_total").write_text(str(8 * 1024**3), encoding="utf-8")
             with patch.object(hardware, "_lspci_gpu_names", return_value={}):
                 gpus = hardware._linux_gpus(root)
-        self.assertEqual(gpus, [hardware.GpuInfo("AMD GPU (1002:7590)", "AMD", 8.0)])
+        self.assertEqual(gpus, [hardware.GpuInfo("AMD GPU (1002:7590)", 8.0)])
 
     def test_lspci_gpu_names_extracts_vendor_device_and_pci_ids(self):
         line = (
@@ -54,12 +53,10 @@ class HardwareDetectionTests(unittest.TestCase):
         ):
             names = hardware._lspci_gpu_names()
         self.assertIn("1002:7590", names)
-        name, vendor = names["1002:7590"]
-        self.assertEqual(vendor, "AMD")
-        self.assertIn("Radeon RX 9050", name)
+        self.assertIn("Radeon RX 9050", names["1002:7590"])
 
     def test_detect_hardware_combines_sources(self):
-        gpu = hardware.GpuInfo("Test GPU", "AMD", 12.0)
+        gpu = hardware.GpuInfo("Test GPU", 12.0)
         with (
             patch.object(hardware, "_cpu_model", return_value="Test CPU"),
             patch("skanllm_core.hardware.os.cpu_count", return_value=8),
@@ -71,14 +68,13 @@ class HardwareDetectionTests(unittest.TestCase):
         self.assertEqual(profile.cpu, "Test CPU")
         self.assertEqual(profile.cores, 8)
         self.assertEqual(profile.ram_gb, 32.0)
-        self.assertTrue(profile.has_gpu)
         self.assertEqual(profile.vram_gb, 12.0)
 
 
 class RecommendationTests(unittest.TestCase):
     def test_gpu_machine_gets_surya_and_nanbeige(self):
         profile = hardware.HardwareProfile(
-            cpu="CPU", cores=16, ram_gb=32.0, gpus=(hardware.GpuInfo("GPU", "AMD", 12.0),)
+            cpu="CPU", cores=16, ram_gb=32.0, gpus=(hardware.GpuInfo("GPU", 12.0),)
         )
         result = hardware.recommend_models(profile)
         self.assertEqual(result.engine, "surya")
@@ -89,7 +85,7 @@ class RecommendationTests(unittest.TestCase):
 
     def test_small_gpu_gets_lighton_and_default_editor(self):
         profile = hardware.HardwareProfile(
-            cpu="CPU", cores=8, ram_gb=8.0, gpus=(hardware.GpuInfo("GPU", "NVIDIA", 4.0),)
+            cpu="CPU", cores=8, ram_gb=8.0, gpus=(hardware.GpuInfo("GPU", 4.0),)
         )
         result = hardware.recommend_models(profile)
         self.assertEqual(result.engine, "lighton")

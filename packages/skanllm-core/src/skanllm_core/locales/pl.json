@@ -431,6 +431,5 @@
   "setup.reason_editor_off": "Mniej niż 6 GB RAM — redakcję AI możesz włączyć później; teraz zostają skrypty.",
   "setup.models_hint": "Brakujące modele pobierzesz w oknie Modele… lub później w Ustawieniach → Modele.",
   "setup.skip": "Pomiń",
-  "setup.finish": "Zapisz i zacznij",
-  "settings.first_run": "Kreator pierwszej konfiguracji…"
+  "setup.finish": "Zapisz i zacznij"
 }
