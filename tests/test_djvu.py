@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from skanllm_core.djvu import is_djvu, load_pages, page_count
+from skanllm_core.djvu import djvu_to_pdf, is_djvu, load_pages, page_count
 
 
 class DjVuTests(unittest.TestCase):
@@ -40,6 +40,24 @@ class DjVuTests(unittest.TestCase):
             images = load_pages(Path("book.djvu"), 192, page_range=[1, 3])
 
         self.assertEqual([image.size for image in images], [(30, 40), (30, 40)])
+
+    def test_djvu_to_pdf_uses_ddjvu_pdf_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "book.pdf"
+
+            def fake_run(command, **kwargs):
+                Path(command[-1]).write_bytes(b"%PDF-1.4")
+                return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+            with (
+                patch("skanllm_core.djvu.shutil.which", return_value="/usr/bin/ddjvu"),
+                patch("skanllm_core.djvu.subprocess.run", side_effect=fake_run) as run,
+            ):
+                result = djvu_to_pdf(Path("book.djvu"), target)
+
+            self.assertEqual(result, target)
+            self.assertTrue(target.is_file())
+            self.assertEqual(run.call_args.args[0][1], "-format=pdf")
 
     def test_missing_djvulibre_is_reported(self):
         with patch("skanllm_core.djvu.shutil.which", return_value=None):

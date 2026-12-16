@@ -80,7 +80,7 @@ docs/                      dokumentacja CLI (angielska i polska)
 bench/                     pętla benchmarku replay OCR
 ```
 
-Testy: `.venv/bin/python -m unittest discover -s tests -q`. Narzędzia naprawy: `skanllm-scripts validate plik.dclg`, `skanllm-scripts toc plik.html`.
+Testy: `.venv/bin/python -m unittest discover -s tests -q`. `tests/test_model_proof.py` sprawdza każdy zainstalowany silnik OCR na jednym pliku próbnym dla każdego obsługiwanego formatu wejścia (`tests/model_proof/`, oczekiwany tekst w `expected.txt`); silniki bez modeli/runtime są pomijane, a Chrome Lens wymaga `SKANLLM_PROOF_CLOUD=1`. Narzędzia naprawy: `skanllm-scripts validate plik.dclg`, `skanllm-scripts toc plik.html`.
 
 Wydania zawierają tylko AppImage: zbuduj przez `scripts/build_appimage.sh` lub workflow `.github/workflows/appimage.yml`; wynik to `dist/skanllm-<wersja>-x86_64.AppImage` z podpisem GPG `.asc`. Weryfikacja: `gpg --import skanllm-signing-key.asc` oraz `gpg --verify skanllm-<wersja>-x86_64.AppImage.asc skanllm-<wersja>-x86_64.AppImage`. Klucz publiczny: [`packaging/appimage-signing-key.asc`](packaging/appimage-signing-key.asc). Wydania: [GitHub Releases](https://github.com/damszewdev/skanllm/releases).
 

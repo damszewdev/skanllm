@@ -75,7 +75,8 @@ class PleiasAdapterTests(unittest.TestCase):
         self.assertNotEqual(base.dir_name, extended.dir_name)
 
     def test_catalog_includes_both_repos_and_resolves_names(self):
-        entries = {entry["reference"]: entry for entry in catalog.catalog_entries({})}
+        with patch.object(pleias, "_models_installed", return_value=False):
+            entries = {entry["reference"]: entry for entry in catalog.catalog_entries({})}
         for repo in (pleias.PLEIAS_REPO, pleias.PLEIAS_EXTENDED_REPO):
             self.assertIn(repo, entries)
             self.assertEqual(entries[repo]["role"], "ocr")

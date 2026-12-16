@@ -1,10 +1,13 @@
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 
 from skanllm_core import engines
 from skanllm_core.config import RunConfig
+from skanllm_core.engines.base import FileContext
 from skanllm_core.editors import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, editor_model
 from skanllm_core.errors import PipelineError
 from skanllm_core.llm import model_alias
@@ -155,6 +158,52 @@ class EditorAdapterTests(unittest.TestCase):
         self.assertFalse(editor_model("lfm3-1.7b").has_draft)
         self.assertIsNone(editor_model("lfm3-1.7b").ensure_draft())
         self.assertTrue(editor_model("nanbeige-4.3-3b").has_draft)
+
+
+class OcrIaFormatTests(unittest.TestCase):
+    def test_ocria_converts_djvu_to_pdf_before_liteparse(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "skan.djvu"
+            source.write_bytes(b"djvu")
+            parsed = []
+
+            def fake_convert(path, target):
+                target.write_bytes(b"%PDF-1.4")
+                return target
+
+            def fake_parse(path, progress=None):
+                parsed.append(path)
+                return "SKANLLM OCR PROOF 2026"
+
+            events = []
+            ctx = FileContext(
+                name="skan.djvu",
+                path=source,
+                index=0,
+                config=RunConfig(engine="ocria", parallel=1),
+                runtime=engines.get("ocria").open(RunConfig(engine="ocria")),
+                session=None,
+                progress=events.append,
+                report=lambda *args: None,
+                check_cancel=lambda: None,
+                should_pause=lambda: False,
+                ensure_server=lambda **_kwargs: False,
+                pages_dir=None,
+                render_dpi=192,
+            )
+            with (
+                patch("skanllm_core.engines.ocria.page_count", return_value=1),
+                patch("skanllm_core.engines.ocria.djvu_to_pdf", side_effect=fake_convert),
+                patch("skanllm_core.engines.ocria.parse_document", side_effect=fake_parse),
+            ):
+                markdown, document = engines.get("ocria").recognize_file(ctx)
+
+            self.assertEqual(markdown, "SKANLLM OCR PROOF 2026")
+            self.assertEqual(document.markdown_pages, ["SKANLLM OCR PROOF 2026"])
+            self.assertEqual(len(parsed), 1)
+            self.assertEqual(parsed[0].suffix, ".pdf")
+            self.assertEqual(events[0]["pages"], 1)
 
 
 class ManagedServerTests(unittest.TestCase):

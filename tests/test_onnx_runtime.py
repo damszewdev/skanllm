@@ -52,6 +52,10 @@ class OnnxRuntimeShimTests(unittest.TestCase):
         self.assertEqual(selected, [9])
         self.assertEqual(created["session"].calls[1], ({"image": 4, "scale": 5}, ["det"]))
 
+    @unittest.skipUnless(onnx_runtime.available(), "ONNX Runtime library is not available")
+    def test_runtime_is_preloaded_at_import_for_saxonche_compatibility(self):
+        self.assertIsNotNone(onnx_runtime._runtime)
+
     def test_numpy_type_maps_cover_bool_and_half_inputs(self):
         import numpy as np
 

@@ -59,9 +59,9 @@ def _render_djvu(path: Path, page_range: list[int] | None = None) -> list[Image.
     images = []
     with tempfile.TemporaryDirectory(prefix="skanllm-djvu-") as directory:
         for page in pages:
-            target = Path(directory) / f"page-{page + 1:05d}.png"
+            target = Path(directory) / f"page-{page + 1:05d}.ppm"
             result = subprocess.run(
-                [executable, "-format=png", f"-page={page + 1}", str(path), str(target)],
+                [executable, "-format=ppm", f"-page={page + 1}", str(path), str(target)],
                 capture_output=True,
                 text=True,
                 timeout=300,
@@ -71,6 +71,22 @@ def _render_djvu(path: Path, page_range: list[int] | None = None) -> list[Image.
             with Image.open(target) as image:
                 images.append(image.convert("RGB"))
     return images
+
+
+
+def djvu_to_pdf(path: Path, target: Path) -> Path:
+    """Convert a DjVu document to a temporary PDF for engines without DjVu input."""
+
+    executable = _tool("ddjvu")
+    result = subprocess.run(
+        [executable, "-format=pdf", str(path), str(target)],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    if result.returncode != 0 or not target.is_file():
+        raise RuntimeError(f"Nie można przekonwertować DjVu do PDF: {result.stderr.strip()}")
+    return target
 
 
 def load_pages(path: Path, dpi: int, page_range: list[int] | None = None) -> list[Image.Image]:

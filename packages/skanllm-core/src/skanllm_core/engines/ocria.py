@@ -13,7 +13,7 @@ import zipfile
 from pathlib import Path
 from urllib.request import urlopen
 
-from ..djvu import page_count
+from ..djvu import DJVU_SUFFIXES, djvu_to_pdf, page_count
 from .base import EngineAdapter
 
 LITEPARSE_VERSION = "2.23.3"
@@ -201,7 +201,15 @@ class OcriaEngine(EngineAdapter):
         total_pages = page_count(path) if path.suffix.lower() in {".pdf", ".djvu", ".djv"} else 1
         ctx.file_pages(total_pages)
         started = time.monotonic()
-        markdown = parse_document(path, progress=None)
+        if path.suffix.lower() in DJVU_SUFFIXES:
+            from tempfile import TemporaryDirectory
+
+            with TemporaryDirectory(prefix="skanllm-ocria-") as directory:
+                converted = Path(directory) / f"{path.stem}.pdf"
+                djvu_to_pdf(path, converted)
+                markdown = parse_document(converted, progress=None)
+        else:
+            markdown = parse_document(path, progress=None)
         ctx.report(1, 1, max(time.monotonic() - started, 0.001), 1.0, 0.0)
         export_doc = ExportDocument(
             ctx.name,

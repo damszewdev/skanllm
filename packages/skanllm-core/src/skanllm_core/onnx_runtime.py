@@ -291,6 +291,7 @@ class Session:
         names = output_names or self.output_names
         input_values: list[Tensor] = []
         input_ptrs: list[C.c_void_p] = []
+        memory_infos: list[C.c_void_p] = []
         try:
             for name in self.input_names:
                 array = np.ascontiguousarray(inputs[name])
@@ -301,22 +302,20 @@ class Session:
                     raise TypeError(f"Nieobsługiwany typ wejścia ONNX: {array.dtype}")
                 memory = C.c_void_p()
                 runtime._check(runtime.create_cpu_memory_info(_ARENA_ALLOCATOR, _MEM_TYPE_DEFAULT, C.byref(memory)))
-                try:
-                    shape = (C.c_int64 * array.ndim)(*array.shape)
-                    value = C.c_void_p()
-                    runtime._check(
-                        runtime.create_tensor_with_data(
-                            memory,
-                            array.ctypes.data_as(C.c_void_p),
-                            array.nbytes,
-                            shape,
-                            array.ndim,
-                            element_type,
-                            C.byref(value),
-                        )
+                memory_infos.append(memory)
+                shape = (C.c_int64 * array.ndim)(*array.shape)
+                value = C.c_void_p()
+                runtime._check(
+                    runtime.create_tensor_with_data(
+                        memory,
+                        array.ctypes.data_as(C.c_void_p),
+                        array.nbytes,
+                        shape,
+                        array.ndim,
+                        element_type,
+                        C.byref(value),
                     )
-                finally:
-                    runtime.release_memory_info(memory)
+                )
                 tensor = Tensor(value, array)
                 input_values.append(tensor)
                 input_ptrs.append(tensor.value)
@@ -345,6 +344,8 @@ class Session:
             for tensor in input_values:
                 if tensor.value:
                     runtime.release_value(tensor.value)
+            for memory in memory_infos:
+                runtime.release_memory_info(memory)
 
     def _read(self, value: C.c_void_p) -> np.ndarray:
         runtime = self.runtime
@@ -464,3 +465,13 @@ def ensure_onnxruntime():
         module = _onnxruntime_shim_module()
         sys.modules["onnxruntime"] = module
         return module
+
+
+# Load the native runtime as soon as this module is imported. When SaxonC
+# (DocLang Schematron validation) is used earlier in the same process, ONNX
+# sessions created afterwards incorrectly return constant outputs; initializing
+# the environment first keeps PaddleOCR/Pleias working after an export/validate.
+try:
+    _get_api()
+except OrtUnavailable:
+    pass
