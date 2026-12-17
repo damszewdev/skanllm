@@ -937,7 +937,7 @@ def write_doc_report(report: dict, results_dir: Path = RESULTS) -> None:
     (out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def aggregate(reports: list[dict]) -> dict:
+def aggregate(reports: list[dict], model: str = "datalab-to/surya-ocr-2.5-gguf") -> dict:
     ok = [report for report in reports if "error" not in report and report.get("has_reference_text")]
     per_dataset: dict[str, dict] = {}
     by_kind: dict[str, int] = {}
@@ -974,7 +974,7 @@ def aggregate(reports: list[dict]) -> dict:
     wers = [report["metrics"]["wer"] for report in ok]
     return {
         "generated_at": __import__("time").strftime("%Y-%m-%dT%H:%M:%S"),
-        "model": "datalab-to/surya-ocr-2.5-gguf",
+        "model": model,
         "docs": len(reports),
         "docs_with_reference": len(ok),
         "mean_cer": round(sum(cers) / len(cers), 4) if cers else None,
@@ -1035,6 +1035,11 @@ def main() -> int:
         help="katalog wyników OCR, np. bench/results/after-fix",
     )
     parser.add_argument(
+        "--model",
+        default="datalab-to/surya-ocr-2.5-gguf",
+        help="nazwa modelu zapisywana w raporcie zbiorczym",
+    )
+    parser.add_argument(
         "--markdown",
         default="ocr.md",
         help="nazwa pliku z treścią w katalogu wyniku (dla replay: replay.md)",
@@ -1078,7 +1083,7 @@ def main() -> int:
     if not reports:
         print("brak wyników OCR — uruchom bench/run_baseline.py", file=sys.stderr)
         return 2
-    data = aggregate(reports)
+    data = aggregate(reports, args.model)
     write_json(results_dir / "report.json", data)
     if not args.json_only:
         write_aggregate(data, results_dir)

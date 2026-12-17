@@ -54,7 +54,30 @@ DATASETS = {
     },
 }
 
+DATASET_WEIGHTS = {
+    "omnidocbench": 0.40,
+    "olmocr_bench": 0.35,
+    "omni_parse_bench": 0.25,
+}
+
 CACHE = CORPUS / "_cache"
+
+
+def balanced_targets(total: int, selected: list[str]) -> dict[str, int]:
+    """Split a total page budget across selected datasets deterministically."""
+
+    selected = [name for name in selected if name in DATASETS]
+    if not selected or total <= 0:
+        return {name: 0 for name in selected}
+    weights = {name: DATASET_WEIGHTS.get(name, 1.0) for name in selected}
+    weight_sum = sum(weights.values()) or 1.0
+    raw = {name: total * weights[name] / weight_sum for name in selected}
+    targets = {name: int(raw[name]) for name in selected}
+    remainder = total - sum(targets.values())
+    order = sorted(selected, key=lambda name: (raw[name] - targets[name], weights[name]), reverse=True)
+    for name in order[:remainder]:
+        targets[name] += 1
+    return targets
 
 
 def stable_key(name: str) -> str:
@@ -324,73 +347,90 @@ OLMOCR_CATEGORIES = ("multi_column", "headers_footers", "old_scans", "long_tiny_
 
 def fetch_olmocr(out: Path, wanted: int, force: bool, timeout: float, manifest: dict) -> list[dict]:
     repo = DATASETS["olmocr_bench"]["repo"]
-    accepted: list[dict] = []
+    queues: dict[str, list[tuple[str, list[dict]]]] = {}
     for category in OLMOCR_CATEGORIES:
-        if len(accepted) >= wanted:
-            break
         jsonl_path = CACHE / repo / f"{category}.jsonl"
         download(resolve_url(repo, f"bench_data/{category}.jsonl"), jsonl_path, force=force, timeout=timeout)
         entries = [json.loads(line) for line in jsonl_path.read_text(encoding="utf-8").splitlines() if line.strip()]
         by_pdf: dict[str, list[dict]] = {}
         for entry in entries:
             by_pdf.setdefault(entry["pdf"], []).append(entry)
-        candidates = sorted(by_pdf.items(), key=lambda pair: (stable_key(pair[0]), len(pair[1])))
-        for pdf_name, tests in candidates:
-            pdf_path = CACHE / repo / "pdfs" / pdf_name
-            try:
-                download(resolve_url(repo, f"bench_data/pdfs/{pdf_name}"), pdf_path, force=force, timeout=timeout)
-            except RuntimeError:
-                continue
-            try:
-                import pypdfium2 as pdfium
+        queues[category] = sorted(by_pdf.items(), key=lambda pair: (stable_key(pair[0]), len(pair[1])))
+    positions = {category: 0 for category in OLMOCR_CATEGORIES}
+    accepted: list[dict] = []
 
-                document = pdfium.PdfDocument(str(pdf_path))
-                page_count = len(document)
-                document.close()
-            except Exception:  # pragma: no cover - corrupt pdf
-                continue
-            page_number = int(tests[0].get("page") or 1)
-            page_index = 0 if page_count == 1 else max(0, min(page_count - 1, page_number - 1))
-            doc = f"{category}-{stable_key(pdf_name)[:8]}"
-            document_dir = out / "olmocr_bench" / doc
-            page_file = document_dir / "page.png"
-            try:
-                _render_pdf_page(pdf_path, page_index, page_file)
-            except Exception:  # pragma: no cover - corrupt pdf
-                continue
-            page_tests = [test for test in tests if int(test.get("page") or 1) in {page_number, page_index + 1}]
-            gold = {
-                "source": "olmOCR-Bench-English",
-                "category": category,
-                "pdf": pdf_name,
-                "page": page_number,
-                "tests": page_tests,
-            }
-            write_json(document_dir / "gold.json", gold)
-            write_json(
-                document_dir / "meta.json",
-                {
-                    "dataset": "olmocr_bench",
+    while len(accepted) < wanted:
+        progressed = False
+        for category in OLMOCR_CATEGORIES:
+            if len(accepted) >= wanted:
+                break
+            while positions[category] < len(queues[category]):
+                pdf_name, tests = queues[category][positions[category]]
+                positions[category] += 1
+                doc = f"{category}-{stable_key(pdf_name)[:8]}"
+                document_dir = out / "olmocr_bench" / doc
+                page_file = document_dir / "page.png"
+                gold_path = document_dir / "gold.json"
+                meta_path = document_dir / "meta.json"
+                if not force and page_file.is_file() and gold_path.is_file() and meta_path.is_file():
+                    gold = json.loads(gold_path.read_text(encoding="utf-8"))
+                    page_tests = gold.get("tests") or []
+                else:
+                    pdf_path = CACHE / repo / "pdfs" / pdf_name
+                    try:
+                        download(resolve_url(repo, f"bench_data/pdfs/{pdf_name}"), pdf_path, force=force, timeout=timeout)
+                    except RuntimeError:
+                        continue
+                    try:
+                        import pypdfium2 as pdfium
+
+                        document = pdfium.PdfDocument(str(pdf_path))
+                        page_count = len(document)
+                        document.close()
+                    except Exception:  # pragma: no cover - corrupt pdf
+                        continue
+                    page_number = int(tests[0].get("page") or 1)
+                    page_index = 0 if page_count == 1 else max(0, min(page_count - 1, page_number - 1))
+                    try:
+                        _render_pdf_page(pdf_path, page_index, page_file)
+                    except Exception:  # pragma: no cover - corrupt pdf
+                        continue
+                    page_tests = [test for test in tests if int(test.get("page") or 1) in {page_number, page_index + 1}]
+                    gold = {
+                        "source": "olmOCR-Bench-English",
+                        "category": category,
+                        "pdf": pdf_name,
+                        "page": page_number,
+                        "tests": page_tests,
+                    }
+                    write_json(gold_path, gold)
+                    write_json(
+                        meta_path,
+                        {
+                            "dataset": "olmocr_bench",
+                            "doc": doc,
+                            "page_file": "page.png",
+                            "source_path": f"bench_data/pdfs/{pdf_name}",
+                            "reference_text": False,
+                            "license": "patrz README datasetu",
+                        },
+                    )
+                entry = {
                     "doc": doc,
-                    "page_file": "page.png",
-                    "source_path": f"bench_data/pdfs/{pdf_name}",
-                    "reference_text": False,
-                    "license": "patrz README datasetu",
-                },
-            )
-            entry = {
-                "doc": doc,
-                "page": "page.png",
-                "url_page": resolve_url(repo, f"bench_data/pdfs/{pdf_name}"),
-                "url_gold": resolve_url(repo, f"bench_data/{category}.jsonl"),
-                "page_bytes": page_file.stat().st_size,
-                "page_sha256": sha256_file(page_file),
-                "gold_sha256": sha256_file(document_dir / "gold.json"),
-                "tests": len(page_tests),
-                "tags": [category],
-            }
-            manifest_add(manifest, "olmocr_bench", repo, entry)
-            accepted.append(entry)
+                    "page": "page.png",
+                    "url_page": resolve_url(repo, f"bench_data/pdfs/{pdf_name}"),
+                    "url_gold": resolve_url(repo, f"bench_data/{category}.jsonl"),
+                    "page_bytes": page_file.stat().st_size,
+                    "page_sha256": sha256_file(page_file),
+                    "gold_sha256": sha256_file(gold_path),
+                    "tests": len(page_tests),
+                    "tags": [category],
+                }
+                manifest_add(manifest, "olmocr_bench", repo, entry)
+                accepted.append(entry)
+                progressed = True
+                break
+        if not progressed:
             break
     return accepted
 
@@ -401,6 +441,12 @@ def fetch_olmocr(out: Path, wanted: int, force: bool, timeout: float, manifest: 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Pobierz mały korpus benchmarkowy OCR")
     parser.add_argument("--pages", type=int, default=5, help="ile stron na dataset (domyślnie 5)")
+    parser.add_argument(
+        "--total-pages",
+        type=int,
+        default=0,
+        help="łączna liczba stron rozdzielona między wybrane datasety (np. 100)",
+    )
     parser.add_argument("--datasets", default="all", help="all albo lista: omni_parse_bench,omnidocbench,olmocr_bench")
     parser.add_argument("--force", action="store_true", help="pobierz ponownie mimo cache")
     parser.add_argument("--timeout", type=float, default=120.0)
@@ -408,21 +454,43 @@ def main() -> int:
     args = parser.parse_args()
 
     selected = list(DATASETS) if args.datasets == "all" else [name.strip() for name in args.datasets.split(",")]
-
-    manifest = load_manifest()
-    summary: list[tuple[str, int, int]] = []
     fetchers = {
         "omni_parse_bench": fetch_omni_parse_bench,
         "omnidocbench": fetch_omnidocbench,
         "olmocr_bench": fetch_olmocr,
     }
+    selected = [name for name in selected if name in fetchers]
+    if not selected:
+        print("brak znanych datasetów", file=sys.stderr)
+        return 1
+
+    manifest = load_manifest()
+    summary: list[tuple[str, int, int]] = []
+    targets = balanced_targets(args.total_pages, selected) if args.total_pages else {name: args.pages for name in selected}
+    collected: dict[str, list[dict]] = {}
     for name in selected:
-        if name not in fetchers:
-            print(f"nieznany dataset: {name}", file=sys.stderr)
+        if targets.get(name, 0) <= 0:
+            collected[name] = []
             continue
-        print(f"→ {DATASETS[name]['label']}")
-        entries = fetchers[name](args.out, args.pages, args.force, args.timeout, manifest)
+        print(f"→ {DATASETS[name]['label']} (cel: {targets[name]} stron)")
+        collected[name] = fetchers[name](args.out, targets[name], args.force, args.timeout, manifest)
         save_manifest(manifest)
+
+    if args.total_pages:
+        shortfall = args.total_pages - sum(len(entries) for entries in collected.values())
+        for name in sorted(selected, key=lambda item: DATASET_WEIGHTS.get(item, 1.0), reverse=True):
+            if shortfall <= 0:
+                break
+            current = len(collected[name])
+            upgraded = fetchers[name](args.out, current + shortfall, args.force, args.timeout, manifest)
+            gained = max(0, len(upgraded) - current)
+            if gained:
+                collected[name] = upgraded
+                shortfall -= gained
+                save_manifest(manifest)
+
+    for name in selected:
+        entries = collected[name]
         total = sum(entry["page_bytes"] for entry in entries)
         summary.append((name, len(entries), total))
         for entry in entries:
