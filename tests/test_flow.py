@@ -1321,7 +1321,18 @@ class FlowTests(unittest.TestCase):
 
     def test_editor_thinking_mode_is_sent_in_chat_template(self):
         response = io.BytesIO(
-            json.dumps({"choices": [{"message": {"content": '{"order":[0]}'}}]}).encode("utf-8")
+            json.dumps(
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"order":[0]}',
+                                "reasoning_content": "Sprawdzam kolejność bloków.",
+                            }
+                        }
+                    ]
+                }
+            ).encode("utf-8")
         )
         validator = FlowEditor("http://127.0.0.1:8082/v1", QWEN_MODEL, "Test", thinking=True)
         block = SimpleNamespace(label="Text", html="<p>x</p>", reading_order=0, bbox=[0, 0, 10, 10], polygon=[])
@@ -1331,6 +1342,21 @@ class FlowTests(unittest.TestCase):
 
         payload = json.loads(request.call_args.args[0].data)
         self.assertEqual(payload["chat_template_kwargs"], {"enable_thinking": True})
+        self.assertEqual(payload["max_tokens"], 1024 + 4096)
+
+    def test_editor_thinking_budget_is_capped_by_model_context(self):
+        response = io.BytesIO(
+            json.dumps({"choices": [{"message": {"content": '{"title":""}'}}]}).encode("utf-8")
+        )
+        spec = editor_model("nanbeige-4.3-3b")
+        validator = FlowEditor("http://127.0.0.1:8082/v1", spec.reference, spec.label, spec=spec, thinking=True)
+
+        with patch("skanllm_core.llm.urlopen", return_value=response) as request:
+            validator.metadata("x" * 40000)
+
+        payload = json.loads(request.call_args.args[0].data)
+        self.assertLess(payload["max_tokens"], 256 + 4096)
+        self.assertGreaterEqual(payload["max_tokens"], 256)
 
     def test_lfm3_editor_uses_its_own_sampling_settings(self):
         response = io.BytesIO(

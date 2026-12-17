@@ -21,6 +21,7 @@ from ..llm import chat_content, model_alias, normalize_url
 from .models import EditorModel
 
 QWEN_MODEL = "hf://unsloth/Qwen3.5-9B-GGUF:Q4_K_M"
+THINKING_TOKEN_BUDGET = 4096
 
 
 def bbox(block) -> list[float]:
@@ -81,6 +82,16 @@ class FlowEditor:
             raise RuntimeError(f"{self.label}: przekroczono limit {self.max_requests} zapytań redaktora.")
         self.request_count += 1
         self.total_requests += 1
+        if self.thinking:
+            payload = dict(payload)
+            desired = int(payload.get("max_tokens", 512)) + THINKING_TOKEN_BUDGET
+            if self.spec is not None:
+                prompt_chars = sum(
+                    len(str(message.get("content", ""))) for message in payload.get("messages", [])
+                )
+                available = self.spec.ctx_size - prompt_chars // 3 - 64
+                desired = min(desired, max(256, available))
+            payload["max_tokens"] = desired
         content = chat_content(self.endpoint, payload, label=self.label, missing="JSON")
         content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content, flags=re.IGNORECASE).strip()
         start = content.find("{")
