@@ -83,6 +83,21 @@ class EngineRegistryTests(unittest.TestCase):
         self.assertEqual(engines.get("ocria").label_for("ocria-nano"), "OCRia-nano 1.5")
         self.assertEqual(engines.get("chrome-lens").label_for("anything"), "Chrome Lens")
 
+    def test_model_selection_labels_show_versions(self):
+        expected_versions = {
+            "surya": "2.5 Q8_0",
+            "lighton": "3 Q4_K_M",
+            "ocria": "1.5",
+            "paddle": "PP-DocLayoutV4 + PP-OCRv6",
+            "pleias": "1b64b76",
+            "pleias-extended": "80d857c",
+        }
+        for key, version in expected_versions.items():
+            adapter = engines.get(key)
+            selection = adapter.settings_label or adapter.label
+            self.assertIn(version, selection, f"{key}: selection label misses its version")
+            self.assertIn(version, adapter.label_for(adapter.default_model))
+
 
 class EngineModelManagementTests(unittest.TestCase):
     def test_ramalama_engine_status_and_install_delegate_to_server(self):
@@ -118,7 +133,7 @@ class EngineModelManagementTests(unittest.TestCase):
         state = {"installed": True, "runtime": True, "runtime_version": "1.26.0", "models": True, "size": "270 MB"}
         with patch("skanllm_core.engines.paddle.status", return_value=dict(state)):
             self.assertEqual(paddle.status()["size"], "270 MB")
-            self.assertEqual(paddle.doctor_line(), "PaddleOCR: gotowy (ONNX Runtime 1.26.0)")
+            self.assertEqual(paddle.doctor_line(), "PaddleOCR PP-DocLayoutV4 + PP-OCRv6: gotowy (ONNX Runtime 1.26.0)")
         with patch("skanllm_core.engines.paddle.install_models") as install:
             paddle.install(lambda text: None)
         install.assert_called_once()

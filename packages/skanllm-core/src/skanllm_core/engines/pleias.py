@@ -142,7 +142,7 @@ class _PleiasBase(EngineAdapter):
         return PLEIAS_MODELS_DIR / self.dir_name
 
     def label_for(self, model: str) -> str:
-        return self.label
+        return self.settings_label or self.label
 
     def status(self, installed_models: dict | None = None) -> dict:
         models = _models_installed(self.model_dir)
@@ -256,8 +256,8 @@ class _PleiasBase(EngineAdapter):
 class PleiasEngine(_PleiasBase):
     key = "pleias"
     label = "Pleias-OCR"
-    catalog_label = "Pleias-OCR (ONNX, CPU)"
-    settings_label = "Pleias-OCR (ONNX, CPU)"
+    catalog_label = f"Pleias-OCR {PLEIAS_REVISION[:7]} (ONNX, CPU)"
+    settings_label = f"Pleias-OCR {PLEIAS_REVISION[:7]} (ONNX, CPU)"
     default_model = PLEIAS_REPO
     reference = PLEIAS_REPO
     aliases = ("pleias", "pleias-ocr", PLEIAS_REPO)
@@ -266,8 +266,8 @@ class PleiasEngine(_PleiasBase):
 class PleiasExtendedEngine(_PleiasBase):
     key = "pleias-extended"
     label = "Pleias-OCR-Extended"
-    catalog_label = "Pleias-OCR-Extended (ONNX, CPU)"
-    settings_label = "Pleias-OCR-Extended (ONNX, CPU)"
+    catalog_label = f"Pleias-OCR-Extended {PLEIAS_EXTENDED_REVISION[:7]} (ONNX, CPU)"
+    settings_label = f"Pleias-OCR-Extended {PLEIAS_EXTENDED_REVISION[:7]} (ONNX, CPU)"
     default_model = PLEIAS_EXTENDED_REPO
     reference = PLEIAS_EXTENDED_REPO
     aliases = ("pleias-extended", "pleias-ocr-extended", PLEIAS_EXTENDED_REPO)

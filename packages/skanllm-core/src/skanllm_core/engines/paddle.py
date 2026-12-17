@@ -719,9 +719,9 @@ class PaddleRuntime(Runtime):
 
 class PaddleEngine(EngineAdapter):
     key = "paddle"
-    label = "PaddleOCR"
-    catalog_label = "PaddleOCR (layout + det + rec)"
-    settings_label = "PaddleOCR (layout + det + rec, CPU)"
+    label = "PaddleOCR PP-DocLayoutV4 + PP-OCRv6"
+    catalog_label = "PaddleOCR PP-DocLayoutV4 + PP-OCRv6"
+    settings_label = "PaddleOCR PP-DocLayoutV4 + PP-OCRv6 (CPU)"
     default_model = "paddleocr-local"
     reference = "paddle:local"
     aliases = ("paddle", "paddleocr", "paddle:local")
@@ -751,7 +751,7 @@ class PaddleEngine(EngineAdapter):
     def doctor_line(self, installed_models: dict | None = None) -> str:
         state = status()
         version = state.get("runtime_version") or "brak"
-        return f"PaddleOCR: {'gotowy' if state['installed'] else 'brak modeli'} (ONNX Runtime {version})"
+        return f"{self.label}: {'gotowy' if state['installed'] else 'brak modeli'} (ONNX Runtime {version})"
 
     def recognize_file(self, ctx: FileContext) -> tuple[str, ExportDocument]:
         config = ctx.config

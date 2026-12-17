@@ -156,7 +156,7 @@ class OcriaEngine(EngineAdapter):
     key = "ocria"
     label = "OCRia-nano 1.5"
     catalog_label = "OCRia-nano 1.5 (LiteParse)"
-    settings_label = "OCRia-nano (LiteParse, CPU)"
+    settings_label = "OCRia-nano 1.5 (LiteParse, CPU)"
     default_model = "ocria-nano"
     reference = "ocria:nano"
     aliases = ("ocria", "ocria-nano", "ocria:nano")
