@@ -13,9 +13,9 @@ python3 -m venv .venv
 W AppImage polecenie `skanllm` jest dostępne wprost; bez argumentów otwiera się UI desktop:
 
 ```bash
-./skanllm-0.5.1-x86_64.AppImage --help
-./skanllm-0.5.1-x86_64.AppImage ocr dokument.pdf --engine paddle
-./skanllm-0.5.1-x86_64.AppImage pandoc --version
+./skanllm-0.5.2-x86_64.AppImage --help
+./skanllm-0.5.2-x86_64.AppImage ocr dokument.pdf --engine paddle
+./skanllm-0.5.2-x86_64.AppImage pandoc --version
 ```
 
 ## Typowe scenariusze
