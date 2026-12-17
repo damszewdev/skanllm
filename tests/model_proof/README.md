@@ -10,7 +10,15 @@ SKANLLM OCR PROOF 2026
 
 `tests/test_model_proof.py` runs every registered OCR engine over all fixtures
 through the shared OCR stage and checks that the output contains this text. This
-is a functional smoke test (proof of work), not an accuracy benchmark.
+is a functional smoke test (proof of work), not an accuracy benchmark. For every
+input format it verifies both that the output exists and that its content is
+correct: the in-memory `ExportDocument`, the saved Markdown export under
+`export/`, the edited HTML under `redaction/`, and the raw OCR HTML under
+`clean OCR/` must all be present, non-empty and contain the expected text.
+
+New OCR engine adapters registered in `skanllm_core.engines` automatically get
+their own proof test; adding a model does not require a new test file, only an
+installed model/runtime and these fixtures.
 
 - Engines whose model/runtime is not installed are skipped; the test runs
   automatically once a model is installed (`skanllm models install …`).
