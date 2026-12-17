@@ -23,7 +23,6 @@ from ..export import ExportDocument
 from ..markdown import document_to_markdown, normalize_bullet_markers
 from ..ocr import LayoutBlock, _crop_bbox, _markdown_html
 from ..onnx_runtime import Session, available as runtime_available, version as runtime_version
-from ..session import raw_html
 from .base import EngineAdapter, FileContext, Runtime, pdf_toc
 
 MODEL_ROOT = Path.home() / ".cache" / "skanllm" / "paddleocr"
@@ -783,22 +782,20 @@ class PaddleEngine(EngineAdapter):
                     continue
                 if cover is None:
                     cover = images[0].copy()
+                new_blocks = []
                 for image in images:
                     ctx.check_cancel()
-                    page_blocks.append(ctx.runtime.processor.process_page(image))
+                    block = ctx.runtime.processor.process_page(image)
+                    page_blocks.append(block)
+                    new_blocks.append(block)
                     processed = len(page_blocks)
                     elapsed = max(time.monotonic() - started, 0.001)
-                    speed = processed / elapsed if processed else 0
+                    completed_now = max(processed - done_pages, 0)
+                    speed = completed_now / elapsed if completed_now else 0
                     eta = max(total_pages - processed, 0) / speed if speed else 0
                     ctx.report(processed, total_pages, elapsed, speed, eta)
-                if session is not None:
-                    partial = ExportDocument(
-                        name,
-                        [(None, page) for page in page_blocks],
-                        layout=False,
-                        pdf_toc=pdf_toc(path),
-                    )
-                    session.save_blocks(index, name, page_blocks, complete=False, html=raw_html(partial))
+                if session is not None and new_blocks:
+                    session.append_blocks(index, name, new_blocks)
                 ctx.check_pause()
             markdown = document_to_markdown(name, page_blocks)
             export_doc = ExportDocument(

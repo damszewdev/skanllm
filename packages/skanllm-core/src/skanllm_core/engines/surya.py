@@ -137,6 +137,7 @@ def _surya_batched(
     blocks = session.load_blocks(index)[:done] if session is not None and done else []
     if done and blocks and all(not page for page in blocks):
         if session is not None:
+            session.save_blocks(index, name, [], complete=False)
             session.log("resume-reset", "checkpoint miał same puste strony, rozpoznaję od nowa", file=name, index=index)
         done = 0
         blocks = []
@@ -168,17 +169,19 @@ def _surya_batched(
             page_images = sorted(pages_dir.glob("page-*.jpg"))
 
         on_streak = (lambda: ensure_server(force=False)) if ensure_server is not None else None
+        batch_saved = 0
 
         def checkpoint(_count, pages_so_far):
-            nonlocal validated, empty_streak
+            nonlocal validated, empty_streak, batch_saved
             validated, empty_streak = _guard_pages(
                 images, pages_so_far, validated, offset, empty_streak, on_streak
             )
             if session is None:
                 return
-            merged = blocks + pages_so_far
-            partial = ExportDocument(name, [(None, page) for page in merged], layout=False)
-            session.save_blocks(index, name, merged, complete=False, html=raw_html(partial))
+            new_pages = pages_so_far[batch_saved:]
+            if new_pages:
+                session.append_blocks(index, name, new_pages)
+                batch_saved = len(pages_so_far)
             if should_pause is not None and should_pause():
                 raise PipelinePaused(code=PAUSED)
 
@@ -210,7 +213,9 @@ def _surya_batched(
                     raise
                 attempts += 1
                 if session is not None:
+                    session.save_blocks(index, name, blocks, complete=False)
                     session.log("ocr-restart", f"restart serwera OCR: {error}", file=name, index=index)
+                batch_saved = 0
                 del images
                 ensure_server(force=True)
                 images = load_pages(path, dpi, page_range=batch)
@@ -218,6 +223,8 @@ def _surya_batched(
                     raise OcrUnavailable(code=OCR_NO_IMAGES_AFTER_RESTART) from error
                 continue
             break
+        if session is not None and batch_saved < len(result.blocks):
+            session.append_blocks(index, name, result.blocks[batch_saved:])
         blocks.extend(result.blocks)
         if should_pause is not None and should_pause():
             raise PipelinePaused(code=PAUSED)

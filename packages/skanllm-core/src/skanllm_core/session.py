@@ -1,10 +1,11 @@
 """Crash-safe OCR session: raw HTML written while pages are recognised.
 
 The export pipeline keeps a hidden ``.skanllm-session`` directory in the output
-folder. After every OCR chunk and every finished file it rewrites a plain HTML
-rendering of the raw OCR (no fix flow, no export), plus a small manifest. A
-normal run removes the directory; a crash leaves it behind so the desktop app
-can offer to restore the raw pages without running OCR again.
+folder. After every OCR chunk it appends new page blocks (or raw HTML for
+engines that render it), and after every finished file it writes a complete
+plain HTML rendering of the raw OCR (no fix flow, no export), plus a small
+manifest. A normal run removes the directory; a crash leaves it behind so the
+desktop app can offer to restore the raw pages without running OCR again.
 """
 
 from __future__ import annotations
@@ -231,10 +232,7 @@ class OcrSession:
         entry = self.entry(index)
         return int(entry.get("pages", 0)) if entry else 0
 
-    def save_blocks(self, index: int, name: str, pages: list, *, complete: bool, html: str = "") -> Path | None:
-        self.root.mkdir(parents=True, exist_ok=True)
-        filename = f"blocks-{index:04d}.json"
-        target = self.root / filename
+    def _write_blocks_file(self, target: Path, name: str, pages: list, *, complete: bool) -> None:
         temporary = target.with_name(target.name + _TEMP)
         payload = {
             "name": name,
@@ -243,26 +241,77 @@ class OcrSession:
         }
         temporary.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
         temporary.replace(target)
+
+    def _read_blocks_file(self, path: Path) -> list[list]:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return [[block_from_dict(block) for block in page] for page in data.get("pages", [])]
+
+    def save_blocks(self, index: int, name: str, pages: list, *, complete: bool, html: str = "") -> Path | None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        filename = f"blocks-{index:04d}.json"
+        target = self.root / filename
+        self._write_blocks_file(target, name, pages, complete=complete)
         entry = self.entry(index)
         if entry is None:
             entry = {"index": index, "name": name}
             self.files.append(entry)
             self.files.sort(key=lambda item: int(item.get("index", 0)))
+        for part in entry.get("block_parts", []) or []:
+            if str(part) != filename:
+                (self.root / str(part)).unlink(missing_ok=True)
+        entry.pop("block_parts", None)
         entry.update({"name": name, "blocks": filename, "pages": len(pages), "complete": bool(complete)})
         if html:
             return self.save(index, name, html, pages=len(pages), complete=complete)
         self._write()
         return None
 
+    def append_blocks(self, index: int, name: str, pages: list) -> Path | None:
+        """Append a checkpoint chunk without rewriting earlier pages."""
+
+        if not pages:
+            return None
+        self.root.mkdir(parents=True, exist_ok=True)
+        entry = self.entry(index)
+        if entry is None:
+            entry = {"index": index, "name": name, "pages": 0}
+            self.files.append(entry)
+            self.files.sort(key=lambda item: int(item.get("index", 0)))
+        start = int(entry.get("pages", 0) or 0)
+        filename = f"blocks-{index:04d}-{start:06d}.json"
+        target = self.root / filename
+        self._write_blocks_file(target, name, pages, complete=False)
+        parts = entry.get("block_parts")
+        if parts is None:
+            parts = []
+            legacy = str(entry.get("blocks") or "")
+            if legacy and (self.root / legacy).is_file():
+                parts.append(legacy)
+        parts = [*parts, filename]
+        entry.update(
+            {
+                "name": name,
+                "blocks": parts[0],
+                "block_parts": parts,
+                "pages": start + len(pages),
+                "complete": False,
+            }
+        )
+        self._write()
+        return target
+
     def load_blocks(self, index: int) -> list[list]:
         entry = self.entry(index)
         if not entry or not entry.get("blocks"):
             return []
+        parts = entry.get("block_parts") or [str(entry["blocks"])]
+        pages: list[list] = []
         try:
-            data = json.loads((self.root / str(entry["blocks"])).read_text(encoding="utf-8"))
+            for part in parts:
+                pages.extend(self._read_blocks_file(self.root / str(part)))
         except (OSError, ValueError):
             return []
-        return [[block_from_dict(block) for block in page] for page in data.get("pages", [])]
+        return pages
 
     def save_markdown(self, index: int, name: str, pages: list[str], *, complete: bool) -> None:
         self.root.mkdir(parents=True, exist_ok=True)

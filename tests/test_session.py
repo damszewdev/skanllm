@@ -71,6 +71,41 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(loaded[0][0].crop, b"png-bytes")
             self.assertIn("ocr-chunk", found.log_path().read_text(encoding="utf-8"))
 
+    def test_incremental_blocks_checkpoint_loads_and_consolidates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="skan.pdf", engine="surya", dpi=192)
+            session.start()
+            first = LayoutBlock(
+                label="Text",
+                bbox=[1, 2, 3, 4],
+                polygon=[[1, 2]],
+                html="<p>Pierwsza</p>",
+                reading_order=0,
+            )
+            second = LayoutBlock(
+                label="Text",
+                bbox=[1, 2, 3, 4],
+                polygon=[[1, 2]],
+                html="<p>Druga</p>",
+                reading_order=0,
+            )
+            session.append_blocks(0, "skan.pdf", [[first]])
+            session.append_blocks(0, "skan.pdf", [[second]])
+
+            found = OcrSession.find(root)
+            self.assertEqual(found.pages_done(0), 2)
+            self.assertEqual([page[0].html for page in found.load_blocks(0)], ["<p>Pierwsza</p>", "<p>Druga</p>"])
+            self.assertEqual(len(list((root / ".skanllm-session").glob("blocks-*.json"))), 2)
+            from skanllm_core.recovery import build_document, scan
+
+            recovered = build_document(scan(root)[0])
+            self.assertEqual([blocks[0].html for _image, blocks in recovered.pages], ["<p>Pierwsza</p>", "<p>Druga</p>"])
+
+            session.save_blocks(0, "skan.pdf", [[first], [second]], complete=True, html="<html>gotowe</html>")
+            self.assertEqual(len(session.load_blocks(0)), 2)
+            self.assertFalse(any(name != "blocks-0000.json" for name in (p.name for p in (root / ".skanllm-session").glob("blocks-*.json"))))
+
     def test_input_can_be_copied_from_a_path(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
