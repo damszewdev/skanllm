@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Callable
 
 from PySide6.QtCore import QObject, QSettings, QStandardPaths, Qt, QThread, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QDragEnterEvent, QDropEvent, QIcon
+from PySide6.QtGui import QDesktopServices, QDragEnterEvent, QDropEvent, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -76,6 +76,125 @@ METADATA_TYPES = (
     ("report", "metadata.report"),
     ("document", "metadata.document"),
 )
+
+UX_STYLESHEET = """
+QWidget { color: #20251f; }
+QMainWindow, QDialog { background: #f4f1ea; }
+QGroupBox {
+    background: #fffdf8;
+    border: 1px solid #d8d2c4;
+    border-radius: 8px;
+    margin-top: 8px;
+    padding: 6px 8px 4px 8px;
+    font-weight: 600;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 10px;
+    padding: 0 4px;
+    color: #4f493d;
+}
+QPushButton {
+    background: #fffdf8;
+    border: 1px solid #c9c2b3;
+    border-radius: 6px;
+    padding: 3px 10px;
+    color: #20251f;
+    font-weight: 500;
+}
+QPushButton:hover { background: #f2eee5; border-color: #b5ad9c; }
+QPushButton:pressed { background: #e8e2d4; }
+QPushButton:focus { border: 1px solid #16324f; }
+QPushButton:disabled { background: #f0ede5; border-color: #dfd9cb; color: #9a9488; }
+QPushButton#primary-action {
+    background: #2b5f94;
+    border: 1px solid #244f7c;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 4px 14px;
+}
+QPushButton#primary-action:hover { background: #244f7c; }
+QPushButton#primary-action:pressed { background: #1c3f64; }
+QPushButton#primary-action:focus { border: 1px solid #16324f; }
+QPushButton#primary-action:disabled { background: #c9d6e2; border-color: #c9d6e2; color: #f5f7fa; }
+QLineEdit, QComboBox, QSpinBox, QTextEdit, QListWidget, QTableWidget {
+    background: #ffffff;
+    border: 1px solid #cfc8b8;
+    border-radius: 5px;
+    padding: 2px 5px;
+    selection-background-color: #dbe9f4;
+    selection-color: #20251f;
+}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QTextEdit:focus, QListWidget:focus, QTableWidget:focus {
+    border: 1px solid #2b5f94;
+}
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled { background: #f0ede5; color: #9a9488; }
+QTabWidget::pane { border: 1px solid #d8d2c4; border-radius: 7px; background: #fffdf8; top: -1px; }
+QTabBar::tab {
+    background: #ebe6da;
+    border: 1px solid #d8d2c4;
+    border-bottom: none;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    padding: 5px 10px;
+    margin-right: 2px;
+    color: #4f493d;
+}
+QTabBar::tab:selected {
+    background: #fffdf8;
+    color: #20251f;
+    border-top: 2px solid #2b5f94;
+}
+QTabBar::tab:hover:!selected { background: #f3efe5; }
+QProgressBar {
+    border: 1px solid #d8d2c4;
+    border-radius: 4px;
+    background: #ede9df;
+    min-height: 8px;
+    max-height: 10px;
+    text-align: center;
+}
+QProgressBar::chunk { background: #2b5f94; border-radius: 3px; }
+QProgressBar#queue-bar::chunk { background: #3e6b35; }
+QLabel#brand { font-size: 19px; font-weight: 700; color: #20251f; }
+QLabel#server-state {
+    background: #e6eef6;
+    border: 1px solid #c7d8e8;
+    border-radius: 10px;
+    padding: 3px 10px;
+    color: #24475f;
+    font-weight: 600;
+}
+QLabel#hint-label { color: #6a6356; }
+QLabel#recommendation {
+    background: #e6eef6;
+    border: 1px solid #c7d8e8;
+    border-radius: 7px;
+    padding: 6px 8px;
+    color: #24475f;
+}
+QLabel#stage-status {
+    background: #fbf9f4;
+    border: 1px solid #e3ded1;
+    border-radius: 7px;
+    padding: 5px 8px;
+    color: #3f3a31;
+}
+QLabel#stage-status[tone="working"] { background: #eef4fa; border-color: #c7d8e8; color: #24475f; }
+QLabel#stage-status[tone="ok"] { background: #edf6ea; border-color: #bfd7b7; color: #2e5b25; }
+QLabel#stage-status[tone="error"] { background: #fbeeea; border-color: #e6c2b8; color: #9b342b; }
+"""
+
+
+def install_ux_style(app: QApplication | None = None) -> None:
+    """Apply the shared Laws-of-UX styling once per QApplication."""
+
+    app = app or QApplication.instance()
+    if app is None or app.property("skanllm_ux_style"):
+        return
+    app.setStyleSheet(UX_STYLESHEET)
+    app.setProperty("skanllm_ux_style", True)
 
 
 def metadata_type_label(translator: Translator, kind: str) -> str:
@@ -876,6 +995,7 @@ class MetadataDialog(QDialog):
         cover_layout.addWidget(self.cover_link)
         cover_note = QLabel(self.t("metadata.cover_note"))
         cover_note.setWordWrap(True)
+        cover_note.setObjectName("hint-label")
         cover_layout.addWidget(cover_note)
         layout.addWidget(self.cover_group)
 
@@ -895,8 +1015,10 @@ class MetadataDialog(QDialog):
 
         note = QLabel(self.t("metadata.note"))
         note.setWordWrap(True)
+        note.setObjectName("hint-label")
         layout.addWidget(note)
         save = QPushButton(self.t("common.apply"))
+        save.setObjectName("primary-action")
         cancel = QPushButton(self.t("common.cancel"))
         buttons.addStretch(1)
         buttons.addWidget(cancel)
@@ -968,6 +1090,7 @@ class FixesDialog(QDialog):
         buttons.addStretch(1)
         cancel = QPushButton(self.t("common.cancel"))
         save = QPushButton(self.t("common.apply"))
+        save.setObjectName("primary-action")
         cancel.clicked.connect(self.reject)
         save.clicked.connect(self.accept)
         buttons.addWidget(cancel)
@@ -1179,17 +1302,24 @@ class SettingsDialog(QDialog):
         layout.setContentsMargins(0, 0, 0, 0)
         scroll.setWidget(content)
         outer.addWidget(scroll, 1)
-        form = QFormLayout()
-        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-        form.setRowWrapPolicy(QFormLayout.WrapLongRows)
-        form.setHorizontalSpacing(12)
-        form.setVerticalSpacing(8)
+        layout.setSpacing(10)
 
         def label(key: str) -> QLabel:
             widget = QLabel(self.t(key))
             widget.setWordWrap(True)
             widget.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             return widget
+
+        def add_group(title_key: str) -> tuple[QGroupBox, QFormLayout]:
+            group = QGroupBox(self.t(title_key))
+            group_form = QFormLayout(group)
+            group_form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+            group_form.setRowWrapPolicy(QFormLayout.WrapLongRows)
+            group_form.setHorizontalSpacing(12)
+            group_form.setVerticalSpacing(8)
+            layout.addWidget(group)
+            return group, group_form
+
         self.engine = QComboBox()
         for engine in engines.all():
             self.engine.addItem(engine.settings_label or engine.label, engine.key)
@@ -1232,39 +1362,46 @@ class SettingsDialog(QDialog):
         self.editor_model.setCurrentIndex(max(0, self.editor_model.findData(settings.flow_model)))
         self.models_button = QPushButton(self.t("settings.models"))
         self.models_button.clicked.connect(self.manage_models)
-        form.addRow(label("settings.engine"), self.engine)
-        form.addRow(label("settings.language"), self.language)
-        form.addRow(label("settings.parallel"), self.parallel)
-        form.addRow(label("settings.dpi"), self.dpi)
-        form.addRow(label("settings.pandoc_pages"), self.pandoc)
-        self.restore_defaults = QPushButton(self.t("settings.restore_defaults"))
-        form.addRow(self.restore_defaults)
-        self.fixes_button = QPushButton(self.t("settings.fixes"))
-        self.fixes_button.setToolTip(self.t("settings.fixes_help"))
-        self.fixes_button.clicked.connect(self.edit_fixes)
-        form.addRow(self.grounding)
-        form.addRow(self.fix_flow)
-        form.addRow(self.fixes_button)
-        form.addRow(self.export_ocr)
-        form.addRow(self.repair_empty)
-        form.addRow(self.notifications)
-        form.addRow(self.editor_active)
-        form.addRow(self.editor_thinking)
-        form.addRow(label("settings.editor_model"), self.editor_model)
-        form.addRow(self.models_button)
-        layout.addLayout(form)
-        note = QLabel(self.t("settings.note"))
-        note.setWordWrap(True)
-        layout.addWidget(note)
-        editor_help = QLabel(self.t("settings.editor_help"))
-        editor_help.setWordWrap(True)
-        layout.addWidget(editor_help)
+
+        self.engine.setToolTip(self.t("settings.note"))
+        ocr_group, ocr_form = add_group("settings.group_ocr")
+        ocr_form.addRow(label("settings.engine"), self.engine)
+        ocr_form.addRow(label("settings.parallel"), self.parallel)
+        ocr_form.addRow(label("settings.dpi"), self.dpi)
+        ocr_form.addRow(self.grounding)
+        ocr_form.addRow(self.repair_empty)
         ramalama_link = QLabel(f'<a href="https://ramalama.ai/">{self.t("settings.ramalama_setup")}</a>')
         ramalama_link.setOpenExternalLinks(True)
         ramalama_link.setWordWrap(True)
-        layout.addWidget(ramalama_link)
+        ocr_form.addRow(ramalama_link)
+
+        editor_group, editor_form = add_group("settings.group_editor")
+        editor_form.addRow(self.fix_flow)
+        editor_form.addRow(self.editor_active)
+        editor_form.addRow(label("settings.editor_model"), self.editor_model)
+        editor_form.addRow(self.editor_thinking)
+        self.fixes_button = QPushButton(self.t("settings.fixes"))
+        self.fixes_button.setToolTip(self.t("settings.fixes_help"))
+        self.fixes_button.clicked.connect(self.edit_fixes)
+        editor_form.addRow(self.fixes_button)
+        self.editor_model.setToolTip(self.t("settings.editor_help"))
+        self.editor_active.setToolTip(self.t("settings.editor_help"))
+
+        output_group, output_form = add_group("settings.group_output")
+        output_form.addRow(label("settings.language"), self.language)
+        output_form.addRow(label("settings.pandoc_pages"), self.pandoc)
+        output_form.addRow(self.export_ocr)
+        output_form.addRow(self.notifications)
+
+        self.restore_defaults = QPushButton(self.t("settings.restore_defaults"))
+        tools_row = QHBoxLayout()
+        tools_row.addWidget(self.models_button)
+        tools_row.addStretch(1)
+        tools_row.addWidget(self.restore_defaults)
+        layout.addLayout(tools_row)
         buttons = QHBoxLayout()
         self.save_button = QPushButton(self.t("common.save"))
+        self.save_button.setObjectName("primary-action")
         self.close_button = QPushButton(self.t("common.close"))
         buttons.addStretch(1)
         buttons.addWidget(self.close_button)
@@ -1378,6 +1515,7 @@ class FirstRunDialog(QDialog):
             + "\n"
             + self.t(self.recommendation.ocr_reason)
         )
+        self.ocr_recommendation.setObjectName("recommendation")
         self.ocr_recommendation.setWordWrap(True)
         ocr_layout.addWidget(self.ocr_recommendation)
         layout.addWidget(ocr_group)
@@ -1402,6 +1540,7 @@ class FirstRunDialog(QDialog):
             + "\n"
             + self.t(self.recommendation.editor_reason)
         )
+        self.editor_recommendation.setObjectName("recommendation")
         self.editor_recommendation.setWordWrap(True)
         editor_layout.addWidget(self.editor_recommendation)
         layout.addWidget(editor_group)
@@ -1414,10 +1553,12 @@ class FirstRunDialog(QDialog):
         layout.addLayout(models_row)
         models_hint = QLabel(self.t("setup.models_hint"))
         models_hint.setWordWrap(True)
+        models_hint.setObjectName("hint-label")
         layout.addWidget(models_hint)
 
         self.skip_button = QPushButton(self.t("setup.skip"))
         self.save_button = QPushButton(self.t("setup.finish"))
+        self.save_button.setObjectName("primary-action")
         self.save_button.setDefault(True)
         buttons.addStretch(1)
         buttons.addWidget(self.skip_button)
@@ -1469,6 +1610,7 @@ class FirstRunDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        install_ux_style()
         self.setWindowTitle(f"skanLLM {__version__}")
         self.setWindowIcon(QIcon.fromTheme("skanllm"))
         self.resize(1440, 900)
@@ -1678,14 +1820,24 @@ class MainWindow(QMainWindow):
         self.reexport_button = QPushButton(self.t("main.export_action"))
         self.reexport_button.setEnabled(False)
         self.run_button = QPushButton(self.t("main.run"))
+        self.files_button.setShortcut(QKeySequence("Ctrl+O"))
+        self.files_button.setToolTip(self.t("main.choose_files_help"))
+        self.run_all_button.setShortcut(QKeySequence("Ctrl+Return"))
+        self.settings_button.setShortcut(QKeySequence("Ctrl+,"))
+        self.settings_button.setToolTip(self.t("common.settings_help"))
+        self.run_button.setToolTip(self.t("main.run_help"))
         action_row.addWidget(self.run_all_button)
         action_row.addStretch(1)
         action_row.addWidget(self.edit_button)
         action_row.addWidget(self.reexport_button)
         action_row.addWidget(self.run_button)
         self.stage_status = QLabel(self.t("main.stage_empty"))
+        self.stage_status.setObjectName("stage-status")
         self.stage_status.setWordWrap(True)
         left_layout.addWidget(self.stage_status)
+        self.inputs_help.setObjectName("hint-label")
+        self.export_help.setObjectName("hint-label")
+        self.workflow_hint.setObjectName("hint-label")
 
         self.progress_group = QGroupBox(self.t("main.progress"))
         progress_layout = QVBoxLayout(self.progress_group)
@@ -1695,6 +1847,7 @@ class MainWindow(QMainWindow):
         self.metrics_label = QLabel("")
         self.metrics_label.setWordWrap(True)
         self.queue_bar = QProgressBar()
+        self.queue_bar.setObjectName("queue-bar")
         self.queue_label = QLabel(self.t("main.queue", current=0, total=0))
         self.queue_eta = QLabel("")
         queue_row = QHBoxLayout()
@@ -1887,6 +2040,7 @@ class MainWindow(QMainWindow):
         self.settings_button.setText(self.t("common.settings"))
         self.inputs_group.setTitle(self.t("main.inputs"))
         self.files_button.setText(self.t("main.choose_files"))
+        self.files_button.setToolTip(self.t("main.choose_files_help"))
         self.folder_button.setText(self.t("main.choose_folder"))
         self.remove_button.setText(self.t("main.remove"))
         self.clear_button.setText(self.t("main.clear"))
@@ -1914,6 +2068,8 @@ class MainWindow(QMainWindow):
         self.export_help.setText(self.t("main.export_help"))
         self.run_all_button.setText(self.t("main.run_all"))
         self.run_all_button.setToolTip(self.t("main.run_all_help"))
+        self.run_button.setToolTip(self.t("main.run_help"))
+        self.settings_button.setToolTip(self.t("common.settings_help"))
         self.workflow_hint.setText(self.t("main.workflow_hint"))
         self.edit_button.setText(self.t("main.run_edit"))
         self.reexport_button.setText(self.t("main.export_action"))
@@ -1969,6 +2125,14 @@ class MainWindow(QMainWindow):
     def update_status(self) -> None:
         self.status_label.setText(model_label(self.settings))
         self.status_label.setToolTip(settings_summary(self.settings))
+
+    def set_stage_status(self, text: str, tone: str = "") -> None:
+        self.stage_status.setText(text)
+        if self.stage_status.property("tone") == tone:
+            return
+        self.stage_status.setProperty("tone", tone)
+        self.stage_status.style().unpolish(self.stage_status)
+        self.stage_status.style().polish(self.stage_status)
 
     def set_files(self, paths: list[Path]) -> None:
         self.files, self.base_dir = collect_files(paths)
@@ -2345,7 +2509,7 @@ class MainWindow(QMainWindow):
         self.pause_button.setText(self.t("main.pause"))
         self.pause_button.setEnabled(True)
         self.stage_success = False
-        self.stage_status.setText(self.t("main.stage_full"))
+        self.set_stage_status(self.t("main.stage_full"), "working")
         filename = self.filename.text().strip() or self.t("main.untitled")
         self.full_worker = FullWorker(
             list(self.files),
@@ -2386,10 +2550,11 @@ class MainWindow(QMainWindow):
         )
         self.queue_eta.setText("")
         self.progress_label.setText(self.t("messages.stage_full_done"))
-        self.stage_status.setText(
+        self.set_stage_status(
             self.t("messages.stage_exported", count=len(self.output_paths), paths=", ".join(str(path) for path in self.output_paths[:3]))
             if self.output_paths
-            else self.t("messages.stage_full_done")
+            else self.t("messages.stage_full_done"),
+            "error" if payload.get("errors") else "ok",
         )
         if payload.get("errors"):
             QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
@@ -2408,7 +2573,7 @@ class MainWindow(QMainWindow):
             "export": self.t("main.export_action"),
         }.get(stage, stage)
         self.progress_label.setText(self.t("messages.paused_full", stage=stage_label))
-        self.stage_status.setText(self.t("messages.paused_full", stage=stage_label))
+        self.set_stage_status(self.t("messages.paused_full", stage=stage_label), "working")
 
     def on_full_failed(self, message: str) -> None:
         self.stage_success = False
@@ -2485,8 +2650,9 @@ class MainWindow(QMainWindow):
         self.pause_button.setEnabled(not self.ready_files)
         self.edit_button.setEnabled(False)
         self.reexport_button.setEnabled(False)
-        self.stage_status.setText(
-            self.t("main.stage_importing") if self.ready_files else self.t("main.stage_ocr")
+        self.set_stage_status(
+            self.t("main.stage_importing") if self.ready_files else self.t("main.stage_ocr"),
+            "working",
         )
         if self.ready_files:
             self.ocr_worker = ReadyWorker(
@@ -2650,8 +2816,9 @@ class MainWindow(QMainWindow):
         self.progress_bar.setValue(100)
         self.progress_label.setText(self.t("common.ready"))
         self.metrics_label.setText(self.t("messages.export_saved", count=len(paths)))
-        self.stage_status.setText(
-            self.t("messages.stage_exported", count=len(paths), paths=", ".join(str(path) for path in paths[:3]))
+        self.set_stage_status(
+            self.t("messages.stage_exported", count=len(paths), paths=", ".join(str(path) for path in paths[:3])),
+            "ok",
         )
         self.notify(self.t("notifications.export_title"), self.t("notifications.export_body", count=len(paths)))
         self.update_stage_controls()
@@ -2829,8 +2996,8 @@ class MainWindow(QMainWindow):
                 count=count,
             )
             self.progress_label.setText(message)
-            self.stage_status.setText(message)
             self.stage_success = bool(payload.get("ok")) and not payload.get("errors")
+            self.set_stage_status(message, "ok" if self.stage_success else "error")
             if payload.get("errors"):
                 QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
             self.update_stage_controls()
@@ -2925,7 +3092,7 @@ class MainWindow(QMainWindow):
         self.set_export_controls(False)
         self.progress_bar.setRange(0, 0)
         self.progress_label.setText(self.t("messages.stage_edit_running"))
-        self.stage_status.setText(self.t("messages.stage_edit_running"))
+        self.set_stage_status(self.t("messages.stage_edit_running"), "working")
         self.stage_success = False
         self.edit_worker = EditWorker(list(self.last_export_documents), self.settings)
         self.edit_worker.progress.connect(self.on_progress)
@@ -2946,12 +3113,12 @@ class MainWindow(QMainWindow):
         )
         self.queue_eta.setText("")
         self.progress_label.setText(self.t("messages.stage_edit_done"))
-        self.stage_status.setText(self.t("messages.stage_edit_done"))
+        self.set_stage_status(self.t("messages.stage_edit_done"), "ok")
 
     def on_edit_failed(self, message: str) -> None:
         self.stage_success = False
         self.progress_label.setText(self.t("messages.error"))
-        self.stage_status.setText(self.t("messages.stage_edit_failed"))
+        self.set_stage_status(self.t("messages.stage_edit_failed"), "error")
         QMessageBox.critical(self, self.t("messages.edit_failed"), message)
 
     def edit_finished(self) -> None:

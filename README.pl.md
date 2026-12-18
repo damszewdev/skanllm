@@ -4,7 +4,7 @@
 
 Lokalny OCR skanów i PDF-ów z poprawkami skryptów, opcjonalnym redaktorem AI i eksportem do Markdown, HTML, DOCX, ODT, EPUB lub DocLang. Siedem silników działa na jednej ścieżce CPU/GPU, bez chmury i bez kluczy API — chyba że wybierzesz Chrome Lens. Licencja MIT.
 
-[English version](README.md) · [Dokumentacja CLI](docs/CLI.pl.md) · [Notatki architektury](PROJECT.md) · [Benchmark](bench/COMPARISON.md)
+[English version](README.md) · [Dokumentacja CLI](docs/CLI.pl.md) · [Notatki architektury](PROJECT.md) · [Zasady UX](docs/UX.md) · [Benchmark](bench/COMPARISON.md)
 
 ## Jak działa program
 

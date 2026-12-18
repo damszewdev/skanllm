@@ -4,7 +4,7 @@
 
 Local OCR for scans and PDFs, with script fixes, an optional AI editor and export to Markdown, HTML, DOCX, ODT, EPUB or DocLang. Seven engines run on one CPU/GPU path, no cloud and no API keys unless you choose Chrome Lens. MIT licensed.
 
-[Wersja polska](README.pl.md) · [CLI reference](docs/CLI.md) · [Architecture notes](PROJECT.md) · [Benchmark](bench/COMPARISON.md)
+[Wersja polska](README.pl.md) · [CLI reference](docs/CLI.md) · [Architecture notes](PROJECT.md) · [UX rules](docs/UX.md) · [Benchmark](bench/COMPARISON.md)
 
 ## How it works
 

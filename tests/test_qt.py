@@ -605,7 +605,8 @@ from skanllm_core import __version__ as core_version
 assert window.windowTitle() == f"skanLLM {core_version}"
 assert window.minimumWidth() >= 760
 assert window.minimumHeight() >= 680
-assert app.styleSheet() == ""
+assert app.styleSheet() != ""
+assert app.property("skanllm_ux_style") is True
 assert window.run_button.objectName() == ""
 assert not hasattr(window, "theme_button")
 assert window.format.isEnabled()
