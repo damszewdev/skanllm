@@ -22,6 +22,8 @@ strony internetowej. Wspólny styl to `UX_STYLESHEET` i `install_ux_style()` w
 | **Tesler's Law** | złożoność (grounding, DPI, równoległość, poprawki) zostaje w Ustawieniach; główny ekran prowadzi jednym przepływem OCR → AI → eksport | podział główny ekran / Ustawienia |
 | **Serial Position Effect** | akcja główna po lewej stronie paska akcji; w dialogach „Zamknij” i „Zapisz” na końcu, z „Zapisz” jako akcją domyślną | `MainWindow`, `_scroll_body` |
 | **Parkinson's Law / Pareto Principle** | domyślny pełny przebieg i automatyczne uzupełnianie nazwy/metadanych dla jednego pliku; większość pracy wymaga jednego kliknięcia | `MainWindow`, `run_all` |
+| **Empty State / Uploading media** | pusty obszar plików ma czytelny stan pusty z obsługiwanymi formatami i alternatywą „Wybierz pliki / folder”; upuszczenie plików podświetla grupę; zakładka gotowego OCR ma własny stan pusty | `HintListWidget`, `dropActive`, locale `main.drop_empty` / `main.ready_empty` |
+| **Onboarding / Multi-step form** | pasek kroków `1 · OCR → 2 · Redakcja AI → 3 · Eksport` pokazuje aktywny i ukończony etap; zakończenie pierwszego uruchomienia potwierdza zapis konfiguracji | `set_workflow_step`, `FirstRunDialog`, `main.setup_complete` |
 
 ## Zasady dla przyszłych zmian UI
 

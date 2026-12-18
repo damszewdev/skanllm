@@ -60,6 +60,17 @@ assert "primary-action" in UX_STYLESHEET
 assert "stage-status" in UX_STYLESHEET
 window.set_stage_status("Gotowe", "ok")
 assert window.stage_status.property("tone") == "ok"
+assert len(window.workflow_steps) == 3
+assert [step.property("state") for step in window.workflow_steps] == ["active", "idle", "idle"]
+window.set_workflow_step(1, {0})
+assert [step.property("state") for step in window.workflow_steps] == ["done", "active", "idle"]
+assert window.workflow_steps[0].text() == window.t("main.step_ocr")
+assert window.file_list.count() == 0
+assert window.file_list._hint.text() == window.t("main.drop_empty")
+assert window.ready_list._hint.text() == window.t("main.ready_empty")
+window._set_drop_active(True)
+assert window.inputs_group.property("dropActive") is True
+window._set_drop_active(False)
 
 settings = SettingsDialog(window.settings, window.t, window)
 titles = [group.title() for group in settings.findChildren(QGroupBox)]

@@ -184,6 +184,18 @@ QLabel#stage-status {
 QLabel#stage-status[tone="working"] { background: #eef4fa; border-color: #c7d8e8; color: #24475f; }
 QLabel#stage-status[tone="ok"] { background: #edf6ea; border-color: #bfd7b7; color: #2e5b25; }
 QLabel#stage-status[tone="error"] { background: #fbeeea; border-color: #e6c2b8; color: #9b342b; }
+QLabel#workflow-step {
+    background: #eee9dd;
+    border: 1px solid #ddd6c7;
+    border-radius: 10px;
+    padding: 3px 9px;
+    color: #6a6356;
+    font-size: 12px;
+}
+QLabel#workflow-step[state="active"] { background: #e6eef6; border-color: #2b5f94; color: #1f4c78; font-weight: 700; }
+QLabel#workflow-step[state="done"] { background: #edf6ea; border-color: #bfd7b7; color: #2e5b25; }
+QLabel#drop-hint { color: #6a6356; background: transparent; padding: 10px; }
+QGroupBox#inputs-group[dropActive="true"] { border: 2px solid #2b5f94; background: #eef4fa; }
 """
 
 
@@ -195,6 +207,35 @@ def install_ux_style(app: QApplication | None = None) -> None:
         return
     app.setStyleSheet(UX_STYLESHEET)
     app.setProperty("skanllm_ux_style", True)
+
+
+class HintListWidget(QListWidget):
+    """List with a centered empty-state hint when it contains no rows."""
+
+    def __init__(self, hint: str, parent: QWidget | None = None):
+        super().__init__(parent)
+        self._hint = QLabel(hint, self.viewport())
+        self._hint.setObjectName("drop-hint")
+        self._hint.setAlignment(Qt.AlignCenter)
+        self._hint.setWordWrap(True)
+        self._hint.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.model().rowsInserted.connect(self._sync_hint)
+        self.model().rowsRemoved.connect(self._sync_hint)
+        self.model().modelReset.connect(self._sync_hint)
+        self._sync_hint()
+
+    def set_hint_text(self, hint: str) -> None:
+        self._hint.setText(hint)
+
+    def _sync_hint(self, *_args) -> None:
+        self._hint.setGeometry(self.viewport().rect().adjusted(14, 14, -14, -14))
+        self._hint.setVisible(self.count() == 0)
+        if self.count() == 0:
+            self._hint.raise_()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._sync_hint()
 
 
 def metadata_type_label(translator: Translator, kind: str) -> str:
@@ -1661,6 +1702,15 @@ class MainWindow(QMainWindow):
         self.status_label.setMaximumWidth(420)
         self.settings_button = QPushButton(self.t("common.settings"))
         header.addWidget(self.brand)
+        header.addSpacing(12)
+        self.workflow_steps: list[QLabel] = []
+        for key in ("main.step_ocr", "main.step_edit", "main.step_export"):
+            step = QLabel(self.t(key))
+            step.setObjectName("workflow-step")
+            step.setProperty("state", "idle")
+            self.workflow_steps.append(step)
+            header.addWidget(step)
+        header.addSpacing(4)
         header.addStretch(1)
         header.addWidget(self.status_label)
         header.addWidget(self.settings_button)
@@ -1679,7 +1729,7 @@ class MainWindow(QMainWindow):
         self.inputs_group = QGroupBox(self.t("main.inputs"))
         self.inputs_group.setObjectName("inputs-group")
         input_layout = QVBoxLayout(self.inputs_group)
-        self.file_list = QListWidget()
+        self.file_list = HintListWidget(self.t("main.drop_empty"))
         self.file_list.setSelectionMode(QListWidget.ExtendedSelection)
         self.file_list.setWordWrap(True)
         self.file_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -1705,7 +1755,7 @@ class MainWindow(QMainWindow):
         ready_tab = QWidget()
         ready_layout = QVBoxLayout(ready_tab)
         ready_layout.setContentsMargins(0, 6, 0, 0)
-        self.ready_list = QListWidget()
+        self.ready_list = HintListWidget(self.t("main.ready_empty"))
         self.ready_list.setSelectionMode(QListWidget.ExtendedSelection)
         self.ready_list.setWordWrap(True)
         self.ready_list.setAlternatingRowColors(True)
@@ -1917,6 +1967,7 @@ class MainWindow(QMainWindow):
         # Progress and result carry no critical controls, so they get at most ~40% width.
         right.setMaximumWidth(820)
         body.addWidget(right, 2)
+        self.set_workflow_step(0)
 
         self.files_button.clicked.connect(self.choose_files)
         self.folder_button.clicked.connect(self.choose_folder)
@@ -2050,6 +2101,10 @@ class MainWindow(QMainWindow):
         self.session_resume_button.setText(self.t("main.session_resume"))
         self.session_ready_button.setText(self.t("main.session_ready"))
         self.inputs_help.setText(self.t("main.inputs_help"))
+        self.file_list.set_hint_text(self.t("main.drop_empty"))
+        self.ready_list.set_hint_text(self.t("main.ready_empty"))
+        for index, key in enumerate(("main.step_ocr", "main.step_edit", "main.step_export")):
+            self.workflow_steps[index].setText(self.t(key))
         self.input_tabs.setTabText(0, self.t("main.tab_ocr"))
         self.input_tabs.setTabText(1, self.t("main.tab_ready"))
         self.input_tabs.setTabText(2, self.t("main.tab_session"))
@@ -2100,6 +2155,7 @@ class MainWindow(QMainWindow):
         accepted = bool(dialog.exec())
         if accepted:
             self.apply_settings(dialog.values())
+            self.set_stage_status(self.t("main.setup_complete"), "ok")
         mark_setup_done()
         return accepted
 
@@ -2134,6 +2190,27 @@ class MainWindow(QMainWindow):
         self.stage_status.style().unpolish(self.stage_status)
         self.stage_status.style().polish(self.stage_status)
 
+    def set_workflow_step(self, active: int, done: set[int] | tuple[int, ...] = ()) -> None:
+        for index, step in enumerate(self.workflow_steps):
+            if index in done or (active >= 0 and index < active):
+                state = "done"
+            elif index == active:
+                state = "active"
+            else:
+                state = "idle"
+            if step.property("state") == state:
+                continue
+            step.setProperty("state", state)
+            step.style().unpolish(step)
+            step.style().polish(step)
+
+    def _set_drop_active(self, active: bool) -> None:
+        if self.inputs_group.property("dropActive") is active:
+            return
+        self.inputs_group.setProperty("dropActive", active)
+        self.inputs_group.style().unpolish(self.inputs_group)
+        self.inputs_group.style().polish(self.inputs_group)
+
     def set_files(self, paths: list[Path]) -> None:
         self.files, self.base_dir = collect_files(paths)
         self.file_list.clear()
@@ -2153,6 +2230,7 @@ class MainWindow(QMainWindow):
             self.filename.setText(auto_filename)
             self.auto_filename = auto_filename or None
         self.run_button.setEnabled(bool(self.files) and not (self.ocr_worker and self.ocr_worker.isRunning()))
+        self.set_workflow_step(0)
         self.update_run_label()
 
     def is_working(self) -> bool:
@@ -2295,10 +2373,16 @@ class MainWindow(QMainWindow):
         self.set_files(remaining)
 
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
-        if event.mimeData().hasUrls():
+        if event.mimeData().hasUrls() and not self.is_working():
+            self._set_drop_active(True)
             event.acceptProposedAction()
 
+    def dragLeaveEvent(self, event) -> None:
+        self._set_drop_active(False)
+        super().dragLeaveEvent(event)
+
     def dropEvent(self, event: QDropEvent) -> None:
+        self._set_drop_active(False)
         if self.is_working():
             QMessageBox.warning(self, self.t("messages.server_busy"), self.t("messages.server_busy_detail"))
             event.ignore()
@@ -2509,6 +2593,7 @@ class MainWindow(QMainWindow):
         self.pause_button.setText(self.t("main.pause"))
         self.pause_button.setEnabled(True)
         self.stage_success = False
+        self.set_workflow_step(0)
         self.set_stage_status(self.t("main.stage_full"), "working")
         filename = self.filename.text().strip() or self.t("main.untitled")
         self.full_worker = FullWorker(
@@ -2556,6 +2641,7 @@ class MainWindow(QMainWindow):
             else self.t("messages.stage_full_done"),
             "error" if payload.get("errors") else "ok",
         )
+        self.set_workflow_step(2 if payload.get("errors") else -1, {0, 1})
         if payload.get("errors"):
             QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
         self.update_stage_controls()
@@ -2574,6 +2660,7 @@ class MainWindow(QMainWindow):
         }.get(stage, stage)
         self.progress_label.setText(self.t("messages.paused_full", stage=stage_label))
         self.set_stage_status(self.t("messages.paused_full", stage=stage_label), "working")
+        self.set_workflow_step({"ocr": 0, "edit": 1, "export": 2}.get(stage, 0))
 
     def on_full_failed(self, message: str) -> None:
         self.stage_success = False
@@ -2650,6 +2737,7 @@ class MainWindow(QMainWindow):
         self.pause_button.setEnabled(not self.ready_files)
         self.edit_button.setEnabled(False)
         self.reexport_button.setEnabled(False)
+        self.set_workflow_step(0)
         self.set_stage_status(
             self.t("main.stage_importing") if self.ready_files else self.t("main.stage_ocr"),
             "working",
@@ -2694,6 +2782,8 @@ class MainWindow(QMainWindow):
         if len(self.ready_files) == 1:
             self.apply_ready_metadata(self.ready_files[0])
         self.run_button.setEnabled(bool(self.files or self.ready_files) and not self.is_working())
+        if self.ready_files:
+            self.set_workflow_step(1, {0})
 
     def refresh_ready_list(self) -> None:
         self.ready_list.clear()
@@ -2722,6 +2812,7 @@ class MainWindow(QMainWindow):
         self.ready_files = []
         self.refresh_ready_list()
         self.run_button.setEnabled(bool(self.files))
+        self.set_workflow_step(0)
 
     def apply_ready_metadata(self, path: Path) -> None:
         """Fill filename, document type and metadata from a single ready artifact."""
@@ -2820,6 +2911,7 @@ class MainWindow(QMainWindow):
             self.t("messages.stage_exported", count=len(paths), paths=", ".join(str(path) for path in paths[:3])),
             "ok",
         )
+        self.set_workflow_step(-1, {0, 1, 2})
         self.notify(self.t("notifications.export_title"), self.t("notifications.export_body", count=len(paths)))
         self.update_stage_controls()
         self._maybe_after_finish()
@@ -2998,6 +3090,8 @@ class MainWindow(QMainWindow):
             self.progress_label.setText(message)
             self.stage_success = bool(payload.get("ok")) and not payload.get("errors")
             self.set_stage_status(message, "ok" if self.stage_success else "error")
+            if self.stage_success:
+                self.set_workflow_step(1, {0})
             if payload.get("errors"):
                 QMessageBox.warning(self, self.t("messages.partial_result"), "\n".join(payload["errors"]))
             self.update_stage_controls()
@@ -3094,6 +3188,7 @@ class MainWindow(QMainWindow):
         self.progress_label.setText(self.t("messages.stage_edit_running"))
         self.set_stage_status(self.t("messages.stage_edit_running"), "working")
         self.stage_success = False
+        self.set_workflow_step(1, {0})
         self.edit_worker = EditWorker(list(self.last_export_documents), self.settings)
         self.edit_worker.progress.connect(self.on_progress)
         self.edit_worker.result.connect(self.on_edit_result)
@@ -3114,11 +3209,13 @@ class MainWindow(QMainWindow):
         self.queue_eta.setText("")
         self.progress_label.setText(self.t("messages.stage_edit_done"))
         self.set_stage_status(self.t("messages.stage_edit_done"), "ok")
+        self.set_workflow_step(2, {0, 1})
 
     def on_edit_failed(self, message: str) -> None:
         self.stage_success = False
         self.progress_label.setText(self.t("messages.error"))
         self.set_stage_status(self.t("messages.stage_edit_failed"), "error")
+        self.set_workflow_step(1, {0})
         QMessageBox.critical(self, self.t("messages.edit_failed"), message)
 
     def edit_finished(self) -> None:
