@@ -29,6 +29,7 @@
   "main.metadata_edit": "Edit",
   "main.output_folder": "Output folder",
   "main.export_help": "HTML is self-contained and can be edited after closing the app. You can also export the same result in another format without running OCR again.",
+  "main.export_pdf_help": "PDF with OCR layer uses the raw OCR text and the source scans (PDF, DjVu, images). Without batch all session files go into one PDF; in batch every image and document gets its own PDF.",
   "main.reexport": "Export again",
   "main.run": "Run OCR",
   "main.run_help": "Run OCR only — without AI editing and export.",

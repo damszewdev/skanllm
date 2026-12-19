@@ -349,6 +349,8 @@ assert "ETA kolejki" in window.queue_eta.text(), window.queue_eta.text()
 window.update_queue_eta(None)
 assert window.queue_eta.text() == "", window.queue_eta.text()
 assert window.format.findData("pdf") >= 0
+window.format.setCurrentIndex(window.format.findData("pdf"))
+assert window.export_help.text() == window.t("main.export_pdf_help"), window.export_help.text()
 window.on_progress({"type": "pdf-progress", "name": "wynik", "current": 2, "total": 5})
 assert "2/5" in window.progress_label.text(), window.progress_label.text()
 window.close()
@@ -936,6 +938,19 @@ with TemporaryDirectory() as directory:
     window.format.setCurrentIndex(window.format.findData("markdown"))
     assert window.export_again() == [root / "export" / "scan.md"]
     window.output_paths = [root / "export" / "scan.md"]
+
+    window.batch.setChecked(False)
+    window.format.setCurrentIndex(window.format.findData("pdf"))
+    assert window.export_help.text() == window.t("main.export_pdf_help")
+    pdf_target = root / "export" / "polaczony.pdf"
+    with patch("skanllm_app.qt.export_bundle", return_value=pdf_target) as export:
+        assert window.export_again() == [pdf_target]
+    assert export.call_args.args[1:4] == (root, "pdf", "polaczony")
+    from skanllm_core.i18n import Translator
+    window.t = Translator("en")
+    window.retranslate_ui()
+    assert window.format.itemText(window.format.findData("pdf")) == window.t("main.format_pdf")
+    assert window.export_help.text() == window.t("main.export_pdf_help")
 window.close()
 app.processEvents()
 """

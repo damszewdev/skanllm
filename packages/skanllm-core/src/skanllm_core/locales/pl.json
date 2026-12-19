@@ -29,6 +29,7 @@
   "main.metadata_edit": "Wypełnij",
   "main.output_folder": "Folder wyników",
   "main.export_help": "HTML jest samodzielny i można go redagować po zamknięciu aplikacji. Ten sam wynik możesz też wyeksportować w innym formacie bez ponownego OCR.",
+  "main.export_pdf_help": "PDF z warstwą OCR używa surowego tekstu OCR i źródłowych skanów (PDF, DjVu, obrazy). Bez batch wszystkie pliki sesji trafiają do jednego PDF; w batch każdy obraz i dokument dostaje osobny PDF.",
   "main.reexport": "Eksportuj ponownie",
   "main.run": "Uruchom OCR",
   "main.run_help": "Uruchom tylko OCR — bez redakcji AI i eksportu.",

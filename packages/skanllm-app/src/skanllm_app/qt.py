@@ -68,7 +68,7 @@ from skanllm_core.pipeline import (
 )
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".tif", ".tiff", ".bmp"}
-FORMATS = {"markdown": "md", "html": "html", "docx": "docx", "odt": "odt", "epub": "epub", "doclang": "dclg"}
+FORMATS = {"markdown": "md", "html": "html", "pdf": "pdf", "docx": "docx", "odt": "odt", "epub": "epub", "doclang": "dclg"}
 METADATA_TYPES = (
     ("", "metadata.none"),
     ("book", "metadata.book"),
@@ -1983,6 +1983,7 @@ class MainWindow(QMainWindow):
         self.output_button.clicked.connect(self.choose_output)
         self.batch.toggled.connect(lambda checked: self.filename.setEnabled(not checked))
         self.metadata_type.currentIndexChanged.connect(self.update_metadata_kind)
+        self.format.currentIndexChanged.connect(self.update_export_help)
         self.metadata_button.clicked.connect(self.edit_metadata)
         self.run_all_button.clicked.connect(self.run_all)
         self.edit_button.clicked.connect(self.run_edit)
@@ -2117,11 +2118,14 @@ class MainWindow(QMainWindow):
         html_index = self.format.findData("html")
         if html_index >= 0:
             self.format.setItemText(html_index, self.t("main.format_html"))
+        pdf_index = self.format.findData("pdf")
+        if pdf_index >= 0:
+            self.format.setItemText(pdf_index, self.t("main.format_pdf"))
         self.mode_label.setText(self.t("main.mode"))
         self.name_label.setText(self.t("main.name"))
         self.metadata_label.setText(self.t("main.metadata"))
         self.output_label.setText(self.t("main.output_folder"))
-        self.export_help.setText(self.t("main.export_help"))
+        self.update_export_help()
         self.run_all_button.setText(self.t("main.run_all"))
         self.run_all_button.setToolTip(self.t("main.run_all_help"))
         self.run_button.setToolTip(self.t("main.run_help"))
@@ -2398,6 +2402,10 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, self.t("messages.server_busy"), self.t("messages.server_busy_detail"))
             return
         SettingsDialog(self.settings, self.t, self).exec()
+
+    def update_export_help(self) -> None:
+        key = "main.export_pdf_help" if self.format.currentData() == "pdf" else "main.export_help"
+        self.export_help.setText(self.t(key))
 
     def update_metadata_kind(self) -> None:
         kind = self.metadata_type.currentData()
