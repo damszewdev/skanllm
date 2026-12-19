@@ -7,9 +7,18 @@ The CLI exposes the same stages as the desktop app: OCR (or import ready HTML/Do
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e '.[pdf]'               # minimal backend CLI (pdf optional)
-.venv/bin/pip install -e packages/skanllm-qt    # Qt frontend
 .venv/bin/skanllm --help
+```
+
+The desktop frontends live in separate repositories:
+
+```bash
+# Qt frontend (damszewdev/skanllm-qt)
+.venv/bin/pip install -e '../skanllm-qt'
 .venv/bin/skanllm-qt
+
+# NativeShell frontend (damszewdev/skanllm-nativeshell)
+cd ../skanllm-nativeshell && nsh check && nsh test && nsh run
 ```
 
 In the AppImage the `skanllm` backend CLI and `skanllm-qt` UI are exposed directly; no arguments opens the Qt UI, arguments run the backend CLI:
@@ -20,7 +29,7 @@ In the AppImage the `skanllm` backend CLI and `skanllm-qt` UI are exposed direct
 ./skanllm-0.5.3-x86_64.AppImage ocr document.pdf --format pdf --events
 ```
 
-Inside the AppImage `skanllm-qt` opens the Qt UI. The NativeShell frontend lives in `packages/skanllm-nativeshell` (`nsh run`, `nsh test`, `nsh package --target linux`); its desktop name stays `skanLLM`.
+Inside the AppImage `skanllm-qt` opens the Qt UI. The NativeShell frontend is in [`damszewdev/skanllm-nativeshell`](https://github.com/damszewdev/skanllm-nativeshell) (`nsh run`, `nsh test`, `sh scripts/package.sh`); its desktop name stays `skanLLM`.
 
 ## Typical workflows
 
@@ -62,7 +71,7 @@ skanllm export book.dclg -o final --format html
 | `shrink` | Rewrite an old PNG-heavy `.dclg` with smaller page images. |
 | `doclang` | Convert `.dclg` to HTML or a Pandoc format. |
 
-The Qt frontend is the separate `skanllm-qt` command; the NativeShell frontend is `packages/skanllm-nativeshell`.
+The Qt frontend is the separate `skanllm-qt` command in [`damszewdev/skanllm-qt`](https://github.com/damszewdev/skanllm-qt); the NativeShell frontend is [`damszewdev/skanllm-nativeshell`](https://github.com/damszewdev/skanllm-nativeshell).
 
 ## `skanllm ocr` options
 

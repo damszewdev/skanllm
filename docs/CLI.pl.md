@@ -7,9 +7,18 @@ Linia poleceń udostępnia te same etapy co aplikacja desktopowa: OCR (albo wczy
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e '.[pdf]'               # minimalny backend CLI (pdf opcjonalnie)
-.venv/bin/pip install -e packages/skanllm-qt    # frontend Qt
 .venv/bin/skanllm --help
+```
+
+Frontendy desktopowe są w osobnych repozytoriach:
+
+```bash
+# frontend Qt (damszewdev/skanllm-qt)
+.venv/bin/pip install -e '../skanllm-qt'
 .venv/bin/skanllm-qt
+
+# frontend NativeShell (damszewdev/skanllm-nativeshell)
+cd ../skanllm-nativeshell && nsh check && nsh test && nsh run
 ```
 
 W AppImage polecenia `skanllm` (backend CLI) i `skanllm-qt` (UI Qt) są dostępne wprost; bez argumentów otwiera się UI Qt, argumenty trafiają do backendu:
@@ -20,7 +29,7 @@ W AppImage polecenia `skanllm` (backend CLI) i `skanllm-qt` (UI Qt) są dostępn
 ./skanllm-0.5.3-x86_64.AppImage ocr dokument.pdf --format pdf --events
 ```
 
-W AppImage `skanllm-qt` otwiera UI Qt. Frontend NativeShell mieszka w `packages/skanllm-nativeshell` (`nsh run`, `nsh test`, `nsh package --target linux`); jego nazwa w menu to nadal `skanLLM`.
+W AppImage `skanllm-qt` otwiera UI Qt. Frontend NativeShell jest w [`damszewdev/skanllm-nativeshell`](https://github.com/damszewdev/skanllm-nativeshell) (`nsh run`, `nsh test`, `sh scripts/package.sh`); jego nazwa w menu to nadal `skanLLM`.
 
 ## Typowe scenariusze
 
@@ -62,7 +71,7 @@ skanllm export ksiazka.dclg -o final --format html
 | `shrink` | Zapisz stary `.dclg` z mniejszymi obrazami stron. |
 | `doclang` | Konwertuj `.dclg` do HTML lub formatu Pandoc. |
 
-Frontend Qt to osobne polecenie `skanllm-qt`; frontend NativeShell to `packages/skanllm-nativeshell`.
+Frontend Qt to osobne polecenie `skanllm-qt` w [`damszewdev/skanllm-qt`](https://github.com/damszewdev/skanllm-qt); frontend NativeShell to [`damszewdev/skanllm-nativeshell`](https://github.com/damszewdev/skanllm-nativeshell).
 
 ## Opcje `skanllm ocr`
 

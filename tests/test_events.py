@@ -40,11 +40,6 @@ class ProgressEventTests(unittest.TestCase):
         self.assertTrue(found)
         self.assertEqual(found - events.EVENT_TYPES, set())
 
-    def test_desktop_renders_every_progress_event(self):
-        source = (PACKAGES / "skanllm-qt/src/skanllm_qt/qt.py").read_text(encoding="utf-8")
-        for kind in sorted(events.PROGRESS_EVENTS):
-            self.assertIn(f'"{kind}"', source, kind)
-
     def test_validate_accepts_a_complete_event(self):
         event = events.validate(
             {"type": events.PAGE_PROGRESS, "index": 0, "name": "a.pdf", "processed_pages": 1, "total_pages": 2}
