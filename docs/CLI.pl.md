@@ -50,7 +50,7 @@ skanllm export ksiazka.dclg -o final --format html
 | `ready INPUT...` | Wczytaj `.html`/`.htm`/`.dclg` jako jeden dokument, popraw/edytuj/wyeksportuj. |
 | `edit INPUT...` | To samo co `ready`; obsługuje `--no-edit`, `--no-fix`, `--no-export`. |
 | `export INPUT...` | Konwersja gotowego HTML/DocLang bez OCR, poprawek i redaktora. |
-| `serve` | Uruchom serwer Surya lub LightOnOCR przez Ramalemę. |
+| `serve` | Uruchom serwer Surya, LightOnOCR lub Chandra przez Ramalemę. |
 | `stop` | Zatrzymaj kontener Ramalama używany przez skanLLM. |
 | `models list/install/remove` | Pokaż, pobierz i usuń modele OCR/redaktora. |
 | `doctor` | Sprawdź Ramalamę, Podman/Docker, serwer, silniki i ONNX Runtime. |
@@ -65,7 +65,7 @@ skanllm export ksiazka.dclg -o final --format html
 
 | Opcja | Znaczenie |
 | --- | --- |
-| `--engine surya, lighton, chrome-lens, ocria, paddle, pleias, pleias-extended` | Silnik OCR; domyślnie `surya`. |
+| `--engine surya, lighton, chandra, chrome-lens, ocria, paddle, pleias, pleias-extended` | Silnik OCR; domyślnie `surya`. |
 | `--model MODEL` | Referencja modelu; domyślnie zależna od silnika. |
 | `--url URL` | Serwer OCR/redaktora; domyślnie `http://127.0.0.1:8080/v1` lub `SURYA_INFERENCE_URL`. |
 | `--dpi N` | DPI renderowania PDF/DjVu; domyślnie 192. |
@@ -119,12 +119,13 @@ skanllm models install nanbeige-4.3-3b
 skanllm models remove lighton
 ```
 
-Nazwy: `surya`, `lighton`, `ocria`, `paddle`, `pleias`, `pleias-extended`, `lfm3-1.7b`, `nanbeige-4.3-3b` lub pełna referencja modelu (np. `hf://…`). OCRia-nano wymaga jawnego `--accept-license` (licencja LlamaIndex). Pakiety Pleias to przypięte pobrania ONNX z Hugging Face (~110 MB i ~233 MB) i nie wymagają serwera.
+Nazwy: `surya`, `lighton`, `chandra`, `ocria`, `paddle`, `pleias`, `pleias-extended`, `lfm3-1.7b`, `nanbeige-4.3-3b` lub pełna referencja modelu (np. `hf://…`). OCRia-nano wymaga jawnego `--accept-license` (licencja LlamaIndex). Pakiety Pleias to przypięte pobrania ONNX z Hugging Face (~110 MB i ~233 MB) i nie wymagają serwera.
 
 | Silnik | `--engine` | Wymagania | Uwagi |
 | --- | --- | --- | --- |
 | Surya 2.5 Q8_0 | `surya` | serwer Ramalama (`serve --detach`) | Domyślny; układ + grounding. |
 | LightOnOCR 3 Q4_K_M | `lighton` | `serve --model '<referencja LightOnOCR>'` | Tekst/reflow lub bloki z grounding; użyj tego samego `--model`. |
+| Chandra OCR 2 IQ4_NL | `chandra` | `serve --model '<referencja Chandra>'` | Bloki układu, tabele, wzory, grounding; spekulacja MTP; użyj tego samego `--model`. |
 | Chrome Lens | `chrome-lens` | `chrome-lens-py` + sieć | Chmura; obrazy trafiają do Google; bez serwera. |
 | OCRia-nano | `ocria` | runtime/models LiteParse | CPU; `models install ocria --accept-license`. |
 | PaddleOCR | `paddle` | modele PaddleOCR + ONNX Runtime | CPU; układ + detekcja + rozpoznawanie; bez serwera/chmury. |
@@ -135,11 +136,12 @@ Poza AppImage ONNX Runtime musi być dostępny dla PaddleOCR/Pleias; zainstaluj 
 
 ## `skanllm serve` / `stop`
 
-Uruchamia serwer Surya lub LightOnOCR przez Ramalemę. Opcje: `--detach`, `--port`, `--model`, `--mtp/--no-mtp`, `--ctx-size`, `--parallel`, `--backend auto|vulkan|rocm`, `--ngl`, `--pull always|missing|never|newer`, `--model-draft`, `--spec-type`.
+Uruchamia serwer Surya, LightOnOCR lub Chandra przez Ramalemę. Opcje: `--detach`, `--port`, `--model`, `--mtp/--no-mtp`, `--ctx-size`, `--parallel`, `--backend auto|vulkan|rocm`, `--ngl`, `--pull always|missing|never|newer`, `--image`, `--model-draft`, `--spec-type`. Chandra domyślnie używa `ghcr.io/ggml-org/llama.cpp:full-vulkan` (albo `full-rocm`), bo kwant IQ wymaga nowszego llama.cpp niż ma Ramalama 0.26; `--image` pozwala go nadpisać.
 
 ```bash
 skanllm serve --detach
 skanllm serve --detach --model 'hf://prithivMLmods/LightOnOCR-3-0.8B-MTP-Repacked:Q4_K_M'
+skanllm serve --detach --model 'hf://prithivMLmods/chandra-ocr-2-IQ-GGUF:IQ4_NL'
 skanllm stop
 ```
 
@@ -158,7 +160,7 @@ Pojedynczy plik daje `export/<nazwa>.<format>` (dla folderu `index.md` w środku
 | `2` | Nieprawidłowe argumenty wiersza poleceń. |
 | `130` | Przerwano Ctrl+C. |
 
-- **`Serwer OCR nie odpowiada`** — uruchom `skanllm serve --detach` dla Suryi albo LightOnOCR z pasującym `--model`.
+- **`Serwer OCR nie odpowiada`** — uruchom `skanllm serve --detach` dla Suryi albo LightOnOCR/Chandra z pasującym `--model`.
 - **Brak modeli PaddleOCR/Pleias** — uruchom `skanllm models install paddle` / `pleias` / `pleias-extended` lub zainstaluj w Ustawienia → Modele.
 - **`Brak biblioteki ONNX Runtime`** — użyj AppImage lub ustaw `SKANLLM_ONNXRUNTIME_LIB`.
 - **Chrome Lens** — wysyła obrazy stron do Google; nie używaj do dokumentów poufnych.

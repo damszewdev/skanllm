@@ -2,7 +2,7 @@
 
 [![Build AppImage](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml/badge.svg)](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml)
 
-Lokalny OCR skanów i PDF-ów z poprawkami skryptów, opcjonalnym redaktorem AI i eksportem do Markdown, HTML, DOCX, ODT, EPUB lub DocLang. Siedem silników działa na jednej ścieżce CPU/GPU, bez chmury i bez kluczy API — chyba że wybierzesz Chrome Lens. Licencja MIT.
+Lokalny OCR skanów i PDF-ów z poprawkami skryptów, opcjonalnym redaktorem AI i eksportem do Markdown, HTML, DOCX, ODT, EPUB lub DocLang. Osiem silników działa na jednej ścieżce CPU/GPU, bez chmury i bez kluczy API — chyba że wybierzesz Chrome Lens. Licencja MIT.
 
 [English version](README.md) · [Dokumentacja CLI](docs/CLI.pl.md) · [Notatki architektury](PROJECT.md) · [Zasady UX](docs/UX.md) · [Benchmark](bench/COMPARISON.md)
 
@@ -14,7 +14,7 @@ Lokalny OCR skanów i PDF-ów z poprawkami skryptów, opcjonalnym redaktorem AI 
 
 ## Szybki start
 
-Wymagania: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ oraz Podman/Docker dla Suryi/LightOnOCR; GPU jest opcjonalne. Dla OCRia/PaddleOCR/Pleias wystarczą Python i ONNX Runtime (biblioteka jest w AppImage).
+Wymagania: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ oraz Podman/Docker dla Suryi/LightOnOCR/Chandra; GPU jest opcjonalne. Dla OCRia/PaddleOCR/Pleias wystarczą Python i ONNX Runtime (biblioteka jest w AppImage).
 
 ```bash
 python3 -m venv .venv
@@ -54,13 +54,14 @@ Obsługiwane wejścia: PDF, DjVu, PNG, JPG/JPEG, GIF, WEBP, TIFF/TIF, BMP. Folde
 | --- | --- | --- | --- |
 | **Surya 2.5 Q8_0** (domyślny) | `surya` | Ramalama, lokalnie | Układ, dekoder tabel, wycinki ilustracji (grounding) |
 | **LightOnOCR 3 Q4_K_M** | `lighton` | Ramalama, lokalnie | Tekst/reflow albo bloki z grounding; spekulacja MTP |
+| **Chandra OCR 2 IQ4_NL** | `chandra` | Ramalama, lokalnie | Bloki układu, tabele, wzory i 90+ języków; spekulacja MTP |
 | **Chrome Lens** | `chrome-lens` | Chmura, obrazy trafiają do Google | Geometria akapitów, bez groundingu |
 | **OCRia-nano** | `ocria` | Brak, CPU | Runtime LiteParse; instalacja z `--accept-license` (~134 MB) |
 | **PaddleOCR** | `paddle` | Brak, CPU ONNX | Układ + detekcja + rozpoznawanie (~270 MB) |
 | **Pleias-OCR** | `pleias` | Brak, CPU ONNX | Modularny model 28M (~110 MB) |
 | **Pleias-OCR-Extended** | `pleias-extended` | Brak, CPU ONNX | 60M + leniwe czytniki pisma odręcznego/specjalistyczne (~233 MB) |
 
-Modele pobierzesz i usuniesz w Ustawienia → Modele albo przez `skanllm models`. AppImage zawiera bibliotekę ONNX Runtime C; ze źródeł zainstaluj ONNX Runtime lub wskaż `SKANLLM_ONNXRUNTIME_LIB=/ścieżka/libonnxruntime.so`. Domyślne DPI renderowania PDF to 192 (`--dpi`). Grounding jest domyślnie włączony tam, gdzie jest obsługiwany (ilustracje Suryi, obrazy LightOnOCR). Redaktor AI używa domyślnie **LFM3 1.7B** albo **Nanbeige 4.3 3B**; długie książki są edytowane w blokach po 300 stron (`SKANLLM_LLM_MAX_PAGES`, `0` wyłącza poprawki LLM).
+Modele pobierzesz i usuniesz w Ustawienia → Modele albo przez `skanllm models`. AppImage zawiera bibliotekę ONNX Runtime C; ze źródeł zainstaluj ONNX Runtime lub wskaż `SKANLLM_ONNXRUNTIME_LIB=/ścieżka/libonnxruntime.so`. Domyślne DPI renderowania PDF to 192 (`--dpi`). Grounding jest domyślnie włączony tam, gdzie jest obsługiwany (ilustracje Suryi, obrazy LightOnOCR i Chandra). Redaktor AI używa domyślnie **LFM3 1.7B** albo **Nanbeige 4.3 3B**; długie książki są edytowane w blokach po 300 stron (`SKANLLM_LLM_MAX_PAGES`, `0` wyłącza poprawki LLM).
 
 ## Formaty, edycja i ponowny eksport
 
@@ -86,4 +87,4 @@ Wydania zawierają tylko AppImage: zbuduj przez `scripts/build_appimage.sh` lub 
 
 ## Licencja
 
-Kod jest na licencji MIT ([`LICENSE`](LICENSE)). Kod Suryi — Apache 2.0, a wagi GGUF mają zmodyfikowaną licencję OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 — Apache 2.0; pakiety Pleias-OCR — MIT; ONNX Runtime — MIT. OCR może się mylić — wynik zweryfikuj przed publikacją.
+Kod jest na licencji MIT ([`LICENSE`](LICENSE)). Kod Suryi — Apache 2.0, a wagi GGUF mają zmodyfikowaną licencję OpenRAIL-M; wagi Chandra OCR 2 — OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 — Apache 2.0; pakiety Pleias-OCR — MIT; ONNX Runtime — MIT. OCR może się mylić — wynik zweryfikuj przed publikacją.

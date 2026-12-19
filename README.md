@@ -2,7 +2,7 @@
 
 [![Build AppImage](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml/badge.svg)](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml)
 
-Local OCR for scans and PDFs, with script fixes, an optional AI editor and export to Markdown, HTML, DOCX, ODT, EPUB or DocLang. Seven engines run on one CPU/GPU path, no cloud and no API keys unless you choose Chrome Lens. MIT licensed.
+Local OCR for scans and PDFs, with script fixes, an optional AI editor and export to Markdown, HTML, DOCX, ODT, EPUB or DocLang. Eight engines run on one CPU/GPU path, no cloud and no API keys unless you choose Chrome Lens. MIT licensed.
 
 [Wersja polska](README.pl.md) · [CLI reference](docs/CLI.md) · [Architecture notes](PROJECT.md) · [UX rules](docs/UX.md) · [Benchmark](bench/COMPARISON.md)
 
@@ -14,7 +14,7 @@ Local OCR for scans and PDFs, with script fixes, an optional AI editor and expor
 
 ## Quick start
 
-Requirements: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ and Podman/Docker for Surya/LightOnOCR; a GPU is optional. For OCRia/PaddleOCR/Pleias only Python + ONNX Runtime (bundled in the AppImage) are needed.
+Requirements: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ and Podman/Docker for Surya/LightOnOCR/Chandra; a GPU is optional. For OCRia/PaddleOCR/Pleias only Python + ONNX Runtime (bundled in the AppImage) are needed.
 
 ```bash
 python3 -m venv .venv
@@ -54,13 +54,14 @@ Input formats: PDF, DjVu, PNG, JPG/JPEG, GIF, WEBP, TIFF/TIF, BMP. A folder prod
 | --- | --- | --- | --- |
 | **Surya 2.5 Q8_0** (default) | `surya` | Ramalama, local | Layout, table decoder, grounding crops |
 | **LightOnOCR 3 Q4_K_M** | `lighton` | Ramalama, local | Text/reflow or grounded blocks; MTP speculation |
+| **Chandra OCR 2 IQ4_NL** | `chandra` | Ramalama, local | Layout blocks, tables, math and 90+ languages; MTP speculation |
 | **Chrome Lens** | `chrome-lens` | Cloud, images go to Google | Detailed paragraph geometry, no grounding |
 | **OCRia-nano** | `ocria` | None, CPU | LiteParse runtime; install with `--accept-license` (~134 MB) |
 | **PaddleOCR** | `paddle` | None, CPU ONNX | Layout + detection + recognition (~270 MB) |
 | **Pleias-OCR** | `pleias` | None, CPU ONNX | 28M modular model (~110 MB) |
 | **Pleias-OCR-Extended** | `pleias-extended` | None, CPU ONNX | 60M + lazy handwriting/specialist readers (~233 MB) |
 
-Download and remove models in Settings → Models or with `skanllm models`. The AppImage bundles the ONNX Runtime C library; from source install ONNX Runtime or set `SKANLLM_ONNXRUNTIME_LIB=/path/to/libonnxruntime.so`. Default PDF render DPI is 192 (`--dpi`). Grounding is on by default where supported (Surya illustrations, LightOnOCR images). The AI editor uses **LFM3 1.7B** by default or **Nanbeige 4.3 3B**; long books are edited in 300-page chunks (`SKANLLM_LLM_MAX_PAGES`, `0` disables LLM fixes).
+Download and remove models in Settings → Models or with `skanllm models`. The AppImage bundles the ONNX Runtime C library; from source install ONNX Runtime or set `SKANLLM_ONNXRUNTIME_LIB=/path/to/libonnxruntime.so`. Default PDF render DPI is 192 (`--dpi`). Grounding is on by default where supported (Surya illustrations, LightOnOCR and Chandra images). The AI editor uses **LFM3 1.7B** by default or **Nanbeige 4.3 3B**; long books are edited in 300-page chunks (`SKANLLM_LLM_MAX_PAGES`, `0` disables LLM fixes).
 
 ## Formats, editing and re-export
 
@@ -86,4 +87,4 @@ Releases ship the AppImage only: build with `scripts/build_appimage.sh` or the G
 
 ## Licence
 
-Code is MIT ([`LICENSE`](LICENSE)). Surya code is Apache 2.0 and its GGUF weights use a modified OpenRAIL-M licence; PP-DocLayoutV4/PP-OCRv6 are Apache 2.0; Pleias-OCR bundles are MIT; ONNX Runtime is MIT. OCR can make mistakes — review output before publishing.
+Code is MIT ([`LICENSE`](LICENSE)). Surya code is Apache 2.0 and its GGUF weights use a modified OpenRAIL-M licence; Chandra OCR 2 weights use OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 are Apache 2.0; Pleias-OCR bundles are MIT; ONNX Runtime is MIT. OCR can make mistakes — review output before publishing.

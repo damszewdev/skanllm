@@ -553,7 +553,9 @@ def _serve(args: argparse.Namespace) -> int:
     model = args.model
     alias = model_alias(model)
     lighton = "lightonocr" in model.casefold()
-    ctx_size = args.ctx_size or (18000 if lighton else 98304)
+    chandra = "chandra-ocr" in model.casefold()
+    qwen_vision = lighton or chandra
+    ctx_size = args.ctx_size or (65536 if chandra else 18000 if lighton else 98304)
     url = _normalize_url(f"http://127.0.0.1:{args.port}/v1")
     healthy, models = _server_info(url)
     if healthy:
@@ -567,8 +569,10 @@ def _serve(args: argparse.Namespace) -> int:
 
     subprocess.run([ramalama, "pull", model], check=True)
     runtime_args = f"--jinja --parallel {args.parallel}"
-    if not lighton:
+    if not qwen_vision:
         runtime_args += " --special --image-min-tokens 1024"
+    elif chandra:
+        runtime_args += " --image-min-tokens 1024"
     command = [
         ramalama,
         "serve",
@@ -592,10 +596,15 @@ def _serve(args: argparse.Namespace) -> int:
         "off",
         f"--runtime-args={runtime_args}",
     ]
-    if lighton:
+    if qwen_vision:
         command.extend(["--thinking", "off"])
-        if args.mtp is not False:
-            command.extend(["--spec-type", "draft-mtp", "--spec-draft-n-max", "3"])
+    if qwen_vision and args.mtp is not False:
+        command.extend(["--spec-type", "draft-mtp", "--spec-draft-n-max", "3"])
+    if getattr(args, "image", None):
+        command.extend(["--image", str(args.image)])
+    elif chandra:
+        image = "ghcr.io/ggml-org/llama.cpp:full-rocm" if args.backend == "rocm" else "ghcr.io/ggml-org/llama.cpp:full-vulkan"
+        command.extend(["--image", image])
     if getattr(args, "model_draft", None):
         command.extend(["--model-draft", str(args.model_draft)])
     if getattr(args, "spec_type", None):
@@ -820,21 +829,22 @@ def _add_output_verbosity(parser: argparse.ArgumentParser) -> None:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="skanllm",
-        description="Lokalny OCR, redakcja AI i eksport dokumentów (Surya, LightOnOCR, Chrome Lens, OCRia, PaddleOCR, Pleias-OCR).",
+        description="Lokalny OCR, redakcja AI i eksport dokumentów (Surya, LightOnOCR, Chandra OCR, Chrome Lens, OCRia, PaddleOCR, Pleias-OCR).",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    serve = commands.add_parser("serve", help="uruchom serwer Surya/LightOnOCR w Ramalama")
+    serve = commands.add_parser("serve", help="uruchom serwer Surya/LightOnOCR/Chandra w Ramalama")
     serve.add_argument("-d", "--detach", action="store_true", help="działaj w tle")
     serve.add_argument("--port", type=_positive_int, default=8080)
     serve.add_argument("--model", default=MODEL, help="model HF/GGUF, np. LightOnOCR Q4_K_M")
-    serve.add_argument("--mtp", action=argparse.BooleanOptionalAction, default=None, help="MTP dla LightOnOCR, domyślnie włączone")
+    serve.add_argument("--mtp", action=argparse.BooleanOptionalAction, default=None, help="MTP dla LightOnOCR/Chandra, domyślnie włączone")
     serve.add_argument("--ctx-size", type=_positive_int, default=None)
     serve.add_argument("--parallel", type=_positive_int, default=4)
     serve.add_argument("--backend", choices=["auto", "vulkan", "rocm"], default="auto")
     serve.add_argument("--ngl", default="auto")
     serve.add_argument("--pull", choices=["always", "missing", "never", "newer"], default="missing")
+    serve.add_argument("--image", default=None, help="obraz OCI llama.cpp (Chandra domyślnie używa ghcr.io/ggml-org/llama.cpp)")
     serve.add_argument("--model-draft", default=None, help="model draft dla speculative decoding")
     serve.add_argument("--spec-type", default=None, help="typ speculative decoding, np. draft-dflash")
     serve.set_defaults(func=_serve)
@@ -879,7 +889,7 @@ def _parser() -> argparse.ArgumentParser:
     model_list = model_commands.add_parser("list", help="pokaż modele i ich stan")
     model_list.add_argument("--json", action="store_true", help="wyjście JSON")
     model_install = model_commands.add_parser("install", help="pobierz model")
-    model_install.add_argument("name", help="surya, lighton, ocria, paddle, pleias, pleias-extended, lfm3-1.7b, nanbeige-4.3-3b lub pełny reference")
+    model_install.add_argument("name", help="surya, lighton, chandra, ocria, paddle, pleias, pleias-extended, lfm3-1.7b, nanbeige-4.3-3b lub pełny reference")
     model_install.add_argument("--accept-license", action="store_true", help="akceptuj licencję OCRia-nano")
     model_remove = model_commands.add_parser("remove", help="usuń model")
     model_remove.add_argument("name", help="nazwa modelu")

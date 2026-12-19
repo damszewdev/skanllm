@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from skanllm_core import catalog, editors, engines
-from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL
+from skanllm_core.ocr import CHANDRA_MODEL, LIGHTON_MODEL, SURYA_MODEL
 
 
 class CatalogEntriesTests(unittest.TestCase):
@@ -27,6 +27,7 @@ class CatalogEntriesTests(unittest.TestCase):
         self.assertTrue(by_reference[SURYA_MODEL]["installed"])
         self.assertEqual(by_reference[SURYA_MODEL]["size"], "797 MB")
         self.assertFalse(by_reference[LIGHTON_MODEL]["installed"])
+        self.assertFalse(by_reference[CHANDRA_MODEL]["installed"])
         self.assertEqual(by_reference["ocria:nano"]["size"], "~134 MB")
         self.assertTrue(by_reference["ocria:nano"]["license_required"])
         self.assertEqual(by_reference["ocria:nano"]["license_title"], "models.ocria_license_title")
@@ -37,12 +38,15 @@ class CatalogEntriesTests(unittest.TestCase):
     def test_catalog_lists_only_catalog_engines(self):
         entries = catalog.catalog_entries({})
         engine_keys = [entry["key"] for entry in entries if entry["role"] == "ocr"]
-        self.assertEqual(engine_keys, ["surya", "lighton", "ocria", "paddle", "pleias", "pleias-extended"])
+        self.assertEqual(engine_keys, ["surya", "lighton", "chandra", "ocria", "paddle", "pleias", "pleias-extended"])
 
 
 class CatalogResolveTests(unittest.TestCase):
     def test_resolves_aliases_and_models(self):
         self.assertIs(catalog.resolve_model("surya-2.5"), engines.get("surya"))
+        self.assertIs(catalog.resolve_model("chandra"), engines.get("chandra"))
+        self.assertIs(catalog.resolve_model("chandra-2"), engines.get("chandra"))
+        self.assertIs(catalog.resolve_model(CHANDRA_MODEL), engines.get("chandra"))
         self.assertIs(catalog.resolve_model("ocria-nano"), engines.get("ocria"))
         self.assertIs(catalog.resolve_model("ocria:nano"), engines.get("ocria"))
         self.assertIs(catalog.resolve_model("paddle"), engines.get("paddle"))

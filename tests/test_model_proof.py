@@ -63,7 +63,7 @@ def proof_config(engine, output_dir: Path) -> RunConfig:
 
 
 def unavailable_reason(adapter, config: RunConfig) -> str | None:
-    if adapter.key in {"surya", "lighton"}:
+    if adapter.key in {"surya", "lighton", "chandra"}:
         healthy, models = server._server_info(config.ocr_url, timeout=2)
         if not healthy:
             return f"{adapter.label}: OCR server not running at {config.ocr_url}"

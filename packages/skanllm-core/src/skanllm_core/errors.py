@@ -22,6 +22,7 @@ UNSUPPORTED_READY_FILE = "unsupported_ready_file"
 OCR_SERVER_DOWN = "ocr_server_down"
 OCR_MODEL_MISSING = "ocr_model_missing"
 LIGHTON_SERVER_DOWN = "lighton_server_down"
+CHANDRA_SERVER_DOWN = "chandra_server_down"
 OCR_EMPTY_PAGES = "ocr_empty_pages"
 OCR_RESTARTED_EMPTY = "ocr_restarted_empty"
 OCR_NO_IMAGES_AFTER_RESTART = "ocr_no_images_after_restart"
@@ -48,6 +49,7 @@ CODES = (
     OCR_SERVER_DOWN,
     OCR_MODEL_MISSING,
     LIGHTON_SERVER_DOWN,
+    CHANDRA_SERVER_DOWN,
     OCR_EMPTY_PAGES,
     OCR_RESTARTED_EMPTY,
     OCR_NO_IMAGES_AFTER_RESTART,

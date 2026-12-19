@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from ..errors import UNSUPPORTED_ENGINE, PipelineError
 from .base import EngineAdapter, FileContext, Runtime
+from .chandra import ChandraEngine
 from .chrome_lens import ChromeLensEngine
 from .lighton import LightOnEngine
 from .ocria import OcriaEngine
@@ -20,6 +21,7 @@ from .surya import SuryaEngine
 _ADAPTERS: tuple[EngineAdapter, ...] = (
     SuryaEngine(),
     LightOnEngine(),
+    ChandraEngine(),
     ChromeLensEngine(),
     OcriaEngine(),
     PaddleEngine(),

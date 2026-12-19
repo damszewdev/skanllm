@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from skanllm_core.engines.chandra import recognize_chandra
 from skanllm_core.engines.chrome_lens import recognize_chrome_lens
 from skanllm_core.engines.lighton import recognize_lighton
 from skanllm_core.engines.surya import recognize_surya
@@ -130,6 +131,63 @@ class OcrEngineTests(unittest.TestCase):
 
         self.assertIn("<ul>", result.blocks[0][0].html)
         self.assertIn("<li>pierwszy</li>", result.blocks[0][0].html)
+
+    def test_chandra_uses_openai_vision_request_and_layout_html(self):
+        content = (
+            '<div data-label="Section-Header" data-bbox="0 0 1000 100"><h1>Wynik</h1></div>'
+            '<div data-label="Text" data-bbox="0 100 1000 400"><p>Treść strony.</p></div>'
+            '<div data-label="Page-Header" data-bbox="0 0 1000 50">Nagłówek</div>'
+            '<div data-label="Image" data-bbox="100 500 900 900"><img alt="Opis obrazu"/></div>'
+        )
+        response = io.BytesIO(json.dumps({"choices": [{"message": {"content": content}}]}).encode("utf-8"))
+        requests = []
+        progress = []
+
+        def open_request(request, timeout):
+            requests.append((request, timeout))
+            return response
+
+        with patch("skanllm_core.llm.urlopen", side_effect=open_request):
+            result = recognize_chandra(
+                [Image.new("RGB", (200, 100), "white")],
+                "hf://prithivMLmods/chandra-ocr-2-IQ-GGUF:IQ4_NL",
+                "http://127.0.0.1:8080/v1",
+                lambda *args: progress.append(args),
+                grounding=True,
+            )
+
+        request, timeout = requests[0]
+        payload = json.loads(request.data)
+        self.assertEqual(request.full_url, "http://127.0.0.1:8080/v1/chat/completions")
+        self.assertEqual(timeout, 600)
+        self.assertEqual(payload["model"], "prithivMLmods/chandra-ocr-2-IQ-GGUF")
+        self.assertEqual(payload["messages"][0]["content"][0]["type"], "image_url")
+        self.assertEqual(payload["messages"][0]["content"][1]["type"], "text")
+        self.assertIn("data-bbox", payload["messages"][0]["content"][1]["text"])
+        self.assertEqual(payload["max_tokens"], 12384)
+        self.assertEqual(payload["temperature"], 0.0)
+        blocks = result.blocks[0]
+        self.assertEqual([block.label for block in blocks], ["SectionHeader", "Text", "Picture"])
+        self.assertIsNotNone(blocks[2].crop)
+        self.assertTrue(blocks[2].crop.startswith(b"\x89PNG"))
+        self.assertIn("Wynik", result.markdown_pages[0])
+        self.assertIn("Treść strony.", result.markdown_pages[0])
+        self.assertIn("*[Obraz: Opis obrazu]*", result.markdown_pages[0])
+        self.assertNotIn("Nagłówek", result.markdown_pages[0])
+        self.assertEqual(progress[-1][:2], (1, 1))
+
+    def test_chandra_plain_returns_markdown(self):
+        content = '<div data-label="Text" data-bbox="0 0 1000 1000"><p>SKANLLM OCR PROOF 2026</p></div>'
+        response = io.BytesIO(json.dumps({"choices": [{"message": {"content": content}}]}).encode("utf-8"))
+        with patch("skanllm_core.llm.urlopen", return_value=response):
+            result = recognize_chandra(
+                [Image.new("RGB", (20, 20), "white")],
+                "hf://prithivMLmods/chandra-ocr-2-IQ-GGUF:IQ4_NL",
+                "http://127.0.0.1:8080/v1",
+                None,
+            )
+        self.assertIsNone(result.blocks)
+        self.assertIn("SKANLLM OCR PROOF 2026", result.markdown_pages[0])
 
     def test_chrome_lens_uses_async_api_and_reports_pages(self):
         progress = []

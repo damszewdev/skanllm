@@ -11,7 +11,7 @@ from skanllm_core.engines.base import FileContext
 from skanllm_core.editors import DEFAULT_EDITOR_MODEL, EDITOR_MODELS, editor_model
 from skanllm_core.errors import PipelineError
 from skanllm_core.llm import model_alias
-from skanllm_core.ocr import LIGHTON_MODEL, SURYA_MODEL
+from skanllm_core.ocr import CHANDRA_MODEL, LIGHTON_MODEL, SURYA_MODEL
 from skanllm_core.pipeline import managed_local_server
 
 
@@ -19,7 +19,7 @@ class EngineRegistryTests(unittest.TestCase):
     def test_registry_lists_engines_in_settings_order(self):
         self.assertEqual(
             engines.NAMES,
-            ("surya", "lighton", "chrome-lens", "ocria", "paddle", "pleias", "pleias-extended"),
+            ("surya", "lighton", "chandra", "chrome-lens", "ocria", "paddle", "pleias", "pleias-extended"),
         )
         self.assertEqual([adapter.key for adapter in engines.all()], list(engines.NAMES))
 
@@ -31,6 +31,7 @@ class EngineRegistryTests(unittest.TestCase):
     def test_default_models_come_from_the_adapters(self):
         self.assertEqual(engines.default_model("surya"), SURYA_MODEL)
         self.assertEqual(engines.default_model("lighton"), LIGHTON_MODEL)
+        self.assertEqual(engines.default_model("chandra"), CHANDRA_MODEL)
         self.assertEqual(engines.default_model("ocria"), "ocria-nano")
         self.assertEqual(engines.default_model("paddle"), "paddleocr-local")
         self.assertEqual(engines.default_model("pleias"), "PleIAs/Pleias-OCR")
@@ -48,6 +49,12 @@ class EngineRegistryTests(unittest.TestCase):
         self.assertTrue(lighton.supports_grounding)
         self.assertFalse(lighton.uses_dpi)
         self.assertEqual(lighton.render_dpi(192), 400)
+
+        chandra = engines.get("chandra")
+        self.assertTrue(chandra.needs_server)
+        self.assertTrue(chandra.supports_mtp)
+        self.assertTrue(chandra.supports_grounding)
+        self.assertTrue(chandra.uses_dpi)
 
         chrome = engines.get("chrome-lens")
         self.assertTrue(chrome.cloud)
@@ -87,6 +94,7 @@ class EngineRegistryTests(unittest.TestCase):
         expected_versions = {
             "surya": "2.5 Q8_0",
             "lighton": "3 Q4_K_M",
+            "chandra": "IQ4_NL",
             "ocria": "1.5",
             "paddle": "PP-DocLayoutV4 + PP-OCRv6",
             "pleias": "1b64b76",
@@ -257,6 +265,17 @@ class ManagedServerTests(unittest.TestCase):
             with managed_local_server(RunConfig(engine="lighton", model=""), progress=events.append):
                 pass
         self.assertEqual(start.call_args.args[0], LIGHTON_MODEL)
+
+    def test_managed_server_uses_chandra_model(self):
+        events = []
+        with (
+            patch("skanllm_core.server._server_info", return_value=(True, [])),
+            patch("skanllm_core.server._start_local_server") as start,
+            patch("skanllm_core.server._stop_local_server"),
+        ):
+            with managed_local_server(RunConfig(engine="chandra", model=""), progress=events.append):
+                pass
+        self.assertEqual(start.call_args.args[0], CHANDRA_MODEL)
 
 
 if __name__ == "__main__":

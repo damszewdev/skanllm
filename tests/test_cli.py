@@ -175,6 +175,40 @@ class CliTests(unittest.TestCase):
         self.assertEqual(serve[-1], args.model)
 
 
+    def test_chandra_serve_uses_vision_compatible_arguments(self):
+        args = SimpleNamespace(
+            model="hf://prithivMLmods/chandra-ocr-2-IQ-GGUF:IQ4_NL",
+            mtp=None,
+            port=8080,
+            ctx_size=None,
+            parallel=4,
+            backend="auto",
+            ngl="auto",
+            pull="missing",
+            detach=False,
+        )
+        commands = []
+        with (
+            patch("skanllm_app.cli._ramalama", return_value="ramalama"),
+            patch("skanllm_app.cli._runtime", return_value="podman"),
+            patch("skanllm_app.cli._server_info", return_value=(False, [])),
+            patch("skanllm_app.cli._port_in_use", return_value=False),
+            patch("skanllm_app.cli.subprocess.run", side_effect=lambda command, **kwargs: commands.append(command)),
+        ):
+            self.assertEqual(_serve(args), 0)
+        serve = commands[1]
+        self.assertIn("--thinking", serve)
+        self.assertIn("off", serve)
+        self.assertIn("--spec-type", serve)
+        self.assertIn("draft-mtp", serve)
+        self.assertIn("65536", serve)
+        self.assertIn("ghcr.io/ggml-org/llama.cpp:full-", " ".join(serve))
+        runtime_args = next(value for value in serve if value.startswith("--runtime-args="))
+        self.assertNotIn("--special", runtime_args)
+        self.assertIn("--image-min-tokens 1024", runtime_args)
+        self.assertEqual(serve[-1], args.model)
+
+
     def test_fix_flags_override_only_selected_defaults(self):
         args = SimpleNamespace(fix_merge_lines=False, fix_llm_order=True)
         fixes = _fixes_from_args(args)
