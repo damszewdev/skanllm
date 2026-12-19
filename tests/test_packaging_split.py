@@ -19,7 +19,7 @@ class BackendPackagingTests(unittest.TestCase):
 
     def test_backend_repo_does_not_bundle_frontends(self):
         self.assertFalse((ROOT / "packages/skanllm-qt").exists())
-        self.assertFalse((ROOT / "packages/skanllm-nativeshell").exists())
+        self.assertFalse((ROOT / "packages/skanLLM-nsh").exists())
         self.assertFalse((ROOT / "desktop").exists())
         self.assertFalse((ROOT / "packaging").exists())
 

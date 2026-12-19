@@ -7,7 +7,7 @@ Minimalny backend do lokalnego OCR skanów i PDF-ów, z poprawkami skryptowymi, 
 To repozytorium zawiera wyłącznie pakiet backendu i CLI (`skanllm`) dla użytkowników CLI i agentów. Dwa frontendy desktopowe są w osobnych repozytoriach:
 
 - **Frontend Qt** — [`damszewdev/skanllm-qt`](https://github.com/damszewdev/skanllm-qt) (polecenie `skanllm-qt`, UI PySide6, wpis w menu, pakowanie AppImage). Nazwa w menu programów to **skanLLM**.
-- **Frontend NativeShell** — [`damszewdev/skanllm-nativeshell`](https://github.com/damszewdev/skanllm-nativeshell) (aplikacja NativeShell/NSH w TSX, nazwa w menu **skanLLM**).
+- **Frontend NativeShell** — [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (aplikacja NativeShell/NSH w TSX, nazwa w menu **skanLLM**).
 
 [English](README.md) · [Dokumentacja CLI](docs/CLI.pl.md) · [Notatki architektury](PROJECT.md) · [Zasady UX Qt](https://github.com/damszewdev/skanllm-qt/blob/main/docs/UX.md) · [Benchmark](bench/COMPARISON.md)
 
@@ -38,8 +38,8 @@ Frontend desktop instaluje się osobno:
 .venv/bin/pip install -e '../skanllm-qt'
 .venv/bin/skanllm-qt
 
-# frontend NativeShell (sąsiedni checkout damszewdev/skanllm-nativeshell)
-cd ../skanllm-nativeshell && nsh check && nsh test && nsh run
+# frontend NativeShell (sąsiedni checkout damszewdev/skanLLM-nsh)
+cd ../skanLLM-nsh && nsh check && nsh test && nsh run
 ```
 
 AppImage zawiera backend CLI (`skanllm`) i frontend Qt (`skanllm-qt`): `./skanllm-0.5.3-x86_64.AppImage` otwiera UI Qt, a `./skanllm-0.5.3-x86_64.AppImage ocr …` uruchamia backend CLI. Przy pierwszym uruchomieniu kreator Qt wykrywa CPU, RAM i GPU, rekomenduje silnik OCR i model redakcji AI dla tego sprzętu i pozwala wybrać oba. Ze źródeł potrzebne są: `pandoc` do DOCX/ODT/EPUB, `caesiumclt` do WebP i `djvulibre` do DjVu. Dodatek `[pdf]` instaluje `ocrgraft` (Apache-2.0) do eksportu przeszukiwalnego PDF; wymaga na razie Pythona 3.11–3.14, bo `onnxruntime` nie ma jeszcze koła dla 3.15, i jest dołączony w AppImage.
@@ -103,7 +103,7 @@ docs/                         dokumentacja CLI (angielska i polska)
 bench/                        pętla benchmarku replay OCR
 ```
 
-Testy: `.venv/bin/python -m unittest discover -s tests -q`. `tests/test_model_proof.py` sprawdza każdy zainstalowany silnik OCR na jednym przykładowym pliku dla każdego obsługiwanego formatu (`tests/model_proof/`, oczekiwany tekst w `expected.txt`); silniki bez modeli/środowiska są pomijane, a Chrome Lens wymaga `SKANLLM_PROOF_CLOUD=1`. Narzędzia naprawcze: `skanllm-scripts validate plik.dclg`, `skanllm-scripts toc plik.html`. Testy frontendów są w ich repozytoriach (`skanllm-qt`: `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -q`; `skanllm-nativeshell`: `nsh check && nsh test`).
+Testy: `.venv/bin/python -m unittest discover -s tests -q`. `tests/test_model_proof.py` sprawdza każdy zainstalowany silnik OCR na jednym przykładowym pliku dla każdego obsługiwanego formatu (`tests/model_proof/`, oczekiwany tekst w `expected.txt`); silniki bez modeli/środowiska są pomijane, a Chrome Lens wymaga `SKANLLM_PROOF_CLOUD=1`. Narzędzia naprawcze: `skanllm-scripts validate plik.dclg`, `skanllm-scripts toc plik.html`. Testy frontendów są w ich repozytoriach (`skanllm-qt`: `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -q`; `skanLLM-nsh`: `nsh check && nsh test`).
 
 ## Wydania
 

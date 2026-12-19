@@ -6,7 +6,7 @@
 - Three separate repositories share the pipeline:
   - `damszewdev/skanllm` (this repository) — minimal `skanllm` backend package and CLI for CLI/agents (no Qt dependency).
   - `damszewdev/skanllm-qt` — PySide6 desktop frontend (`skanllm-qt`), desktop entry (display name **skanLLM**) and AppImage packaging.
-  - `damszewdev/skanllm-nativeshell` — NativeShell (NSH) TSX frontend (`skanLLM`) driving the backend CLI.
+  - `damszewdev/skanLLM-nsh` — NativeShell (NSH) TSX frontend (`skanLLM`) driving the backend CLI.
 - Releases ship the GPG-signed x86_64 AppImage built on Arch Linux with `quick-sharun`. The release workflow lives in this backend repository (`.github/workflows/appimage.yml`) and checks out the matching tag of `skanllm-qt`, where the build scripts/assets live. Ramalama, Podman and model weights remain host dependencies; ONNX Runtime and Pandoc are bundled.
 
 ## Architecture
@@ -24,7 +24,7 @@
 - Import workflow: `ready`/`edit`/`export` rebuild `ExportDocument` from `.dclg` or legacy OCR HTML (`data-page`, `data-label`, `data-bbox`, images, metadata) and run the same fix/editor/export path without OCR. `.dclg` is preferred.
 - DocLang is standalone XML with `data:` URI images validated through XSD + Schematron. The editor treats headings as the only TOC candidates; page furniture never enters the TOC; levels stay contiguous and duplicate/running headings collapse. TOC conventions are inferred per document (`pdf_toc` from the PDF outline is an optional override). Dialogue `<list>` blocks become `– ` paragraphs; genuine lists stay lists. Normalisation never drops images/tables.
 - Export writes Markdown (YAML frontmatter), self-contained HTML, searchable PDF via `skanllm_core.pdf_layer` + `ocrgraft` (raw per-page OCR text captured before fixes/editing, `fill=False`; non-batch merges all session sources into one PDF, batch writes one PDF per image/document; lazy optional `[pdf]` dependency bundled in the AppImage), DOCX/ODT/EPUB via Pandoc (page-chunked input, `--file-scope`, `--resource-path`) and DocLang. WebP conversion uses CaesiumCLT after HTML assembly. Metadata (book/article/report/document, title, author, publisher, year, identifier, language, cover) is typed and filled only where empty; one selected file auto-fills title from its stem.
-- Frontend Qt (`skanllm-qt` repository) adds `FirstRunDialog` hardware detection/recommendations, QSettings profile, Zenity/QFileDialog pickers, one-click full workflow, pause/resume/progress and stage notifications on top of `skanllm_core`; see that repository's README and `docs/UX.md`. Frontend NativeShell (`skanllm-nativeshell` repository) is an NSH TSX app with process capability for `skanllm`/`zenity` that streams `--events` progress and logs.
+- Frontend Qt (`skanllm-qt` repository) adds `FirstRunDialog` hardware detection/recommendations, QSettings profile, Zenity/QFileDialog pickers, one-click full workflow, pause/resume/progress and stage notifications on top of `skanllm_core`; see that repository's README and `docs/UX.md`. Frontend NativeShell (`skanLLM-nsh` repository) is an NSH TSX app with process capability for `skanllm`/`zenity` that streams `--events` progress and logs.
 - The interface is localized from JSON catalogs in `packages/skanllm-core/src/skanllm_core/locales/` (System/Polish/English; adding a language is one catalog). `skanllm-redactor` builds editor prompts; `skanllm-scripts` provides `validate`, `export`, `toc`, `stats`.
 
 ## Repository governance
@@ -54,7 +54,7 @@ python3 -m venv .venv
 # frontend repositories
 .venv/bin/pip install -e ../skanllm-qt && .venv/bin/skanllm-qt
 (cd ../skanllm-qt && QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -q)
-(cd ../skanllm-nativeshell && nsh check && nsh test)
+(cd ../skanLLM-nsh && nsh check && nsh test)
 SKANLLM_BACKEND="$PWD" sh ../skanllm-qt/scripts/build_appimage.sh
 ```
 
