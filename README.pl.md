@@ -24,7 +24,7 @@ python3 -m venv .venv
 .venv/bin/skanllm desktop
 ```
 
-`serve` pobiera Suryę i uruchamia `http://127.0.0.1:8080/v1`; `stop` go zatrzymuje. AppImage wykonuje te same polecenia wprost: `./skanllm-0.5.2-x86_64.AppImage ocr …` (bez argumentów otwiera UI desktop). Przy pierwszym uruchomieniu kreator wykrywa CPU, RAM i GPU, rekomenduje silnik OCR i model redakcji AI dla tego sprzętu i pozwala wybrać oba. Ze źródeł potrzebne są: `pandoc` do DOCX/ODT/EPUB, `caesiumclt` do WebP i `djvulibre` do DjVu. Dodatek `[pdf]` instaluje `ocrgraft` (Apache-2.0) do eksportu przeszukiwalnego PDF; wymaga na razie Pythona 3.11–3.14, bo `onnxruntime` nie ma jeszcze koła dla 3.15, i jest dołączony w AppImage.
+`serve` pobiera Suryę i uruchamia `http://127.0.0.1:8080/v1`; `stop` go zatrzymuje. AppImage wykonuje te same polecenia wprost: `./skanllm-0.5.3-x86_64.AppImage ocr …` (bez argumentów otwiera UI desktop). Przy pierwszym uruchomieniu kreator wykrywa CPU, RAM i GPU, rekomenduje silnik OCR i model redakcji AI dla tego sprzętu i pozwala wybrać oba. Ze źródeł potrzebne są: `pandoc` do DOCX/ODT/EPUB, `caesiumclt` do WebP i `djvulibre` do DjVu. Dodatek `[pdf]` instaluje `ocrgraft` (Apache-2.0) do eksportu przeszukiwalnego PDF; wymaga na razie Pythona 3.11–3.14, bo `onnxruntime` nie ma jeszcze koła dla 3.15, i jest dołączony w AppImage.
 
 ## CLI
 

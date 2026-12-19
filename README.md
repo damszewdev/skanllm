@@ -24,7 +24,7 @@ python3 -m venv .venv
 .venv/bin/skanllm desktop
 ```
 
-`serve` pulls Surya and starts `http://127.0.0.1:8080/v1`; `stop` shuts it down. The AppImage runs the same commands directly: `./skanllm-0.5.2-x86_64.AppImage ocr …` (no arguments opens the desktop UI). On first launch a setup wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu. The `[pdf]` extra installs `ocrgraft` (Apache-2.0) for searchable PDF export; it currently needs Python 3.11–3.14 because `onnxruntime` has no 3.15 wheel yet, and is bundled in the AppImage.
+`serve` pulls Surya and starts `http://127.0.0.1:8080/v1`; `stop` shuts it down. The AppImage runs the same commands directly: `./skanllm-0.5.3-x86_64.AppImage ocr …` (no arguments opens the desktop UI). On first launch a setup wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu. The `[pdf]` extra installs `ocrgraft` (Apache-2.0) for searchable PDF export; it currently needs Python 3.11–3.14 because `onnxruntime` has no 3.15 wheel yet, and is bundled in the AppImage.
 
 ## CLI
 
