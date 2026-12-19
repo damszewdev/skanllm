@@ -85,18 +85,17 @@ jobs:
           gpg --batch --yes --armor --detach-sign --local-user "$fingerprint" "$appimage"
           gpg --verify "$appimage.asc" "$appimage"
 
-      - name: Publish the signing key
+      - name: Collect AppImage artifacts
         run: |
           mkdir -p dist
+          cp qt/dist/skanllm-*-x86_64.AppImage dist/
+          cp qt/dist/skanllm-*-x86_64.AppImage.asc dist/ 2>/dev/null || true
           cp qt/packaging/appimage-signing-key.asc dist/skanllm-signing-key.asc
 
       - uses: actions/upload-artifact@v4
         with:
           name: skanllm-appimage
-          path: |
-            qt/dist/skanllm-*-x86_64.AppImage
-            qt/dist/*.asc
-            dist/*.asc
+          path: dist/*
           if-no-files-found: error
           retention-days: 30
 
