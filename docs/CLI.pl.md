@@ -70,8 +70,35 @@ skanllm export ksiazka.dclg -o final --format html
 | `recover` | Pokaż lub odzyskaj checkpointy z `.skanllm-session/` / archiwum. |
 | `shrink` | Zapisz stary `.dclg` z mniejszymi obrazami stron. |
 | `doclang` | Konwertuj `.dclg` do HTML lub formatu Pandoc. |
+| `run INPUT...` | Wielowejściowy workflow dla frontendów/agentów: `--stage full/ocr/edit/export`, `--ready`, `--events` NDJSON + końcowy JSON `result`, `--pause-file`, zachowany wynik do ponownego eksportu. |
+| `info --json` | Wersja backendu, metadane silników/redaktora, języki, profil sprzętu i rekomendacja pierwszego startu. |
+| `files collect PATH... --json` | Zbierz rekurencyjnie obsługiwane pliki, sortowanie naturalne, automatyczna nazwa. |
+| `files stat PATH --json` | Sprawdź, czy ścieżka istnieje i czy jest plikiem/katalogiem. |
+| `metadata inspect FILE --json` | Odczytaj metadane z gotowego HTML/DocLang. |
+| `session inspect/archive/discard PATH --json` | Sprawdź, zarchiwizuj lub odrzuć sesję/archiwum OCR. |
+| `workflow inspect/clear DIR --json` | Sprawdź lub wyczyść checkpoint pełnego przebiegu. |
 
-Frontend Qt to osobne polecenie `skanllm-qt` w [`damszewdev/skanllm-qt`](https://github.com/damszewdev/skanllm-qt); frontend NativeShell to [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh).
+Frontend Qt to osobne polecenie `skanllm-qt` w [`damszewdev/skanllm-qt`](https://github.com/damszewdev/skanllm-qt); frontend NativeShell to [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (pełny port layoutu Qt dla GPUI i Linux GTK).
+
+## API frontendów/agentów (`skanllm run`)
+
+`skanllm run` przyjmuje jedno lub wiele wejść (pliki/foldery albo `--ready` z plikami HTML/DocLang) i jest strukturalnym backendem frontendu NativeShell:
+
+```bash
+# pełny OCR/import → redakcja AI → eksport z NDJSON i końcowym wynikiem JSON
+skanllm run skan.pdf skany/ -o wynik --format pdf --events --manage-server
+
+# etapy OCR/import, redakcja, potem ponowny eksport z zachowanego wyniku
+skanllm run gotowe.dclg --ready --stage ocr --events -o wynik --name ksiazka
+skanllm run --stage edit --events -o wynik --name ksiazka
+skanllm run --stage export --events -o wynik --name ksiazka --format epub
+
+# pauza/wznowienie pełnego przebiegu (plik-pauza sprawdzany między partiami/etapami)
+skanllm run skan.pdf --stage full --events -o wynik --pause-file /tmp/pauza.flag
+skanllm run --stage full --resume --events -o wynik
+```
+
+Z `--events` postęp leci jako NDJSON, a ostatnia linia to `{"type":"result",...}` z `ok`, `stage`, `documents`, `names`, `paths`, `errors`, `markdown` (pełny etap) albo `paused`.
 
 ## Opcje `skanllm ocr`
 

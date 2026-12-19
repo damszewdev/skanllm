@@ -70,8 +70,35 @@ skanllm export book.dclg -o final --format html
 | `recover` | List or restore checkpoints from `.skanllm-session/` / archive. |
 | `shrink` | Rewrite an old PNG-heavy `.dclg` with smaller page images. |
 | `doclang` | Convert `.dclg` to HTML or a Pandoc format. |
+| `run INPUT...` | Multi-input frontend/agent workflow: `--stage full/ocr/edit/export`, `--ready`, `--events` NDJSON + final `result` JSON, `--pause-file`, retained result for re-export. |
+| `info --json` | Backend version, engines/editors metadata, languages, hardware profile and first-run recommendation. |
+| `files collect PATH... --json` | Recursively collect supported inputs, natural-sorted, with auto filename. |
+| `files stat PATH --json` | Check whether a path exists and is a file/directory. |
+| `metadata inspect FILE --json` | Read metadata from a ready HTML/DocLang file. |
+| `session inspect/archive/discard PATH --json` | Inspect, archive or discard an OCR session/archive. |
+| `workflow inspect/clear DIR --json` | Inspect or clear a full-workflow checkpoint. |
 
-The Qt frontend is the separate `skanllm-qt` command in [`damszewdev/skanllm-qt`](https://github.com/damszewdev/skanllm-qt); the NativeShell frontend is [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh).
+The Qt frontend is the separate `skanllm-qt` command in [`damszewdev/skanllm-qt`](https://github.com/damszewdev/skanllm-qt); the NativeShell frontend is [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (full Qt-layout port for GPUI and Linux GTK).
+
+## Frontend/agent API (`skanllm run`)
+
+`skanllm run` accepts one or more inputs (files/folders, or `--ready` HTML/DocLang files) and is the structured backend used by the NativeShell frontend:
+
+```bash
+# full OCR/import → AI edit → export with NDJSON events and final result JSON
+skanllm run scan.pdf scans/ -o result --format pdf --events --manage-server
+
+# staged OCR/import, edit, then re-export from the retained result
+skanllm run ready.dclg --ready --stage ocr --events -o result --name book
+skanllm run --stage edit --events -o result --name book
+skanllm run --stage export --events -o result --name book --format epub
+
+# pause/resume a full workflow (pause file is checked between batches/stages)
+skanllm run scan.pdf --stage full --events -o result --pause-file /tmp/pause.flag
+skanllm run --stage full --resume --events -o result
+```
+
+With `--events`, progress events are printed as NDJSON and the final line is `{"type":"result",...}` with `ok`, `stage`, `documents`, `names`, `paths`, `errors`, `markdown` (full stage) or `paused`.
 
 ## `skanllm ocr` options
 

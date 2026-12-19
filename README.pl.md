@@ -7,7 +7,7 @@ Minimalny backend do lokalnego OCR skanów i PDF-ów, z poprawkami skryptowymi, 
 To repozytorium zawiera wyłącznie pakiet backendu i CLI (`skanllm`) dla użytkowników CLI i agentów. Dwa frontendy desktopowe są w osobnych repozytoriach:
 
 - **Frontend Qt** — [`damszewdev/skanllm-qt`](https://github.com/damszewdev/skanllm-qt) (polecenie `skanllm-qt`, UI PySide6, wpis w menu, pakowanie AppImage). Nazwa w menu programów to **skanLLM**.
-- **Frontend NativeShell** — [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (aplikacja NativeShell/NSH w TSX, nazwa w menu **skanLLM**).
+- **Frontend NativeShell** — [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (pełny port layoutu Qt w NSH TSX dla GPUI i Linux GTK, nazwa w menu **skanLLM**).
 
 [English](README.md) · [Dokumentacja CLI](docs/CLI.pl.md) · [Notatki architektury](PROJECT.md) · [Zasady UX Qt](https://github.com/damszewdev/skanllm-qt/blob/main/docs/UX.md) · [Benchmark](bench/COMPARISON.md)
 
@@ -57,6 +57,8 @@ skanllm ocr dokument.pdf --engine paddle --no-edit --no-fix
 skanllm ocr dokument.pdf --engine chrome-lens --no-export
 skanllm ocr dokument.pdf --events             # postęp NDJSON dla agentów/frontendów
 skanllm ocr dokument.pdf --manage-server      # automatyczne uruchamianie/zwalnianie lokalnego modelu
+skanllm run skany/ -o wynik --format pdf --events --manage-server
+skanllm info --json                           # silniki, redaktor, rekomendacja sprzętowa
 skanllm ready output/ksiazka.html -o out --format docx
 skanllm edit output/ksiazka.dclg --editor nanbeige-4.3-3b
 skanllm export output/ksiazka.dclg --format epub

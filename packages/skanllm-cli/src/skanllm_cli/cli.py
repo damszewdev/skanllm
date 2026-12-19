@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 from skanllm_core import __version__, catalog, engines, runner
+from skanllm_cli import ui_api
 from skanllm_core.config import RunConfig
 from skanllm_core.export import EXPORT_FORMATS, PANDOC_FORMATS, DocumentMetadata, ExportDocument, convert_html, safe_stem
 from skanllm_core.djvu import DJVU_SUFFIXES, load_pages
@@ -557,15 +558,7 @@ def _models(args: argparse.Namespace) -> int:
         print(f"Usunięto model: {args.name}", flush=True)
         return 0
 
-    rows = [
-        {
-            "model": entry["label"],
-            "role": "OCR" if entry["role"] == "ocr" else "AI editing",
-            "size": entry["size"],
-            "status": "installed" if entry["installed"] else "missing",
-        }
-        for entry in catalog.catalog_entries()
-    ]
+    rows = ui_api.models_rows()
     if getattr(args, "json", False):
         print(json.dumps(rows, ensure_ascii=False, indent=2))
         return 0
@@ -656,6 +649,71 @@ def _serve(args: argparse.Namespace) -> int:
         )
         raise RuntimeError(f"Serwer nie wystartował w ciągu 300 sekund.\n{logs.stdout}{logs.stderr}")
     return 0
+
+
+def _info(args: argparse.Namespace) -> int:
+    payload = ui_api.info_payload()
+    if getattr(args, "json", False):
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    print(f"skanLLM {payload['version']}")
+    for engine in payload["engines"]:
+        print(f"{engine['key']:18} {engine['settings_label']}")
+    for editor in payload["editors"]:
+        print(f"{editor['key']:18} {editor['label']}")
+    return 0
+
+
+def _files_collect(args: argparse.Namespace) -> int:
+    payload = ui_api.collect_files_payload([str(path) for path in args.paths])
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if getattr(args, "json", False) else None))
+    return 0
+
+
+def _files_stat(args: argparse.Namespace) -> int:
+    payload = ui_api.file_stat_payload(str(args.path))
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if getattr(args, "json", False) else None))
+    return 0
+
+
+def _metadata_inspect(args: argparse.Namespace) -> int:
+    payload = ui_api.metadata_payload(str(args.path))
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if getattr(args, "json", False) else None))
+    return 0
+
+
+def _session_inspect(args: argparse.Namespace) -> int:
+    payload = ui_api.session_inspect_payload(str(args.path))
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if getattr(args, "json", False) else None))
+    return 0
+
+
+def _session_archive(args: argparse.Namespace) -> int:
+    payload = ui_api.session_archive_payload(str(args.path))
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if getattr(args, "json", False) else None))
+    return 0
+
+
+def _session_discard(args: argparse.Namespace) -> int:
+    payload = ui_api.session_discard_payload(str(args.path))
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if getattr(args, "json", False) else None))
+    return 0
+
+
+def _workflow_inspect(args: argparse.Namespace) -> int:
+    payload = ui_api.workflow_inspect_payload(str(args.output))
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if getattr(args, "json", False) else None))
+    return 0
+
+
+def _workflow_clear(args: argparse.Namespace) -> int:
+    payload = ui_api.workflow_clear_payload(str(args.output))
+    print(json.dumps(payload, ensure_ascii=False, indent=2 if getattr(args, "json", False) else None))
+    return 0
+
+
+def _run(args: argparse.Namespace) -> int:
+    return ui_api.run_command(args)
 
 
 def _stop(_args: argparse.Namespace) -> int:
@@ -915,6 +973,64 @@ def _parser() -> argparse.ArgumentParser:
     model_remove = model_commands.add_parser("remove", help="usuń model")
     model_remove.add_argument("name", help="nazwa modelu")
     models.set_defaults(func=_models, action="list")
+
+    run = commands.add_parser("run", help="pełny przebieg OCR/import → redakcja → eksport dla wielu wejść (API frontendów)")
+    run.add_argument("inputs", nargs="*", type=Path, help="pliki/foldery albo gotowe pliki HTML/DocLang")
+    run.add_argument("--ready", action="store_true", help="wejścia to gotowe pliki HTML/DocLang")
+    run.add_argument("--stage", choices=["full", "ocr", "edit", "export"], default="full", help="etap przebiegu")
+    run.add_argument("--pause-file", default=None, help="plik-flag: gdy istnieje, zatrzymaj po bieżącej partii")
+    _add_output_options(run, stageable=False)
+    _add_ocr_options(run)
+    _add_metadata_options(run)
+    _add_fix_options(run)
+    _add_edit_options(run, include_server=False)
+    _add_output_verbosity(run)
+    run.set_defaults(func=_run)
+
+    info = commands.add_parser("info", help="wersja, silniki, redaktor, języki i rekomendacja sprzętowa")
+    info.add_argument("--json", action="store_true", help="wyjście JSON")
+    info.set_defaults(func=_info)
+
+    files = commands.add_parser("files", help="operacje na plikach wejściowych")
+    file_commands = files.add_subparsers(dest="action", required=True)
+    files_collect = file_commands.add_parser("collect", help="zbierz obsługiwane pliki rekurencyjnie")
+    files_collect.add_argument("paths", nargs="+", type=Path)
+    files_collect.add_argument("--json", action="store_true")
+    files_collect.set_defaults(func=_files_collect)
+    files_stat = file_commands.add_parser("stat", help="sprawdź, czy ścieżka istnieje i czy jest plikiem/katalogiem")
+    files_stat.add_argument("path", type=Path)
+    files_stat.add_argument("--json", action="store_true")
+    files_stat.set_defaults(func=_files_stat)
+
+    metadata = commands.add_parser("metadata", help="odczyt metadanych gotowego OCR")
+    metadata_commands = metadata.add_subparsers(dest="action", required=True)
+    metadata_inspect = metadata_commands.add_parser("inspect", help="odczytaj metadane z HTML/DocLang")
+    metadata_inspect.add_argument("path", type=Path)
+    metadata_inspect.add_argument("--json", action="store_true")
+    metadata_inspect.set_defaults(func=_metadata_inspect)
+
+    session = commands.add_parser("session", help="sprawdź, zarchiwizuj lub odrzuć sesję OCR")
+    session_commands = session.add_subparsers(dest="action", required=True)
+    for name, func, help_text in (
+        ("inspect", _session_inspect, "sprawdź sesję/archiwum i jego postęp"),
+        ("archive", _session_archive, "przenieś sesję do archiwum"),
+        ("discard", _session_discard, "usuń aktywną sesję OCR"),
+    ):
+        command = session_commands.add_parser(name, help=help_text)
+        command.add_argument("path", type=Path)
+        command.add_argument("--json", action="store_true")
+        command.set_defaults(func=func)
+
+    workflow_command = commands.add_parser("workflow", help="sprawdź lub wyczyść checkpoint pełnego przebiegu")
+    workflow_commands = workflow_command.add_subparsers(dest="action", required=True)
+    workflow_inspect = workflow_commands.add_parser("inspect", help="odczytaj manifest pełnego przebiegu")
+    workflow_inspect.add_argument("output", type=Path)
+    workflow_inspect.add_argument("--json", action="store_true")
+    workflow_inspect.set_defaults(func=_workflow_inspect)
+    workflow_clear = workflow_commands.add_parser("clear", help="usuń checkpoint pełnego przebiegu")
+    workflow_clear.add_argument("output", type=Path)
+    workflow_clear.add_argument("--json", action="store_true")
+    workflow_clear.set_defaults(func=_workflow_clear)
 
     recover = commands.add_parser("recover", help="odzyskaj OCR z sesji i archiwów")
     recover.add_argument("folder", type=Path, nargs="?", default=Path("."), help="katalog wyników z checkpointami")
