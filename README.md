@@ -42,7 +42,7 @@ Install a desktop frontend separately:
 cd ../skanLLM-nsh && nsh check && nsh test && nsh run
 ```
 
-The AppImage bundles the backend CLI (`skanllm`) and the Qt frontend (`skanllm-qt`): `./skanllm-0.5.3-x86_64.AppImage` opens the Qt UI, while `./skanllm-0.5.3-x86_64.AppImage ocr …` runs the backend CLI. On first launch the Qt wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu. The `[pdf]` extra installs `ocrgraft` (Apache-2.0) for searchable PDF export; it currently needs Python 3.11–3.14 because `onnxruntime` has no 3.15 wheel yet, and is bundled in the AppImage.
+The AppImage bundles the backend CLI (`skanllm`) and the Qt frontend (`skanllm-qt`): `./skanllm-0.5.4-x86_64.AppImage` opens the Qt UI, while `./skanllm-0.5.4-x86_64.AppImage ocr …` runs the backend CLI. On first launch the Qt wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu. The `[pdf]` extra installs `ocrgraft` (Apache-2.0) for searchable PDF export; it currently needs Python 3.11–3.14 because `onnxruntime` has no 3.15 wheel yet, and is bundled in the AppImage.
 
 ## CLI
 
