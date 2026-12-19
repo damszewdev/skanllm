@@ -23,6 +23,7 @@ from skanllm_cli.cli import (
     _parser,
     _port_number,
     _recover,
+    _run_config,
     _server_info,
     _serve,
 )
@@ -262,6 +263,17 @@ class CliTests(unittest.TestCase):
     def test_parser_accepts_pdf_layer_format(self):
         args = _parser().parse_args(["ocr", "input.pdf", "--format", "pdf"])
         self.assertEqual(args.format, "pdf")
+
+    def test_parser_accepts_force_missed_ocr(self):
+        enabled = _parser().parse_args(["ocr", "input.pdf", "--force-missed-ocr"])
+        default = _parser().parse_args(["ocr", "input.pdf"])
+        disabled = _parser().parse_args(["ocr", "input.pdf", "--no-force-missed-ocr"])
+
+        self.assertTrue(enabled.force_missed_ocr)
+        self.assertFalse(default.force_missed_ocr)
+        self.assertFalse(disabled.force_missed_ocr)
+        config = _run_config(default, output_dir=Path("out"), filename="doc")
+        self.assertFalse(config.force_missed_ocr)
 
     def test_backend_cli_has_no_desktop_command_and_supports_agent_flags(self):
         with self.assertRaises(SystemExit):

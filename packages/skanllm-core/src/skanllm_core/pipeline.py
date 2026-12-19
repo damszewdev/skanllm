@@ -46,6 +46,12 @@ from .flow import (
 from .i18n import system_language
 from .llm import model_alias, normalize_url
 from .markdown import combine_markdown
+from .missed import (
+    MISSED_OCR_LOOPS,
+    missed_page_numbers,
+    retryable_missed_pages,
+    write_missed_pages,
+)
 from .djvu import DJVU_SUFFIXES, load_pages, page_count
 from .paths import (
     PAGES_DIR,
@@ -320,6 +326,130 @@ class QueueEta:
             now = time.monotonic()
         elapsed = max(now - self.started, 0.001)
         return remaining * elapsed / observed
+
+
+def _retry_missed_pages(
+    documents: list[dict],
+    *,
+    config: RunConfig,
+    adapter,
+    runtime,
+    session,
+    output_dir: Path | None,
+    root: Path,
+    progress: Callable[[dict], None] | None,
+    check_cancel: Callable[[], None],
+    should_pause: Callable[[], bool] | None,
+) -> None:
+    """Best-effort extra OCR passes over pages that were left empty."""
+
+    if not config.force_missed_ocr or not getattr(adapter, "repairs_missed", False):
+        return
+    for document in documents:
+        export_doc = document["export"]
+        name = document["name"]
+        index = document["index"]
+        pages_dir = _page_images_dir(output_dir, root, index, name)
+        for round_number in range(1, MISSED_OCR_LOOPS + 1):
+            retryable = retryable_missed_pages(export_doc)
+            if not retryable:
+                break
+            if progress:
+                progress(
+                    {
+                        "type": "missed-pages",
+                        "stage": f"Ponawiam OCR pominiętych stron ({round_number}/{MISSED_OCR_LOOPS})",
+                        "stage_key": "progress.missed_pages",
+                        "index": index,
+                        "name": name,
+                        "round": round_number,
+                        "rounds": MISSED_OCR_LOOPS,
+                        "pages": [number + 1 for number in retryable],
+                        "total": len(retryable),
+                    }
+                )
+            if session is not None:
+                session.log(
+                    "missed-ocr",
+                    f"ponawiam OCR pominiętych stron (próba {round_number}/{MISSED_OCR_LOOPS})",
+                    file=name,
+                    index=index,
+                    pages=[number + 1 for number in retryable],
+                )
+
+            def report(processed, total, elapsed, speed, eta, index=index, name=name):
+                if progress:
+                    progress(
+                        {
+                            "type": "page-progress",
+                            "index": index,
+                            "name": name,
+                            "processed_pages": processed,
+                            "total_pages": total,
+                            "elapsed_seconds": round(elapsed, 3),
+                            "pages_per_second": round(speed, 3),
+                            "eta_seconds": round(eta, 3),
+                            "queue_eta_seconds": round(eta, 3),
+                        }
+                    )
+
+            ctx = engines.FileContext(
+                name=name,
+                path=Path(document["path"]),
+                index=index,
+                config=config,
+                runtime=runtime,
+                session=session,
+                progress=progress,
+                report=report,
+                check_cancel=check_cancel,
+                should_pause=should_pause,
+                ensure_server=runtime.ensure_server,
+                pages_dir=pages_dir,
+                render_dpi=adapter.render_dpi(config.dpi),
+            )
+            try:
+                repaired = adapter.repair_missed_pages(ctx, export_doc, retryable)
+            except (PipelineCancelled, PipelinePaused):
+                raise
+            except Exception as error:  # noqa: BLE001 - retrying is best effort
+                if session is not None:
+                    session.log("missed-skip", f"pominięto ponowienie OCR: {error}", file=name, index=index)
+                if progress:
+                    progress({"type": "flow-warning", "message": str(error)})
+                break
+            if repaired:
+                if session is not None:
+                    clean_ocr = raw_html(export_doc)
+                    if export_doc.markdown_pages is not None and not export_doc.pages:
+                        session.save_markdown(index, name, export_doc.markdown_pages, complete=True)
+                        saved_html = session.save(
+                            index,
+                            name,
+                            clean_ocr,
+                            pages=len(export_doc.markdown_pages),
+                            complete=True,
+                        )
+                    else:
+                        saved_html = session.save_blocks(
+                            index,
+                            name,
+                            [blocks for _image, blocks in export_doc.pages],
+                            complete=True,
+                            html=clean_ocr,
+                        )
+                    _publish_clean_html(output_dir, name, saved_html)
+                    session.log("missed-done", f"uzupełniono {repaired} stron", file=name, index=index)
+                if progress:
+                    progress(
+                        {
+                            "type": "missed-repaired",
+                            "index": index,
+                            "name": name,
+                            "repaired": repaired,
+                            "remaining": len(missed_page_numbers(export_doc)),
+                        }
+                    )
 
 
 def _ocr_uploads(
@@ -619,6 +749,24 @@ def _ocr_uploads(
                                 else round(queue_eta_value, 3),
                             }
                         )
+            if not paused and documents and config.force_missed_ocr:
+                try:
+                    _retry_missed_pages(
+                        documents,
+                        config=config,
+                        adapter=adapter,
+                        runtime=runtime,
+                        session=session,
+                        output_dir=output_dir,
+                        root=root,
+                        progress=progress,
+                        check_cancel=check_cancel,
+                        should_pause=should_pause,
+                    )
+                except PipelinePaused:
+                    paused = True
+                    if session is not None:
+                        session.log("pause", "wstrzymano ponawianie pominiętych stron")
     finally:
         runtime.close()
 
@@ -638,6 +786,9 @@ def _ocr_uploads(
 
     gc.collect()
     export_data = [document["export"] for document in documents]
+    missed_paths: list[Path] = []
+    if output_dir is not None:
+        missed_paths = write_missed_pages(output_dir, export_data)
     if metadata is not None:
         for document in export_data:
             document.metadata = metadata
@@ -666,6 +817,7 @@ def _ocr_uploads(
             "format": output_format,
             "engine": engine,
             "results": [],
+            "missed_pages": [str(path) for path in missed_paths],
         }
     if batch:
         payload = {
@@ -676,6 +828,7 @@ def _ocr_uploads(
             "format": output_format,
             "engine": engine,
             "results": [],
+            "missed_pages": [str(path) for path in missed_paths],
         }
         if not documents:
             finish_session()
@@ -762,6 +915,7 @@ def _ocr_uploads(
         "errors": errors,
         "format": output_format,
         "engine": engine,
+        "missed_pages": [str(path) for path in missed_paths],
     }
     if not export_data:
         finish_session()

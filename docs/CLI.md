@@ -116,6 +116,7 @@ With `--events`, progress events are printed as NDJSON and the final line is `{"
 | `--name NAME` | Name of the combined document. |
 | `--grounding/--no-grounding` | Keep/crop illustrations and send the grounding prompt where supported. |
 | `--repair-empty/--no-repair-empty` | Retry empty Surya pages. |
+| `--force-missed-ocr/--no-force-missed-ocr` | After OCR, retry pages left without content for up to 3 loops (default off). |
 | `--recursive/--no-recursive` | Search folders recursively; default on. |
 | `--batch/--no-batch` | One document per file or one combined document; default per-file for a folder. |
 | `--overwrite` | Re-run files whose output already exists. |
@@ -192,7 +193,7 @@ skanllm stop
 
 ## Output and recovery
 
-A single-file run writes `export/<name>.<format>` (or `index.md` inside a folder), `redaction/<name>.html`, optional `redaction/<name>.dclg`, `clean OCR/<name>.html`, and the hidden `.skanllm-session/` or `.skanllm-archive/<date>/` with blocks, raw pages and `events.jsonl`. `.skanllm-logs/skanllm-errors.log` receives worker failures. A folder also writes `export/index.md` and a combined document. Existing outputs are skipped unless `--overwrite` or `--resume` is used.
+A single-file run writes `export/<name>.<format>` (or `index.md` inside a folder), `redaction/<name>.html`, optional `redaction/<name>.dclg`, `clean OCR/<name>.html`, and the hidden `.skanllm-session/` or `.skanllm-archive/<date>/` with blocks, raw pages and `events.jsonl`. Pages left without OCR content are saved as JPEG previews in `missed pages/<name>-page-NNNN.jpg`; with `--force-missed-ocr` the pipeline retries those pages for up to 3 loops before editing/export and removes the folder when they are recovered. `.skanllm-logs/skanllm-errors.log` receives worker failures. A folder also writes `export/index.md` and a combined document. Existing outputs are skipped unless `--overwrite` or `--resume` is used.
 
 `skanllm recover --list` shows checkpoints; `skanllm recover -o recovered [--format html|doclang|docx|odt|epub]` rebuilds documents. `skanllm shrink book.dclg [--webp] [--drop-page-images]` shrinks old embedded page images. `skanllm doclang book.dclg -o out --format epub` converts directly.
 

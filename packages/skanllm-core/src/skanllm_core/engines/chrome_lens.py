@@ -12,6 +12,7 @@ from PIL import Image
 from ..djvu import load_pages, page_count
 from ..export import ExportDocument
 from ..markdown import document_to_markdown, normalize_bullet_markers, text_pages_to_markdown
+from ..missed import update_repair
 from ..ocr import LayoutBlock, OCRResult, ProgressCallback, _markdown_html, _report
 from .base import EngineAdapter, FileContext, pdf_toc
 
@@ -126,6 +127,7 @@ class ChromeLensEngine(EngineAdapter):
     supports_grounding = False
     uses_parallel = False
     uses_dpi = False
+    repairs_missed = True
     catalog = False
     manageable = False
 
@@ -144,6 +146,19 @@ class ChromeLensEngine(EngineAdapter):
 
     def remove(self) -> None:
         raise RuntimeError("Chrome Lens jest pakietem Pythona, a nie modelem do usunięcia.")
+
+    def repair_missed_pages(self, ctx: FileContext, document: ExportDocument, pages: list[int]) -> int:
+        images = load_pages(ctx.path, ctx.render_dpi, page_range=pages)
+        if not images:
+            return 0
+        selected = pages[: len(images)]
+        result = recognize_chrome_lens(images, ctx.report)
+        return update_repair(
+            document,
+            selected,
+            blocks=result.blocks,
+            markdown_pages=result.markdown_pages,
+        )
 
     def doctor_line(self, installed_models: dict | None = None) -> str:
         if self.status()["installed"]:

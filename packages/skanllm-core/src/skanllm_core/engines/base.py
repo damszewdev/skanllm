@@ -89,6 +89,7 @@ class EngineAdapter:
     uses_parallel = True
     uses_dpi = True
     repairs_empty = False
+    repairs_missed = False
     catalog = True
     manageable = True
     license_required = False
@@ -134,3 +135,8 @@ class EngineAdapter:
 
     def repair_saved_blocks(self, ctx: FileContext, blocks: list) -> tuple[list, int]:
         return blocks, 0
+
+    def repair_missed_pages(self, ctx: FileContext, document: Any, pages: list[int]) -> int:
+        """Retry OCR for selected missed pages; adapters mutate ``document``."""
+
+        return 0

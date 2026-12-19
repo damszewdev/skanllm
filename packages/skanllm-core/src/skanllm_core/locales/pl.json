@@ -450,5 +450,8 @@
   "setup.reason_editor_off": "Mniej niż 6 GB RAM — redakcję AI możesz włączyć później; teraz zostają skrypty.",
   "setup.models_hint": "Brakujące modele pobierzesz w oknie Modele… lub później w Ustawieniach → Modele.",
   "setup.skip": "Pomiń",
-  "setup.finish": "Zapisz i zacznij"
+  "setup.finish": "Zapisz i zacznij",
+  "settings.force_missed_ocr": "Wymuś OCR na pominiętych stronach",
+  "settings.force_missed_ocr_help": "Po zakończeniu OCR ponawia rozpoznawanie stron bez treści (do 3 pętli) i zapisuje ich podglądy w folderze „missed pages”.",
+  "progress.missed_pages": "Ponawiam OCR pominiętych stron"
 }

@@ -95,6 +95,7 @@ def info_payload() -> dict:
                 "uses_parallel": engine.uses_parallel,
                 "uses_dpi": engine.uses_dpi,
                 "repairs_empty": engine.repairs_empty,
+                "repairs_missed": getattr(engine, "repairs_missed", False),
                 "catalog": engine.catalog,
                 "manageable": engine.manageable,
                 "license_required": engine.license_required,
@@ -590,6 +591,7 @@ def run_command(args) -> int:
                     "documents": len(state.documents),
                     "names": [safe_stem(document.name) for document in state.documents],
                     "errors": state.errors,
+                    "missed_pages": state.missed_pages,
                 },
             )
             return 0 if not state.errors else 1

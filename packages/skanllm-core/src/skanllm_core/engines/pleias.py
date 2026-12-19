@@ -20,6 +20,7 @@ from .. import onnx_runtime
 from ..djvu import load_pages, page_count
 from ..export import ExportDocument
 from ..markdown import text_pages_to_markdown
+from ..missed import update_repair
 from .base import EngineAdapter, FileContext, Runtime, pdf_toc
 
 PLEIAS_REPO = "PleIAs/Pleias-OCR"
@@ -134,6 +135,7 @@ class _PleiasBase(EngineAdapter):
     supports_grounding = False
     uses_parallel = True
     uses_dpi = True
+    repairs_missed = True
     catalog = True
     manageable = True
 
@@ -251,6 +253,23 @@ class _PleiasBase(EngineAdapter):
             source_dpi=dpi,
         )
         return markdown, export_doc
+
+    def repair_missed_pages(self, ctx: FileContext, document: ExportDocument, pages: list[int]) -> int:
+        images = load_pages(ctx.path, ctx.render_dpi, page_range=pages)
+        if not images:
+            return 0
+        selected = pages[: len(images)]
+        ocr = ctx.runtime.ocr
+        texts: list[str] = []
+        started = time.monotonic()
+        for position, image in enumerate(images, start=1):
+            ctx.check_cancel()
+            ctx.check_pause()
+            page_number = selected[position - 1] + 1
+            texts.append(_read_page(ocr, image, ctx.name, page_number))
+            elapsed = max(time.monotonic() - started, 0.001)
+            ctx.report(position, len(images), elapsed, position / elapsed, (len(images) - position) * elapsed / position)
+        return update_repair(document, selected, markdown_pages=texts)
 
 
 class PleiasEngine(_PleiasBase):

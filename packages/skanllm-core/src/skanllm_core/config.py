@@ -43,6 +43,7 @@ class RunConfig:
     metadata: DocumentMetadata | None = None
     resume: bool = False
     repair_empty: bool = True
+    force_missed_ocr: bool = False
     auto_edit: bool = True
     auto_export: bool = True
 

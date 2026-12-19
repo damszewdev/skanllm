@@ -246,12 +246,16 @@ def _repair_empty_pages(
     name,
     pages_dir=None,
     should_pause=None,
+    only=None,
 ):
     """Re-OCR pages that were saved empty although their scan has content."""
 
     from ..errors import PAUSED_REPAIR
 
-    empty = [number for number, page in enumerate(blocks) if not page]
+    if only is None:
+        empty = [number for number, page in enumerate(blocks) if not page]
+    else:
+        empty = [number for number in only if 0 <= number < len(blocks)]
     if not empty:
         return blocks, 0
     holes = []
@@ -427,6 +431,7 @@ class SuryaEngine(EngineAdapter):
     uses_parallel = True
     uses_dpi = True
     repairs_empty = True
+    repairs_missed = True
 
     def preflight(self, config) -> None:
         configure_surya(config.ocr_url, config.parallel)
@@ -461,6 +466,33 @@ class SuryaEngine(EngineAdapter):
             ctx.pages_dir,
             should_pause=ctx.should_pause,
         )
+
+    def repair_missed_pages(self, ctx: FileContext, document: ExportDocument, pages: list[int]) -> int:
+        if document.markdown_pages is not None or not document.pages:
+            return 0
+        blocks = [page for _image, page in document.pages]
+        blocks, repaired = _repair_empty_pages(
+            ctx.path,
+            ctx.render_dpi,
+            blocks,
+            ctx.runtime.recognizer,
+            max(1, ctx.config.parallel),
+            ctx.progress,
+            ctx.check_cancel,
+            ctx.ensure_server,
+            ctx.session,
+            ctx.index,
+            ctx.name,
+            ctx.pages_dir,
+            should_pause=ctx.should_pause,
+            only=pages,
+        )
+        if repaired:
+            document.pages = [
+                (image, updated)
+                for (image, _old), updated in zip(document.pages, blocks)
+            ]
+        return repaired
 
     def recognize_file(self, ctx: FileContext) -> tuple[str, ExportDocument]:
         config = ctx.config

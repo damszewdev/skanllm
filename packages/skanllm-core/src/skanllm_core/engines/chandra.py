@@ -16,6 +16,7 @@ from ..errors import CHANDRA_SERVER_DOWN, OCR_MODEL_MISSING, PipelineError
 from ..export import ExportDocument
 from ..llm import chat_content, chat_endpoint, model_alias
 from ..markdown import blocks_to_markdown, text_pages_to_markdown
+from ..missed import update_repair
 from ..ocr import (
     CHANDRA_MODEL,
     LayoutBlock,
@@ -295,6 +296,7 @@ class ChandraEngine(EngineAdapter):
     supports_mtp = True
     uses_parallel = True
     uses_dpi = True
+    repairs_missed = True
 
     def preflight(self, config) -> None:
         healthy, models = server._server_info(config.ocr_url)
@@ -394,3 +396,22 @@ class ChandraEngine(EngineAdapter):
                 source_dpi=dpi,
             )
         return markdown, export_doc
+
+    def repair_missed_pages(self, ctx: FileContext, document: ExportDocument, pages: list[int]) -> int:
+        images = load_pages(ctx.path, ctx.render_dpi, page_range=pages)
+        if not images:
+            return 0
+        selected = pages[: len(images)]
+        result = recognize_chandra(
+            images,
+            self.model_for(ctx.config),
+            ctx.config.ocr_url,
+            ctx.report,
+            ctx.config.grounding,
+        )
+        return update_repair(
+            document,
+            selected,
+            blocks=result.blocks,
+            markdown_pages=result.markdown_pages,
+        )

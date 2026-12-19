@@ -216,7 +216,7 @@ def _progress_printer(args: argparse.Namespace):
                 flush=True,
             )
             return
-        if kind in {"file-start", "file-done", "file-error", "flow-stage", "flow-warning", "model-stage", "output-stage", "ocr-done", "paused"}:
+        if kind in {"file-start", "file-done", "file-error", "flow-stage", "flow-warning", "model-stage", "output-stage", "ocr-done", "paused", "missed-pages"}:
             name = event.get("name") or event.get("stage") or event.get("message") or ""
             if kind == "file-start":
                 print(f"OCR: {name}", flush=True)
@@ -228,6 +228,8 @@ def _progress_printer(args: argparse.Namespace):
                 print(f"  uwaga: {event.get('message', '')}", file=sys.stderr, flush=True)
             elif kind == "paused":
                 print(f"  {event.get('message', 'wstrzymano')}", flush=True)
+            elif kind == "missed-pages":
+                print(f"  {event.get('stage', 'Ponawiam OCR pominiętych stron')}: {event.get('name', '')}", flush=True)
             elif name:
                 print(f"  {name}", flush=True)
 
@@ -269,6 +271,7 @@ def _run_config(
         metadata=_metadata_from_args(args),
         resume=bool(getattr(args, "resume", False)),
         repair_empty=bool(getattr(args, "repair_empty", True)),
+        force_missed_ocr=bool(getattr(args, "force_missed_ocr", False)),
         auto_edit=auto_edit,
         auto_export=auto_export,
     )
@@ -860,6 +863,12 @@ def _add_ocr_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--parallel", type=_positive_int, default=4, help="liczba równoległych zapytań / chunków")
     parser.add_argument("--grounding", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--repair-empty", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument(
+        "--force-missed-ocr",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="po zakończeniu OCR ponów strony bez treści (do 3 pętli)",
+    )
     parser.add_argument("--recursive", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--overwrite", action="store_true", help="nadpisz istniejące pliki")
     parser.add_argument("--resume", action="store_true", help="wznów przerwaną sesję OCR z katalogu wyników")

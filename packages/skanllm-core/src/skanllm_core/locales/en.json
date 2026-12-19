@@ -450,5 +450,8 @@
   "setup.reason_editor_off": "Less than 6 GB RAM — you can enable AI editing later; scripts still run.",
   "setup.models_hint": "Download missing models with Models… or later in Settings → Models.",
   "setup.skip": "Skip",
-  "setup.finish": "Save and start"
+  "setup.finish": "Save and start",
+  "settings.force_missed_ocr": "Force OCR on missed pages",
+  "settings.force_missed_ocr_help": "After OCR finishes, retries pages without content (up to 3 loops) and saves their previews in the “missed pages” folder.",
+  "progress.missed_pages": "Retrying OCR on missed pages"
 }

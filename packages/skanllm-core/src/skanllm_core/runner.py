@@ -42,6 +42,7 @@ class RunState:
     documents: list[ExportDocument] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     paths_out: list[Path] = field(default_factory=list)
+    missed_pages: list[str] = field(default_factory=list)
     stage: str = OCR
 
     def result(self) -> dict:
@@ -51,6 +52,7 @@ class RunState:
             "documents": len(self.documents),
             "paths": [str(path) for path in self.paths_out],
             "errors": self.errors,
+            "missed_pages": self.missed_pages,
         }
 
 
@@ -90,6 +92,7 @@ def ocr_stage(
             should_pause=should_pause,
         )
     state.errors.extend(payload.get("errors", []))
+    state.missed_pages = list(payload.get("missed_pages") or [])
     if payload.get("paused"):
         raise RunPaused(state, OCR)
     return payload

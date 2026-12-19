@@ -30,6 +30,8 @@ EDIT_DOCUMENT = "edit-document"
 OUTPUT_STAGE = "output-stage"
 OCR_DONE = "ocr-done"
 WORKFLOW_STAGE = "workflow-stage"
+MISSED_PAGES = "missed-pages"
+MISSED_REPAIRED = "missed-repaired"
 PAUSED = "paused"
 
 REQUIRED: dict[str, tuple[str, ...]] = {
@@ -53,6 +55,8 @@ REQUIRED: dict[str, tuple[str, ...]] = {
     OUTPUT_STAGE: ("stage",),
     OCR_DONE: ("documents",),
     WORKFLOW_STAGE: ("stage",),
+    MISSED_PAGES: ("index", "name", "round", "rounds", "total"),
+    MISSED_REPAIRED: ("index", "name", "repaired", "remaining"),
     PAUSED: ("message",),
 }
 

@@ -19,6 +19,7 @@ SOURCES_DIR = ".skanllm-sources"
 
 # Visible folders the user opens after a run.
 CLEAN_DIR = "clean OCR"
+MISSED_DIR = "missed pages"
 REDACTION_DIR = "redaction"
 EXPORT_DIR = "export"
 
@@ -48,6 +49,10 @@ def export_target(output_dir: Path | str, relative: Path | str, output_format: s
 
     relative = Path(relative)
     return export_root(output_dir) / relative.with_suffix(export_suffix(output_format))
+
+
+def missed_root(output_dir: Path | str) -> Path:
+    return Path(output_dir) / MISSED_DIR
 
 
 def redaction_root(output_dir: Path | str) -> Path:

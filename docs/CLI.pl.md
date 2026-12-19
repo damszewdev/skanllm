@@ -116,6 +116,7 @@ Z `--events` postęp leci jako NDJSON, a ostatnia linia to `{"type":"result",...
 | `--name NAME` | Nazwa scalonego dokumentu. |
 | `--grounding/--no-grounding` | Zostaw/wytnij ilustracje i wysyłaj prompt groundingu, gdzie obsługiwany. |
 | `--repair-empty/--no-repair-empty` | Ponawiaj puste strony Suryi. |
+| `--force-missed-ocr/--no-force-missed-ocr` | Po OCR ponawiaj strony bez treści (do 3 pętli; domyślnie wyłączone). |
 | `--recursive/--no-recursive` | Przeglądaj foldery rekurencyjnie; domyślnie włączone. |
 | `--batch/--no-batch` | Dokument na plik albo jeden scalony; domyślnie per plik dla folderu. |
 | `--overwrite` | Przetwórz ponownie pliki z istniejącym wynikiem. |
@@ -192,7 +193,7 @@ skanllm stop
 
 ## Wyniki i odzyskiwanie
 
-Pojedynczy plik daje `export/<nazwa>.<format>` (dla folderu `index.md` w środku), `redaction/<nazwa>.html`, opcjonalny `redaction/<nazwa>.dclg`, `clean OCR/<nazwa>.html` oraz ukryte `.skanllm-session/` lub `.skanllm-archive/<data>/` z blokami, surowymi stronami i `events.jsonl`. Błędy workerów trafiają do `.skanllm-logs/skanllm-errors.log`. Folder zapisuje też `export/index.md` i scalony dokument. Istniejące wyniki są pomijane, chyba że użyjesz `--overwrite` lub `--resume`.
+Pojedynczy plik daje `export/<nazwa>.<format>` (dla folderu `index.md` w środku), `redaction/<nazwa>.html`, opcjonalny `redaction/<nazwa>.dclg`, `clean OCR/<nazwa>.html` oraz ukryte `.skanllm-session/` lub `.skanllm-archive/<data>/` z blokami, surowymi stronami i `events.jsonl`. Strony bez treści OCR trafiają jako podglądy JPEG do `missed pages/<nazwa>-page-NNNN.jpg`; z `--force-missed-ocr` przebieg ponawia ich OCR do 3 pętli przed redakcją/eksportem i usuwa folder, gdy wszystkie zostaną odzyskane. Błędy workerów trafiają do `.skanllm-logs/skanllm-errors.log`. Folder zapisuje też `export/index.md` i scalony dokument. Istniejące wyniki są pomijane, chyba że użyjesz `--overwrite` lub `--resume`.
 
 `skanllm recover --list` pokazuje checkpointy; `skanllm recover -o recovered [--format html|doclang|docx|odt|epub]` odbudowuje dokumenty. `skanllm shrink ksiazka.dclg [--webp] [--drop-page-images]` zmniejsza osadzone obrazy stron. `skanllm doclang ksiazka.dclg -o out --format epub` konwertuje bezpośrednio.
 

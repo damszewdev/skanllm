@@ -21,6 +21,7 @@ from PIL import Image
 from ..djvu import load_pages, page_count
 from ..export import ExportDocument
 from ..markdown import document_to_markdown, normalize_bullet_markers
+from ..missed import update_repair
 from ..ocr import LayoutBlock, _crop_bbox, _markdown_html
 from ..onnx_runtime import Session, available as runtime_available, version as runtime_version
 from .base import EngineAdapter, FileContext, Runtime, pdf_toc
@@ -730,6 +731,7 @@ class PaddleEngine(EngineAdapter):
     supports_grounding = False
     uses_parallel = True
     uses_dpi = True
+    repairs_missed = True
     catalog = True
     manageable = True
 
@@ -747,6 +749,20 @@ class PaddleEngine(EngineAdapter):
 
     def remove(self) -> None:
         remove_models()
+
+    def repair_missed_pages(self, ctx: FileContext, document: ExportDocument, pages: list[int]) -> int:
+        images = load_pages(ctx.path, ctx.render_dpi, page_range=pages)
+        if not images:
+            return 0
+        selected = pages[: len(images)]
+        blocks = []
+        started = time.monotonic()
+        for position, image in enumerate(images, start=1):
+            ctx.check_cancel()
+            blocks.append(ctx.runtime.processor.process_page(image))
+            elapsed = max(time.monotonic() - started, 0.001)
+            ctx.report(position, len(images), elapsed, position / elapsed, (len(images) - position) * elapsed / position)
+        return update_repair(document, selected, blocks=blocks)
 
     def doctor_line(self, installed_models: dict | None = None) -> str:
         state = status()

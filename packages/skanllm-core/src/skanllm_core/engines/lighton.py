@@ -16,6 +16,7 @@ from ..errors import LIGHTON_SERVER_DOWN, OCR_MODEL_MISSING, PipelineError
 from ..export import ExportDocument
 from ..llm import chat_content, chat_endpoint, model_alias
 from ..markdown import normalize_bullet_markers, text_pages_to_markdown
+from ..missed import update_repair
 from ..ocr import (
     GROUNDING_PROMPT,
     LIGHTON_MODEL,
@@ -216,6 +217,7 @@ class LightOnEngine(EngineAdapter):
     supports_mtp = True
     uses_parallel = True
     uses_dpi = False
+    repairs_missed = True
 
     def render_dpi(self, dpi: int) -> int:
         return 400
@@ -313,3 +315,22 @@ class LightOnEngine(EngineAdapter):
                 pdf_toc=pdf_toc(path),
             )
         return markdown, export_doc
+
+    def repair_missed_pages(self, ctx: FileContext, document: ExportDocument, pages: list[int]) -> int:
+        images = load_pages(ctx.path, ctx.render_dpi, page_range=pages)
+        if not images:
+            return 0
+        selected = pages[: len(images)]
+        result = recognize_lighton(
+            images,
+            self.model_for(ctx.config),
+            ctx.config.ocr_url,
+            ctx.report,
+            ctx.config.grounding,
+        )
+        return update_repair(
+            document,
+            selected,
+            blocks=result.blocks,
+            markdown_pages=result.markdown_pages,
+        )

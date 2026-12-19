@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from ..djvu import DJVU_SUFFIXES, djvu_to_pdf, page_count
+from ..missed import update_repair
 from .base import EngineAdapter
 
 LITEPARSE_VERSION = "2.23.3"
@@ -165,6 +166,7 @@ class OcriaEngine(EngineAdapter):
     supports_mtp = False
     uses_parallel = False
     uses_dpi = False
+    repairs_missed = True
     catalog = True
     manageable = True
     license_required = True
@@ -219,3 +221,9 @@ class OcriaEngine(EngineAdapter):
             pdf_toc=pdf_toc(path),
         )
         return markdown, export_doc
+
+    def repair_missed_pages(self, ctx, document, pages):
+        if not document.markdown_pages or 0 not in pages:
+            return 0
+        markdown = parse_document(ctx.path, progress=None)
+        return update_repair(document, [0], markdown_pages=[markdown])
