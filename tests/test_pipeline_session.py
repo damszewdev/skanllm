@@ -1,4 +1,7 @@
+import io
+import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -43,6 +46,7 @@ class PipelineResumeTests(unittest.TestCase):
         fix_flow: bool = False,
         auto_edit: bool = True,
         auto_export: bool = True,
+        output_format: str = "markdown",
         retain=None,
     ):
         images = [Image.new("RGB", (400, 600), "white") for _ in range(total_images)]
@@ -77,6 +81,7 @@ class PipelineResumeTests(unittest.TestCase):
                     resume=resume,
                     auto_edit=auto_edit,
                     auto_export=auto_export,
+                    output_format=output_format,
                 ),
                 uploads or [("skan.pdf", b"%PDF-fake")],
                 progress=progress,
@@ -502,6 +507,47 @@ class PipelineResumeTests(unittest.TestCase):
 
             self.assertTrue(payload["ok"], payload.get("errors"))
             self.assertTrue((out / "export" / "wynik.md").is_file())
+
+    def test_pdf_export_keeps_uploaded_source_and_raw_text_before_fixes(self):
+        buffer = io.BytesIO()
+        Image.new("RGB", (80, 60), "white").save(buffer, format="PNG")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            captured = []
+            payload = self.run_pipeline(
+                root,
+                resume=False,
+                uploads=[("skan.png", buffer.getvalue())],
+                fix_flow=True,
+                auto_edit=False,
+                auto_export=False,
+                retain=captured.extend,
+            )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(len(captured), 1)
+            document = captured[0]
+            self.assertIsNotNone(document.source)
+            self.assertTrue(document.source.is_file())
+            self.assertIn(".skanllm-sources", str(document.source))
+            self.assertEqual(len(document.raw_text_pages or []), 1)
+            self.assertIn("strona 1", document.raw_text_pages[0])
+
+            module = types.ModuleType("ocrgraft")
+            records = []
+
+            def graft(source, target, reader, **kwargs):
+                records.append((Path(source), list(reader), kwargs))
+                Path(target).write_bytes(b"%PDF-1.4\n% fake\n")
+                return []
+
+            module.graft = graft
+            with patch.dict(sys.modules, {"ocrgraft": module}):
+                target = pipeline.export_bundle([document], root, "pdf", "wynik")
+            self.assertEqual(target, root / "export" / "wynik.pdf")
+            self.assertTrue(target.is_file())
+            self.assertEqual(records[0][0], document.source)
+            self.assertIn("strona 1", records[0][1][0])
 
     def test_queue_reports_eta_for_the_whole_batch(self):
         with tempfile.TemporaryDirectory() as directory:

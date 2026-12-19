@@ -70,7 +70,7 @@ skanllm export ksiazka.dclg -o final --format html
 | `--url URL` | Serwer OCR/redaktora; domyślnie `http://127.0.0.1:8080/v1` lub `SURYA_INFERENCE_URL`. |
 | `--dpi N` | DPI renderowania PDF/DjVu; domyślnie 192. |
 | `--parallel N` | Równoległe zapytania, rozmiar partii lub wątki ONNX; domyślnie 4. |
-| `--format markdown, html, doclang, docx, odt, epub` | Format końcowy; domyślnie `markdown`. |
+| `--format markdown, html, doclang, pdf, docx, odt, epub` | Format końcowy; domyślnie `markdown`. `pdf` zapisuje przeszukiwalny PDF z surową warstwą OCR. |
 | `-o, --output DIR` | Folder wyników; domyślnie `output`. |
 | `--name NAME` | Nazwa scalonego dokumentu. |
 | `--grounding/--no-grounding` | Zostaw/wytnij ilustracje i wysyłaj prompt groundingu, gdzie obsługiwany. |
@@ -133,6 +133,8 @@ Nazwy: `surya`, `lighton`, `chandra`, `ocria`, `paddle`, `pleias`, `pleias-exten
 | Pleias-OCR-Extended | `pleias-extended` | pakiet Extended + ONNX Runtime | Dodaje leniwe czytniki pisma odręcznego spoza łaciny i specjalistyczne. |
 
 Poza AppImage ONNX Runtime musi być dostępny dla PaddleOCR/Pleias; zainstaluj go lub wskaż `SKANLLM_ONNXRUNTIME_LIB` na `libonnxruntime.so`.
+
+Eksport PDF wymaga opcjonalnego pakietu `ocrgraft`: `pip install -e '.[pdf]'` na Pythonie 3.11–3.14 (onnxruntime nie ma jeszcze koła dla 3.15; AppImage go zawiera). Bez `--batch` wszystkie pliki sesji są scalane w jeden przeszukiwalny PDF w kolejności źródeł; z `--batch` każdy obraz i każdy dokument dostaje osobny przeszukiwalny PDF. Gotowy import HTML/DocLang nie działa z `--format pdf`, bo nie ma skanu źródłowego.
 
 ## `skanllm serve` / `stop`
 

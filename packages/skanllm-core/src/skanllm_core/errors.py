@@ -23,6 +23,8 @@ OCR_SERVER_DOWN = "ocr_server_down"
 OCR_MODEL_MISSING = "ocr_model_missing"
 LIGHTON_SERVER_DOWN = "lighton_server_down"
 CHANDRA_SERVER_DOWN = "chandra_server_down"
+PDF_LAYER_UNAVAILABLE = "pdf_layer_unavailable"
+PDF_LAYER_SOURCE_MISSING = "pdf_layer_source_missing"
 OCR_EMPTY_PAGES = "ocr_empty_pages"
 OCR_RESTARTED_EMPTY = "ocr_restarted_empty"
 OCR_NO_IMAGES_AFTER_RESTART = "ocr_no_images_after_restart"
@@ -50,6 +52,8 @@ CODES = (
     OCR_MODEL_MISSING,
     LIGHTON_SERVER_DOWN,
     CHANDRA_SERVER_DOWN,
+    PDF_LAYER_UNAVAILABLE,
+    PDF_LAYER_SOURCE_MISSING,
     OCR_EMPTY_PAGES,
     OCR_RESTARTED_EMPTY,
     OCR_NO_IMAGES_AFTER_RESTART,

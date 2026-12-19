@@ -19,11 +19,11 @@ from urllib.request import Request, urlopen
 from bs4 import BeautifulSoup, NavigableString
 from PIL import Image, ImageDraw
 
-from .markdown import normalize_list_html, normalize_list_markers
+from .markdown import blocks_to_markdown, normalize_list_html, normalize_list_markers
 
 IMAGE_LABELS = {"picture", "figure", "diagram", "image", "header_image", "footer_image"}
 PANDOC_FORMATS = {"docx", "odt", "epub"}
-EXPORT_FORMATS = {"markdown", "html", "doclang", *PANDOC_FORMATS}
+EXPORT_FORMATS = {"markdown", "html", "doclang", "pdf", *PANDOC_FORMATS}
 
 
 class ExportError(RuntimeError):
@@ -66,6 +66,7 @@ class ExportDocument:
     page_images: list[Path] | None = None
     source: Path | None = None
     source_dpi: int = 192
+    raw_text_pages: list[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,21 @@ class TocEntry:
     text: str
     anchor: str
     page: int | None = None
+
+
+_IMAGE_PLACEHOLDER_LINE = re.compile(r"^\s*\*\[Obraz[^\]]*\]\*\s*$", re.MULTILINE)
+
+
+def _raw_page_text(text: str) -> str:
+    return _IMAGE_PLACEHOLDER_LINE.sub("", str(text or "")).strip()
+
+
+def document_raw_text_pages(document: ExportDocument) -> list[str]:
+    """Raw OCR text per page, captured before any fix or AI edit."""
+
+    if document.markdown_pages is not None:
+        return [_raw_page_text(page) for page in document.markdown_pages]
+    return [_raw_page_text(blocks_to_markdown(blocks)) for _, blocks in document.pages]
 
 
 def safe_stem(name: str) -> str:
@@ -947,6 +963,7 @@ def export_document(
     include_images: bool = True,
     keep_ocr_formats: bool = True,
     toc: bool = True,
+    progress=None,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
@@ -954,6 +971,10 @@ def export_document(
     output_stem = stem if stem is not None else safe_stem(document.name)
     if not output_stem or Path(output_stem).name != output_stem:
         raise ValueError("Nieprawidłowa nazwa pliku wyjściowego.")
+    if output_format == "pdf":
+        from .pdf_layer import build_pdf_layer
+
+        return build_pdf_layer([document], output_dir / f"{output_stem}.pdf", progress=progress)
     from .flow import document_toc
 
     if output_format == "doclang":
@@ -1055,6 +1076,7 @@ def export_documents(
     keep_ocr_formats: bool = True,
     metadata: DocumentMetadata | None = None,
     toc: bool = True,
+    progress=None,
 ) -> Path:
     if output_format not in EXPORT_FORMATS or output_format == "markdown":
         raise ValueError(f"Nieobsługiwany format: {output_format}")
@@ -1065,6 +1087,10 @@ def export_documents(
             replace(document, metadata=_merge_metadata(metadata, document.metadata))
             for document in documents
         ]
+    if output_format == "pdf":
+        from .pdf_layer import build_pdf_layer
+
+        return build_pdf_layer(documents, output_dir / f"{stem}.pdf", progress=progress)
     from .flow import document_toc
 
     if output_format == "doclang":

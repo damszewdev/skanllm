@@ -259,6 +259,10 @@ class CliTests(unittest.TestCase):
         self.assertTrue(args.no_export)
         self.assertEqual(_model_for(args), "paddleocr-local")
 
+    def test_parser_accepts_pdf_layer_format(self):
+        args = _parser().parse_args(["ocr", "input.pdf", "--format", "pdf"])
+        self.assertEqual(args.format, "pdf")
+
     def test_models_command_reads_the_shared_catalog(self):
         entries = [
             {"role": "ocr", "label": "Surya 2.5 Q8_0", "size": "797 MB", "installed": True},

@@ -65,7 +65,15 @@ def save(
             include_images=True,
             keep_ocr_formats=False,
         )
-        entries.append({"name": document.name, "path": path.name})
+        entries.append(
+            {
+                "name": document.name,
+                "path": path.name,
+                "source": str(document.source) if document.source is not None else None,
+                "source_dpi": document.source_dpi,
+                "raw_text_pages": document.raw_text_pages,
+            }
+        )
     payload = {
         "stage": stage,
         "format": output_format,
@@ -100,6 +108,16 @@ def load(output_dir: Path) -> tuple[dict, list[ExportDocument]] | None:
         except Exception:
             return None
         document.name = str(entry.get("name") or document.name)
+        source = entry.get("source")
+        if source:
+            document.source = Path(str(source))
+        try:
+            document.source_dpi = int(entry.get("source_dpi") or document.source_dpi)
+        except (TypeError, ValueError):
+            pass
+        raw_text_pages = entry.get("raw_text_pages")
+        if isinstance(raw_text_pages, list):
+            document.raw_text_pages = [str(page or "") for page in raw_text_pages]
         documents.append(document)
     if not documents:
         return None

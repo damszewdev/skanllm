@@ -24,6 +24,7 @@ dependencies = [
 
 [project.optional-dependencies]
 desktop = ["PySide6_Essentials>=6.8,<7"]
+pdf = ["ocrgraft==0.1.0"]
 
 [project.scripts]
 skanllm = "skanllm_app.cli:main"

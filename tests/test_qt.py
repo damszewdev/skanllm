@@ -348,6 +348,9 @@ window.update_queue_eta(125)
 assert "ETA kolejki" in window.queue_eta.text(), window.queue_eta.text()
 window.update_queue_eta(None)
 assert window.queue_eta.text() == "", window.queue_eta.text()
+assert window.format.findData("pdf") >= 0
+window.on_progress({"type": "pdf-progress", "name": "wynik", "current": 2, "total": 5})
+assert "2/5" in window.progress_label.text(), window.progress_label.text()
 window.close()
 app.processEvents()
 """

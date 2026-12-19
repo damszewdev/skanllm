@@ -2,7 +2,7 @@
 
 [![Build AppImage](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml/badge.svg)](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml)
 
-Lokalny OCR skanów i PDF-ów z poprawkami skryptów, opcjonalnym redaktorem AI i eksportem do Markdown, HTML, DOCX, ODT, EPUB lub DocLang. Osiem silników działa na jednej ścieżce CPU/GPU, bez chmury i bez kluczy API — chyba że wybierzesz Chrome Lens. Licencja MIT.
+Lokalny OCR skanów i PDF-ów z poprawkami skryptów, opcjonalnym redaktorem AI i eksportem do Markdown, HTML, przeszukiwalnego PDF, DOCX, ODT, EPUB lub DocLang. Osiem silników działa na jednej ścieżce CPU/GPU, bez chmury i bez kluczy API — chyba że wybierzesz Chrome Lens. Licencja MIT.
 
 [English version](README.md) · [Dokumentacja CLI](docs/CLI.pl.md) · [Notatki architektury](PROJECT.md) · [Zasady UX](docs/UX.md) · [Benchmark](bench/COMPARISON.md)
 
@@ -18,13 +18,13 @@ Wymagania: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ oraz Podman/Dock
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e '.[desktop]'
+.venv/bin/pip install -e '.[desktop]'   # dodaj ,pdf na Pythonie 3.11–3.14 dla eksportu PDF
 .venv/bin/skanllm doctor
 .venv/bin/skanllm serve --detach     # Surya przez Ramalemę; pomiń dla silników lokalnych
 .venv/bin/skanllm desktop
 ```
 
-`serve` pobiera Suryę i uruchamia `http://127.0.0.1:8080/v1`; `stop` go zatrzymuje. AppImage wykonuje te same polecenia wprost: `./skanllm-0.5.2-x86_64.AppImage ocr …` (bez argumentów otwiera UI desktop). Przy pierwszym uruchomieniu kreator wykrywa CPU, RAM i GPU, rekomenduje silnik OCR i model redakcji AI dla tego sprzętu i pozwala wybrać oba. Ze źródeł potrzebne są: `pandoc` do DOCX/ODT/EPUB, `caesiumclt` do WebP i `djvulibre` do DjVu.
+`serve` pobiera Suryę i uruchamia `http://127.0.0.1:8080/v1`; `stop` go zatrzymuje. AppImage wykonuje te same polecenia wprost: `./skanllm-0.5.2-x86_64.AppImage ocr …` (bez argumentów otwiera UI desktop). Przy pierwszym uruchomieniu kreator wykrywa CPU, RAM i GPU, rekomenduje silnik OCR i model redakcji AI dla tego sprzętu i pozwala wybrać oba. Ze źródeł potrzebne są: `pandoc` do DOCX/ODT/EPUB, `caesiumclt` do WebP i `djvulibre` do DjVu. Dodatek `[pdf]` instaluje `ocrgraft` (Apache-2.0) do eksportu przeszukiwalnego PDF; wymaga na razie Pythona 3.11–3.14, bo `onnxruntime` nie ma jeszcze koła dla 3.15, i jest dołączony w AppImage.
 
 ## CLI
 
@@ -34,6 +34,7 @@ Wszystkie flagi, kody wyjścia i diagnostyka: [`docs/CLI.pl.md`](docs/CLI.pl.md)
 skanllm ocr dokument.pdf                      # pojedynczy plik
 skanllm ocr ./skany -o wynik                  # folder: osobne pliki + index + scalony
 skanllm ocr dokument.pdf --format epub        # od razu format końcowy
+skanllm ocr dokument.pdf --format pdf         # przeszukiwalny PDF z warstwą OCR
 skanllm ocr dokument.pdf --engine paddle --no-edit --no-fix
 skanllm ocr dokument.pdf --engine chrome-lens --no-export
 skanllm ready output/ksiazka.html -o out --format docx
@@ -67,6 +68,7 @@ Modele pobierzesz i usuniesz w Ustawienia → Modele albo przez `skanllm models`
 
 - `--fix/--no-fix` steruje wszystkimi poprawkami skryptów; każda ma własną flagę `--flaga/--no-flaga` (tokeny, żywa pagina, metadane, scalanie list/tabel, kolejność XY-cut, spis treści, przebiegi LLM). `--edit/--no-edit` steruje redaktorem AI; `--editor` wybiera model.
 - Każdy eksport zapisuje też walidowany `.dclg` DocLang w `redaction/` (przełącznik `--doclang/--no-doclang`; HTML po redakcji zawsze zostaje). Do ponownego eksportu i naprawy bez OCR służą `skanllm doclang`, `skanllm shrink` i `skanllm recover`.
+- `--format pdf` nakłada surowy tekst OCR per strona z powrotem na oryginalne skany przez `ocrgraft` (`fill=False`), więc niewidoczna warstwa tekstowa pasuje do skanu nawet po poprawkach/redakcji. Bez `--batch` wszystkie pliki sesji są scalane w jeden przeszukiwalny PDF; z `--batch` każdy obraz i każdy dokument dostaje osobny przeszukiwalny PDF. Źródła to PDF, DjVu i obrazy; gotowy import HTML/DocLang nie ma skanu do nałożenia.
 - Desktop: „Pełny przebieg” jednym kliknięciem robi OCR/import → poprawki/redaktor → eksport, z checkpointami, pauzą/wznowieniem i paskami postępu. Osobne przyciski zostają do ręcznej kontroli. Ustawienia przechowują silnik, poprawki, model redaktora, folder/format wyjściowy; metadane (tytuł, autor, wydawca, rok, ISBN/DOI, język, okładka) ustawiasz na przebieg. Powiadomienia desktop są tylko po zakończeniu etapu.
 
 ## Rozwój
@@ -87,4 +89,4 @@ Wydania zawierają tylko AppImage: zbuduj przez `scripts/build_appimage.sh` lub 
 
 ## Licencja
 
-Kod jest na licencji MIT ([`LICENSE`](LICENSE)). Kod Suryi — Apache 2.0, a wagi GGUF mają zmodyfikowaną licencję OpenRAIL-M; wagi Chandra OCR 2 — OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 — Apache 2.0; pakiety Pleias-OCR — MIT; ONNX Runtime — MIT. OCR może się mylić — wynik zweryfikuj przed publikacją.
+Kod jest na licencji MIT ([`LICENSE`](LICENSE)). Kod Suryi — Apache 2.0, a wagi GGUF mają zmodyfikowaną licencję OpenRAIL-M; wagi Chandra OCR 2 — OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 — Apache 2.0; pakiety Pleias-OCR — MIT; ocrgraft — Apache 2.0; ONNX Runtime — MIT. OCR może się mylić — wynik zweryfikuj przed publikacją.

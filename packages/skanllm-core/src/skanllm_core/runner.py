@@ -148,6 +148,7 @@ def export_stage(
         "keep_ocr_formats": config.keep_ocr_formats,
         "metadata": config.metadata,
         "toc": bool((config.fixes or {}).get("toc", True)),
+        "progress": progress,
     }
     if not config.batch:
         state.paths_out = [

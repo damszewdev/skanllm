@@ -70,7 +70,7 @@ skanllm export book.dclg -o final --format html
 | `--url URL` | OCR/editor server; default `http://127.0.0.1:8080/v1` or `SURYA_INFERENCE_URL`. |
 | `--dpi N` | PDF/DjVu render resolution; default 192. |
 | `--parallel N` | Parallel requests, chunk size or ONNX threads; default 4. |
-| `--format markdown, html, doclang, docx, odt, epub` | Final format; default `markdown`. |
+| `--format markdown, html, doclang, pdf, docx, odt, epub` | Final format; default `markdown`. `pdf` writes a searchable PDF with the raw OCR text layer. |
 | `-o, --output DIR` | Output directory; default `output`. |
 | `--name NAME` | Name of the combined document. |
 | `--grounding/--no-grounding` | Keep/crop illustrations and send the grounding prompt where supported. |
@@ -133,6 +133,8 @@ Names: `surya`, `lighton`, `chandra`, `ocria`, `paddle`, `pleias`, `pleias-exten
 | Pleias-OCR-Extended | `pleias-extended` | Extended bundle + ONNX Runtime | Adds lazy non-Latin handwriting readers and specialists. |
 
 Outside the AppImage, ONNX Runtime must be available for PaddleOCR/Pleias; install it or point `SKANLLM_ONNXRUNTIME_LIB` at `libonnxruntime.so`.
+
+PDF export needs the optional `ocrgraft` package: `pip install -e '.[pdf]'` on Python 3.11–3.14 (onnxruntime has no 3.15 wheel yet; the AppImage bundles it). Without `--batch` all session files are merged into one searchable PDF in source order; with `--batch` every image and every document gets its own searchable PDF. Ready HTML/DocLang imports cannot be used with `--format pdf` because they have no source scan.
 
 ## `skanllm serve` / `stop`
 

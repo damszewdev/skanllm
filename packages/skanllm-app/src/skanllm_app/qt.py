@@ -1811,6 +1811,7 @@ class MainWindow(QMainWindow):
         for key, label in (
             ("markdown", "Markdown"),
             ("html", self.t("main.format_html")),
+            ("pdf", self.t("main.format_pdf")),
             ("docx", "DOCX"),
             ("odt", "ODT"),
             ("epub", "EPUB"),
@@ -2978,6 +2979,14 @@ class MainWindow(QMainWindow):
                 )
             )
             self.update_queue_eta(event.get("queue_eta_seconds"))
+        elif kind == "pdf-progress":
+            total = max(1, int(event.get("total", 1) or 1))
+            current = max(0, int(event.get("current", 0) or 0))
+            self.progress_bar.setRange(0, total)
+            self.progress_bar.setValue(current)
+            self.progress_label.setText(
+                self.t("progress.pdf_layer", name=event.get("name", ""), current=current, total=total)
+            )
         elif kind in {"flow-stage", "output-stage"}:
             stage_key = event.get("stage_key")
             if stage_key:

@@ -27,7 +27,15 @@ from .errors import (
     PipelineError,
     PipelinePaused,
 )
-from .export import DocumentMetadata, ExportDocument, export_document, export_documents, import_html_document, safe_stem
+from .export import (
+    DocumentMetadata,
+    ExportDocument,
+    document_raw_text_pages,
+    export_document,
+    export_documents,
+    import_html_document,
+    safe_stem,
+)
 from .editors import FlowEditor, editor_model
 from .engines.base import pdf_toc
 from .flow import (
@@ -47,6 +55,7 @@ from .paths import (
     pages_root,
     redaction_file,
     redaction_root,
+    sources_root,
 )
 from .session import raw_html
 
@@ -171,6 +180,7 @@ def export_bundle(
     keep_ocr_formats: bool = True,
     metadata: DocumentMetadata | None = None,
     toc: bool = True,
+    progress: Callable[[dict], None] | None = None,
 ) -> Path:
     """Write the final format to ``export/`` and edited OCR to ``redaction/``."""
 
@@ -197,6 +207,7 @@ def export_bundle(
             keep_ocr_formats=False,
             metadata=metadata,
             toc=toc,
+            progress=progress,
         )
         if output_format == "html":
             (export_dir / f"{stem}.dclg").unlink(missing_ok=True)
@@ -232,6 +243,21 @@ def export_bundle(
 
 def _page_images_dir(output_dir: Path | None, root: Path, index: int, name: str) -> Path:
     return page_images_dir(output_dir, root, index, safe_stem(name))
+
+
+def _persist_source(source_cache: Path, root: Path, index: int, path: Path, name: str) -> Path:
+    """Keep uploaded source files for the PDF layer after the input temp folder closes."""
+
+    path = Path(path)
+    try:
+        path.resolve().relative_to(root.resolve())
+    except ValueError:
+        return path
+    target = source_cache / f"{index:04d}-{safe_stem(name)}{path.suffix.lower()}"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.is_file() or target.stat().st_size != path.stat().st_size:
+        shutil.copyfile(path, target)
+    return target
 
 
 def queue_page_counts(paths: list[Path]) -> list[int]:
@@ -349,6 +375,7 @@ def _ocr_uploads(
                 uploads = restored
         if not resume:
             shutil.rmtree(pages_root(output_dir), ignore_errors=True)
+            shutil.rmtree(sources_root(output_dir), ignore_errors=True)
             ordered = sorted(uploads, key=lambda item: _natural_key(item[0]))
             for input_index, (input_name, input_data) in enumerate(ordered):
                 session.add_input(input_index, input_name, input_data)
@@ -366,6 +393,11 @@ def _ocr_uploads(
     try:
         with TemporaryDirectory(prefix="skanllm-inputs-") as directory:
             root = Path(directory)
+            source_cache = (
+                sources_root(output_dir)
+                if output_dir is not None
+                else DOWNLOAD_ROOT / f"sources-{secrets.token_hex(8)}"
+            )
             sources, source_names = _prepare_inputs(uploads, root)
             order = sorted(range(len(sources)), key=lambda item: _natural_key(source_names[item]))
             paths = [sources[item] for item in order]
@@ -443,12 +475,17 @@ def _ocr_uploads(
                             name,
                             session.root / str(saved_html.get("html", "")) if saved_html.get("html") else None,
                         )
+                        persisted = _persist_source(source_cache, root, index, path, name)
+                        export_doc.source = persisted
+                        export_doc.source_dpi = adapter.render_dpi(dpi)
+                        export_doc.raw_text_pages = document_raw_text_pages(export_doc)
                         documents.append(
                             {
                                 "index": index,
                                 "name": name,
                                 "markdown": document_markdown(export_doc) if not fix_flow else "",
                                 "export": export_doc,
+                                "path": persisted,
                             }
                         )
                         session.log("file-skip", "plik już rozpoznany", file=name, index=index)
@@ -516,6 +553,10 @@ def _ocr_uploads(
                         thumbnail = export_doc.cover.copy()
                         thumbnail.thumbnail((800, 800))
                         export_doc.cover = thumbnail
+                    persisted = _persist_source(source_cache, root, index, path, name)
+                    export_doc.source = persisted
+                    export_doc.source_dpi = render_dpi
+                    export_doc.raw_text_pages = document_raw_text_pages(export_doc)
                     if session is not None:
                         clean_ocr = raw_html(export_doc)
                         if export_doc.pages:
@@ -535,7 +576,7 @@ def _ocr_uploads(
                             "name": name,
                             "markdown": markdown,
                             "export": export_doc,
-                            "path": path,
+                            "path": persisted,
                         }
                     )
                     if batch and export_doc.pages:
@@ -667,6 +708,7 @@ def _ocr_uploads(
                         webp_images=webp_images,
                         include_images=grounding,
                         keep_ocr_formats=keep_ocr_formats,
+                        progress=progress,
                     )
                 elif output_format == "markdown":
                     token = secrets.token_hex(16)
@@ -685,6 +727,7 @@ def _ocr_uploads(
                         webp_images=webp_images,
                         include_images=grounding,
                         keep_ocr_formats=keep_ocr_formats,
+                        progress=progress,
                     )
                 result = {
                     "name": name,
@@ -738,6 +781,7 @@ def _ocr_uploads(
                 webp_images=webp_images,
                 include_images=grounding,
                 keep_ocr_formats=keep_ocr_formats,
+                progress=progress,
             )
             payload["saved_path"] = str(target)
         else:
@@ -765,6 +809,7 @@ def _ocr_uploads(
                     webp_images=webp_images,
                     include_images=grounding,
                     keep_ocr_formats=keep_ocr_formats,
+                    progress=progress,
                 )
             payload["download_id"] = token
             payload["download_url"] = f"/api/download/{token}/{target.name}"
@@ -824,6 +869,7 @@ def _import_doclang(
             webp_images=webp_images,
             include_images=include_images,
             keep_ocr_formats=keep_ocr_formats,
+            progress=progress,
         )
         payload = {
             "ok": True,
@@ -923,6 +969,7 @@ def _import_html(
             webp_images=webp_images,
             include_images=include_images,
             keep_ocr_formats=keep_ocr_formats,
+            progress=progress,
         )
         payload["saved_path"] = str(target)
     elif output_format == "markdown":
@@ -1176,6 +1223,7 @@ def _import_ready(
         webp_images=webp_images,
         include_images=include_images,
         keep_ocr_formats=keep_ocr_formats,
+        progress=progress,
     )
     payload["saved_path"] = str(target)
     return payload

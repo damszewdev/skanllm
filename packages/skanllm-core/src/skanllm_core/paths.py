@@ -15,13 +15,14 @@ SESSION_DIR = ".skanllm-session"
 ARCHIVE_DIR = ".skanllm-archive"
 LOG_DIR = ".skanllm-logs"
 WORKFLOW_DIR = ".skanllm-workflow"
+SOURCES_DIR = ".skanllm-sources"
 
 # Visible folders the user opens after a run.
 CLEAN_DIR = "clean OCR"
 REDACTION_DIR = "redaction"
 EXPORT_DIR = "export"
 
-_EXPORT_SUFFIXES = {"markdown": ".md", "html": ".html", "doclang": ".dclg"}
+_EXPORT_SUFFIXES = {"markdown": ".md", "html": ".html", "doclang": ".dclg", "pdf": ".pdf"}
 
 
 def export_suffix(output_format: str) -> str:
@@ -80,3 +81,7 @@ def log_root(output_dir: Path | str) -> Path:
 
 def workflow_root(output_dir: Path | str) -> Path:
     return Path(output_dir) / WORKFLOW_DIR
+
+
+def sources_root(output_dir: Path | str) -> Path:
+    return Path(output_dir) / SOURCES_DIR

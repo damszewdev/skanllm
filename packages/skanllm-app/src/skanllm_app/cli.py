@@ -175,6 +175,14 @@ def _progress_printer(args: argparse.Namespace):
         if quiet:
             return
         kind = event.get("type")
+        if kind == "pdf-progress":
+            if verbose:
+                print(
+                    f"\r  PDF: {event.get('name', '')} {event.get('current', 0)}/{event.get('total', 0)}",
+                    end="",
+                    flush=True,
+                )
+            return
         if kind == "page-progress":
             if verbose:
                 page_line[0] = True
@@ -258,7 +266,7 @@ def _run_config(
     )
 
 
-def _write_documents(documents: list[ExportDocument], config: RunConfig, name: str) -> Path | None:
+def _write_documents(documents: list[ExportDocument], config: RunConfig, name: str, progress=None) -> Path | None:
     if not documents or config.output_dir is None:
         return None
     return export_bundle(
@@ -270,6 +278,7 @@ def _write_documents(documents: list[ExportDocument], config: RunConfig, name: s
         webp_images=config.webp_images,
         include_images=config.grounding,
         keep_ocr_formats=config.keep_ocr_formats,
+        progress=progress,
     )
 
 
@@ -278,7 +287,7 @@ def _export_target(output_root: Path, target_md: Path, output_format: str) -> Pa
     return export_target(output_root, relative, output_format)
 
 
-def _load_skipped_document(output_root: Path, target_md: Path) -> ExportDocument | None:
+def _load_skipped_document(output_root: Path, target_md: Path, source: Path | None = None) -> ExportDocument | None:
     stem = safe_stem(target_md.stem)
     candidates = [
         redaction_file(output_root, stem, ".dclg"),
@@ -286,19 +295,29 @@ def _load_skipped_document(output_root: Path, target_md: Path) -> ExportDocument
         target_md.with_suffix(".dclg"),
         target_md.with_suffix(".html"),
     ]
+    document = None
     for candidate in candidates:
         if candidate.is_file():
             try:
-                return _load_ready_document(candidate)
+                document = _load_ready_document(candidate)
+                break
             except Exception:
                 continue
-    for candidate in (
-        export_root(output_root) / f"{stem}.md",
-        target_md.with_suffix(".md"),
-    ):
-        if candidate.is_file():
-            return ExportDocument(target_md.name, [], markdown_pages=[candidate.read_text(encoding="utf-8")])
-    return None
+    if document is None:
+        for candidate in (
+            export_root(output_root) / f"{stem}.md",
+            target_md.with_suffix(".md"),
+        ):
+            if candidate.is_file():
+                document = ExportDocument(target_md.name, [], markdown_pages=[candidate.read_text(encoding="utf-8")])
+                break
+    if document is not None and source is not None:
+        from skanllm_core.export import document_raw_text_pages
+
+        document.source = Path(source)
+        if document.raw_text_pages is None:
+            document.raw_text_pages = document_raw_text_pages(document)
+    return document
 
 
 def _document_stem(target_md: Path) -> str:
@@ -386,7 +405,7 @@ def _ocr(args: argparse.Namespace) -> int:
             _source, target_md = by_name.get(document.name, (None, None))
             if target_md is None:
                 continue
-            target = _write_documents([document], config.replace(output_format="doclang"), _document_stem(target_md))
+            target = _write_documents([document], config.replace(output_format="doclang"), _document_stem(target_md), progress=report)
             if target:
                 print(f"DocLang: {target}", flush=True)
         if not captured and skipped:
@@ -411,7 +430,7 @@ def _ocr(args: argparse.Namespace) -> int:
                 stem = f"{base}-{serial}"
                 serial += 1
             used_stems.add(stem.casefold())
-            target = _write_documents([document], config, stem)
+            target = _write_documents([document], config, stem, progress=report)
             if target is not None:
                 completed.append((name, target))
                 written += 1
@@ -426,25 +445,25 @@ def _ocr(args: argparse.Namespace) -> int:
         for source, target_md, name in [*pending, *skipped]:
             document = next((item for item in captured if item.name == name), None)
             if document is None:
-                document = _load_skipped_document(output_root, target_md)
+                document = _load_skipped_document(output_root, target_md, source)
             if document is not None:
                 documents.append(document)
         combined_name = getattr(args, "name", None) or (input_path.name if input_path.is_dir() else Path(files[0].name).stem)
-        target = _write_documents(documents, config, combined_name)
+        target = _write_documents(documents, config, combined_name, progress=report)
         if target is not None:
             written = 1
             print(f"Zapisano: {target}", flush=True)
 
-    if input_path.is_dir() and batch and (captured or skipped):
+    if input_path.is_dir() and batch and (captured or skipped) and output_format != "pdf":
         documents: list[ExportDocument] = []
         for source, target_md, name in [*pending, *skipped]:
             document = next((item for item in captured if item.name == name), None)
             if document is None:
-                document = _load_skipped_document(output_root, target_md)
+                document = _load_skipped_document(output_root, target_md, source)
             if document is not None:
                 documents.append(document)
         combined_name = getattr(args, "name", None) or input_path.name
-        combined = _write_documents(documents, config, combined_name)
+        combined = _write_documents(documents, config, combined_name, progress=report)
         if combined is not None:
             print(f"Scalono: {combined}", flush=True)
 
@@ -497,9 +516,9 @@ def _run_ready(args: argparse.Namespace, *, do_edit: bool) -> int:
             print(f"Błąd: {error}", file=sys.stderr)
         return 1
     if getattr(args, "no_export", False):
-        target = _write_documents(state.documents, config.replace(output_format="doclang"), filename)
+        target = _write_documents(state.documents, config.replace(output_format="doclang"), filename, progress=report)
     else:
-        target = _write_documents(state.documents, config, filename)
+        target = _write_documents(state.documents, config, filename, progress=report)
     if target is not None:
         print(f"Zapisano: {target}", flush=True)
     for error in errors:

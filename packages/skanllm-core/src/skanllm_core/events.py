@@ -18,6 +18,7 @@ FILE_DONE = "file-done"
 FILE_ERROR = "file-error"
 FILE_REPAIR = "file-repair"
 PAGE_PROGRESS = "page-progress"
+PDF_PROGRESS = "pdf-progress"
 MODEL_STAGE = "model-stage"
 MODEL_WARNING = "model-warning"
 FLOW_STAGE = "flow-stage"
@@ -40,6 +41,7 @@ REQUIRED: dict[str, tuple[str, ...]] = {
     FILE_ERROR: ("index", "name", "error"),
     FILE_REPAIR: ("index", "name", "current", "total"),
     PAGE_PROGRESS: ("index", "name", "processed_pages", "total_pages"),
+    PDF_PROGRESS: ("name", "current", "total"),
     MODEL_STAGE: ("stage",),
     MODEL_WARNING: ("message",),
     FLOW_STAGE: ("stage",),
@@ -67,6 +69,7 @@ PROGRESS_EVENTS = frozenset(
         FILE_ERROR,
         FILE_REPAIR,
         PAGE_PROGRESS,
+        PDF_PROGRESS,
         MODEL_STAGE,
         MODEL_WARNING,
         FLOW_STAGE,

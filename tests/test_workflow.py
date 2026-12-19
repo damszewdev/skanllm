@@ -51,6 +51,36 @@ class WorkflowCheckpointTests(unittest.TestCase):
             workflow.clear(root)
             self.assertFalse(workflow.exists(root))
 
+    def test_round_trip_keeps_pdf_layer_source_and_raw_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "scan.png"
+            source.write_bytes(b"image")
+            document = ExportDocument(
+                "scan.png",
+                [(None, [page_block("Surowa treść")])],
+                layout=False,
+                source=source,
+                source_dpi=200,
+                raw_text_pages=["Surowa treść"],
+            )
+            workflow.save(
+                root,
+                [document],
+                stage="export",
+                output_format="pdf",
+                filename="wynik",
+                batch=False,
+            )
+
+            loaded = workflow.load(root)
+
+            self.assertIsNotNone(loaded)
+            _manifest, documents = loaded
+            self.assertEqual(documents[0].source, source)
+            self.assertEqual(documents[0].source_dpi, 200)
+            self.assertEqual(documents[0].raw_text_pages, ["Surowa treść"])
+
 
 if __name__ == "__main__":
     unittest.main()

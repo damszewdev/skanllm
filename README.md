@@ -2,7 +2,7 @@
 
 [![Build AppImage](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml/badge.svg)](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml)
 
-Local OCR for scans and PDFs, with script fixes, an optional AI editor and export to Markdown, HTML, DOCX, ODT, EPUB or DocLang. Eight engines run on one CPU/GPU path, no cloud and no API keys unless you choose Chrome Lens. MIT licensed.
+Local OCR for scans and PDFs, with script fixes, an optional AI editor and export to Markdown, HTML, searchable PDF, DOCX, ODT, EPUB or DocLang. Eight engines run on one CPU/GPU path, no cloud and no API keys unless you choose Chrome Lens. MIT licensed.
 
 [Wersja polska](README.pl.md) · [CLI reference](docs/CLI.md) · [Architecture notes](PROJECT.md) · [UX rules](docs/UX.md) · [Benchmark](bench/COMPARISON.md)
 
@@ -18,13 +18,13 @@ Requirements: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ and Podman/Do
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e '.[desktop]'
+.venv/bin/pip install -e '.[desktop]'   # add ,pdf on Python 3.11–3.14 for searchable PDF export
 .venv/bin/skanllm doctor
 .venv/bin/skanllm serve --detach     # Surya through Ramalama; skip for local engines
 .venv/bin/skanllm desktop
 ```
 
-`serve` pulls Surya and starts `http://127.0.0.1:8080/v1`; `stop` shuts it down. The AppImage runs the same commands directly: `./skanllm-0.5.2-x86_64.AppImage ocr …` (no arguments opens the desktop UI). On first launch a setup wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu.
+`serve` pulls Surya and starts `http://127.0.0.1:8080/v1`; `stop` shuts it down. The AppImage runs the same commands directly: `./skanllm-0.5.2-x86_64.AppImage ocr …` (no arguments opens the desktop UI). On first launch a setup wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu. The `[pdf]` extra installs `ocrgraft` (Apache-2.0) for searchable PDF export; it currently needs Python 3.11–3.14 because `onnxruntime` has no 3.15 wheel yet, and is bundled in the AppImage.
 
 ## CLI
 
@@ -34,6 +34,7 @@ Full flags, exit codes and troubleshooting: [`docs/CLI.md`](docs/CLI.md).
 skanllm ocr document.pdf                      # single file
 skanllm ocr ./scans -o result                 # folder: per-file docs + index + combined
 skanllm ocr document.pdf --format epub        # final format directly
+skanllm ocr document.pdf --format pdf         # searchable PDF with OCR layer
 skanllm ocr document.pdf --engine paddle --no-edit --no-fix
 skanllm ocr document.pdf --engine chrome-lens --no-export
 skanllm ready output/book.html -o out --format docx
@@ -67,6 +68,7 @@ Download and remove models in Settings → Models or with `skanllm models`. The 
 
 - `--fix/--no-fix` controls all script fixes; each fix has its own `--flag/--no-flag` (token cleanup, running headers, metadata, list/table merging, XY-cut order, TOC, LLM passes). `--edit/--no-edit` controls the AI editor; `--editor` picks the model.
 - Every export also writes a validated DocLang `.dclg` in `redaction/` (switchable with `--doclang/--no-doclang`; edited HTML is always kept). Use `skanllm doclang`, `skanllm shrink` or `skanllm recover` for re-export and repair without repeating OCR.
+- `--format pdf` grafts the raw per-page OCR text back onto the original scans with `ocrgraft` (`fill=False`), so the invisible text layer matches the scan even after fixes/editing. Without `--batch`, all files in the session are merged into one searchable PDF; with `--batch`, every image and every document becomes its own searchable PDF. Source PDFs, DjVu and images are accepted; ready HTML/DocLang imports have no scan to graft onto.
 - Desktop: one-click “Full workflow” runs OCR/import → fixes/editor → export with checkpoints, pause/resume and progress bars. Separate buttons remain for manual control. Settings store engine, fixes, editor model, output folder/format; metadata (title, author, publisher, year, ISBN/DOI, language, cover) is set per run. Desktop notifications fire on stage completion only.
 
 ## Development
@@ -87,4 +89,4 @@ Releases ship the AppImage only: build with `scripts/build_appimage.sh` or the G
 
 ## Licence
 
-Code is MIT ([`LICENSE`](LICENSE)). Surya code is Apache 2.0 and its GGUF weights use a modified OpenRAIL-M licence; Chandra OCR 2 weights use OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 are Apache 2.0; Pleias-OCR bundles are MIT; ONNX Runtime is MIT. OCR can make mistakes — review output before publishing.
+Code is MIT ([`LICENSE`](LICENSE)). Surya code is Apache 2.0 and its GGUF weights use a modified OpenRAIL-M licence; Chandra OCR 2 weights use OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 are Apache 2.0; Pleias-OCR bundles are MIT; ocrgraft is Apache 2.0; ONNX Runtime is MIT. OCR can make mistakes — review output before publishing.
