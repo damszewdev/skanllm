@@ -1351,12 +1351,11 @@ def _import_ready(
                 progress({"type": "file-error", "index": index, "name": path.name, "error": str(error)})
     if progress:
         progress({"type": "output-stage", "stage": "Zapisuję wynik", "stage_key": "progress.saving_result"})
-    markdown = combine_markdown(document_markdown(document) for document in documents)
     if retain_exports:
         retain_exports(documents)
     payload = {
         "ok": not errors,
-        "markdown": markdown,
+        "markdown": "",
         "files": [path.name for path in paths],
         "errors": errors,
         "format": output_format,
@@ -1364,8 +1363,9 @@ def _import_ready(
     }
     if not auto_export:
         payload["stage"] = "import"
-        payload["markdown"] = ""
         return payload
+    markdown = combine_markdown(document_markdown(document) for document in documents)
+    payload["markdown"] = markdown
     if not documents:
         return payload
     target = export_bundle(

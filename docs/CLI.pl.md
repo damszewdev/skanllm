@@ -24,9 +24,9 @@ cd ../skanLLM-nsh && nsh check && nsh test && nsh run
 W AppImage polecenia `skanllm` (backend CLI) i `skanllm-qt` (UI Qt) są dostępne wprost; bez argumentów otwiera się UI Qt, argumenty trafiają do backendu:
 
 ```bash
-./skanllm-0.5.5-x86_64.AppImage --help
-./skanllm-0.5.5-x86_64.AppImage ocr dokument.pdf --engine paddle
-./skanllm-0.5.5-x86_64.AppImage ocr dokument.pdf --format pdf --events
+./skanllm-0.5.6-x86_64.AppImage --help
+./skanllm-0.5.6-x86_64.AppImage ocr dokument.pdf --engine paddle
+./skanllm-0.5.6-x86_64.AppImage ocr dokument.pdf --format pdf --events
 ```
 
 W AppImage `skanllm-qt` otwiera UI Qt. Frontend NativeShell jest w [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (`nsh run`, `nsh test`, `sh scripts/package.sh`); jego nazwa w menu to nadal `skanLLM`.

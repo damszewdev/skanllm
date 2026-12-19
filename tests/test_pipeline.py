@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from skanllm_core.config import RunConfig
 from skanllm_core.export import DocumentMetadata, ExportDocument, render_html
@@ -53,6 +54,27 @@ class ReadyImportTests(unittest.TestCase):
             self.assertFalse((output / "export" / "ksiazka.dclg").exists())
             self.assertTrue((output / "redaction" / "ksiazka.html").is_file())
             self.assertFalse((output / "redaction" / "ksiazka.dclg").exists())
+
+    def test_ready_import_without_export_skips_markdown_rendering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "duzy.html"
+            source.write_bytes(_html("Duży", "Treść pierwszej strony."))
+            output = root / "out"
+            output.mkdir()
+
+            with patch(
+                "skanllm_core.pipeline.document_markdown",
+                side_effect=AssertionError("markdown should not be rendered for a stage import"),
+            ):
+                payload = _import_ready(
+                    [source],
+                    RunConfig(output_dir=output, filename="duzy", auto_edit=False, auto_export=False),
+                )
+
+            self.assertTrue(payload["ok"])
+            self.assertEqual(payload["stage"], "import")
+            self.assertEqual(payload["markdown"], "")
 
     def test_rejects_unknown_ready_file_types(self):
         with tempfile.TemporaryDirectory() as directory:
