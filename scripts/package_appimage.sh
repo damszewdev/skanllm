@@ -18,20 +18,26 @@ if [ "$actual" != "$expected" ]; then
 fi
 chmod +x "$quick"
 
-cat > /usr/bin/skanllm-desktop <<'EOF'
+cat > /usr/bin/skanllm-qt <<'EOF'
 #!/bin/sh
-exec python3 -m skanllm_app desktop "$@"
+exec python3 -m skanllm_qt "$@"
 EOF
-chmod +x /usr/bin/skanllm-desktop
+chmod +x /usr/bin/skanllm-qt
 
 cat > /usr/bin/skanllm <<'EOF'
 #!/bin/sh
-if [ "$#" -eq 0 ]; then
-	exec python3 -m skanllm_app desktop
-fi
-exec python3 -m skanllm_app "$@"
+exec python3 -m skanllm_cli "$@"
 EOF
 chmod +x /usr/bin/skanllm
+
+cat > /usr/bin/skanllm-appimage <<'EOF'
+#!/bin/sh
+if [ "$#" -eq 0 ]; then
+	exec python3 -m skanllm_qt
+fi
+exec python3 -m skanllm_cli "$@"
+EOF
+chmod +x /usr/bin/skanllm-appimage
 install -Dm644 desktop/skanllm.desktop \
 	/usr/share/applications/skanllm.desktop
 for size in 32 128 256 512; do
@@ -47,7 +53,7 @@ export DESKTOP=/usr/share/applications/skanllm.desktop
 export ICON=/usr/share/icons/hicolor/256x256/apps/skanllm.png
 export OUTPATH="$root/dist"
 export OUTNAME="skanllm-$version-$arch-build.AppImage"
-export MAIN_BIN=skanllm
+export MAIN_BIN=skanllm-appimage
 export STARTUPWMCLASS=skanllm
 export DEPLOY_PYTHON=1
 export DEPLOY_QT=1
@@ -58,14 +64,14 @@ export DEPLOY_GTK=1
 export GTK_DIR=gtk-3.0
 export USE_HOST_DRIVERS=1
 export ADD_HOOKS=fix-namespaces.hook
-export STRACE_BINARY=skanllm-desktop
+export STRACE_BINARY=skanllm-qt
 export STRACE_TIME=5
 export APPIMAGE_EXTRACT_AND_RUN=1
 export VERSION="$version"
 
 mkdir -p "$OUTPATH"
 site_packages=$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
-export QT_LOCATION="$site_packages/skanllm-app/PySide6/Qt"
+export QT_LOCATION="$site_packages/skanllm-python/PySide6/Qt"
 # Essentials ships optional plugins that require add-ons unused by the QtWidgets UI.
 rm -rf "$QT_LOCATION/qml" \
 	"$QT_LOCATION/plugins/designer" \
@@ -74,12 +80,12 @@ rm -rf "$QT_LOCATION/qml" \
 	"$QT_LOCATION/plugins/wayland-graphics-integration-server"
 rm -f "$QT_LOCATION/plugins/imageformats/libqpdf.so" \
 	"$QT_LOCATION/plugins/platforminputcontexts/libqtvirtualkeyboardplugin.so"
-set -- /usr/bin/skanllm /usr/bin/skanllm-desktop /usr/bin/zenity /usr/bin/pandoc /usr/bin/caesiumclt \
+set -- /usr/bin/skanllm /usr/bin/skanllm-qt /usr/bin/skanllm-appimage /usr/bin/zenity /usr/bin/pandoc /usr/bin/caesiumclt \
 	/usr/bin/ddjvu /usr/bin/djvused \
-	"$site_packages/skanllm-app/PySide6/QtCore.abi3.so" \
-	"$site_packages/skanllm-app/PySide6/QtGui.abi3.so" \
-	"$site_packages/skanllm-app/PySide6/QtWidgets.abi3.so"
-for lib in $(find "$site_packages/skanllm-app" -type f -name '*.so*' \
+	"$site_packages/skanllm-python/PySide6/QtCore.abi3.so" \
+	"$site_packages/skanllm-python/PySide6/QtGui.abi3.so" \
+	"$site_packages/skanllm-python/PySide6/QtWidgets.abi3.so"
+for lib in $(find "$site_packages/skanllm-python" -type f -name '*.so*' \
 	! -path '*/PySide6/*' -print); do
 	set -- "$@" "$lib"
 done

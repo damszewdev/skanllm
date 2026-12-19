@@ -41,7 +41,7 @@ class ProgressEventTests(unittest.TestCase):
         self.assertEqual(found - events.EVENT_TYPES, set())
 
     def test_desktop_renders_every_progress_event(self):
-        source = (PACKAGES / "skanllm-app/src/skanllm_app/qt.py").read_text(encoding="utf-8")
+        source = (PACKAGES / "skanllm-qt/src/skanllm_qt/qt.py").read_text(encoding="utf-8")
         for kind in sorted(events.PROGRESS_EVENTS):
             self.assertIn(f'"{kind}"', source, kind)
 

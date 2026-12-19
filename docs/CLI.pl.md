@@ -6,17 +6,21 @@ Linia poleceń udostępnia te same etapy co aplikacja desktopowa: OCR (albo wczy
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e '.[desktop]'
+.venv/bin/pip install -e '.[pdf]'               # minimalny backend CLI (pdf opcjonalnie)
+.venv/bin/pip install -e packages/skanllm-qt    # frontend Qt
 .venv/bin/skanllm --help
+.venv/bin/skanllm-qt
 ```
 
-W AppImage polecenie `skanllm` jest dostępne wprost; bez argumentów otwiera się UI desktop:
+W AppImage polecenia `skanllm` (backend CLI) i `skanllm-qt` (UI Qt) są dostępne wprost; bez argumentów otwiera się UI Qt, argumenty trafiają do backendu:
 
 ```bash
 ./skanllm-0.5.3-x86_64.AppImage --help
 ./skanllm-0.5.3-x86_64.AppImage ocr dokument.pdf --engine paddle
-./skanllm-0.5.3-x86_64.AppImage pandoc --version
+./skanllm-0.5.3-x86_64.AppImage ocr dokument.pdf --format pdf --events
 ```
+
+W AppImage `skanllm-qt` otwiera UI Qt. Frontend NativeShell mieszka w `packages/skanllm-nativeshell` (`nsh run`, `nsh test`, `nsh package --target linux`); jego nazwa w menu to nadal `skanLLM`.
 
 ## Typowe scenariusze
 
@@ -57,7 +61,8 @@ skanllm export ksiazka.dclg -o final --format html
 | `recover` | Pokaż lub odzyskaj checkpointy z `.skanllm-session/` / archiwum. |
 | `shrink` | Zapisz stary `.dclg` z mniejszymi obrazami stron. |
 | `doclang` | Konwertuj `.dclg` do HTML lub formatu Pandoc. |
-| `desktop` | Otwórz natywny interfejs Qt. |
+
+Frontend Qt to osobne polecenie `skanllm-qt`; frontend NativeShell to `packages/skanllm-nativeshell`.
 
 ## Opcje `skanllm ocr`
 
@@ -83,6 +88,8 @@ skanllm export ksiazka.dclg -o final --format html
 | `--webp-images/--no-webp-images` | Konwertuj wycinki obrazów do WebP. |
 | `--doclang/--no-doclang` | Zapisz dodatkowy `.dclg` po redakcji w `redaction/` (domyślnie włączone; alias `--keep-ocr-formats`). HTML po redakcji w `redaction/` powstaje zawsze. |
 | `--pandoc-chunk-pages N` | Rozmiar części stron dla eksportu Pandoc. |
+| `--manage-server/--no-manage-server` | Automatycznie uruchom i zwolnij lokalny model OCR (domyślnie wyłączone w CLI; frontendy włączają). |
+| `--events` | Wypisuj postęp jako linie NDJSON dla agentów/frontendów zamiast komunikatów ludzkich. |
 | `--verbose` / `--quiet` | Pokazuj postęp stron / wycisz komunikaty postępu. |
 
 Metadane i okładka:

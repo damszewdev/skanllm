@@ -2,12 +2,13 @@
 
 ## Purpose
 
-- Local OCR for scans, PDFs, DjVu and image folders, followed by script fixes, an optional AI editor and export to Markdown, HTML, DOCX, ODT, EPUB or DocLang.
-- The PySide6 desktop app and CLI share one `skanllm_core` pipeline. The desktop runs a one-screen workflow with separate OCR/edit/export buttons and a one-click “Full workflow”; both write the same output folders and checkpoints.
-- Releases ship only a GPG-signed x86_64 AppImage built on Arch Linux with `quick-sharun` (`scripts/build_appimage.sh`, `.github/workflows/appimage.yml`). Ramalama, Podman and model weights remain host dependencies; ONNX Runtime and Pandoc are bundled.
+- Local OCR for scans, PDFs, DjVu and image folders, followed by script fixes, an optional AI editor and export to Markdown, HTML, searchable PDF, DOCX, ODT, EPUB or DocLang.
+- Three products share one `skanllm_core` pipeline: the minimal `skanllm` backend package for CLI/agents (no Qt dependency), the `skanllm-qt` PySide6 desktop frontend, and the `skanllm-nativeshell` NativeShell (NSH) TSX frontend. The desktop menu display name stays **skanLLM**.
+- Releases ship the GPG-signed x86_64 AppImage built on Arch Linux with `quick-sharun` (`scripts/build_appimage.sh`, `.github/workflows/appimage.yml`); it bundles the backend CLI (`skanllm`) and Qt frontend (`skanllm-qt`). Ramalama, Podman and model weights remain host dependencies; ONNX Runtime and Pandoc are bundled.
 
 ## Architecture
 
+- Repository layout: root `pyproject.toml` is the minimal `skanllm` backend distribution (`skanllm_core`, `skanllm_cli`, `skanllm_redactor`, `skanllm_scripts`; console command `skanllm`, no PySide6); `packages/skanllm-qt` is the `skanllm-qt` frontend distribution (`skanllm_qt`, command `skanllm-qt`); `packages/skanllm-nativeshell` is an NSH TSX app (`nsh.json`, `App.tsx`) that drives `skanllm` through `process.spawn` with NDJSON progress (`--events`) and keeps the display name `skanLLM`. `server.py` starts the backend through `python -m skanllm_cli serve`.
 - `skanllm_core.paths` names every output file/folder. Visible results are `clean OCR/` (raw engine output), `redaction/` (edited HTML plus optional `.dclg`; the “Export DocLang” switch controls only the `.dclg`) and `export/` (chosen final format). Hidden `.skanllm-session/`, `.skanllm-archive/`, `.skanllm-pages/`, `.skanllm-sources/`, `.skanllm-logs/` and `.skanllm-workflow/` remain at the output root; `.skanllm-sources/` keeps copied in-memory uploads for the PDF layer and is cleaned on a new run.
 - `RunConfig` carries one run from CLI arguments or desktop settings; `events.py` declares progress event names/fields; `errors.py` gives user-facing errors stable codes translated from `locales/*.json`; `paths.py` centralises directories. `runner.py` owns the explicit OCR/import → edit → export order, workflow checkpoints, pause/resume and cancellation. Adding a step or option is a local change in these modules.
 - OCR engines live in `skanllm_core.engines`, one adapter file per engine family: `surya`, `lighton`, `chandra`, `chrome_lens`, `ocria`, `paddle`, and `pleias` for both Pleias bundles. Adapters declare capabilities (`needs_server`, `cloud`, grounding/MTP support, DPI/parallel relevance, empty-page repair) and own recognition plus `status/install/remove`, `preflight`, `open` and `recognize_file`. The pipeline, CLI and Qt ask the adapter instead of branching on engine names; `managed_local_server` uses `needs_server`.
@@ -20,21 +21,25 @@
 - Import workflow: `ready`/`edit`/`export` and the desktop “Load OCR” tab rebuild `ExportDocument` from `.dclg` or legacy OCR HTML (`data-page`, `data-label`, `data-bbox`, images, metadata) and run the same fix/editor/export path without OCR. `.dclg` is preferred.
 - DocLang is standalone XML with `data:` URI images validated through XSD + Schematron. The editor treats headings as the only TOC candidates; page furniture never enters the TOC; levels stay contiguous and duplicate/running headings collapse. TOC conventions are inferred per document (`pdf_toc` from the PDF outline is an optional override). Dialogue `<list>` blocks become `– ` paragraphs; genuine lists stay lists. Normalisation never drops images/tables.
 - Export writes Markdown (YAML frontmatter), self-contained HTML, searchable PDF via `skanllm_core.pdf_layer` + `ocrgraft` (raw per-page OCR text captured before fixes/editing, `fill=False`; non-batch merges all session sources into one PDF, batch writes one PDF per image/document; lazy optional `[pdf]` dependency bundled in the AppImage), DOCX/ODT/EPUB via Pandoc (page-chunked input, `--file-scope`, `--resource-path`) and DocLang. WebP conversion uses CaesiumCLT after HTML assembly. Metadata (book/article/report/document, title, author, publisher, year, identifier, language, cover) is typed and filled only where empty; one selected file auto-fills title from its stem.
-- Desktop uses PySide6 Essentials and the host Qt style; native file pickers use Zenity with `QFileDialog` fallback. On a fresh profile `FirstRunDialog` detects CPU/RAM/GPU (`skanllm_core.hardware`), shows the hardware and recommends an OCR engine and editor model (GPU ≥ 6 GB VRAM → Surya; smaller GPU → LightOnOCR; CPU-only → Pleias; ≥ 16 GB RAM or ≥ 8 GB VRAM → Nanbeige, < 6 GB RAM → AI editing off); the choice is saved. The settings profile stores one engine/model, URL, DPI, Surya parallelism, Pandoc chunk size, grounding, Fix flow, editor activity/model and notification toggle in QSettings. The top-bar status shows the active engine and capability flags. Desktop settings: “Restore defaults” resets parallelism, DPI and chunk size; Chrome Lens always warns that images go to Google; stage completion notifications only (no per-file spam).
+- Qt desktop (`skanllm_qt.qt`) uses PySide6 Essentials and the host Qt style; native file pickers use Zenity with `QFileDialog` fallback. On a fresh profile `FirstRunDialog` detects CPU/RAM/GPU (`skanllm_core.hardware`), shows the hardware and recommends an OCR engine and editor model (GPU ≥ 6 GB VRAM → Surya; smaller GPU → LightOnOCR; CPU-only → Pleias; ≥ 16 GB RAM or ≥ 8 GB VRAM → Nanbeige, < 6 GB RAM → AI editing off); the choice is saved. The settings profile stores one engine/model, URL, DPI, Surya parallelism, Pandoc chunk size, grounding, Fix flow, editor activity/model and notification toggle in QSettings. The top-bar status shows the active engine and capability flags. Desktop settings: “Restore defaults” resets parallelism, DPI and chunk size; Chrome Lens always warns that images go to Google; stage completion notifications only (no per-file spam).
+- NativeShell (`packages/skanllm-nativeshell/App.tsx`) is a TSX app with process capability for `skanllm`/`zenity`; it exposes input/output paths, engine and format (PDF with OCR layer first), batch/fix/edit/server switches, streams `--events` progress and logs. `nsh check` and `nsh test` cover it; `nsh package --target linux` produces the `skanLLM` desktop entry.
 - The interface is localized from JSON catalogs in `packages/skanllm-core/src/skanllm_core/locales/` (System/Polish/English; adding a language is one catalog). `skanllm-redactor` builds editor prompts; `skanllm-scripts` provides `validate`, `export`, `toc`, `stats`.
 
 ## Repository governance
 
 - `main` is protected by the `Protect main` ruleset: no force pushes or branch deletion; PRs must pass the `build` status check (the AppImage workflow runs on every PR and installs Arch build dependencies, builds/verifies the AppImage and runs unit tests).
-- Release tags `v*` must match `pyproject.toml`; pushing a tag builds, signs and uploads the AppImage plus `.asc` signature and checksum to GitHub Releases.
+- Release tags `v*` must match `pyproject.toml` and `packages/skanllm-qt/pyproject.toml`; pushing a tag builds, signs and uploads the AppImage plus `.asc` signature and checksum to GitHub Releases.
 
 ## Commands
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e '.[desktop]'
+python3 -m venv .venv
+.venv/bin/pip install -e '.[pdf]'
+.venv/bin/pip install -e packages/skanllm-qt
 .venv/bin/skanllm doctor
 .venv/bin/skanllm serve --detach
-.venv/bin/skanllm ocr INPUT -o output
+.venv/bin/skanllm ocr INPUT -o output --format pdf
+.venv/bin/skanllm ocr INPUT --events --manage-server
 .venv/bin/skanllm ocr INPUT --engine paddle --no-edit --no-fix
 .venv/bin/skanllm ocr INPUT --engine chrome-lens --no-export
 .venv/bin/skanllm ready output/ksiazka.html -o out --format docx
@@ -43,7 +48,9 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[desktop]'
 .venv/bin/skanllm models list
 .venv/bin/skanllm models install pleias
 .venv/bin/skanllm doclang output/ksiazka.dclg --format epub
+.venv/bin/skanllm-qt
 .venv/bin/python -m unittest discover -s tests -v
+(cd packages/skanllm-nativeshell && nsh check && nsh test)
 scripts/build_appimage.sh
 ```
 
@@ -52,7 +59,7 @@ scripts/build_appimage.sh
 - Current host: Python 3.15.2, Ramalama 0.26.0, Podman 6.2.0, AMD Radeon RX 9050/9060 XT with Vulkan. Use `.venv`, not system Python. Python target is 3.11+; supported AppImage pipeline target is x86_64.
 - OCR API defaults to `http://127.0.0.1:8080/v1`. `ramalama serve` has no native `--parallel`; pass it through `--runtime-args`. Configure Surya environment variables before importing Surya; suppress progress with `DISABLE_TQDM=true`.
 - Existing OCR outputs are skipped unless `--overwrite`; directory aggregates are still refreshed. Surya server restarts are retried; persistent empty answers stop instead of saving blank pages.
-- AppImage uses an Arch container and PkgForge `quick-sharun` (no host Qt/GTK development packages needed). The `desktop` extra supplies PySide6 Essentials; `pdf` adds `ocrgraft==0.1.0` (needs Python ≤3.14 for the `onnxruntime` wheel, Arch Python 3.14 in the image). Wheel-provided Qt libs/plugins deploy with `DEPLOY_QT=1`, WebEngine disabled. Pandoc, CaesiumCLT and ONNX Runtime are bundled.
+- AppImage uses an Arch container and PkgForge `quick-sharun` (no host Qt/GTK development packages needed). The backend and Qt package are installed into the AppImage Python target; the Qt package supplies PySide6 Essentials and the `skanllm-qt` command; `pdf` adds `ocrgraft==0.1.0` (needs Python ≤3.14 for the `onnxruntime` wheel, Arch Python 3.14 in the image). Wheel-provided Qt libs/plugins deploy with `DEPLOY_QT=1`, WebEngine disabled. Pandoc, CaesiumCLT and ONNX Runtime are bundled.
 - AppImage `anylinux` preload applies `LANG`/`LC_ALL` before Python starts; ONNX Runtime returns constant outputs in decimal-comma locales (`pl_PL.UTF-8`), leaving Pleias OCR empty. `skanllm_core.onnx_runtime` resets only `LC_NUMERIC` to `C` before loading/running models; keep that guard when changing the runtime.
 
 ## Rejected approaches

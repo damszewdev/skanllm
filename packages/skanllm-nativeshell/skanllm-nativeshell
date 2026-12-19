@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ -x "$here/skanLLM" ]; then
+	exec "$here/skanLLM" "$@"
+fi
+if command -v nsh >/dev/null 2>&1; then
+	exec nsh run "$here" "$@"
+fi
+echo "skanLLM NativeShell: uruchom 'nsh run' w $here albo zbuduj paczkę przez scripts/package_nativeshell.sh." >&2
+exit 1

@@ -1,0 +1,16 @@
+{
+  "name": "skanLLM",
+  "id": "com.skanllm.nativeshell",
+  "version": "0.5.3",
+  "build": 1,
+  "icon": "icon.png",
+  "window": {
+    "defaultSize": { "width": 1040, "height": 780 },
+    "defaultPosition": "center"
+  },
+  "capabilities": {
+    "process": {
+      "execute": ["skanllm", "/usr/bin/skanllm", "zenity", "/usr/bin/zenity"]
+    }
+  }
+}

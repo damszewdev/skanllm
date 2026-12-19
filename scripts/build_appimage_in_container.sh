@@ -5,11 +5,14 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 
 site_packages=$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
-rm -rf "$site_packages/skanllm-app"
+rm -rf "$site_packages/skanllm-python"
 python3 -m pip install --break-system-packages --ignore-installed \
 	--retries 5 --timeout 60 \
-	--target "$site_packages/skanllm-app" '.[desktop,pdf]'
-printf '%s\n' skanllm-app > "$site_packages/skanllm-app.pth"
+	--target "$site_packages/skanllm-python" '.[pdf]' 'PySide6_Essentials>=6.8,<7'
+python3 -m pip install --break-system-packages --ignore-installed --no-deps \
+	--retries 5 --timeout 60 \
+	--target "$site_packages/skanllm-python" './packages/skanllm-qt'
+printf '%s\n' skanllm-python > "$site_packages/skanllm-python.pth"
 
 # ONNX Runtime C library for the local PaddleOCR and Pleias engines (Python
 # wheels lag behind the Arch Python version, the C API does not).
@@ -23,9 +26,9 @@ printf '%s  %s\n' "$ort_sha" "$ort_tar" | sha256sum -c -
 ort_dir=/tmp/onnxruntime-linux-x64-$ort_version
 rm -rf "$ort_dir"
 tar -xzf "$ort_tar" -C /tmp
-install -d "$site_packages/skanllm-app/_ort/lib"
-cp -a "$ort_dir/lib/libonnxruntime.so"* "$site_packages/skanllm-app/_ort/lib/"
-cp -a "$ort_dir/lib/libonnxruntime_providers_shared.so" "$site_packages/skanllm-app/_ort/lib/" 2>/dev/null || true
+install -d "$site_packages/skanllm-python/_ort/lib"
+cp -a "$ort_dir/lib/libonnxruntime.so"* "$site_packages/skanllm-python/_ort/lib/"
+cp -a "$ort_dir/lib/libonnxruntime_providers_shared.so" "$site_packages/skanllm-python/_ort/lib/" 2>/dev/null || true
 rm -f "$ort_tar"
 
 scripts/package_appimage.sh

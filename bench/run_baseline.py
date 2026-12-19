@@ -33,7 +33,7 @@ SURYA_MODEL = "hf://datalab-to/surya-ocr-2.5-gguf:Q8_0"
 SURYA_ALIAS = "datalab-to/surya-ocr-2.5-gguf"
 CONTAINER = "skanllm-surya-bench"
 DEFAULT_URL = os.environ.get("BENCH_OCR_URL", "http://127.0.0.1:18080/v1")
-PACKAGE_SRC = [ROOT / "packages/skanllm-app/src", ROOT / "packages/skanllm-core/src"]
+PACKAGE_SRC = [ROOT / "packages/skanllm-cli/src", ROOT / "packages/skanllm-core/src"]
 
 
 def normalize_url(url: str) -> str:
@@ -130,7 +130,7 @@ def discover_cli() -> tuple[list[str], dict[str, str], str] | None:
     candidates: list[tuple[list[str], str]] = [
         ([str(ROOT / ".venv/bin/skanllm")], "skanllm (entry point)"),
         ([python, "-m", "skanllm"], "python -m skanllm"),
-        ([python, "-m", "skanllm_app"], "python -m skanllm_app"),
+        ([python, "-m", "skanllm_cli"], "python -m skanllm_cli"),
         ([python, "-m", "skanllm.cli"], "python -m skanllm.cli"),
     ]
     for argv, label in candidates:

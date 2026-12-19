@@ -14,7 +14,7 @@ try:
     from PySide6.QtCore import QSettings
     from PySide6.QtWidgets import QApplication
 
-    from skanllm_app.qt import MainWindow, Settings, collect_files, load_settings, pick_directory, pick_files, pick_html, save_settings, settings_summary
+    from skanllm_qt.qt import MainWindow, Settings, collect_files, load_settings, pick_directory, pick_files, pick_html, save_settings, settings_summary
 except ImportError:
     QApplication = None
 
@@ -49,7 +49,7 @@ class QtTests(unittest.TestCase):
                 flow_qwen=True,
                 webp_images=True,
             )
-            with patch("skanllm_app.qt.QSettings", return_value=store):
+            with patch("skanllm_qt.qt.QSettings", return_value=store):
                 save_settings(settings)
                 loaded = load_settings()
 
@@ -67,12 +67,12 @@ class QtTests(unittest.TestCase):
         code = """
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import FirstRunDialog, Settings, default_model
+from skanllm_qt.qt import FirstRunDialog, Settings, default_model
 from skanllm_core.hardware import GpuInfo, HardwareProfile
 from skanllm_core.i18n import Translator
 app = QApplication([])
 gpu = HardwareProfile(cpu="AMD Ryzen 7 7700", cores=16, ram_gb=32.0, gpus=(GpuInfo("Radeon RX 9060 XT", 16.0),))
-with patch("skanllm_app.qt.detect_hardware", return_value=gpu):
+with patch("skanllm_qt.qt.detect_hardware", return_value=gpu):
     dialog = FirstRunDialog(Settings(), Translator("pl"))
 assert dialog.engine.currentData() == "surya"
 assert dialog.editor_model.currentData() == "nanbeige-4.3-3b"
@@ -91,7 +91,7 @@ assert values.engine == "pleias" and values.model == default_model("pleias", val
 assert values.flow_model == "lfm3-1.7b"
 dialog.close()
 low = HardwareProfile(cpu="CPU", cores=4, ram_gb=4.0)
-with patch("skanllm_app.qt.detect_hardware", return_value=low):
+with patch("skanllm_qt.qt.detect_hardware", return_value=low):
     dialog = FirstRunDialog(Settings(), Translator("en"))
 assert dialog.engine.currentData() == "pleias"
 assert not dialog.editor_active.isChecked()
@@ -112,11 +112,11 @@ import tempfile
 from unittest.mock import patch
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow, Settings, mark_setup_done, needs_first_time_setup
+from skanllm_qt.qt import MainWindow, Settings, mark_setup_done, needs_first_time_setup
 app = QApplication([])
 with tempfile.TemporaryDirectory() as directory:
     store = QSettings(os.path.join(directory, "settings.ini"), QSettings.Format.IniFormat)
-    with patch("skanllm_app.qt.QSettings", return_value=store):
+    with patch("skanllm_qt.qt.QSettings", return_value=store):
         assert needs_first_time_setup()
         mark_setup_done()
         assert not needs_first_time_setup()
@@ -133,9 +133,9 @@ class FakeDialog:
     def values(self):
         return Settings(engine="pleias", flow_qwen=False, flow_model="lfm3-1.7b")
 with (
-    patch("skanllm_app.qt.FirstRunDialog", FakeDialog),
-    patch("skanllm_app.qt.mark_setup_done") as mark,
-    patch("skanllm_app.qt.save_settings"),
+    patch("skanllm_qt.qt.FirstRunDialog", FakeDialog),
+    patch("skanllm_qt.qt.mark_setup_done") as mark,
+    patch("skanllm_qt.qt.save_settings"),
 ):
     assert window.run_first_time_setup() is True
     mark.assert_called_once()
@@ -150,8 +150,8 @@ app.processEvents()
     def test_native_picker_uses_zenity_and_preserves_paths(self):
         result = SimpleNamespace(returncode=0, stdout="/tmp/a.pdf\n/tmp/b.png\n", stderr="")
         with (
-            patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/zenity"),
-            patch("skanllm_app.qt.subprocess.run", return_value=result) as run,
+            patch("skanllm_qt.qt.shutil.which", return_value="/usr/bin/zenity"),
+            patch("skanllm_qt.qt.subprocess.run", return_value=result) as run,
         ):
             paths = pick_files(None, "/home/test")
 
@@ -164,8 +164,8 @@ app.processEvents()
     def test_native_html_picker_uses_zenity_filter(self):
         result = SimpleNamespace(returncode=0, stdout="/tmp/book.html\n", stderr="")
         with (
-            patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/zenity"),
-            patch("skanllm_app.qt.subprocess.run", return_value=result) as run,
+            patch("skanllm_qt.qt.shutil.which", return_value="/usr/bin/zenity"),
+            patch("skanllm_qt.qt.subprocess.run", return_value=result) as run,
         ):
             paths = pick_html(None, "/home/test")
 
@@ -180,7 +180,7 @@ app.processEvents()
 from types import SimpleNamespace
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication, QMessageBox
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 
@@ -205,14 +205,14 @@ window.ocr_worker = worker
 event = SimpleNamespace(accepted=False, ignored=False)
 event.accept = lambda: setattr(event, "accepted", True)
 event.ignore = lambda: setattr(event, "ignored", True)
-with patch("skanllm_app.qt.QMessageBox.question", return_value=QMessageBox.No):
+with patch("skanllm_qt.qt.QMessageBox.question", return_value=QMessageBox.No):
     window.closeEvent(event)
 assert event.ignored and not worker.cancelled
 
 event = SimpleNamespace(accepted=False, ignored=False)
 event.accept = lambda: setattr(event, "accepted", True)
 event.ignore = lambda: setattr(event, "ignored", True)
-with patch("skanllm_app.qt.QMessageBox.question", return_value=QMessageBox.Yes):
+with patch("skanllm_qt.qt.QMessageBox.question", return_value=QMessageBox.Yes):
     window.closeEvent(event)
 assert event.accepted and worker.cancelled and window.closing
 window.ocr_worker = None
@@ -226,7 +226,7 @@ app.processEvents()
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 assert window.pause_button.text() == "Pauza"
@@ -249,7 +249,7 @@ app.processEvents()
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 assert window.files == []
@@ -270,7 +270,7 @@ app.processEvents()
         code = """
 from types import SimpleNamespace
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 from skanllm_core.export import ExportDocument
 app = QApplication([])
 window = MainWindow()
@@ -297,20 +297,20 @@ app.processEvents()
         code = """
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 keys = [window.after_finish.itemData(i) for i in range(window.after_finish.count())]
 assert keys == ["nothing", "quit", "suspend", "shutdown"], keys
 assert window.after_finish.currentData() == "nothing"
 window.settings.notifications = True
-with patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/notify-send"), \
-     patch("skanllm_app.qt.subprocess.Popen") as popen:
+with patch("skanllm_qt.qt.shutil.which", return_value="/usr/bin/notify-send"), \
+     patch("skanllm_qt.qt.subprocess.Popen") as popen:
     window.notify("Tytuł", "Treść")
     assert popen.called
 window.settings.notifications = False
-with patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/notify-send"), \
-     patch("skanllm_app.qt.subprocess.Popen") as popen:
+with patch("skanllm_qt.qt.shutil.which", return_value="/usr/bin/notify-send"), \
+     patch("skanllm_qt.qt.subprocess.Popen") as popen:
     window.notify("Tytuł", "Treść")
     assert not popen.called
 window.hide()
@@ -323,7 +323,7 @@ app.processEvents()
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 window.on_progress({"type": "page-progress", "name": "skan.pdf", "processed_pages": 2, "total_pages": 10,
@@ -341,7 +341,7 @@ app.processEvents()
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen", LANGUAGE="pl")
         code = """
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 window.update_queue_eta(125)
@@ -367,7 +367,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 from skanllm_core.export import ExportDocument
 from skanllm_core.session import OcrSession, raw_html
 app = QApplication([])
@@ -400,8 +400,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
-from skanllm_app import qt
-from skanllm_app.qt import MainWindow
+from skanllm_qt import qt
+from skanllm_qt.qt import MainWindow
 from skanllm_core.session import OcrSession
 app = QApplication([])
 with TemporaryDirectory() as directory:
@@ -444,8 +444,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
-from skanllm_app import qt
-from skanllm_app.qt import MainWindow
+from skanllm_qt import qt
+from skanllm_qt.qt import MainWindow
 from skanllm_core.session import OcrSession
 app = QApplication([])
 with TemporaryDirectory() as directory:
@@ -483,7 +483,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication, QMessageBox
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 from skanllm_core.export import ExportDocument
 from skanllm_core.session import OcrSession, raw_html
 app = QApplication([])
@@ -518,8 +518,8 @@ app.processEvents()
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
-from skanllm_app import qt
-from skanllm_app.qt import MainWindow, load_output_dir, save_output_dir
+from skanllm_qt import qt
+from skanllm_qt.qt import MainWindow, load_output_dir, save_output_dir
 app = QApplication([])
 previous = load_output_dir()
 try:
@@ -543,13 +543,13 @@ finally:
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_ready_and_cover_pickers_use_native_dialogs(self):
-        from skanllm_app.qt import pick_cover, pick_ready_files
+        from skanllm_qt.qt import pick_cover, pick_ready_files
         from skanllm_core.i18n import Translator
 
         result = SimpleNamespace(returncode=0, stdout="/tmp/a.html\n/tmp/b.dclg\n", stderr="")
         with (
-            patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/zenity"),
-            patch("skanllm_app.qt.subprocess.run", return_value=result) as run,
+            patch("skanllm_qt.qt.shutil.which", return_value="/usr/bin/zenity"),
+            patch("skanllm_qt.qt.subprocess.run", return_value=result) as run,
         ):
             paths = pick_ready_files(None, "/home/test", Translator("pl"))
 
@@ -560,8 +560,8 @@ finally:
 
         cover = SimpleNamespace(returncode=0, stdout="/tmp/cover.jpg\n", stderr="")
         with (
-            patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/zenity"),
-            patch("skanllm_app.qt.subprocess.run", return_value=cover) as run,
+            patch("skanllm_qt.qt.shutil.which", return_value="/usr/bin/zenity"),
+            patch("skanllm_qt.qt.subprocess.run", return_value=cover) as run,
         ):
             picked = pick_cover(None, "/home/test", Translator("pl"))
 
@@ -569,15 +569,15 @@ finally:
         self.assertIn("--file-filter=Obrazy (*.png *.jpg *.jpeg *.webp *.gif *.bmp)", run.call_args.args[0])
 
     def test_kdialog_is_used_when_zenity_is_missing(self):
-        from skanllm_app.qt import pick_directory
+        from skanllm_qt.qt import pick_directory
 
         def which(name):
             return "/usr/bin/kdialog" if name == "kdialog" else None
 
         result = SimpleNamespace(returncode=0, stdout="/tmp/out\n", stderr="")
         with (
-            patch("skanllm_app.qt.shutil.which", side_effect=which),
-            patch("skanllm_app.qt.subprocess.run", return_value=result) as run,
+            patch("skanllm_qt.qt.shutil.which", side_effect=which),
+            patch("skanllm_qt.qt.subprocess.run", return_value=result) as run,
         ):
             paths = pick_directory(None, "/home/test", "Wybierz folder")
 
@@ -588,9 +588,9 @@ finally:
     def test_native_directory_cancel_does_not_open_qt_fallback(self):
         result = SimpleNamespace(returncode=1, stdout="", stderr="")
         with (
-            patch("skanllm_app.qt.shutil.which", return_value="/usr/bin/zenity"),
-            patch("skanllm_app.qt.subprocess.run", return_value=result),
-            patch("skanllm_app.qt.QFileDialog.getExistingDirectory") as fallback,
+            patch("skanllm_qt.qt.shutil.which", return_value="/usr/bin/zenity"),
+            patch("skanllm_qt.qt.subprocess.run", return_value=result),
+            patch("skanllm_qt.qt.QFileDialog.getExistingDirectory") as fallback,
         ):
             paths = pick_directory(None, "/home/test", "Wybierz folder")
 
@@ -601,7 +601,7 @@ finally:
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
         code = """
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 window.show()
@@ -630,7 +630,7 @@ app.processEvents()
         code = """
 from PySide6.QtWidgets import QApplication
 from skanllm_core.export import DocumentMetadata
-from skanllm_app.qt import MainWindow, MetadataDialog, SettingsDialog
+from skanllm_qt.qt import MainWindow, MetadataDialog, SettingsDialog
 app = QApplication([])
 window = MainWindow()
 dialog = MetadataDialog(DocumentMetadata(), window.t, window, "Domyślny tytuł")
@@ -684,7 +684,7 @@ app.processEvents()
         environment = dict(os.environ, QT_QPA_PLATFORM="offscreen")
         code = """
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow, Settings, SettingsDialog
+from skanllm_qt.qt import MainWindow, Settings, SettingsDialog
 app = QApplication([])
 window = MainWindow()
 window.apply_settings(Settings(language="en"), save=False)
@@ -707,7 +707,7 @@ app.processEvents()
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 with TemporaryDirectory() as directory:
@@ -740,7 +740,7 @@ app.processEvents()
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 assert window.input_tabs.count() == 3
@@ -790,7 +790,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from PySide6.QtWidgets import QApplication
 from skanllm_core.export import DocumentMetadata
-from skanllm_app.qt import HtmlWorker, Settings
+from skanllm_qt.qt import HtmlWorker, Settings
 app = QApplication([])
 with TemporaryDirectory() as directory:
     root = Path(directory)
@@ -817,7 +817,7 @@ app.processEvents()
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from PySide6.QtWidgets import QApplication
-from skanllm_app.qt import HtmlWorker, Settings
+from skanllm_qt.qt import HtmlWorker, Settings
 app = QApplication([])
 with TemporaryDirectory() as directory:
     root = Path(directory)
@@ -848,7 +848,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from PySide6.QtWidgets import QApplication
 from skanllm_core.export import DocumentMetadata
-from skanllm_app.qt import FullWorker, Settings
+from skanllm_qt.qt import FullWorker, Settings
 app = QApplication([])
 with TemporaryDirectory() as directory:
     root = Path(directory)
@@ -878,7 +878,7 @@ app.processEvents()
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication, QMessageBox
 from skanllm_core.export import ExportDocument
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 window.last_export_documents = [ExportDocument("scan.pdf", [], markdown_pages=["text"])]
@@ -888,7 +888,7 @@ class Event:
     def ignore(self): self.rejected = True
     def accept(self): pass
 event = Event()
-with patch("skanllm_app.qt.QMessageBox.question", return_value=QMessageBox.StandardButton.No):
+with patch("skanllm_qt.qt.QMessageBox.question", return_value=QMessageBox.StandardButton.No):
     window.closeEvent(event)
 assert event.rejected
 window.last_export_documents = []
@@ -906,7 +906,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from PySide6.QtWidgets import QApplication
 from skanllm_core.export import ExportDocument
-from skanllm_app.qt import MainWindow
+from skanllm_qt.qt import MainWindow
 app = QApplication([])
 window = MainWindow()
 with TemporaryDirectory() as directory:
@@ -929,7 +929,7 @@ with TemporaryDirectory() as directory:
 
     window.format.setCurrentIndex(window.format.findData("html"))
     target = root / "export" / "polaczony.html"
-    with patch("skanllm_app.qt.export_bundle", return_value=target) as export:
+    with patch("skanllm_qt.qt.export_bundle", return_value=target) as export:
         assert window.export_again() == [target]
     assert export.call_args.args[0] is documents
     assert export.call_args.args[1:4] == (root, "html", "polaczony")
@@ -943,7 +943,7 @@ with TemporaryDirectory() as directory:
     window.format.setCurrentIndex(window.format.findData("pdf"))
     assert window.export_help.text() == window.t("main.export_pdf_help")
     pdf_target = root / "export" / "polaczony.pdf"
-    with patch("skanllm_app.qt.export_bundle", return_value=pdf_target) as export:
+    with patch("skanllm_qt.qt.export_bundle", return_value=pdf_target) as export:
         assert window.export_again() == [pdf_target]
     assert export.call_args.args[1:4] == (root, "pdf", "polaczony")
     from skanllm_core.i18n import Translator

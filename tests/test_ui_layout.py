@@ -17,11 +17,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-QT_SOURCE = ROOT / "packages/skanllm-app/src/skanllm_app/qt.py"
+QT_SOURCE = ROOT / "packages/skanllm-qt/src/skanllm_qt/qt.py"
 
 LAYOUT_PROBE = """
 from PySide6.QtWidgets import QApplication, QAbstractButton, QComboBox, QLabel, QLineEdit, QScrollArea, QWidget
-from skanllm_app.qt import FirstRunDialog, Fixes, FixesDialog, MainWindow, MetadataDialog, ModelManagerDialog, SettingsDialog
+from skanllm_qt.qt import FirstRunDialog, Fixes, FixesDialog, MainWindow, MetadataDialog, ModelManagerDialog, SettingsDialog
 from skanllm_core.export import DocumentMetadata
 from skanllm_core.i18n import Translator
 

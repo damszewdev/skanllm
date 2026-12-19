@@ -6,17 +6,21 @@ The CLI exposes the same stages as the desktop app: OCR (or import ready HTML/Do
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e '.[desktop]'
+.venv/bin/pip install -e '.[pdf]'               # minimal backend CLI (pdf optional)
+.venv/bin/pip install -e packages/skanllm-qt    # Qt frontend
 .venv/bin/skanllm --help
+.venv/bin/skanllm-qt
 ```
 
-In the AppImage the `skanllm` command is exposed directly; no arguments opens the desktop UI:
+In the AppImage the `skanllm` backend CLI and `skanllm-qt` UI are exposed directly; no arguments opens the Qt UI, arguments run the backend CLI:
 
 ```bash
 ./skanllm-0.5.3-x86_64.AppImage --help
 ./skanllm-0.5.3-x86_64.AppImage ocr document.pdf --engine paddle
-./skanllm-0.5.3-x86_64.AppImage pandoc --version
+./skanllm-0.5.3-x86_64.AppImage ocr document.pdf --format pdf --events
 ```
+
+Inside the AppImage `skanllm-qt` opens the Qt UI. The NativeShell frontend lives in `packages/skanllm-nativeshell` (`nsh run`, `nsh test`, `nsh package --target linux`); its desktop name stays `skanLLM`.
 
 ## Typical workflows
 
@@ -57,7 +61,8 @@ skanllm export book.dclg -o final --format html
 | `recover` | List or restore checkpoints from `.skanllm-session/` / archive. |
 | `shrink` | Rewrite an old PNG-heavy `.dclg` with smaller page images. |
 | `doclang` | Convert `.dclg` to HTML or a Pandoc format. |
-| `desktop` | Open the native Qt interface. |
+
+The Qt frontend is the separate `skanllm-qt` command; the NativeShell frontend is `packages/skanllm-nativeshell`.
 
 ## `skanllm ocr` options
 
@@ -83,6 +88,8 @@ skanllm export book.dclg -o final --format html
 | `--webp-images/--no-webp-images` | Convert cropped images to WebP. |
 | `--doclang/--no-doclang` | Write the extra edited `.dclg` to `redaction/` (default on; `--keep-ocr-formats` alias). Edited HTML in `redaction/` is always written. |
 | `--pandoc-chunk-pages N` | Page chunk size for Pandoc exports. |
+| `--manage-server/--no-manage-server` | Start and unload the local OCR model automatically (off by default in the CLI; the frontends enable it). |
+| `--events` | Print progress as NDJSON lines for agents/frontends instead of human progress. |
 | `--verbose` / `--quiet` | Show page progress / suppress progress messages. |
 
 Metadata and cover:

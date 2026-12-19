@@ -32,6 +32,11 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
+          qt_version=$(sed -n 's/^version = "\(.*\)"/\1/p' packages/skanllm-qt/pyproject.toml | head -1)
+          test "$version" = "$qt_version" || {
+            echo "skanllm-qt version $qt_version does not match backend version $version" >&2
+            exit 1
+          }
           test "v$version" = "$GITHUB_REF_NAME" || {
             echo "Tag $GITHUB_REF_NAME does not match pyproject.toml version $version" >&2
             exit 1

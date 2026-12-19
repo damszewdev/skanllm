@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "skanllm"
 version = "0.5.3"
-description = "Lokalny OCR PDF-ów i obrazów: desktop, redaktor AI, narzędzia naprawy"
+description = "Minimalny backend skanLLM: OCR, redakcja AI, eksport i CLI dla agentów"
 license = { text = "MIT" }
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,12 +23,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-desktop = ["PySide6_Essentials>=6.8,<7"]
 pdf = ["ocrgraft==0.1.0"]
 
 [project.scripts]
-skanllm = "skanllm_app.cli:main"
-skanllm-desktop = "skanllm_app.cli:desktop_main"
+skanllm = "skanllm_cli.cli:main"
 skanllm-scripts = "skanllm_scripts.cli:main"
 
 [tool.setuptools]
@@ -36,13 +34,13 @@ packages = [
     "skanllm_core",
     "skanllm_core.engines",
     "skanllm_core.editors",
-    "skanllm_app",
+    "skanllm_cli",
     "skanllm_redactor",
     "skanllm_scripts",
 ]
 [tool.setuptools.package-dir]
 skanllm_core = "packages/skanllm-core/src/skanllm_core"
-skanllm_app = "packages/skanllm-app/src/skanllm_app"
+skanllm_cli = "packages/skanllm-cli/src/skanllm_cli"
 skanllm_redactor = "packages/skanllm-redactor/src/skanllm_redactor"
 skanllm_scripts = "packages/skanllm-scripts/src/skanllm_scripts"
 

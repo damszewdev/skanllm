@@ -169,7 +169,14 @@ def _metadata_from_args(args: argparse.Namespace) -> DocumentMetadata | None:
 def _progress_printer(args: argparse.Namespace):
     verbose = bool(getattr(args, "verbose", False))
     quiet = bool(getattr(args, "quiet", False))
+    events_only = bool(getattr(args, "events", False))
     page_line = [False]
+
+    if events_only:
+        def report_events(event: dict) -> None:
+            print(json.dumps(event, ensure_ascii=False), flush=True)
+
+        return report_events
 
     def report(event: dict) -> None:
         if quiet:
@@ -370,6 +377,7 @@ def _ocr(args: argparse.Namespace) -> int:
             state,
             [(name, source) for source, _target, name in pending],
             progress=report,
+            manage_server=bool(getattr(args, "manage_server", False)),
         )
         errors.extend(state.errors)
     captured = state.documents
@@ -650,14 +658,6 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
-def _desktop(_args: argparse.Namespace) -> int:
-    try:
-        from .qt import main as qt_main
-    except ImportError as error:
-        raise RuntimeError("Brak PySide6. Zainstaluj zależności desktop: pip install '.[desktop]'.") from error
-    return qt_main()
-
-
 def _stop(_args: argparse.Namespace) -> int:
     subprocess.run([_ramalama(), "stop", CONTAINER_NAME, "--ignore"], check=True)
     return 0
@@ -806,6 +806,7 @@ def _add_ocr_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--overwrite", action="store_true", help="nadpisz istniejące pliki")
     parser.add_argument("--resume", action="store_true", help="wznów przerwaną sesję OCR z katalogu wyników")
     parser.add_argument("--batch", action=argparse.BooleanOptionalAction, default=None, help="osobny plik na każdy dokument (domyślnie dla folderu)")
+    parser.add_argument("--manage-server", action=argparse.BooleanOptionalAction, default=False, help="automatycznie uruchom i zwolnij lokalny serwer OCR")
 
 
 def _add_metadata_options(parser: argparse.ArgumentParser) -> None:
@@ -843,12 +844,13 @@ def _add_edit_options(parser: argparse.ArgumentParser, *, include_server: bool =
 def _add_output_verbosity(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--verbose", action="store_true", help="pokazuj postęp stron")
     parser.add_argument("--quiet", action="store_true", help="bez komunikatów postępu")
+    parser.add_argument("--events", action="store_true", help="wypisuj postęp jako linie JSON (NDJSON) dla agentów")
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="skanllm",
-        description="Lokalny OCR, redakcja AI i eksport dokumentów (Surya, LightOnOCR, Chandra OCR, Chrome Lens, OCRia, PaddleOCR, Pleias-OCR).",
+        description="Minimalny backend skanLLM: lokalny OCR, redakcja AI, eksport i CLI dla agentów.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -935,9 +937,6 @@ def _parser() -> argparse.ArgumentParser:
     doclang.add_argument("--chunk-pages", type=_positive_int, default=50)
     doclang.set_defaults(func=_doclang)
 
-    desktop = commands.add_parser("desktop", help="uruchom natywny interfejs Qt")
-    desktop.set_defaults(func=_desktop)
-
     stop = commands.add_parser("stop", help="zatrzymaj serwer uruchomiony przez skanllm")
     stop.set_defaults(func=_stop)
 
@@ -957,9 +956,3 @@ def main() -> int:
     except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
         print(f"Błąd: {error}", file=sys.stderr)
         return 1
-
-
-def desktop_main() -> int:
-    """Console entry point used by the desktop shortcut."""
-
-    return _desktop(None)

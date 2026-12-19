@@ -10,7 +10,7 @@ from skanllm_core.export import ExportDocument
 from skanllm_core.ocr import LayoutBlock
 from skanllm_core.session import OcrSession
 from skanllm_core.engines.surya import configure_surya as _configure_surya
-from skanllm_app.cli import (
+from skanllm_cli.cli import (
     _allocate_outputs,
     _combined_target,
     _fixes_from_args,
@@ -155,11 +155,11 @@ class CliTests(unittest.TestCase):
         )
         commands = []
         with (
-            patch("skanllm_app.cli._ramalama", return_value="ramalama"),
-            patch("skanllm_app.cli._runtime", return_value="podman"),
-            patch("skanllm_app.cli._server_info", return_value=(False, [])),
-            patch("skanllm_app.cli._port_in_use", return_value=False),
-            patch("skanllm_app.cli.subprocess.run", side_effect=lambda command, **kwargs: commands.append(command)),
+            patch("skanllm_cli.cli._ramalama", return_value="ramalama"),
+            patch("skanllm_cli.cli._runtime", return_value="podman"),
+            patch("skanllm_cli.cli._server_info", return_value=(False, [])),
+            patch("skanllm_cli.cli._port_in_use", return_value=False),
+            patch("skanllm_cli.cli.subprocess.run", side_effect=lambda command, **kwargs: commands.append(command)),
         ):
             self.assertEqual(_serve(args), 0)
         serve = commands[1]
@@ -189,11 +189,11 @@ class CliTests(unittest.TestCase):
         )
         commands = []
         with (
-            patch("skanllm_app.cli._ramalama", return_value="ramalama"),
-            patch("skanllm_app.cli._runtime", return_value="podman"),
-            patch("skanllm_app.cli._server_info", return_value=(False, [])),
-            patch("skanllm_app.cli._port_in_use", return_value=False),
-            patch("skanllm_app.cli.subprocess.run", side_effect=lambda command, **kwargs: commands.append(command)),
+            patch("skanllm_cli.cli._ramalama", return_value="ramalama"),
+            patch("skanllm_cli.cli._runtime", return_value="podman"),
+            patch("skanllm_cli.cli._server_info", return_value=(False, [])),
+            patch("skanllm_cli.cli._port_in_use", return_value=False),
+            patch("skanllm_cli.cli.subprocess.run", side_effect=lambda command, **kwargs: commands.append(command)),
         ):
             self.assertEqual(_serve(args), 0)
         serve = commands[1]
@@ -263,18 +263,25 @@ class CliTests(unittest.TestCase):
         args = _parser().parse_args(["ocr", "input.pdf", "--format", "pdf"])
         self.assertEqual(args.format, "pdf")
 
+    def test_backend_cli_has_no_desktop_command_and_supports_agent_flags(self):
+        with self.assertRaises(SystemExit):
+            _parser().parse_args(["desktop"])
+        args = _parser().parse_args(["ocr", "input.pdf", "--events", "--manage-server"])
+        self.assertTrue(args.events)
+        self.assertTrue(args.manage_server)
+
     def test_models_command_reads_the_shared_catalog(self):
         entries = [
             {"role": "ocr", "label": "Surya 2.5 Q8_0", "size": "797 MB", "installed": True},
             {"role": "editor", "label": "LFM3 1.7B Q4_K_M", "size": "—", "installed": False},
         ]
-        with patch("skanllm_app.cli.catalog.catalog_entries", return_value=entries):
+        with patch("skanllm_cli.cli.catalog.catalog_entries", return_value=entries):
             code = _models(SimpleNamespace(action="list", json=False))
         self.assertEqual(code, 0)
 
     def test_models_install_forwards_license_acceptance(self):
         args = SimpleNamespace(action="install", name="ocria", accept_license=True)
-        with patch("skanllm_app.cli.catalog.install_model") as install:
+        with patch("skanllm_cli.cli.catalog.install_model") as install:
             code = _models(args)
         self.assertEqual(code, 0)
         self.assertTrue(install.call_args.kwargs["accept_license"])
@@ -297,7 +304,7 @@ class CliTests(unittest.TestCase):
             )
             with (
                 patch("skanllm_core.runner._ocr_uploads", side_effect=fake_uploads) as uploads,
-                patch("skanllm_app.cli._write_documents", return_value=output / "page.dclg"),
+                patch("skanllm_cli.cli._write_documents", return_value=output / "page.dclg"),
             ):
                 code = _ocr(args)
 
@@ -322,7 +329,7 @@ class CliTests(unittest.TestCase):
                 with (
                     patch("skanllm_core.runner._ocr_uploads", side_effect=fake_uploads),
                     patch("skanllm_core.runner.edit_documents") as edit,
-                    patch("skanllm_app.cli._write_documents", return_value=None),
+                    patch("skanllm_cli.cli._write_documents", return_value=None),
                 ):
                     code = _ocr(args)
                 self.assertEqual(code, 0)

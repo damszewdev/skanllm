@@ -40,7 +40,7 @@ class UxGuardTests(unittest.TestCase):
             )
             code = """
 from PySide6.QtWidgets import QApplication, QGroupBox
-from skanllm_app.qt import (
+from skanllm_qt.qt import (
     FirstRunDialog,
     MainWindow,
     SettingsDialog,

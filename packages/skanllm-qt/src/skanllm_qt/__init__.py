@@ -1,4 +1,4 @@
-"""Desktop application (Qt + CLI) for skanLLM."""
+"""Qt desktop frontend for skanLLM."""
 
 from skanllm_core import __version__
 

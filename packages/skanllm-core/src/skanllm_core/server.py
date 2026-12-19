@@ -168,7 +168,7 @@ def _start_local_server(
     command = [
         sys.executable,
         "-m",
-        "skanllm_app",
+        "skanllm_cli",
         "serve",
         "--detach",
         "--port",

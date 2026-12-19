@@ -1,9 +1,9 @@
 # Zasady UX skanLLM
 
 Punkt wyjścia: [Laws of UX](https://lawsofux.com/) (Jon Yablonski). Zasady są
-stosowane do desktopowego interfejsu PySide6, dialogów i tekstów — nie tylko do
+stosowane do desktopowego interfejsu PySide6 (`skanllm-qt`), dialogów i tekstów — nie tylko do
 strony internetowej. Wspólny styl to `UX_STYLESHEET` i `install_ux_style()` w
-`packages/skanllm-app/src/skanllm_app/qt.py`; pilnują go testy
+`packages/skanllm-qt/src/skanllm_qt/qt.py`; pilnują go testy
 `tests/test_ui_layout.py` i `tests/test_ux.py`.
 
 | prawidłowość | zasada w skanLLM | gdzie widać |

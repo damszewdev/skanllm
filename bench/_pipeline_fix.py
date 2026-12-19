@@ -28,7 +28,7 @@ BENCH = Path(__file__).resolve().parent
 ROOT = BENCH.parent
 for source in (
     ROOT / "packages/skanllm-core/src",
-    ROOT / "packages/skanllm-app/src",
+    ROOT / "packages/skanllm-cli/src",
     ROOT / "packages/skanllm-redactor/src",
     ROOT / "packages/skanllm-scripts/src",
 ):

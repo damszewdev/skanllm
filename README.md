@@ -10,6 +10,12 @@ Local OCR for scans and PDFs, with script fixes, an optional AI editor and expor
 
 ![skanLLM workflow](docs/workflow.png)
 
+The repository ships three separate frontends/backends around one `skanllm_core` pipeline:
+
+- **skanLLM** (`skanllm`) — minimal backend package for CLI and agents (no Qt dependency).
+- **skanLLM-qt** (`skanllm-qt`) — the PySide6 desktop frontend.
+- **skanLLM-nativeshell** (`packages/skanllm-nativeshell`) — the NativeShell (NSH) TSX frontend; its desktop entry keeps the display name **skanLLM**.
+
 `clean OCR/` always keeps the raw engine output. `redaction/` gets the edited HTML and optional DocLang `.dclg`; `export/` gets the chosen final format. Hidden `.skanllm-session/`, `.skanllm-archive/` and `.skanllm-workflow/` hold raw pages, session logs and resumable checkpoints; `skanllm recover` rebuilds documents from them. Paused runs and crashes resume from the last saved page/stage. Large PDFs are processed page by page or in chunks.
 
 ## Quick start
@@ -18,13 +24,14 @@ Requirements: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ and Podman/Do
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e '.[desktop]'   # add ,pdf on Python 3.11–3.14 for searchable PDF export
+.venv/bin/pip install -e '.[pdf]'               # backend CLI (Python 3.11–3.14 for PDF layer)
+.venv/bin/pip install -e packages/skanllm-qt    # Qt frontend
 .venv/bin/skanllm doctor
-.venv/bin/skanllm serve --detach     # Surya through Ramalama; skip for local engines
-.venv/bin/skanllm desktop
+.venv/bin/skanllm serve --detach                # Surya through Ramalama; skip for local engines
+.venv/bin/skanllm-qt                            # Qt desktop UI
 ```
 
-`serve` pulls Surya and starts `http://127.0.0.1:8080/v1`; `stop` shuts it down. The AppImage runs the same commands directly: `./skanllm-0.5.3-x86_64.AppImage ocr …` (no arguments opens the desktop UI). On first launch a setup wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu. The `[pdf]` extra installs `ocrgraft` (Apache-2.0) for searchable PDF export; it currently needs Python 3.11–3.14 because `onnxruntime` has no 3.15 wheel yet, and is bundled in the AppImage.
+`serve` pulls Surya and starts `http://127.0.0.1:8080/v1`; `stop` shuts it down. The AppImage runs the same commands directly: `./skanllm-0.5.3-x86_64.AppImage` opens the Qt UI, while `./skanllm-0.5.3-x86_64.AppImage ocr …` runs the backend CLI; inside the AppImage `skanllm` is the CLI and `skanllm-qt` opens the Qt UI. NativeShell frontend: `cd packages/skanllm-nativeshell && nsh check && nsh test && nsh run`. On first launch the Qt wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu. The `[pdf]` extra installs `ocrgraft` (Apache-2.0) for searchable PDF export; it currently needs Python 3.11–3.14 because `onnxruntime` has no 3.15 wheel yet, and is bundled in the AppImage.
 
 ## CLI
 
@@ -45,7 +52,10 @@ skanllm models install paddle
 skanllm models install pleias
 skanllm models install pleias-extended
 skanllm models install ocria --accept-license
+skanllm-qt                                     # Qt desktop frontend
 ```
+
+CLI calls changed with the split: `skanllm` is now the backend CLI only (`skanllm desktop` and `skanllm-desktop` were removed), `skanllm-qt` opens the Qt UI, and the NativeShell frontend is run with `nsh run` in `packages/skanllm-nativeshell` (or packaged as `skanLLM`). The backend also exposes `--events` (NDJSON progress for agents) and `--manage-server` (automatic local model start/stop).
 
 Input formats: PDF, DjVu, PNG, JPG/JPEG, GIF, WEBP, TIFF/TIF, BMP. A folder produces one file per input, `export/index.md` and a combined document named after the folder; `--no-batch` makes one combined document. Existing results are skipped unless `--overwrite` is passed. `--no-export` stops after OCR/editing with `.dclg` only; `ready`, `edit` and `export` work from HTML/DocLang without OCR.
 
@@ -74,16 +84,18 @@ Download and remove models in Settings → Models or with `skanllm models`. The 
 ## Development
 
 ```text
-packages/skanllm-core/     engine/editor adapters, pipeline, runner, DocLang, export (skanllm_core)
-packages/skanllm-app/      Qt desktop and CLI (skanllm_app)
-packages/skanllm-redactor/ AI editor prompt rules (skanllm_redactor)
-packages/skanllm-scripts/  validate, export, toc, stats tools (skanllm_scripts)
-tests/                     unit tests
-docs/                      CLI reference (English and Polish)
-bench/                     OCR replay benchmark loop
+packages/skanllm-core/        shared OCR/edit/export library (skanllm_core)
+packages/skanllm-cli/         minimal backend CLI for CLI/agents (skanllm_cli, command skanllm)
+packages/skanllm-qt/          Qt desktop frontend (skanllm_qt, command skanllm-qt)
+packages/skanllm-nativeshell/ NativeShell TSX frontend (nsh, display name skanLLM)
+packages/skanllm-redactor/    AI editor prompt rules (skanllm_redactor)
+packages/skanllm-scripts/     validate, export, toc, stats tools (skanllm_scripts)
+tests/                        unit tests
+docs/                         CLI reference (English and Polish)
+bench/                        OCR replay benchmark loop
 ```
 
-Tests: `.venv/bin/python -m unittest discover -s tests -q`. `tests/test_model_proof.py` checks every installed OCR engine against one sample file per supported input format (`tests/model_proof/`, expected text in `expected.txt`); engines without models/runtime are skipped, and Chrome Lens needs `SKANLLM_PROOF_CLOUD=1`. Repair tools: `skanllm-scripts validate file.dclg`, `skanllm-scripts toc file.html`.
+Tests: `.venv/bin/python -m unittest discover -s tests -q` and `cd packages/skanllm-nativeshell && nsh check && nsh test`. `tests/test_model_proof.py` checks every installed OCR engine against one sample file per supported input format (`tests/model_proof/`, expected text in `expected.txt`); engines without models/runtime are skipped, and Chrome Lens needs `SKANLLM_PROOF_CLOUD=1`. Repair tools: `skanllm-scripts validate file.dclg`, `skanllm-scripts toc file.html`.
 
 Releases ship the AppImage only: build with `scripts/build_appimage.sh` or the GitHub workflow `.github/workflows/appimage.yml`; output is `dist/skanllm-<version>-x86_64.AppImage`, carrying a GPG `.asc` signature. Verify it with `gpg --import skanllm-signing-key.asc` and `gpg --verify skanllm-<version>-x86_64.AppImage.asc skanllm-<version>-x86_64.AppImage`. The public key is [`packaging/appimage-signing-key.asc`](packaging/appimage-signing-key.asc). Download releases from [GitHub Releases](https://github.com/damszewdev/skanllm/releases).
 

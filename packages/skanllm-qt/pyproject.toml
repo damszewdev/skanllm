@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skanllm-qt"
+version = "0.5.3"
+description = "Qt desktop frontend for skanLLM"
+license = { text = "MIT" }
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "skanllm>=0.5.3",
+    "PySide6_Essentials>=6.8,<7",
+]
+
+[project.scripts]
+skanllm-qt = "skanllm_qt.qt:main"
+
+[tool.setuptools]
+packages = ["skanllm_qt"]
+package-dir = { skanllm_qt = "src/skanllm_qt" }
