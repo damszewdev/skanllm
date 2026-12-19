@@ -40,6 +40,7 @@
   "main.workflow_resume_question": "Found an unfinished full workflow (stage: {stage}, {files} documents). Resume it?",
   "main.progress": "Progress",
   "main.queue": "Queue: {current}/{total}",
+  "main.queue_pages": "{pages} pages in the queue",
   "main.edit_queue": "Editing: {current}/{total}",
   "main.edit_document": "Document {current}/{total}: {name} ({pages} pages)",
   "main.result": "Result",

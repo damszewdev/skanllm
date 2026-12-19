@@ -40,6 +40,7 @@
   "main.workflow_resume_question": "Znaleziono niedokończony pełny przebieg (etap: {stage}, {files} dok.). Wznowić?",
   "main.progress": "Postęp",
   "main.queue": "Kolejka: {current}/{total}",
+  "main.queue_pages": "Łącznie {pages} stron w kolejce",
   "main.edit_queue": "Redakcja: {current}/{total}",
   "main.edit_document": "Dokument {current}/{total}: {name} ({pages} str.)",
   "main.result": "Wynik",

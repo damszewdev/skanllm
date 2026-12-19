@@ -2934,6 +2934,10 @@ class MainWindow(QMainWindow):
                 self.queue_bar.setRange(0, total)
                 self.queue_bar.setValue(0)
                 self.queue_label.setText(self.t("main.queue", current=0, total=total))
+            total_pages = int(event.get("total_pages", 0) or 0)
+            self.queue_label.setToolTip(
+                self.t("main.queue_pages", pages=total_pages) if total_pages > 0 else ""
+            )
             self.progress_label.setText(self.t("progress.preparing"))
         elif kind == "file-loading":
             self.progress_label.setText(

@@ -38,7 +38,7 @@ from .flow import (
 from .i18n import system_language
 from .llm import model_alias, normalize_url
 from .markdown import combine_markdown
-from .djvu import DJVU_SUFFIXES, load_pages
+from .djvu import DJVU_SUFFIXES, load_pages, page_count
 from .paths import (
     PAGES_DIR,
     clean_html as clean_html_path,
@@ -234,6 +234,68 @@ def _page_images_dir(output_dir: Path | None, root: Path, index: int, name: str)
     return page_images_dir(output_dir, root, index, safe_stem(name))
 
 
+def queue_page_counts(paths: list[Path]) -> list[int]:
+    """Upfront page inventory for the queue: document pages plus one per image."""
+
+    counts: list[int] = []
+    for path in paths:
+        if Path(path).suffix.lower() in {".pdf", *DJVU_SUFFIXES}:
+            try:
+                count = int(page_count(Path(path)))
+            except Exception:
+                count = 1
+            counts.append(max(1, count))
+        else:
+            counts.append(1)
+    return counts
+
+
+class QueueEta:
+    """Queue ETA from observed page throughput, not completed-file count."""
+
+    def __init__(self, page_counts: list[int]):
+        self.page_counts = [max(1, int(count)) for count in page_counts]
+        self.total_pages = sum(self.page_counts)
+        self.finished_pages = 0
+        self.observed_pages = 0
+        self.started: float | None = None
+
+    def start_file(self, index: int, now: float) -> None:
+        if self.started is None:
+            self.started = now
+
+    def finish_file(self, index: int, *, counted: bool = True, now: float | None = None) -> float | None:
+        pages = self.page_counts[index] if index < len(self.page_counts) else 1
+        self.finished_pages += pages
+        if counted:
+            self.observed_pages += pages
+        return self.eta(now=now)
+
+    def eta(
+        self,
+        *,
+        current_index: int | None = None,
+        processed: int = 0,
+        now: float | None = None,
+    ) -> float | None:
+        remaining = self.total_pages - self.finished_pages
+        observed = self.observed_pages
+        if current_index is not None:
+            total = self.page_counts[current_index] if current_index < len(self.page_counts) else max(1, processed)
+            done = max(0, min(int(processed), total))
+            remaining -= done
+            observed += done
+        remaining = max(0, remaining)
+        if remaining == 0:
+            return 0.0
+        if self.started is None or observed <= 0:
+            return None
+        if now is None:
+            now = time.monotonic()
+        elapsed = max(now - self.started, 0.001)
+        return remaining * elapsed / observed
+
+
 def _ocr_uploads(
     config: RunConfig,
     uploads: list[tuple[str, bytes | Path]],
@@ -271,7 +333,6 @@ def _ocr_uploads(
 
     documents = []
     errors = []
-    completed_durations: list[float] = []
     session = None
     if output_dir is not None:
         from .session import OcrSession
@@ -309,6 +370,8 @@ def _ocr_uploads(
             order = sorted(range(len(sources)), key=lambda item: _natural_key(source_names[item]))
             paths = [sources[item] for item in order]
             names = [source_names[item] for item in order]
+            page_counts = queue_page_counts(paths)
+            queue = QueueEta(page_counts)
             if not batch and len(paths) > AUTO_BATCH_FILES:
                 batch = True
                 if session is not None:
@@ -316,7 +379,15 @@ def _ocr_uploads(
                 if progress:
                     progress({"type": "output-stage", "stage": "Duża kolejka: tryb batch", "stage_key": "progress.auto_batch"})
             if progress:
-                progress({"type": "start", "total": len(paths), "files": names, "engine": engine})
+                progress(
+                    {
+                        "type": "start",
+                        "total": len(paths),
+                        "files": names,
+                        "engine": engine,
+                        "total_pages": queue.total_pages,
+                    }
+                )
             for index, path in enumerate(paths):
                 check_cancel()
                 if should_pause is not None and should_pause():
@@ -381,8 +452,19 @@ def _ocr_uploads(
                             }
                         )
                         session.log("file-skip", "plik już rozpoznany", file=name, index=index)
+                        queue_eta_value = queue.finish_file(index, counted=False)
                         if progress:
-                            progress({"type": "file-done", "index": index, "name": name, "stage": "ocr"})
+                            progress(
+                                {
+                                    "type": "file-done",
+                                    "index": index,
+                                    "name": name,
+                                    "stage": "ocr",
+                                    "queue_eta_seconds": None
+                                    if queue_eta_value is None
+                                    else round(queue_eta_value, 3),
+                                }
+                            )
                         continue
                 if progress:
                     progress({"type": "file-start", "index": index, "name": name})
@@ -391,21 +473,11 @@ def _ocr_uploads(
                 try:
                     render_dpi = adapter.render_dpi(dpi)
                     file_started = time.monotonic()
+                    queue.start_file(index, file_started)
 
-                    def queue_eta(processed: int, total: int, elapsed_file: float) -> float | None:
-                        if processed <= 0 or total <= 0:
-                            return None
-                        average = (
-                            sum(completed_durations) / len(completed_durations)
-                            if completed_durations
-                            else elapsed_file * total / processed
-                        )
-                        remaining_current = max(0.0, elapsed_file * (total - processed) / processed)
-                        remaining_files = max(0, len(paths) - index - 1)
-                        return remaining_current + average * remaining_files
-
-                    def report(processed, total, elapsed, speed, eta, index=index, name=name, file_started=file_started):
+                    def report(processed, total, elapsed, speed, eta, index=index, name=name):
                         if progress:
+                            queue_eta_value = queue.eta(current_index=index, processed=processed)
                             progress(
                                 {
                                     "type": "page-progress",
@@ -416,7 +488,9 @@ def _ocr_uploads(
                                     "elapsed_seconds": round(elapsed, 3),
                                     "pages_per_second": round(speed, 3),
                                     "eta_seconds": round(eta, 3),
-                                    "queue_eta_seconds": queue_eta(processed, total, max(time.monotonic() - file_started, 0.001)),
+                                    "queue_eta_seconds": None
+                                    if queue_eta_value is None
+                                    else round(queue_eta_value, 3),
                                 }
                             )
 
@@ -467,9 +541,7 @@ def _ocr_uploads(
                     if batch and export_doc.pages:
                         documents[-1]["images_stripped"] = True
                         export_doc.pages = [(None, blocks) for _, blocks in export_doc.pages]
-                    completed_durations.append(max(time.monotonic() - file_started, 0.001))
-                    average = sum(completed_durations) / len(completed_durations)
-                    queue_eta_value = average * max(0, len(paths) - index - 1)
+                    queue_eta_value = queue.finish_file(index)
                     if progress:
                         progress(
                             {
@@ -477,7 +549,9 @@ def _ocr_uploads(
                                 "index": index,
                                 "name": name,
                                 "stage": "ocr",
-                                "queue_eta_seconds": round(queue_eta_value, 3),
+                                "queue_eta_seconds": None
+                                if queue_eta_value is None
+                                else round(queue_eta_value, 3),
                             }
                         )
                 except PipelinePaused:
@@ -491,8 +565,19 @@ def _ocr_uploads(
                     errors.append(f"{name}: {error}")
                     if session is not None:
                         session.log_error(f"plik nie został rozpoznany: {name}", error, file=name, index=index)
+                    queue_eta_value = queue.finish_file(index, counted=False)
                     if progress:
-                        progress({"type": "file-error", "index": index, "name": name, "error": str(error)})
+                        progress(
+                            {
+                                "type": "file-error",
+                                "index": index,
+                                "name": name,
+                                "error": str(error),
+                                "queue_eta_seconds": None
+                                if queue_eta_value is None
+                                else round(queue_eta_value, 3),
+                            }
+                        )
     finally:
         runtime.close()
 

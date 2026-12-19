@@ -518,9 +518,44 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertTrue(payload["ok"], payload.get("errors"))
             page_events = [event for event in events if event["type"] == "page-progress"]
             done_events = [event for event in events if event["type"] == "file-done"]
+            start = next(event for event in events if event["type"] == "start")
+            self.assertEqual(start["total_pages"], 2)
             self.assertTrue(page_events)
             self.assertIn("queue_eta_seconds", page_events[0])
             self.assertEqual(done_events[-1]["queue_eta_seconds"], 0)
+
+    def test_queue_eta_uses_upfront_page_inventory_and_page_throughput(self):
+        self.assertEqual(pipeline.queue_page_counts([Path("a.png"), Path("b.jpg")]), [1, 1])
+
+        def fake_count(path):
+            if path.name == "a.pdf":
+                return 10
+            if path.name == "b.djvu":
+                return 4
+            raise RuntimeError("broken")
+
+        with patch("skanllm_core.pipeline.page_count", side_effect=fake_count):
+            self.assertEqual(
+                pipeline.queue_page_counts([Path("a.pdf"), Path("b.djvu"), Path("bad.pdf"), Path("c.png")]),
+                [10, 4, 1, 1],
+            )
+        queue = pipeline.QueueEta([10, 1, 1])
+        self.assertEqual(queue.total_pages, 12)
+        self.assertIsNone(queue.eta(now=0.0))
+        queue.start_file(0, 0.0)
+        self.assertIsNone(queue.eta(current_index=0, processed=0, now=0.0))
+        self.assertEqual(queue.eta(current_index=0, processed=5, now=5.0), 7.0)
+        self.assertEqual(queue.finish_file(0, now=10.0), 2.0)
+        self.assertEqual(queue.eta(current_index=1, processed=1, now=11.0), 1.0)
+        self.assertEqual(queue.finish_file(1, now=11.0), 1.0)
+        self.assertEqual(queue.finish_file(2, now=12.0), 0.0)
+
+    def test_queue_eta_skips_checkpointed_and_failed_files(self):
+        queue = pipeline.QueueEta([3, 2, 5])
+        queue.start_file(0, 0.0)
+        self.assertEqual(queue.finish_file(0, now=3.0), 7.0)
+        self.assertEqual(queue.finish_file(1, counted=False, now=3.0), 5.0)
+        self.assertEqual(queue.finish_file(2, counted=False, now=3.0), 0.0)
 
     def test_editor_waits_until_the_previous_server_leaves_memory(self):
         answers = iter([(True, ["surya"]), (True, ["surya"]), (False, [])])
