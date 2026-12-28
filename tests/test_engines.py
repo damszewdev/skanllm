@@ -19,7 +19,17 @@ class EngineRegistryTests(unittest.TestCase):
     def test_registry_lists_engines_in_settings_order(self):
         self.assertEqual(
             engines.NAMES,
-            ("surya", "lighton", "chandra", "chrome-lens", "ocria", "paddle", "pleias", "pleias-extended"),
+            (
+                "surya",
+                "lighton",
+                "chandra",
+                "chrome-lens",
+                "ocria",
+                "paddle",
+                "pleias",
+                "pleias-extended",
+                "myna",
+            ),
         )
         self.assertEqual([adapter.key for adapter in engines.all()], list(engines.NAMES))
 
@@ -36,6 +46,7 @@ class EngineRegistryTests(unittest.TestCase):
         self.assertEqual(engines.default_model("paddle"), "paddleocr-local")
         self.assertEqual(engines.default_model("pleias"), "PleIAs/Pleias-OCR")
         self.assertEqual(engines.default_model("pleias-extended"), "PleIAs/Pleias-OCR-Extended")
+        self.assertEqual(engines.default_model("myna"), "greasebird/myna-ocr")
 
     def test_adapters_declare_capabilities(self):
         surya = engines.get("surya")
@@ -83,12 +94,25 @@ class EngineRegistryTests(unittest.TestCase):
             self.assertTrue(pleias.catalog)
             self.assertTrue(pleias.manageable)
 
+        myna = engines.get("myna")
+        self.assertFalse(myna.needs_server)
+        self.assertFalse(myna.supports_grounding)
+        self.assertEqual(myna.mode, "local")
+        self.assertTrue(myna.catalog)
+        self.assertTrue(myna.manageable)
+        self.assertTrue(myna.repairs_missed)
+        self.assertFalse(myna.uses_parallel)
+        self.assertFalse(myna.uses_dpi)
+        self.assertEqual(myna.reference, "greasebird/myna-ocr")
+        self.assertEqual(set(myna.aliases), {"myna", "myna-ocr", "greasebird/myna-ocr"})
+
     def test_engine_labels_follow_model_capabilities(self):
         surya = engines.get("surya")
         self.assertEqual(surya.label_for(SURYA_MODEL), "Surya 2.5 Q8_0")
         self.assertEqual(surya.label_for("hf://custom/model:Q4"), "custom/model")
         self.assertEqual(engines.get("ocria").label_for("ocria-nano"), "OCRia-nano 1.5")
         self.assertEqual(engines.get("chrome-lens").label_for("anything"), "Chrome Lens")
+        self.assertEqual(engines.get("myna").label_for("greasebird/myna-ocr"), "Myna OCR 1.1.0")
 
     def test_model_selection_labels_show_versions(self):
         expected_versions = {
@@ -99,6 +123,7 @@ class EngineRegistryTests(unittest.TestCase):
             "paddle": "PP-DocLayoutV4 + PP-OCRv6",
             "pleias": "1b64b76",
             "pleias-extended": "80d857c",
+            "myna": "1.1.0",
         }
         for key, version in expected_versions.items():
             adapter = engines.get(key)
@@ -231,7 +256,7 @@ class OcrIaFormatTests(unittest.TestCase):
 
 class ManagedServerTests(unittest.TestCase):
     def test_engines_without_local_server_skip_model_lifecycle(self):
-        for name in ("chrome-lens", "ocria", "paddle"):
+        for name in ("chrome-lens", "ocria", "paddle", "myna"):
             with patch("skanllm_core.server._start_local_server") as start, patch(
                 "skanllm_core.server._stop_local_server"
             ) as stop:

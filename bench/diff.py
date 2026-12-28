@@ -23,6 +23,11 @@ import sys
 import unicodedata
 from pathlib import Path
 
+try:  # optional C++ accelerator; falls back to difflib below
+    from rapidfuzz import fuzz as _rf_fuzz
+except Exception:  # pragma: no cover - optional dependency
+    _rf_fuzz = None
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _common import (  # noqa: E402
@@ -38,6 +43,7 @@ from _common import (  # noqa: E402
     normalize_text,
     normalize_unicode,
     normalize_whitespace,
+    numeric_summary,
     prose_lines,
     search_text,
     sentence_join_pairs,
@@ -243,14 +249,18 @@ def load_reference(doc_dir: Path, dataset: str, gold: dict) -> dict:
 # --------------------------------------------------------------------- helpers
 
 
-def similarity(left: str, right: str) -> float:
-    left = fold_text(left)
-    right = fold_text(right)
+def similarity_folded(left: str, right: str) -> float:
     if not left or not right:
         return 0.0
     if left == right:
         return 1.0
+    if _rf_fuzz is not None:
+        return float(_rf_fuzz.ratio(left, right)) / 100.0
     return difflib.SequenceMatcher(None, left, right, autojunk=False).ratio()
+
+
+def similarity(left: str, right: str) -> float:
+    return similarity_folded(fold_text(left), fold_text(right))
 
 
 def strip_diacritics(text: str) -> str:
@@ -271,7 +281,9 @@ def classify_char_diff(gt: str, ocr: str) -> str:
 
 def pair_lines(gt_lines: list[str], ocr_lines: list[str], threshold: float = 0.75):
     """Dopasuj linie GT↔OCR w obrębie bloku 'replace' z difflib."""
-    matcher = difflib.SequenceMatcher(None, [fold_text(line) for line in gt_lines], [fold_text(line) for line in ocr_lines], autojunk=False)
+    folded_gt = [fold_text(line) for line in gt_lines]
+    folded_ocr = [fold_text(line) for line in ocr_lines]
+    matcher = difflib.SequenceMatcher(None, folded_gt, folded_ocr, autojunk=False)
     pairs: list[tuple[int | None, int | None, str]] = []
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag == "equal":
@@ -284,7 +296,7 @@ def pair_lines(gt_lines: list[str], ocr_lines: list[str], threshold: float = 0.7
             scored = []
             for gi in gt_rest:
                 for oi in ocr_rest:
-                    score = similarity(gt_lines[gi], ocr_lines[oi])
+                    score = similarity_folded(folded_gt[gi], folded_ocr[oi])
                     if score >= threshold:
                         scored.append((score, gi, oi))
             scored.sort(reverse=True)
@@ -377,18 +389,29 @@ def diff_reference(doc: dict, reference: dict, markdown: str, blocks_path: Path 
         metrics["order_score"] = 0.0
         return metrics, errors
 
+    folded_gt = [fold_text(line) for line in gt_lines]
+    folded_ocr = [fold_text(line) for line in ocr_lines]
+
+    def best_similarity(folded: str, others: list[str]) -> float:
+        best = 0.0
+        for other in others:
+            score = similarity_folded(folded, other)
+            if score > best:
+                best = score
+        return best
+
     # --- linie: braki, nadmiar, różnice znakowe
     pairs = pair_lines(gt_lines, ocr_lines)
     for gi, oi, tag in pairs:
         if tag == "delete":
-            best = max((similarity(gt_lines[gi], line) for line in ocr_lines), default=0.0)
+            best = best_similarity(folded_gt[gi], folded_ocr)
             add("missing_line", f"linia GT nie występuje w OCR (najbliższa podobna {best:.2f})", gt=gt_lines[gi])
         elif tag == "insert":
-            near = max((similarity(ocr_lines[oi], line) for line in gt_lines), default=0.0)
+            near = best_similarity(folded_ocr[oi], folded_gt)
             add("extra_line", f"linia OCR bez odpowiednika w GT (najbliższa {near:.2f})", ocr=ocr_lines[oi])
         elif tag == "replace":
             kind = classify_char_diff(gt_lines[gi], ocr_lines[oi])
-            ratio = similarity(gt_lines[gi], ocr_lines[oi])
+            ratio = similarity_folded(folded_gt[gi], folded_ocr[oi])
             label = {
                 "diacritic": "różnica tylko w diakrytykach",
                 "spacing": "różnica tylko w spacjach/łącznikach",
@@ -399,29 +422,27 @@ def diff_reference(doc: dict, reference: dict, markdown: str, blocks_path: Path 
 
     # --- duplikaty bloków
     seen: dict[str, int] = {}
-    for line in ocr_lines:
-        key = fold_text(line)
+    for key in folded_ocr:
         if len(key) < 12:
             continue
         seen[key] = seen.get(key, 0) + 1
     gt_counts: dict[str, int] = {}
-    for line in gt_lines:
-        gt_counts[fold_text(line)] = gt_counts.get(fold_text(line), 0) + 1
+    for key in folded_gt:
+        gt_counts[key] = gt_counts.get(key, 0) + 1
     for key, count in seen.items():
         if count > 1 and gt_counts.get(key, 0) < count:
-            sample = next(line for line in ocr_lines if fold_text(line) == key)
+            sample = next(line for line, folded in zip(ocr_lines, folded_ocr) if folded == key)
             add("duplicate_block", f"linia powtórzona {count}× (GT: {gt_counts.get(key, 0)}×)", ocr=sample)
 
     # --- kolejność czytania: inwersje dopasowanych linii GT
     # Powtórzone linie (np. nagłówek listy dwa razy na stronie) dopasowujemy
     # w kolejności wystąpień, inaczej druga kopia zawsze wygląda jak inwersja.
     gt_positions: dict[str, list[int]] = {}
-    for index, line in enumerate(gt_lines):
-        gt_positions.setdefault(fold_text(line), []).append(index)
+    for index, key in enumerate(folded_gt):
+        gt_positions.setdefault(key, []).append(index)
     used: dict[str, int] = {}
     sequence: list[int] = []
-    for line in ocr_lines:
-        key = fold_text(line)
+    for key in folded_ocr:
         positions = gt_positions.get(key)
         if not positions:
             continue
@@ -450,9 +471,10 @@ def diff_reference(doc: dict, reference: dict, markdown: str, blocks_path: Path 
     # --- żywa pagina w treści
     positions = page_positions(blocks_path)
     furniture = [line for line in reference["furniture"] if len(line) > 1]
-    for item in furniture:
+    folded_furniture = [fold_text(item) for item in furniture]
+    for item, folded_item in zip(furniture, folded_furniture):
         for index, line in enumerate(ocr_lines):
-            if similarity(item, line) < 0.9:
+            if similarity_folded(folded_item, folded_ocr[index]) < 0.9:
                 continue
             coords = positions.get(fold_text(line)[:120], [])
             if coords:
@@ -472,10 +494,11 @@ def diff_reference(doc: dict, reference: dict, markdown: str, blocks_path: Path 
     # --- nagłówki
     ocr_headings = markdown_headings(markdown)
     heading_texts = [fold_text(text) for _, text in ocr_headings]
+    folded_heading_set = set(heading_texts)
     for title in reference["headings"]:
         key = fold_text(title)
-        if not any(similarity(title, text) >= 0.85 for _, text in ocr_headings):
-            in_body = key in {fold_text(line) for line in ocr_lines}
+        if not any(similarity_folded(key, folded_text) >= 0.85 for folded_text in heading_texts):
+            in_body = key in set(folded_ocr)
             add(
                 "heading_missing",
                 "nagłówek GT nie jest nagłówkiem w OCR"
@@ -485,7 +508,7 @@ def diff_reference(doc: dict, reference: dict, markdown: str, blocks_path: Path 
     titles = [fold_text(item) for item in reference["headings"]]
     for level, text in ocr_headings:
         key = fold_text(text)
-        if any(similarity(text, title) >= 0.85 for title in reference["headings"]):
+        if any(similarity_folded(key, title) >= 0.85 for title in titles):
             continue
         doubled = key in heading_texts[heading_texts.index(key) + 1 :] if heading_texts.count(key) > 1 else False
         add(
@@ -508,23 +531,24 @@ def diff_reference(doc: dict, reference: dict, markdown: str, blocks_path: Path 
         glued = normalize_whitespace(f"{first} {second}")
         if len(first) < 20 or len(second) < 20 or len(glued) < 60:
             continue
-        for line in ocr_lines:
+        folded_glued = fold_text(glued)
+        for line, folded_line in zip(ocr_lines, folded_ocr):
             if abs(len(line) - len(glued)) > max(6, len(glued) * 0.08):
                 continue
-            if similarity(line, glued) >= 0.95:
+            if similarity_folded(folded_line, folded_glued) >= 0.95:
                 add("merged_paragraph", "dwa akapity GT sklejone w jedną linię OCR", gt=f"{first} ⏎ {second}", ocr=line)
                 break
 
     # --- rozbite zdania (jedna linia GT rozbita na dwie linie OCR)
     heading_keys = {fold_text(text) for _, text in ocr_headings}
     for index in range(len(ocr_lines) - 1):
-        if fold_text(ocr_lines[index]) in heading_keys or fold_text(ocr_lines[index + 1]) in heading_keys:
+        if folded_ocr[index] in heading_keys or folded_ocr[index + 1] in heading_keys:
             continue  # nagłówek + akapit to struktura, nie rozbite zdanie
-        joined = normalize_whitespace(f"{ocr_lines[index]} {ocr_lines[index + 1]}")
-        for line in gt_lines:
+        joined = fold_text(normalize_whitespace(f"{ocr_lines[index]} {ocr_lines[index + 1]}"))
+        for line, folded_line in zip(gt_lines, folded_gt):
             if len(line) < 30:
                 continue
-            if similarity(joined, line) >= 0.95 and similarity(ocr_lines[index], line) < 0.95:
+            if similarity_folded(joined, folded_line) >= 0.95 and similarity_folded(folded_ocr[index], folded_line) < 0.95:
                 add("split_sentence", "zdanie GT rozbite na dwie linie OCR", gt=line,
                     ocr=f"{ocr_lines[index]} ⏎ {ocr_lines[index + 1]}")
                 break
@@ -637,6 +661,27 @@ def check_artefacts(doc: dict, markdown: str) -> list[dict]:
 # ------------------------------------------------------------------- test runner
 
 
+def _as_int(value, default: int = 0) -> int:
+    """Read integers that OmniParseBench sometimes wraps as {"value": N}."""
+
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return int(value)
+    if isinstance(value, str):
+        try:
+            return int(value.strip())
+        except ValueError:
+            return default
+    if isinstance(value, dict):
+        for key in ("value", "count", "number"):
+            if key in value:
+                return _as_int(value[key], default)
+    return default
+
+
 def _needle(text: str) -> str:
     """Odetnij niedokończone ostatnie słowo — asercje sprawdzają całe słowa."""
     cleaned = clean_line(text)
@@ -653,9 +698,9 @@ def _scope(fold: str, args: dict) -> str:
     first_n = args.get("first_n")
     last_n = args.get("last_n")
     if first_n:
-        lines = lines[: int(first_n)]
+        lines = lines[: _as_int(first_n)]
     if last_n:
-        lines = lines[-int(last_n) :]
+        lines = lines[-_as_int(last_n) :]
     return "\n".join(lines)
 
 
@@ -683,12 +728,12 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
             content = args.get("content") or {}
             snippet = content.get("text", "")
             subject = snippet
-            passed = find_fuzzy(fold, fold_text(_needle(snippet)), int(content.get("max_diffs") or 0)) >= 0
+            passed = find_fuzzy(fold, fold_text(_needle(snippet)), _as_int(content.get("max_diffs"))) >= 0
             reason = "" if passed else "tekst nie znaleziony"
         elif kind == "absent":
             content = args.get("content") or {}
             snippet = content.get("text", "")
-            diff_limit = int(content.get("max_diffs") or 0)
+            diff_limit = _as_int(content.get("max_diffs"))
             subject = snippet
             passed = find_fuzzy(fold, fold_text(_needle(snippet)), diff_limit) < 0
             reason = "" if passed else f"tekst obecny, choć miał być nieobecny (tolerancja {diff_limit})"
@@ -696,8 +741,8 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
             before = (args.get("before") or {}).get("text", "")
             after = (args.get("after") or {}).get("text", "")
             subject = f"{before} → {after}"
-            before_pos = find_fuzzy(fold, fold_text(_needle(before)), int((args.get("before") or {}).get("max_diffs") or 0))
-            after_pos = find_fuzzy(fold, fold_text(_needle(after)), int((args.get("after") or {}).get("max_diffs") or 0))
+            before_pos = find_fuzzy(fold, fold_text(_needle(before)), _as_int((args.get("before") or {}).get("max_diffs")))
+            after_pos = find_fuzzy(fold, fold_text(_needle(after)), _as_int((args.get("after") or {}).get("max_diffs")))
             passed = before_pos >= 0 and after_pos >= 0 and before_pos < after_pos
             if passed:
                 reason = ""
@@ -708,7 +753,7 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
         elif kind == "repeat":
             content = args.get("content") or {}
             snippet = fold_text(clean_line(content.get("text", "")))
-            expected = int(content.get("count") or args.get("count") or 1)
+            expected = _as_int(content.get("count") or args.get("count") or 1, 1)
             actual = fold.count(snippet) if snippet else 0
             passed = actual == expected
             reason = "" if passed else f"wystąpień {actual}, oczekiwano {expected}"
@@ -762,7 +807,7 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
             content = args.get("content") or {}
             cell = _needle(content.get("text", ""))
             subject = content.get("text", "")
-            diff_limit = int(content.get("max_diffs") or 0)
+            diff_limit = _as_int(content.get("max_diffs"))
             cell_pos = find_fuzzy(fold, fold_text(cell), diff_limit)
             if cell_pos < 0:
                 reason = "komórka nie znaleziona"
@@ -789,8 +834,8 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
                         reason = f"sąsiad {direction}={value!r} po niewłaściwej stronie komórki"
                         break
         else:
-            passed = True
-            reason = f"nieznany typ testu {kind!r}"
+            skipped = True
+            reason = f"nieobsługiwany typ testu {kind!r}"
         if skipped:
             result["skipped"] += 1
         elif passed:
@@ -809,6 +854,48 @@ def run_tests(reference: dict, markdown: str, blocks_path: Path | None) -> dict:
                 "tags": test.get("tags", []),
             }
         )
+    return result
+
+
+def summarize_tests_by_type(details) -> dict[str, dict]:
+    """Group test details by ``test_type``/``type`` with result counts."""
+    grouped: dict[str, dict] = {}
+    for detail in details or []:
+        if not isinstance(detail, dict):
+            continue
+        kind = str(detail.get("test_type") or detail.get("type") or "unknown")
+        bucket = grouped.setdefault(kind, {"total": 0, "passed": 0, "failed": 0, "skipped": 0})
+        bucket["total"] += 1
+        if detail.get("skipped"):
+            bucket["skipped"] += 1
+        elif detail.get("passed"):
+            bucket["passed"] += 1
+        else:
+            bucket["failed"] += 1
+    return _finalize_tests_by_type(grouped)
+
+
+def _merge_tests_by_type(target: dict[str, dict], source: dict | None) -> None:
+    for kind, stats in (source or {}).items():
+        if not isinstance(stats, dict):
+            continue
+        bucket = target.setdefault(kind, {"total": 0, "passed": 0, "failed": 0, "skipped": 0})
+        for key in ("total", "passed", "failed", "skipped"):
+            bucket[key] += int(stats.get(key) or 0)
+
+
+def _finalize_tests_by_type(grouped: dict[str, dict]) -> dict[str, dict]:
+    result = {}
+    for kind, stats in sorted(grouped.items()):
+        total = int(stats.get("total") or 0)
+        passed = int(stats.get("passed") or 0)
+        result[kind] = {
+            "total": total,
+            "passed": passed,
+            "failed": int(stats.get("failed") or 0),
+            "skipped": int(stats.get("skipped") or 0),
+            "pass_rate": round(passed / total, 4) if total else None,
+        }
     return result
 
 
@@ -862,6 +949,7 @@ def analyse_document(
         return {
             "dataset": dataset,
             "doc": doc_dir.name,
+            "chunk": meta.get("chunk", ""),
             "error": f"brak {markdown_name} — uruchom bench/run_baseline.py albo bench/replay.py",
             "meta": meta,
         }
@@ -879,6 +967,7 @@ def analyse_document(
         errors.extend(line_errors)
     errors.extend(check_artefacts(doc, markdown))
     tests = run_tests(reference, markdown, blocks_path)
+    tests_by_type = summarize_tests_by_type(tests.get("details"))
     errors.extend(tests_to_errors(doc, tests))
 
     metrics["headings_ocr"] = len(markdown_headings(markdown))
@@ -891,6 +980,7 @@ def analyse_document(
     return {
         "dataset": dataset,
         "doc": doc_dir.name,
+        "chunk": meta.get("chunk", ""),
         "page": meta.get("source_path"),
         "attributes": meta.get("page_attribute") or reference["attributes"],
         "engine": run.get("engine", "?"),
@@ -898,6 +988,7 @@ def analyse_document(
         "has_reference_text": reference["has_text"],
         "metrics": metrics,
         "tests": {key: tests[key] for key in ("total", "passed", "failed", "skipped")},
+        "tests_by_type": tests_by_type,
         "errors": errors,
     }
 
@@ -922,10 +1013,21 @@ def write_doc_report(report: dict, results_dir: Path = RESULTS) -> None:
         f"- testy: {report['tests']['passed']}/{report['tests']['total']} zaliczone"
         + (f" ({report['tests']['skipped']} pominiętych)" if report['tests'].get("skipped") else ""),
         f"- błędy: {len(report['errors'])} (waga {metrics['error_score']})",
-        "",
-        "## Błędy",
-        "",
     ]
+    test_types = report.get("tests_by_type") or {}
+    if test_types:
+        lines += [
+            "",
+            "## Testy według typu",
+            "",
+            "| typ | razem | zaliczone | niezaliczone | pominięte |",
+            "| --- | ---: | ---: | ---: | ---: |",
+        ]
+        for kind, stats in test_types.items():
+            lines.append(
+                f"| {kind} | {stats['total']} | {stats['passed']} | {stats['failed']} | {stats['skipped']} |"
+            )
+    lines += ["", "## Błędy", ""]
     if not report["errors"]:
         lines.append("Brak wykrytych błędów.")
     for error in sorted(report["errors"], key=lambda item: -item["severity"]):
@@ -937,51 +1039,164 @@ def write_doc_report(report: dict, results_dir: Path = RESULTS) -> None:
     (out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _new_aggregate_bucket() -> dict:
+    return {
+        "docs": 0,
+        "cer": [],
+        "wer": [],
+        "tests": 0,
+        "tests_passed": 0,
+        "tests_failed": 0,
+        "tests_skipped": 0,
+        "errors": 0,
+        "error_scores": [],
+        "tests_by_type": {},
+    }
+
+
+def _accumulate_aggregate_bucket(bucket: dict, report: dict) -> None:
+    bucket["docs"] += 1
+    if "error" in report:
+        return
+    metrics = report.get("metrics") or {}
+    if metrics.get("cer") is not None:
+        bucket["cer"].append(metrics["cer"])
+    if metrics.get("wer") is not None:
+        bucket["wer"].append(metrics["wer"])
+    if metrics.get("error_score") is not None:
+        bucket["error_scores"].append(metrics["error_score"])
+    tests = report.get("tests") or {}
+    total = int(tests.get("total") or 0)
+    passed = int(tests.get("passed") or 0)
+    skipped = int(tests.get("skipped") or 0)
+    failed = tests.get("failed")
+    failed = int(failed) if failed is not None else max(total - passed - skipped, 0)
+    bucket["tests"] += total
+    bucket["tests_passed"] += passed
+    bucket["tests_failed"] += failed
+    bucket["tests_skipped"] += skipped
+    bucket["errors"] += len(report.get("errors") or [])
+    tests_by_type = report.get("tests_by_type")
+    if not tests_by_type:
+        tests_by_type = summarize_tests_by_type(tests.get("details"))
+    if not tests_by_type and total:
+        tests_by_type = {
+            "unknown": {"total": total, "passed": passed, "failed": failed, "skipped": skipped}
+        }
+    _merge_tests_by_type(bucket["tests_by_type"], tests_by_type)
+
+
+def _rounded(value, digits: int = 4):
+    return round(value, digits) if value is not None else None
+
+
+def _summarize_aggregate_bucket(bucket: dict) -> dict:
+    cer = numeric_summary(bucket["cer"])
+    wer = numeric_summary(bucket["wer"])
+    error_scores = numeric_summary(bucket["error_scores"])
+    total = bucket["tests"]
+    rate = _rounded(bucket["tests_passed"] / total) if total else None
+    return {
+        "docs": bucket["docs"],
+        "cer": _rounded(cer["mean"]),
+        "wer": _rounded(wer["mean"]),
+        "cer_median": _rounded(cer["median"]),
+        "cer_stdev": _rounded(cer["stdev"]),
+        "wer_median": _rounded(wer["median"]),
+        "wer_stdev": _rounded(wer["stdev"]),
+        "tests": total,
+        "tests_passed": bucket["tests_passed"],
+        "tests_failed": bucket["tests_failed"],
+        "tests_skipped": bucket["tests_skipped"],
+        "tests_rate": rate,
+        "tests_pass_rate": rate,
+        "tests_pass_percent": _rounded(rate * 100, 2) if rate is not None else None,
+        "errors": bucket["errors"],
+        "error_score_total": round(sum(bucket["error_scores"]), 2) if bucket["error_scores"] else None,
+        "error_score_mean": _rounded(error_scores["mean"]),
+        "error_score_median": _rounded(error_scores["median"]),
+        "error_score_stdev": _rounded(error_scores["stdev"]),
+        "tests_by_type": _finalize_tests_by_type(bucket["tests_by_type"]),
+    }
+
+
 def aggregate(reports: list[dict], model: str = "datalab-to/surya-ocr-2.5-gguf") -> dict:
     ok = [report for report in reports if "error" not in report and report.get("has_reference_text")]
     per_dataset: dict[str, dict] = {}
+    chunks: dict[str, dict] = {}
     by_kind: dict[str, int] = {}
+    all_tests_by_type: dict[str, dict] = {}
     for report in reports:
-        bucket = per_dataset.setdefault(
-            report["dataset"], {"docs": 0, "cer": [], "wer": [], "tests": 0, "tests_passed": 0, "errors": 0}
-        )
-        bucket["docs"] += 1
-        if "error" in report:
-            continue
-        if report["metrics"]["cer"] is not None:
-            bucket["cer"].append(report["metrics"]["cer"])
-            bucket["wer"].append(report["metrics"]["wer"])
-        bucket["tests"] += report["tests"]["total"]
-        bucket["tests_passed"] += report["tests"]["passed"]
-        bucket["errors"] += len(report["errors"])
-        for error in report["errors"]:
+        dataset_bucket = per_dataset.setdefault(report["dataset"], _new_aggregate_bucket())
+        _accumulate_aggregate_bucket(dataset_bucket, report)
+        chunk = str(report.get("chunk") or (report.get("meta") or {}).get("chunk") or "")
+        if chunk:
+            chunk_bucket = chunks.setdefault(chunk, _new_aggregate_bucket())
+            _accumulate_aggregate_bucket(chunk_bucket, report)
+        for error in report.get("errors") or []:
             by_kind[error["kind"]] = by_kind.get(error["kind"], 0) + 1
-    import statistics
+        if "error" not in report:
+            tests = report.get("tests") or {}
+            tests_by_type = report.get("tests_by_type")
+            if not tests_by_type:
+                tests_by_type = summarize_tests_by_type(tests.get("details"))
+            if not tests_by_type and int(tests.get("total") or 0):
+                total = int(tests.get("total") or 0)
+                passed = int(tests.get("passed") or 0)
+                skipped = int(tests.get("skipped") or 0)
+                failed = tests.get("failed")
+                tests_by_type = {
+                    "unknown": {
+                        "total": total,
+                        "passed": passed,
+                        "failed": int(failed) if failed is not None else max(total - passed - skipped, 0),
+                        "skipped": skipped,
+                    }
+                }
+            _merge_tests_by_type(all_tests_by_type, tests_by_type)
 
-    summary = {}
-    for name, bucket in per_dataset.items():
-        summary[name] = {
-            "docs": bucket["docs"],
-            "cer": round(sum(bucket["cer"]) / len(bucket["cer"]), 4) if bucket["cer"] else None,
-            "wer": round(sum(bucket["wer"]) / len(bucket["wer"]), 4) if bucket["wer"] else None,
-            "cer_median": round(statistics.median(bucket["cer"]), 4) if bucket["cer"] else None,
-            "tests": bucket["tests"],
-            "tests_passed": bucket["tests_passed"],
-            "tests_rate": round(bucket["tests_passed"] / bucket["tests"], 4) if bucket["tests"] else None,
-            "errors": bucket["errors"],
-        }
     cers = [report["metrics"]["cer"] for report in ok]
     wers = [report["metrics"]["wer"] for report in ok]
+    error_scores = [
+        report["metrics"]["error_score"]
+        for report in reports
+        if "error" not in report and (report.get("metrics") or {}).get("error_score") is not None
+    ]
+    cer_summary = numeric_summary(cers)
+    wer_summary = numeric_summary(wers)
+    error_summary = numeric_summary(error_scores)
+    all_tests_by_type = _finalize_tests_by_type(all_tests_by_type)
+    tests_total = sum(item["total"] for item in all_tests_by_type.values())
+    tests_passed = sum(item["passed"] for item in all_tests_by_type.values())
+    tests_failed = sum(item["failed"] for item in all_tests_by_type.values())
+    tests_skipped = sum(item["skipped"] for item in all_tests_by_type.values())
+    tests_rate = round(tests_passed / tests_total, 4) if tests_total else None
     return {
         "generated_at": __import__("time").strftime("%Y-%m-%dT%H:%M:%S"),
         "model": model,
         "docs": len(reports),
         "docs_with_reference": len(ok),
-        "mean_cer": round(sum(cers) / len(cers), 4) if cers else None,
-        "median_cer": round(statistics.median(cers), 4) if cers else None,
-        "mean_wer": round(sum(wers) / len(wers), 4) if wers else None,
-        "median_wer": round(statistics.median(wers), 4) if wers else None,
-        "datasets": summary,
+        "mean_cer": _rounded(cer_summary["mean"]),
+        "median_cer": _rounded(cer_summary["median"]),
+        "cer_stdev": _rounded(cer_summary["stdev"]),
+        "mean_wer": _rounded(wer_summary["mean"]),
+        "median_wer": _rounded(wer_summary["median"]),
+        "wer_stdev": _rounded(wer_summary["stdev"]),
+        "tests": tests_total,
+        "tests_passed": tests_passed,
+        "tests_failed": tests_failed,
+        "tests_skipped": tests_skipped,
+        "tests_rate": tests_rate,
+        "tests_pass_rate": tests_rate,
+        "tests_pass_percent": round(tests_rate * 100, 2) if tests_rate is not None else None,
+        "tests_by_type": all_tests_by_type,
+        "errors": sum(len(report.get("errors") or []) for report in reports),
+        "error_score_total": round(sum(error_scores), 2) if error_scores else None,
+        "error_score_mean": _rounded(error_summary["mean"]),
+        "error_score_median": _rounded(error_summary["median"]),
+        "error_score_stdev": _rounded(error_summary["stdev"]),
+        "datasets": {name: _summarize_aggregate_bucket(bucket) for name, bucket in per_dataset.items()},
+        "chunks": {name: _summarize_aggregate_bucket(bucket) for name, bucket in chunks.items()},
         "errors_by_kind": dict(sorted(by_kind.items(), key=lambda item: -item[1])),
         "reports": reports,
     }
@@ -1006,6 +1221,14 @@ def write_aggregate(data: dict, results_dir: Path = RESULTS) -> None:
             f"| {name} | {bucket['docs']} | {bucket['cer'] if bucket['cer'] is not None else '—'} | "
             f"{bucket['wer'] if bucket['wer'] is not None else '—'} | {tests} | {bucket['errors']} |"
         )
+    if data.get("chunks"):
+        lines += ["", "| chunk | strony | CER | WER | testy | błędy |", "| --- | ---: | ---: | ---: | ---: | ---: |"]
+        for name, bucket in data["chunks"].items():
+            tests = f"{bucket['tests_passed']}/{bucket['tests']}" if bucket["tests"] else "—"
+            lines.append(
+                f"| {name} | {bucket['docs']} | {bucket['cer'] if bucket['cer'] is not None else '—'} | "
+                f"{bucket['wer'] if bucket['wer'] is not None else '—'} | {tests} | {bucket['errors']} |"
+            )
     lines += ["", "| strona | CER | WER | kolejność | testy | błędy |", "| --- | ---: | ---: | ---: | ---: | ---: |"]
     for report in data["reports"]:
         if "error" in report:
@@ -1017,22 +1240,52 @@ def write_aggregate(data: dict, results_dir: Path = RESULTS) -> None:
             f"| {report['dataset']}/{report['doc']} | {metrics['cer']} | {metrics['wer']} | "
             f"{metrics['order_score']} | {tests} | {metrics['errors']} |"
         )
+    if data.get("tests_by_type"):
+        lines += [
+            "",
+            "## Testy według typu",
+            "",
+            "| typ | razem | zaliczone | niezaliczone | pominięte | skuteczność |",
+            "| --- | ---: | ---: | ---: | ---: | ---: |",
+        ]
+        for kind, stats in data["tests_by_type"].items():
+            rate = stats.get("pass_rate")
+            rate_text = f"{rate * 100:.1f}%" if rate is not None else "—"
+            lines.append(
+                f"| {kind} | {stats['total']} | {stats['passed']} | {stats['failed']} | "
+                f"{stats['skipped']} | {rate_text} |"
+            )
     lines += ["", "## Błędy według rodzaju", ""]
     for kind, count in data["errors_by_kind"].items():
         lines.append(f"- `{kind}`: {count}")
     (results_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def chunk_matches(chunk: str, selected: list[str]) -> bool:
+    """Match a chunk id against comma-separated prefixes/exact ids."""
+    if not selected:
+        return True
+    chunk = str(chunk or "")
+    return any(chunk == item or chunk.startswith(item) for item in selected)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Porównaj OCR z ground truth")
     parser.add_argument("--datasets", default="", help="lista datasetów, domyślnie wszystkie")
     parser.add_argument("--docs", default="", help="lista dokumentów, domyślnie wszystkie")
+    parser.add_argument("--chunks", default="", help="lista chunków (dokładne lub prefiksy), domyślnie wszystkie")
     parser.add_argument("--json-only", action="store_true", help="nie pisz raportów Markdown")
     parser.add_argument(
         "--results-dir",
         type=Path,
         default=RESULTS,
         help="katalog wyników OCR, np. bench/results/after-fix",
+    )
+    parser.add_argument(
+        "--corpus",
+        type=Path,
+        default=CORPUS,
+        help="katalog korpusu z meta.json i gold.json (domyślnie bench/corpus)",
     )
     parser.add_argument(
         "--model",
@@ -1060,9 +1313,10 @@ def main() -> int:
 
     datasets = [name.strip() for name in args.datasets.split(",") if name.strip()]
     docs = [name.strip() for name in args.docs.split(",") if name.strip()]
+    chunks = [name.strip() for name in args.chunks.split(",") if name.strip()]
 
     reports = []
-    for meta in sorted(CORPUS.glob("*/*/meta.json")):
+    for meta in sorted(args.corpus.glob("*/*/meta.json")):
         doc_dir = meta.parent
         dataset = doc_dir.parent.name
         if dataset.startswith("_"):
@@ -1071,6 +1325,10 @@ def main() -> int:
             continue
         if docs and doc_dir.name not in docs:
             continue
+        if chunks:
+            meta_data = json.loads(meta.read_text(encoding="utf-8"))
+            if not chunk_matches(meta_data.get("chunk", ""), chunks):
+                continue
         report = analyse_document(doc_dir, results_dir, args.markdown, args.blocks)
         if report is None:
             continue

@@ -100,6 +100,8 @@ def main() -> int:
     parser.add_argument("--no-grounding", action="store_true")
     parser.add_argument("--datasets", default="")
     parser.add_argument("--docs", default="")
+    parser.add_argument("--shard-index", type=int, default=0, help="partition pages for parallel workers")
+    parser.add_argument("--shard-count", type=int, default=1, help="number of parallel shards")
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
 
@@ -111,6 +113,12 @@ def main() -> int:
     datasets = [name.strip() for name in args.datasets.split(",") if name.strip()]
     docs = [name.strip() for name in args.docs.split(",") if name.strip()]
     targets = iter_pages(args.corpus, datasets, docs)
+    if args.shard_count > 1:
+        targets = [
+            target
+            for index, target in enumerate(targets)
+            if index % args.shard_count == args.shard_index % args.shard_count
+        ]
     if not targets:
         print(json.dumps({"ok": False, "error": "brak stron w korpusie"}))
         return 2
@@ -151,6 +159,10 @@ def main() -> int:
                 skipped += 1
                 continue
             page = target / "page.png"
+            try:
+                meta = json.loads((target / "meta.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                meta = {}
             page_started = time.time()
             try:
                 runtime.before_file()
@@ -182,6 +194,7 @@ def main() -> int:
                     "dataset": dataset,
                     "doc": target.name,
                     "page": str(page.relative_to(args.corpus)),
+                    "chunk": meta.get("chunk", ""),
                     "engine": adapter.key,
                     "model": adapter.default_model,
                     "model_label": adapter.label,
@@ -202,6 +215,7 @@ def main() -> int:
                         "dataset": dataset,
                         "doc": target.name,
                         "page": str(page.relative_to(args.corpus)),
+                        "chunk": meta.get("chunk", ""),
                         "engine": adapter.key,
                         "model": adapter.default_model,
                         "model_label": adapter.label,

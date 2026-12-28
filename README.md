@@ -2,7 +2,7 @@
 
 [![Build AppImage](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml/badge.svg)](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml)
 
-Minimal backend for local OCR of scans and PDFs, with script fixes, an optional AI editor and export to Markdown, HTML, searchable PDF, DOCX, ODT, EPUB or DocLang. Eight engines run on one CPU/GPU path, no cloud and no API keys unless you choose Chrome Lens. MIT licensed.
+Minimal backend for local OCR of scans and PDFs, with script fixes, an optional AI editor and export to Markdown, HTML, searchable PDF, DOCX, ODT, EPUB or DocLang. Nine engines run on one CPU/GPU path, no cloud and no API keys unless you choose Chrome Lens. MIT licensed.
 
 This repository contains only the backend package and CLI (`skanllm`) for CLI users and agents. The two desktop frontends are separate repositories:
 
@@ -19,7 +19,7 @@ This repository contains only the backend package and CLI (`skanllm`) for CLI us
 
 ## Quick start
 
-Requirements: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ and Podman/Docker for Surya/LightOnOCR/Chandra; a GPU is optional. For OCRia/PaddleOCR/Pleias only Python + ONNX Runtime (bundled in the AppImage) are needed.
+Requirements: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ and Podman/Docker for Surya/LightOnOCR/Chandra; a GPU is optional. For OCRia/PaddleOCR/Pleias/Myna only Python + ONNX Runtime (bundled in the AppImage) are needed.
 
 ```bash
 python3 -m venv .venv
@@ -42,7 +42,7 @@ Install a desktop frontend separately:
 cd ../skanLLM-nsh && nsh check && nsh test && nsh run
 ```
 
-The AppImage bundles the backend CLI (`skanllm`) and the Qt frontend (`skanllm-qt`): `./skanllm-0.5.6-x86_64.AppImage` opens the Qt UI, while `./skanllm-0.5.6-x86_64.AppImage ocr …` runs the backend CLI. On first launch the Qt wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu. The `[pdf]` extra installs `ocrgraft` (Apache-2.0) for searchable PDF export; it currently needs Python 3.11–3.14 because `onnxruntime` has no 3.15 wheel yet, and is bundled in the AppImage.
+The AppImage bundles the backend CLI (`skanllm`) and the Qt frontend (`skanllm-qt`): `./skanllm-0.5.7-x86_64.AppImage` opens the Qt UI, while `./skanllm-0.5.7-x86_64.AppImage ocr …` runs the backend CLI. On first launch the Qt wizard detects CPU, RAM and GPU, recommends an OCR engine and AI editor model for that hardware, and lets you choose both. Source requirements: `pandoc` for DOCX/ODT/EPUB, `caesiumclt` for WebP, and `djvulibre` for DjVu. The `[pdf]` extra installs `ocrgraft` (Apache-2.0) for searchable PDF export; it currently needs Python 3.11–3.14 because `onnxruntime` has no 3.15 wheel yet, and is bundled in the AppImage.
 
 ## CLI
 
@@ -66,6 +66,7 @@ skanllm models list
 skanllm models install paddle
 skanllm models install pleias
 skanllm models install pleias-extended
+skanllm models install myna
 skanllm models install ocria --accept-license
 ```
 
@@ -83,8 +84,9 @@ Input formats: PDF, DjVu, PNG, JPG/JPEG, GIF, WEBP, TIFF/TIF, BMP. A folder prod
 | **PaddleOCR** | `paddle` | None, CPU ONNX | Layout + detection + recognition (~270 MB) |
 | **Pleias-OCR** | `pleias` | None, CPU ONNX | 28M modular model (~110 MB) |
 | **Pleias-OCR-Extended** | `pleias-extended` | None, CPU ONNX | 60M + lazy handwriting/specialist readers (~233 MB) |
+| **Myna OCR 1.1.0** | `myna` | None, CPU ONNX | Compact document parser: text layer, layout, tables and math (~70 MB) |
 
-Download and remove models with `skanllm models` or the frontend Model Manager. The AppImage bundles the ONNX Runtime C library; from source install ONNX Runtime or set `SKANLLM_ONNXRUNTIME_LIB=/path/to/libonnxruntime.so`. Default PDF render DPI is 192 (`--dpi`). Grounding is on by default where supported (Surya illustrations, LightOnOCR and Chandra images). The AI editor uses **LFM3 1.7B** by default or **Nanbeige 4.3 3B**; long books are edited in 300-page chunks (`SKANLLM_LLM_MAX_PAGES`, `0` disables LLM fixes).
+Download and remove models with `skanllm models` or the frontend Model Manager. The AppImage bundles the ONNX Runtime C library; from source install ONNX Runtime or set `SKANLLM_ONNXRUNTIME_LIB=/path/to/libonnxruntime.so`. Myna downloads its `myna_ocr` wheel and pinned Hugging Face model bundle on demand. Default PDF render DPI is 192 (`--dpi`). Grounding is on by default where supported (Surya illustrations, LightOnOCR and Chandra images). The AI editor uses **LFM3 1.7B** by default or **Nanbeige 4.3 3B**; long books are edited in 300-page chunks (`SKANLLM_LLM_MAX_PAGES`, `0` disables LLM fixes).
 
 ## Formats, editing and re-export
 
@@ -113,4 +115,4 @@ Releases ship the AppImage only. The release workflow lives in this repository (
 
 ## Licence
 
-Code is MIT ([`LICENSE`](LICENSE)). Surya code is Apache 2.0 and its GGUF weights use a modified OpenRAIL-M licence; Chandra OCR 2 weights use OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 are Apache 2.0; Pleias-OCR bundles are MIT; ocrgraft is Apache 2.0; ONNX Runtime is MIT. OCR can make mistakes — review output before publishing.
+Code is MIT ([`LICENSE`](LICENSE)). Surya code is Apache 2.0 and its GGUF weights use a modified OpenRAIL-M licence; Chandra OCR 2 weights use OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 are Apache 2.0; Pleias-OCR bundles are MIT; Myna OCR and its weights are Apache 2.0; ocrgraft is Apache 2.0; ONNX Runtime is MIT. OCR can make mistakes — review output before publishing.

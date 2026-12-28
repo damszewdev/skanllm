@@ -977,7 +977,7 @@ def _parser() -> argparse.ArgumentParser:
     model_list = model_commands.add_parser("list", help="pokaż modele i ich stan")
     model_list.add_argument("--json", action="store_true", help="wyjście JSON")
     model_install = model_commands.add_parser("install", help="pobierz model")
-    model_install.add_argument("name", help="surya, lighton, chandra, ocria, paddle, pleias, pleias-extended, lfm3-1.7b, nanbeige-4.3-3b lub pełny reference")
+    model_install.add_argument("name", help="surya, lighton, chandra, ocria, paddle, pleias, pleias-extended, myna, lfm3-1.7b, nanbeige-4.3-3b lub pełny reference")
     model_install.add_argument("--accept-license", action="store_true", help="akceptuj licencję OCRia-nano")
     model_remove = model_commands.add_parser("remove", help="usuń model")
     model_remove.add_argument("name", help="nazwa modelu")

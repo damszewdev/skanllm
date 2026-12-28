@@ -2,7 +2,7 @@
 
 [![Build AppImage](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml/badge.svg)](https://github.com/damszewdev/skanllm/actions/workflows/appimage.yml)
 
-Minimalny backend do lokalnego OCR skanów i PDF-ów, z poprawkami skryptowymi, opcjonalnym redaktorem AI i eksportem do Markdown, HTML, przeszukiwalnego PDF, DOCX, ODT, EPUB lub DocLang. Osiem silników działa na jednej ścieżce CPU/GPU, bez chmury i bez kluczy API, chyba że wybierzesz Chrome Lens. Licencja MIT.
+Minimalny backend do lokalnego OCR skanów i PDF-ów, z poprawkami skryptowymi, opcjonalnym redaktorem AI i eksportem do Markdown, HTML, przeszukiwalnego PDF, DOCX, ODT, EPUB lub DocLang. Dziewięć silników działa na jednej ścieżce CPU/GPU, bez chmury i bez kluczy API, chyba że wybierzesz Chrome Lens. Licencja MIT.
 
 To repozytorium zawiera wyłącznie pakiet backendu i CLI (`skanllm`) dla użytkowników CLI i agentów. Dwa frontendy desktopowe są w osobnych repozytoriach:
 
@@ -19,7 +19,7 @@ To repozytorium zawiera wyłącznie pakiet backendu i CLI (`skanllm`) dla użytk
 
 ## Szybki start
 
-Wymagania: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ oraz Podman/Docker dla Suryi/LightOnOCR/Chandra; GPU jest opcjonalne. Dla OCRia/PaddleOCR/Pleias wystarczą Python i ONNX Runtime (biblioteka jest w AppImage).
+Wymagania: Python 3.11+, [Ramalama](https://ramalama.ai/) 0.26+ oraz Podman/Docker dla Suryi/LightOnOCR/Chandra; GPU jest opcjonalne. Dla OCRia/PaddleOCR/Pleias/Myna wystarczą Python i ONNX Runtime (biblioteka jest w AppImage).
 
 ```bash
 python3 -m venv .venv
@@ -42,7 +42,7 @@ Frontend desktop instaluje się osobno:
 cd ../skanLLM-nsh && nsh check && nsh test && nsh run
 ```
 
-AppImage zawiera backend CLI (`skanllm`) i frontend Qt (`skanllm-qt`): `./skanllm-0.5.6-x86_64.AppImage` otwiera UI Qt, a `./skanllm-0.5.6-x86_64.AppImage ocr …` uruchamia backend CLI. Przy pierwszym uruchomieniu kreator Qt wykrywa CPU, RAM i GPU, rekomenduje silnik OCR i model redakcji AI dla tego sprzętu i pozwala wybrać oba. Ze źródeł potrzebne są: `pandoc` do DOCX/ODT/EPUB, `caesiumclt` do WebP i `djvulibre` do DjVu. Dodatek `[pdf]` instaluje `ocrgraft` (Apache-2.0) do eksportu przeszukiwalnego PDF; wymaga na razie Pythona 3.11–3.14, bo `onnxruntime` nie ma jeszcze koła dla 3.15, i jest dołączony w AppImage.
+AppImage zawiera backend CLI (`skanllm`) i frontend Qt (`skanllm-qt`): `./skanllm-0.5.7-x86_64.AppImage` otwiera UI Qt, a `./skanllm-0.5.7-x86_64.AppImage ocr …` uruchamia backend CLI. Przy pierwszym uruchomieniu kreator Qt wykrywa CPU, RAM i GPU, rekomenduje silnik OCR i model redakcji AI dla tego sprzętu i pozwala wybrać oba. Ze źródeł potrzebne są: `pandoc` do DOCX/ODT/EPUB, `caesiumclt` do WebP i `djvulibre` do DjVu. Dodatek `[pdf]` instaluje `ocrgraft` (Apache-2.0) do eksportu przeszukiwalnego PDF; wymaga na razie Pythona 3.11–3.14, bo `onnxruntime` nie ma jeszcze koła dla 3.15, i jest dołączony w AppImage.
 
 ## CLI
 
@@ -66,6 +66,7 @@ skanllm models list
 skanllm models install paddle
 skanllm models install pleias
 skanllm models install pleias-extended
+skanllm models install myna
 skanllm models install ocria --accept-license
 ```
 
@@ -83,8 +84,9 @@ Obsługiwane wejścia: PDF, DjVu, PNG, JPG/JPEG, GIF, WEBP, TIFF/TIF, BMP. Folde
 | **PaddleOCR** | `paddle` | Brak, CPU ONNX | Układ + detekcja + rozpoznawanie (~270 MB) |
 | **Pleias-OCR** | `pleias` | Brak, CPU ONNX | Modularny model 28M (~110 MB) |
 | **Pleias-OCR-Extended** | `pleias-extended` | Brak, CPU ONNX | 60M + leniwe czytniki pisma/specjalistyczne (~233 MB) |
+| **Myna OCR 1.1.0** | `myna` | Brak, CPU ONNX | Kompaktowy parser dokumentów: warstwa tekstu, układ, tabele i matematyka (~70 MB) |
 
-Modele pobierzesz i usuniesz przez `skanllm models` albo Menedżer modeli we frontendzie. AppImage zawiera bibliotekę ONNX Runtime; ze źródeł zainstaluj ONNX Runtime lub ustaw `SKANLLM_ONNXRUNTIME_LIB=/ścieżka/do/libonnxruntime.so`. Domyślne DPI renderowania PDF to 192 (`--dpi`). Grounding jest domyślnie włączony tam, gdzie jest wspierany (ilustracje Suryi, obrazy LightOnOCR i Chandra). Redaktor AI używa domyślnie **LFM3 1.7B** albo **Nanbeige 4.3 3B**; długie książki są redagowane w częściach po 300 stron (`SKANLLM_LLM_MAX_PAGES`, `0` wyłącza poprawki LLM).
+Modele pobierzesz i usuniesz przez `skanllm models` albo Menedżer modeli we frontendzie. AppImage zawiera bibliotekę ONNX Runtime; ze źródeł zainstaluj ONNX Runtime lub ustaw `SKANLLM_ONNXRUNTIME_LIB=/ścieżka/do/libonnxruntime.so`. Myna pobiera na żądanie koło `myna_ocr` oraz przypięty pakiet modelu z Hugging Face. Domyślne DPI renderowania PDF to 192 (`--dpi`). Grounding jest domyślnie włączony tam, gdzie jest wspierany (ilustracje Suryi, obrazy LightOnOCR i Chandra). Redaktor AI używa domyślnie **LFM3 1.7B** albo **Nanbeige 4.3 3B**; długie książki są redagowane w częściach po 300 stron (`SKANLLM_LLM_MAX_PAGES`, `0` wyłącza poprawki LLM).
 
 ## Formaty, redakcja i ponowny eksport
 
@@ -113,4 +115,4 @@ Wydania to wyłącznie AppImage. Workflow wydania mieszka w tym repozytorium (`.
 
 ## Licencja
 
-Kod jest na MIT ([`LICENSE`](LICENSE)). Kod Suryi jest na Apache 2.0, a jej wagi GGUF na zmodyfikowanej licencji OpenRAIL-M; wagi Chandra OCR 2 na OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 na Apache 2.0; pakiety Pleias-OCR na MIT; ocrgraft na Apache 2.0; ONNX Runtime na MIT. OCR może się mylić — sprawdź wynik przed publikacją.
+Kod jest na MIT ([`LICENSE`](LICENSE)). Kod Suryi jest na Apache 2.0, a jej wagi GGUF na zmodyfikowanej licencji OpenRAIL-M; wagi Chandra OCR 2 na OpenRAIL-M; PP-DocLayoutV4/PP-OCRv6 na Apache 2.0; pakiety Pleias-OCR na MIT; Myna OCR i jej wagi na Apache 2.0; ocrgraft na Apache 2.0; ONNX Runtime na MIT. OCR może się mylić — sprawdź wynik przed publikacją.

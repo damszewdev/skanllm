@@ -32,10 +32,13 @@ _SET_GRAPH_OPTIMIZATION_LEVEL = 23
 _SET_INTRA_OP_THREADS = 24
 _SESSION_GET_INPUT_COUNT = 30
 _SESSION_GET_OUTPUT_COUNT = 31
+_SESSION_GET_INPUT_TYPE_INFO = 33
+_SESSION_GET_OUTPUT_TYPE_INFO = 34
 _SESSION_GET_INPUT_NAME = 36
 _SESSION_GET_OUTPUT_NAME = 37
 _CREATE_TENSOR_WITH_DATA = 49
 _GET_TENSOR_MUTABLE_DATA = 51
+_CAST_TYPE_INFO_TO_TENSOR_INFO = 55
 _GET_TENSOR_ELEMENT_TYPE = 60
 _GET_DIMENSIONS_COUNT = 61
 _GET_DIMENSIONS = 62
@@ -48,6 +51,7 @@ _RELEASE_ENV = 92
 _RELEASE_MEMORY_INFO = 94
 _RELEASE_SESSION = 95
 _RELEASE_VALUE = 96
+_RELEASE_TYPE_INFO = 98
 _RELEASE_TENSOR_TYPE_AND_SHAPE_INFO = 99
 _RELEASE_SESSION_OPTIONS = 100
 
@@ -205,6 +209,15 @@ class _Runtime:
         self.session_get_output_name = fn(
             _SESSION_GET_OUTPUT_NAME, C.c_void_p, C.c_void_p, C.c_size_t, C.c_void_p, C.POINTER(C.c_char_p)
         )
+        self.session_get_input_type_info = fn(
+            _SESSION_GET_INPUT_TYPE_INFO, C.c_void_p, C.c_void_p, C.c_size_t, C.POINTER(C.c_void_p)
+        )
+        self.session_get_output_type_info = fn(
+            _SESSION_GET_OUTPUT_TYPE_INFO, C.c_void_p, C.c_void_p, C.c_size_t, C.POINTER(C.c_void_p)
+        )
+        self.cast_type_info_to_tensor_info = fn(
+            _CAST_TYPE_INFO_TO_TENSOR_INFO, C.c_void_p, C.c_void_p, C.POINTER(C.c_void_p)
+        )
         self.create_tensor_with_data = fn(
             _CREATE_TENSOR_WITH_DATA,
             C.c_void_p,
@@ -233,6 +246,7 @@ class _Runtime:
         self.release_memory_info = fn(_RELEASE_MEMORY_INFO, None, C.c_void_p)
         self.release_session = fn(_RELEASE_SESSION, None, C.c_void_p)
         self.release_value = fn(_RELEASE_VALUE, None, C.c_void_p)
+        self.release_type_info = fn(_RELEASE_TYPE_INFO, None, C.c_void_p)
         self.release_tensor_type_and_shape_info = fn(_RELEASE_TENSOR_TYPE_AND_SHAPE_INFO, None, C.c_void_p)
         self.release_session_options = fn(_RELEASE_SESSION_OPTIONS, None, C.c_void_p)
 
@@ -300,6 +314,28 @@ class Session:
         self.session = session
         self.input_names = runtime._names(session, runtime.session_get_input_count, runtime.session_get_input_name)
         self.output_names = runtime._names(session, runtime.session_get_output_count, runtime.session_get_output_name)
+        self.input_infos = self._io_infos(runtime.session_get_input_type_info, self.input_names)
+        self.output_infos = self._io_infos(runtime.session_get_output_type_info, self.output_names)
+
+    def _io_infos(self, getter, names: list[str]) -> list[tuple[str, tuple[int, ...] | None]]:
+        runtime = self.runtime
+        infos: list[tuple[str, tuple[int, ...] | None]] = []
+        for index, name in enumerate(names):
+            type_info = C.c_void_p()
+            runtime._check(getter(self.session, index, C.byref(type_info)))
+            try:
+                tensor_info = C.c_void_p()
+                runtime._check(runtime.cast_type_info_to_tensor_info(type_info, C.byref(tensor_info)))
+                dimensions = C.c_size_t()
+                runtime._check(runtime.get_dimensions_count(tensor_info, C.byref(dimensions)))
+                shape = (C.c_int64 * dimensions.value)()
+                runtime._check(runtime.get_dimensions(tensor_info, shape, dimensions.value))
+                infos.append((name, tuple(int(shape[item]) for item in range(dimensions.value))))
+            except Exception:
+                infos.append((name, None))
+            finally:
+                runtime.release_type_info(type_info)
+        return infos
 
     def run(self, inputs: dict[str, np.ndarray], output_names: list[str] | None = None) -> list[np.ndarray]:
         _use_c_numeric_locale()
@@ -409,10 +445,10 @@ def version() -> str:
 class _ShimTensorInfo:
     __slots__ = ("name", "shape", "type")
 
-    def __init__(self, name: str):
+    def __init__(self, name: str, shape: tuple[int, ...] | None = None, type: str | None = None):
         self.name = name
-        self.shape = None
-        self.type = None
+        self.shape = shape
+        self.type = type
 
 
 class _ShimSessionOptions:
@@ -420,10 +456,20 @@ class _ShimSessionOptions:
         self.intra_op_num_threads = 0
         self.inter_op_num_threads = 0
         self.enable_cpu_mem_arena = True
+        self.enable_mem_pattern = True
+        self.execution_mode = 0
+        self.use_deterministic_compute = False
         self.graph_optimization_level = 0
+        self._entries: dict[str, str] = {}
 
-    def add_session_config_entry(self, _key: str, _value: str) -> None:
-        return None
+    def add_session_config_entry(self, key: str, value: str) -> None:
+        self._entries[key] = value
+
+    def get_session_config_entry(self, key: str) -> str:
+        try:
+            return self._entries[key]
+        except KeyError:
+            raise RuntimeError(f"Session config entry not found: {key}") from None
 
 
 class _ShimGraphOptimizationLevel:
@@ -433,9 +479,41 @@ class _ShimGraphOptimizationLevel:
     ORT_ENABLE_ALL = 99
 
 
+class _ShimExecutionMode:
+    ORT_SEQUENTIAL = 0
+    ORT_PARALLEL = 1
+
+
+class _ShimOrtAllocatorType:
+    ORT_INVALID = -1
+    ORT_ARENA_ALLOCATOR = 1
+    ORT_BFC_ALLOCATOR = 2
+
+
+class _ShimOrtMemType:
+    DEFAULT = 0
+    PINNED = 1
+    HOST_ACCESSIBLE = 2
+
+
+class _ShimMemoryInfo:
+    def __init__(self, *args, **kwargs) -> None:
+        self.args = args
+        self.kwargs = kwargs
+
+
+class _ShimArenaCfg:
+    def __init__(self, *args, **kwargs) -> None:
+        self.args = args
+        self.kwargs = kwargs
+
+
 class _ShimRunOptions:
-    def add_run_config_entry(self, _key: str, _value: str) -> None:
-        return None
+    def __init__(self) -> None:
+        self._entries: dict[str, str] = {}
+
+    def add_run_config_entry(self, key: str, value: str) -> None:
+        self._entries[key] = value
 
 
 class _ShimInferenceSession:
@@ -446,10 +524,16 @@ class _ShimInferenceSession:
         self._session = Session(path, threads=threads)
 
     def get_inputs(self) -> list[_ShimTensorInfo]:
-        return [_ShimTensorInfo(name) for name in self._session.input_names]
+        infos = getattr(self._session, "input_infos", None)
+        if infos is None:
+            infos = [(name, None) for name in self._session.input_names]
+        return [_ShimTensorInfo(name, shape) for name, shape in infos]
 
     def get_outputs(self) -> list[_ShimTensorInfo]:
-        return [_ShimTensorInfo(name) for name in self._session.output_names]
+        infos = getattr(self._session, "output_infos", None)
+        if infos is None:
+            infos = [(name, None) for name in self._session.output_names]
+        return [_ShimTensorInfo(name, shape) for name, shape in infos]
 
     def run(self, output_names, input_feed, run_options=None):
         names = list(output_names) if output_names is not None else None
@@ -464,7 +548,13 @@ def _onnxruntime_shim_module():
     module.SessionOptions = _ShimSessionOptions
     module.InferenceSession = _ShimInferenceSession
     module.GraphOptimizationLevel = _ShimGraphOptimizationLevel
+    module.ExecutionMode = _ShimExecutionMode
     module.RunOptions = _ShimRunOptions
+    module.OrtMemoryInfo = _ShimMemoryInfo
+    module.OrtArenaCfg = _ShimArenaCfg
+    module.OrtAllocatorType = _ShimOrtAllocatorType
+    module.OrtMemType = _ShimOrtMemType
+    module.create_and_register_allocator = lambda *_args, **_kwargs: None
     module.get_available_providers = lambda: ["CPUExecutionProvider"]
     return module
 

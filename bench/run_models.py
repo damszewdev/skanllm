@@ -142,8 +142,9 @@ def format_number(value, digits: int = 4) -> str:
 
 
 def summary_markdown(rows: list[dict]) -> str:
+    pages = max((int(row.get("pages") or 0) for row in rows), default=0)
     lines = [
-        "# Benchmark modeli OCR — 100 stron z kilku benchmarków",
+        f"# Benchmark modeli OCR — {pages or 'brak'} stron z kilku benchmarków",
         "",
         "| model | status | strony | CER | mediana CER | WER | testy | błędy | czas [s] | s/strona | uwagi |",
         "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
@@ -174,6 +175,7 @@ def main() -> int:
     parser.add_argument("--cloud", action="store_true", help="allow cloud OCR engines (also SKANLLM_PROOF_CLOUD=1)")
     parser.add_argument("--start-server", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--skip-diff", action="store_true")
+    parser.add_argument("--summary-only", action="store_true", help="only rebuild SUMMARY.md from existing engine reports")
     args = parser.parse_args()
 
     corpus_pages = [
@@ -191,6 +193,13 @@ def main() -> int:
     rows = []
     for adapter in selected_engines(args.models):
         results_dir = args.out / adapter.key
+        if args.summary_only:
+            reason = unavailable_reason(adapter, args.cloud)
+            if reason and not any(results_dir.glob("*/*/run.json")) and not (results_dir / "report.json").is_file():
+                rows.append(summarize_row(adapter.key, adapter.label, "skipped", reason, results_dir))
+            else:
+                rows.append(summarize_row(adapter.key, adapter.label, "done", "", results_dir))
+            continue
         reason = unavailable_reason(adapter, args.cloud)
         if reason:
             print(f"SKIP {adapter.key}: {reason}")

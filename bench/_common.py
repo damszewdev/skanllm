@@ -11,6 +11,7 @@ import difflib
 import hashlib
 import json
 import re
+import statistics
 import time
 import unicodedata
 import urllib.error
@@ -24,6 +25,11 @@ RESULTS = BENCH / "results"
 MANIFEST = CORPUS / "manifest.json"
 REPORT_JSON = RESULTS / "report.json"
 REPORT_MD = RESULTS / "report.md"
+
+try:  # fast optional path; pure-Python fallback keeps bench runnable without it
+    from rapidfuzz.distance import Levenshtein as _RF_LEVENSHTEIN
+except Exception:  # pragma: no cover - optional dependency
+    _RF_LEVENSHTEIN = None
 
 USER_AGENT = "skanllm-bench/1.0 (+local OCR regression loop)"
 DEFAULT_TIMEOUT = 120.0
@@ -72,15 +78,15 @@ def write_json(path: Path, payload) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def load_manifest() -> dict:
-    if MANIFEST.exists():
-        return load_json(MANIFEST)
+def load_manifest(path: Path = MANIFEST) -> dict:
+    if path.exists():
+        return load_json(path)
     return {"generated_at": None, "datasets": []}
 
 
-def save_manifest(manifest: dict) -> None:
+def save_manifest(manifest: dict, path: Path = MANIFEST) -> None:
     manifest["generated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    write_json(MANIFEST, manifest)
+    write_json(path, manifest)
 
 
 def manifest_add(manifest: dict, dataset: str, repo: str, entry: dict, *, revision: str = "main") -> None:
@@ -137,6 +143,46 @@ def tokens(text: str) -> list[str]:
     return normalize_text(text).split()
 
 
+def numeric_summary(values) -> dict:
+    """Stdlib-only summary stats for numeric observations.
+
+    ``None``, booleans and non-numeric values are ignored. Empty input returns
+    ``count == 0`` with all other fields set to ``None``. A single observation
+    has no sample standard deviation (``stdev`` is ``None``) while population
+    ``stdev_pop`` is 0.0.
+    """
+    numbers = []
+    for value in values:
+        if value is None or isinstance(value, bool):
+            continue
+        if not isinstance(value, (int, float)):
+            continue
+        number = float(value)
+        if number != number:  # NaN
+            continue
+        numbers.append(number)
+    count = len(numbers)
+    if not count:
+        return {
+            "count": 0,
+            "mean": None,
+            "median": None,
+            "min": None,
+            "max": None,
+            "stdev": None,
+            "stdev_pop": None,
+        }
+    return {
+        "count": count,
+        "mean": sum(numbers) / count,
+        "median": statistics.median(numbers),
+        "min": min(numbers),
+        "max": max(numbers),
+        "stdev": statistics.stdev(numbers) if count > 1 else None,
+        "stdev_pop": statistics.pstdev(numbers) if count > 1 else 0.0,
+    }
+
+
 # ---------------------------------------------------------------- distance metrics
 
 
@@ -166,6 +212,11 @@ def levenshtein(source: str, target: str, *, limit: int | None = None) -> int:
         return len(source)
     if limit is not None and abs(len(source) - len(target)) > limit:
         return limit + 1
+    if _RF_LEVENSHTEIN is not None:
+        distance = int(_RF_LEVENSHTEIN.distance(source, target))
+        if limit is not None and distance > limit:
+            return limit + 1
+        return distance
     previous = list(range(len(target) + 1))
     current = [0] * (len(target) + 1)
     for i, char in enumerate(source, start=1):
@@ -206,6 +257,8 @@ def levenshtein_tokens(source: list[str], target: list[str]) -> int:
         return len(target)
     if not target:
         return len(source)
+    if _RF_LEVENSHTEIN is not None:
+        return int(_RF_LEVENSHTEIN.distance(source, target))
     previous = list(range(len(target) + 1))
     current = [0] * (len(target) + 1)
     for i, token in enumerate(source, start=1):

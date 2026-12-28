@@ -13,6 +13,7 @@ from .base import EngineAdapter, FileContext, Runtime
 from .chandra import ChandraEngine
 from .chrome_lens import ChromeLensEngine
 from .lighton import LightOnEngine
+from .myna import MynaEngine
 from .ocria import OcriaEngine
 from .paddle import PaddleEngine
 from .pleias import PleiasEngine, PleiasExtendedEngine
@@ -27,6 +28,7 @@ _ADAPTERS: tuple[EngineAdapter, ...] = (
     PaddleEngine(),
     PleiasEngine(),
     PleiasExtendedEngine(),
+    MynaEngine(),
 )
 _BY_KEY = {adapter.key: adapter for adapter in _ADAPTERS}
 

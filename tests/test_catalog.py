@@ -18,6 +18,10 @@ class CatalogEntriesTests(unittest.TestCase):
                 "skanllm_core.engines.paddle.status",
                 return_value={"installed": False, "runtime": True, "models": False, "size": "~270 MB"},
             ),
+            patch(
+                "skanllm_core.engines.myna.status",
+                return_value={"installed": False, "runtime": True, "models": False, "size": "~70 MB"},
+            ),
         ):
             entries = catalog.catalog_entries(installed)
 
@@ -32,13 +36,17 @@ class CatalogEntriesTests(unittest.TestCase):
         self.assertTrue(by_reference["ocria:nano"]["license_required"])
         self.assertEqual(by_reference["ocria:nano"]["license_title"], "models.ocria_license_title")
         self.assertEqual(by_reference["paddle:local"]["size"], "~270 MB")
+        self.assertEqual(by_reference["greasebird/myna-ocr"]["size"], "~70 MB")
         editor = next(entry for entry in entries if entry["role"] == "editor" and entry["key"] == "lfm3-1.7b")
         self.assertTrue(editor["installed"])
 
     def test_catalog_lists_only_catalog_engines(self):
         entries = catalog.catalog_entries({})
         engine_keys = [entry["key"] for entry in entries if entry["role"] == "ocr"]
-        self.assertEqual(engine_keys, ["surya", "lighton", "chandra", "ocria", "paddle", "pleias", "pleias-extended"])
+        self.assertEqual(
+            engine_keys,
+            ["surya", "lighton", "chandra", "ocria", "paddle", "pleias", "pleias-extended", "myna"],
+        )
 
 
 class CatalogResolveTests(unittest.TestCase):
@@ -53,6 +61,9 @@ class CatalogResolveTests(unittest.TestCase):
         self.assertIs(catalog.resolve_model("pleias"), engines.get("pleias"))
         self.assertIs(catalog.resolve_model("pleias-extended"), engines.get("pleias-extended"))
         self.assertIs(catalog.resolve_model("PleIAs/Pleias-OCR"), engines.get("pleias"))
+        self.assertIs(catalog.resolve_model("myna"), engines.get("myna"))
+        self.assertIs(catalog.resolve_model("myna-ocr"), engines.get("myna"))
+        self.assertIs(catalog.resolve_model("greasebird/myna-ocr"), engines.get("myna"))
         self.assertIs(catalog.resolve_model("lfm3-1.7b"), editors.EDITOR_MODELS["lfm3-1.7b"])
         self.assertIs(catalog.resolve_model("chrome-lens"), None)
         self.assertIs(catalog.resolve_model("unknown"), None)

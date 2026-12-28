@@ -27,7 +27,13 @@ class OnnxRuntimeShimTests(unittest.TestCase):
         options.inter_op_num_threads = 1
         options.graph_optimization_level = module.GraphOptimizationLevel.ORT_ENABLE_ALL
         options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        self.assertEqual(options.get_session_config_entry("session.intra_op.allow_spinning"), "0")
         self.assertEqual(options.intra_op_num_threads, 3)
+        self.assertEqual(module.ExecutionMode.ORT_SEQUENTIAL, 0)
+        self.assertEqual(module.OrtAllocatorType.ORT_ARENA_ALLOCATOR, 1)
+        memory = module.OrtMemoryInfo("Cpu", module.OrtAllocatorType.ORT_ARENA_ALLOCATOR, 0, module.OrtMemType.DEFAULT)
+        arena = module.OrtArenaCfg(0, 1, -1, -1)
+        self.assertIsNone(module.create_and_register_allocator(memory, arena))
 
         created = {}
 

@@ -33,6 +33,7 @@ class UiApiTests(unittest.TestCase):
         keys = {engine["key"] for engine in payload["engines"]}
         self.assertIn("surya", keys)
         self.assertIn("paddle", keys)
+        self.assertIn("myna", keys)
         self.assertTrue(payload["editors"])
         self.assertIn("engine", payload["recommendation"])
         self.assertIn("hardware", payload)

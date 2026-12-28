@@ -24,9 +24,9 @@ cd ../skanLLM-nsh && nsh check && nsh test && nsh run
 W AppImage polecenia `skanllm` (backend CLI) i `skanllm-qt` (UI Qt) są dostępne wprost; bez argumentów otwiera się UI Qt, argumenty trafiają do backendu:
 
 ```bash
-./skanllm-0.5.6-x86_64.AppImage --help
-./skanllm-0.5.6-x86_64.AppImage ocr dokument.pdf --engine paddle
-./skanllm-0.5.6-x86_64.AppImage ocr dokument.pdf --format pdf --events
+./skanllm-0.5.7-x86_64.AppImage --help
+./skanllm-0.5.7-x86_64.AppImage ocr dokument.pdf --engine paddle
+./skanllm-0.5.7-x86_64.AppImage ocr dokument.pdf --format pdf --events
 ```
 
 W AppImage `skanllm-qt` otwiera UI Qt. Frontend NativeShell jest w [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (`nsh run`, `nsh test`, `sh scripts/package.sh`); jego nazwa w menu to nadal `skanLLM`.
@@ -106,7 +106,7 @@ Z `--events` postęp leci jako NDJSON, a ostatnia linia to `{"type":"result",...
 
 | Opcja | Znaczenie |
 | --- | --- |
-| `--engine surya, lighton, chandra, chrome-lens, ocria, paddle, pleias, pleias-extended` | Silnik OCR; domyślnie `surya`. |
+| `--engine surya, lighton, chandra, chrome-lens, ocria, paddle, pleias, pleias-extended, myna` | Silnik OCR; domyślnie `surya`. |
 | `--model MODEL` | Referencja modelu; domyślnie zależna od silnika. |
 | `--url URL` | Serwer OCR/redaktora; domyślnie `http://127.0.0.1:8080/v1` lub `SURYA_INFERENCE_URL`. |
 | `--dpi N` | DPI renderowania PDF/DjVu; domyślnie 192. |
@@ -158,12 +158,13 @@ skanllm models install paddle
 skanllm models install ocria --accept-license
 skanllm models install pleias
 skanllm models install pleias-extended
+skanllm models install myna
 skanllm models install lfm3-1.7b
 skanllm models install nanbeige-4.3-3b
 skanllm models remove lighton
 ```
 
-Nazwy: `surya`, `lighton`, `chandra`, `ocria`, `paddle`, `pleias`, `pleias-extended`, `lfm3-1.7b`, `nanbeige-4.3-3b` lub pełna referencja modelu (np. `hf://…`). OCRia-nano wymaga jawnego `--accept-license` (licencja LlamaIndex). Pakiety Pleias to przypięte pobrania ONNX z Hugging Face (~110 MB i ~233 MB) i nie wymagają serwera.
+Nazwy: `surya`, `lighton`, `chandra`, `ocria`, `paddle`, `pleias`, `pleias-extended`, `myna`, `lfm3-1.7b`, `nanbeige-4.3-3b` lub pełna referencja modelu (np. `hf://…`). OCRia-nano wymaga jawnego `--accept-license` (licencja LlamaIndex). Pakiety Pleias to przypięte pobrania ONNX z Hugging Face (~110 MB i ~233 MB) i nie wymagają serwera. Myna OCR pobiera na żądanie przypięte koło `myna_ocr` i pakiet modelu z Hugging Face (~70 MB); nie wymaga serwera.
 
 | Silnik | `--engine` | Wymagania | Uwagi |
 | --- | --- | --- | --- |
@@ -175,8 +176,9 @@ Nazwy: `surya`, `lighton`, `chandra`, `ocria`, `paddle`, `pleias`, `pleias-exten
 | PaddleOCR | `paddle` | modele PaddleOCR + ONNX Runtime | CPU; układ + detekcja + rozpoznawanie; bez serwera/chmury. |
 | Pleias-OCR | `pleias` | pakiet Pleias + ONNX Runtime | CPU ONNX/NumPy; modularny OCR; bez serwera/chmury. |
 | Pleias-OCR-Extended | `pleias-extended` | pakiet Extended + ONNX Runtime | Dodaje leniwe czytniki pisma odręcznego spoza łaciny i specjalistyczne. |
+| Myna OCR 1.1.0 | `myna` | koło `myna_ocr` + modele Myna + ONNX Runtime | CPU ONNX; parser dokumentów: warstwa tekstu, układ, tabele, matematyka; bez serwera/chmury. |
 
-Poza AppImage ONNX Runtime musi być dostępny dla PaddleOCR/Pleias; zainstaluj go lub wskaż `SKANLLM_ONNXRUNTIME_LIB` na `libonnxruntime.so`.
+Poza AppImage ONNX Runtime musi być dostępny dla PaddleOCR/Pleias/Myna; zainstaluj go lub wskaż `SKANLLM_ONNXRUNTIME_LIB` na `libonnxruntime.so`.
 
 Eksport PDF wymaga opcjonalnego pakietu `ocrgraft`: `pip install -e '.[pdf]'` na Pythonie 3.11–3.14 (onnxruntime nie ma jeszcze koła dla 3.15; AppImage go zawiera). Bez `--batch` wszystkie pliki sesji są scalane w jeden przeszukiwalny PDF w kolejności źródeł; z `--batch` każdy obraz i każdy dokument dostaje osobny przeszukiwalny PDF. Gotowy import HTML/DocLang nie działa z `--format pdf`, bo nie ma skanu źródłowego.
 
@@ -207,7 +209,7 @@ Pojedynczy plik daje `export/<nazwa>.<format>` (dla folderu `index.md` w środku
 | `130` | Przerwano Ctrl+C. |
 
 - **`Serwer OCR nie odpowiada`** — uruchom `skanllm serve --detach` dla Suryi albo LightOnOCR/Chandra z pasującym `--model`.
-- **Brak modeli PaddleOCR/Pleias** — uruchom `skanllm models install paddle` / `pleias` / `pleias-extended` lub zainstaluj w Ustawienia → Modele.
+- **Brak modeli PaddleOCR/Pleias/Myna** — uruchom `skanllm models install paddle` / `pleias` / `pleias-extended` / `myna` lub zainstaluj w Ustawienia → Modele.
 - **`Brak biblioteki ONNX Runtime`** — użyj AppImage lub ustaw `SKANLLM_ONNXRUNTIME_LIB`.
 - **Chrome Lens** — wysyła obrazy stron do Google; nie używaj do dokumentów poufnych.
 - **OCRia-nano** — pobranie wymaga `--accept-license`; użycie komercyjne może wymagać osobnej licencji LlamaIndex.
