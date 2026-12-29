@@ -325,18 +325,62 @@ class OcrSession:
             entry = {"index": index, "name": name}
             self.files.append(entry)
             self.files.sort(key=lambda item: int(item.get("index", 0)))
+        for part in entry.get("markdown_parts", []) or []:
+            if str(part) != filename:
+                (self.root / str(part)).unlink(missing_ok=True)
+        entry.pop("markdown_parts", None)
         entry.update({"name": name, "markdown": filename, "pages": len(pages), "complete": bool(complete)})
         self._write()
+
+    def append_markdown(self, index: int, name: str, pages: list[str]) -> Path | None:
+        """Append markdown pages to a checkpoint without rewriting earlier pages."""
+
+        if not pages:
+            return None
+        self.root.mkdir(parents=True, exist_ok=True)
+        entry = self.entry(index)
+        if entry is None:
+            entry = {"index": index, "name": name, "pages": 0}
+            self.files.append(entry)
+            self.files.sort(key=lambda item: int(item.get("index", 0)))
+        start = int(entry.get("pages", 0) or 0)
+        filename = f"markdown-{index:04d}-{start:06d}.json"
+        target = self.root / filename
+        temporary = target.with_name(target.name + _TEMP)
+        temporary.write_text(json.dumps({"name": name, "pages": pages}, ensure_ascii=False), encoding="utf-8")
+        temporary.replace(target)
+        parts = entry.get("markdown_parts")
+        if parts is None:
+            parts = []
+            legacy = str(entry.get("markdown") or "")
+            if legacy and (self.root / legacy).is_file():
+                parts.append(legacy)
+        parts = [*parts, filename]
+        entry.update(
+            {
+                "name": name,
+                "markdown": parts[0],
+                "markdown_parts": parts,
+                "pages": start + len(pages),
+                "complete": False,
+            }
+        )
+        self._write()
+        return target
 
     def load_markdown(self, index: int) -> list[str]:
         entry = self.entry(index)
         if not entry or not entry.get("markdown"):
             return []
+        parts = entry.get("markdown_parts") or [str(entry["markdown"])]
+        pages: list[str] = []
         try:
-            data = json.loads((self.root / str(entry["markdown"])).read_text(encoding="utf-8"))
+            for part in parts:
+                data = json.loads((self.root / str(part)).read_text(encoding="utf-8"))
+                pages.extend(str(page) for page in data.get("pages", []))
         except (OSError, ValueError):
             return []
-        return [str(page) for page in data.get("pages", [])]
+        return pages
 
     def log(self, event: str, message: str = "", **fields) -> None:
         """Append one JSON line to the session log, flushed immediately."""

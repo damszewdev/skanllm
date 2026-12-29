@@ -27,7 +27,7 @@ from ..ocr import (
     _markdown_html,
     _report,
 )
-from .base import EngineAdapter, FileContext, pdf_toc
+from .base import EngineAdapter, FileContext, PageContext, PageResult, pdf_toc
 
 _GROUNDING_MARKER = re.compile(
     r"!\[([A-Za-z_][\w-]*)(\+?)\]\s*\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,"
@@ -216,11 +216,34 @@ class LightOnEngine(EngineAdapter):
     supports_grounding = True
     supports_mtp = True
     uses_parallel = True
+    page_parallel = True
+    page_blocks_use_markdown = True
     uses_dpi = False
     repairs_missed = True
 
     def render_dpi(self, dpi: int) -> int:
         return 400
+
+    def load_page(self, path, dpi, page):
+        images = load_pages(path, dpi, page_range=[page])
+        return images[0] if images else None
+
+    def page_output(self, config) -> str:
+        return "blocks" if config.grounding else "markdown"
+
+    def recognize_page(self, ctx: PageContext) -> PageResult:
+        ctx.check_cancel()
+        grounding = ctx.config.grounding
+        result = recognize_lighton(
+            [ctx.image],
+            self.model_for(ctx.config),
+            ctx.config.ocr_url,
+            None,
+            grounding,
+        )
+        blocks = result.blocks[0] if grounding and result.blocks else ([] if grounding else None)
+        markdown = result.markdown_pages[0] if result.markdown_pages else ""
+        return PageResult(blocks=blocks, markdown=markdown)
 
     def preflight(self, config) -> None:
         healthy, models = server._server_info(config.ocr_url)

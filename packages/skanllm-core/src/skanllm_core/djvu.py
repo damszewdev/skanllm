@@ -10,11 +10,14 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 from PIL import Image
 
 DJVU_SUFFIXES = {".djvu", ".djv"}
+# PDFium (used by Surya's loader) is not safe for concurrent document rendering.
+_PDF_RENDER_LOCK = threading.Lock()
 
 
 def is_djvu(path: Path) -> bool:
@@ -100,5 +103,6 @@ def load_pages(path: Path, dpi: int, page_range: list[int] | None = None) -> lis
     kwargs = {"dpi": dpi}
     if page_range is not None:
         kwargs["page_range"] = page_range
-    images, _ = load_from_file(str(path), **kwargs)
+    with _PDF_RENDER_LOCK:
+        images, _ = load_from_file(str(path), **kwargs)
     return images

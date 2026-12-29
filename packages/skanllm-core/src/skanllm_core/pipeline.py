@@ -5,12 +5,17 @@ from __future__ import annotations
 import gc
 import secrets
 import shutil
+import threading
 import time
+from collections import deque
 from collections.abc import Callable
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
+
+from PIL import Image
 
 from . import engines, server
 from .config import RunConfig
@@ -37,7 +42,7 @@ from .export import (
     safe_stem,
 )
 from .editors import FlowEditor, editor_model
-from .engines.base import pdf_toc
+from .engines.base import PageContext, PageResult, pdf_toc
 from .flow import (
     document_markdown,
     fix_document_flow,
@@ -45,7 +50,7 @@ from .flow import (
 )
 from .i18n import system_language
 from .llm import model_alias, normalize_url
-from .markdown import combine_markdown
+from .markdown import blocks_to_markdown, combine_markdown, document_to_markdown, text_pages_to_markdown
 from .missed import (
     MISSED_OCR_LOOPS,
     missed_page_numbers,
@@ -66,6 +71,9 @@ from .paths import (
 from .session import raw_html
 
 AUTO_BATCH_FILES = 50
+PAGE_PREFETCH_PAGES = 20
+PAGE_PREVIEW_SIZE = (1400, 1400)
+PAGE_PREVIEW_QUALITY = 80
 DOWNLOAD_DIR = TemporaryDirectory(prefix="skanllm-downloads-")
 DOWNLOAD_ROOT = Path(DOWNLOAD_DIR.name)
 
@@ -291,17 +299,43 @@ class QueueEta:
         self.finished_pages = 0
         self.observed_pages = 0
         self.started: float | None = None
+        self.active_pages: dict[int, int] = {}
+        self._lock = threading.RLock()
 
     def start_file(self, index: int, now: float) -> None:
-        if self.started is None:
-            self.started = now
+        with self._lock:
+            if self.started is None:
+                self.started = now
 
     def finish_file(self, index: int, *, counted: bool = True, now: float | None = None) -> float | None:
-        pages = self.page_counts[index] if index < len(self.page_counts) else 1
-        self.finished_pages += pages
-        if counted:
-            self.observed_pages += pages
-        return self.eta(now=now)
+        with self._lock:
+            self.active_pages.pop(index, None)
+            pages = self.page_counts[index] if index < len(self.page_counts) else 1
+            self.finished_pages += pages
+            if counted:
+                self.observed_pages += pages
+            return self.eta(now=now)
+
+    def page_progress(self, index: int, processed: int, now: float | None = None) -> float | None:
+        """ETA for a page queue where several files progress simultaneously."""
+
+        with self._lock:
+            total = self.page_counts[index] if index < len(self.page_counts) else max(1, processed)
+            done = max(0, min(int(processed), total))
+            self.active_pages[index] = done
+            if now is None:
+                now = time.monotonic()
+            if self.started is None:
+                self.started = now
+            remaining = self.total_pages - self.finished_pages - sum(self.active_pages.values())
+            remaining = max(0, remaining)
+            if remaining == 0:
+                return 0.0
+            observed = self.observed_pages + sum(self.active_pages.values())
+            if observed <= 0:
+                return None
+            elapsed = max(now - self.started, 0.001)
+            return remaining * elapsed / observed
 
     def eta(
         self,
@@ -310,22 +344,37 @@ class QueueEta:
         processed: int = 0,
         now: float | None = None,
     ) -> float | None:
-        remaining = self.total_pages - self.finished_pages
-        observed = self.observed_pages
-        if current_index is not None:
-            total = self.page_counts[current_index] if current_index < len(self.page_counts) else max(1, processed)
-            done = max(0, min(int(processed), total))
-            remaining -= done
-            observed += done
-        remaining = max(0, remaining)
-        if remaining == 0:
-            return 0.0
-        if self.started is None or observed <= 0:
-            return None
-        if now is None:
-            now = time.monotonic()
-        elapsed = max(now - self.started, 0.001)
-        return remaining * elapsed / observed
+        with self._lock:
+            remaining = self.total_pages - self.finished_pages
+            observed = self.observed_pages
+            if current_index is not None:
+                total = self.page_counts[current_index] if current_index < len(self.page_counts) else max(1, processed)
+                done = max(0, min(int(processed), total))
+                remaining -= done
+                observed += done
+            remaining = max(0, remaining)
+            if remaining == 0:
+                return 0.0
+            if self.started is None or observed <= 0:
+                return None
+            if now is None:
+                now = time.monotonic()
+            elapsed = max(now - self.started, 0.001)
+            return remaining * elapsed / observed
+
+
+def _serialized_progress(progress: Callable[[dict], None] | None):
+    """Keep progress callbacks from concurrent workers from interleaving."""
+
+    if progress is None:
+        return None
+    lock = threading.Lock()
+
+    def emit(event: dict) -> None:
+        with lock:
+            progress(event)
+
+    return emit
 
 
 def _retry_missed_pages(
@@ -484,6 +533,7 @@ def _ocr_uploads(
 
     from .server import _natural_key
 
+    progress = _serialized_progress(progress)
     adapter.preflight(config)
     runtime = adapter.open(config, progress=progress)
 
@@ -550,14 +600,50 @@ def _ocr_uploads(
                         "total_pages": queue.total_pages,
                     }
                 )
-            for index, path in enumerate(paths):
-                check_cancel()
+            def finalize_document(index: int, path: Path, name: str, markdown: str, export_doc: ExportDocument, render_dpi: int) -> Path:
+                if export_doc.metadata is None:
+                    export_doc.metadata = DocumentMetadata(title=Path(name).stem, language=system_language())
+                if batch and export_doc.cover is not None:
+                    thumbnail = export_doc.cover.copy()
+                    thumbnail.thumbnail((800, 800))
+                    export_doc.cover = thumbnail
+                persisted = _persist_source(source_cache, root, index, path, name)
+                export_doc.source = persisted
+                export_doc.source_dpi = render_dpi
+                export_doc.raw_text_pages = document_raw_text_pages(export_doc)
+                if session is not None:
+                    clean_ocr = raw_html(export_doc)
+                    if export_doc.pages:
+                        saved_html = session.save_blocks(index, name, [blocks for _, blocks in export_doc.pages], complete=True, html=clean_ocr)
+                    else:
+                        session.save_markdown(index, name, export_doc.markdown_pages or [], complete=True)
+                        saved_html = session.save(index, name, clean_ocr, pages=len(export_doc.markdown_pages or []), complete=True)
+                    _publish_clean_html(output_dir, name, saved_html)
+                    if export_doc.cover is not None:
+                        session.save_cover(index, export_doc.cover)
+                    elif export_doc.pages and export_doc.pages[0][0] is not None:
+                        session.save_cover(index, export_doc.pages[0][0])
+                    session.log("file-done", "plik rozpoznany", file=name, index=index, pages=len(export_doc.pages) or len(export_doc.markdown_pages or []))
+                entry = {
+                    "index": index,
+                    "name": name,
+                    "markdown": markdown,
+                    "export": export_doc,
+                    "path": persisted,
+                }
+                if batch and export_doc.pages:
+                    entry["images_stripped"] = True
+                    export_doc.pages = [(None, blocks) for _, blocks in export_doc.pages]
+                documents.append(entry)
+                return persisted
+
+            def process_file(index: int, path: Path) -> dict:
+                try:
+                    check_cancel()
+                except PipelineCancelled:
+                    return {"status": "cancelled", "index": index}
                 if should_pause is not None and should_pause():
-                    paused = True
-                    if session is not None:
-                        session.log("pause", "wstrzymano kolejkę", files=len(paths))
-                    break
-                runtime.before_file()
+                    return {"status": "paused", "index": index}
                 name = names[index]
                 pages_dir = _page_images_dir(output_dir, root, index, name)
                 if session is not None:
@@ -632,7 +718,7 @@ def _ocr_uploads(
                                     else round(queue_eta_value, 3),
                                 }
                             )
-                        continue
+                        return {"status": "done", "index": index}
                 if progress:
                     progress({"type": "file-start", "index": index, "name": name})
                 if session is not None:
@@ -677,41 +763,7 @@ def _ocr_uploads(
                         render_dpi=render_dpi,
                     )
                     markdown, export_doc = adapter.recognize_file(ctx)
-                    if export_doc.metadata is None:
-                        export_doc.metadata = DocumentMetadata(title=Path(name).stem, language=system_language())
-                    if batch and export_doc.cover is not None:
-                        thumbnail = export_doc.cover.copy()
-                        thumbnail.thumbnail((800, 800))
-                        export_doc.cover = thumbnail
-                    persisted = _persist_source(source_cache, root, index, path, name)
-                    export_doc.source = persisted
-                    export_doc.source_dpi = render_dpi
-                    export_doc.raw_text_pages = document_raw_text_pages(export_doc)
-                    if session is not None:
-                        clean_ocr = raw_html(export_doc)
-                        if export_doc.pages:
-                            saved_html = session.save_blocks(index, name, [blocks for _, blocks in export_doc.pages], complete=True, html=clean_ocr)
-                        else:
-                            session.save_markdown(index, name, export_doc.markdown_pages or [], complete=True)
-                            saved_html = session.save(index, name, clean_ocr, pages=len(export_doc.markdown_pages or []), complete=True)
-                        _publish_clean_html(output_dir, name, saved_html)
-                        if export_doc.cover is not None:
-                            session.save_cover(index, export_doc.cover)
-                        elif export_doc.pages and export_doc.pages[0][0] is not None:
-                            session.save_cover(index, export_doc.pages[0][0])
-                        session.log("file-done", "plik rozpoznany", file=name, index=index, pages=len(export_doc.pages) or len(export_doc.markdown_pages or []))
-                    documents.append(
-                        {
-                            "index": index,
-                            "name": name,
-                            "markdown": markdown,
-                            "export": export_doc,
-                            "path": persisted,
-                        }
-                    )
-                    if batch and export_doc.pages:
-                        documents[-1]["images_stripped"] = True
-                        export_doc.pages = [(None, blocks) for _, blocks in export_doc.pages]
+                    finalize_document(index, path, name, markdown, export_doc, render_dpi)
                     queue_eta_value = queue.finish_file(index)
                     if progress:
                         progress(
@@ -725,15 +777,14 @@ def _ocr_uploads(
                                 else round(queue_eta_value, 3),
                             }
                         )
+                    return {"status": "done", "index": index}
                 except PipelinePaused:
-                    paused = True
                     if session is not None:
                         session.log("pause", "wstrzymano kolejkę", file=name, index=index)
-                    break
+                    return {"status": "paused", "index": index}
                 except PipelineCancelled:
-                    raise
+                    return {"status": "cancelled", "index": index}
                 except Exception as error:
-                    errors.append(f"{name}: {error}")
                     if session is not None:
                         session.log_error(f"plik nie został rozpoznany: {name}", error, file=name, index=index)
                     queue_eta_value = queue.finish_file(index, counted=False)
@@ -749,6 +800,459 @@ def _ocr_uploads(
                                 else round(queue_eta_value, 3),
                             }
                         )
+                    return {"status": "error", "index": index, "message": f"{name}: {error}"}
+
+            def run_page_queue(active_indices: list[int]) -> bool:
+                if not active_indices:
+                    return False
+                render_dpi = adapter.render_dpi(dpi)
+                mode = adapter.page_output(config)
+                parallel = max(1, int(config.parallel))
+                states: dict[int, dict] = {}
+                for index in active_indices:
+                    name = names[index]
+                    path = paths[index]
+                    total = page_counts[index]
+                    done_initial = 0
+                    existing: list[PageResult] = []
+                    if session is not None:
+                        done_initial = max(0, min(session.pages_done(index), total))
+                        if mode == "blocks":
+                            loaded = session.load_blocks(index)
+                            if done_initial and loaded and adapter.repairs_empty and all(not page for page in loaded[:done_initial]):
+                                session.save_blocks(index, name, [], complete=False)
+                                session.log("resume-reset", "checkpoint miał same puste strony, rozpoznaję od nowa", file=name, index=index)
+                                done_initial = 0
+                                loaded = []
+                            done_initial = min(done_initial, len(loaded))
+                            for page_blocks in loaded[:done_initial]:
+                                page_markdown = blocks_to_markdown(page_blocks) if adapter.page_blocks_use_markdown else None
+                                existing.append(PageResult(blocks=page_blocks, markdown=page_markdown))
+                        else:
+                            loaded_markdown = session.load_markdown(index)
+                            if done_initial and all(not str(page or "").strip() for page in loaded_markdown[:done_initial]):
+                                session.save_markdown(index, name, [], complete=False)
+                                session.log("resume-reset", "checkpoint miał same puste strony, rozpoznaję od nowa", file=name, index=index)
+                                done_initial = 0
+                                loaded_markdown = []
+                            done_initial = min(done_initial, len(loaded_markdown))
+                            existing = [PageResult(markdown=str(page or "")) for page in loaded_markdown[:done_initial]]
+                    if session is not None and session.pages_done(index) != done_initial:
+                        if mode == "blocks":
+                            session.save_blocks(
+                                index,
+                                name,
+                                [item.blocks if item.blocks is not None else [] for item in existing],
+                                complete=False,
+                            )
+                        else:
+                            session.save_markdown(
+                                index,
+                                name,
+                                [item.markdown or "" for item in existing],
+                                complete=False,
+                            )
+                    states[index] = {
+                        "index": index,
+                        "name": name,
+                        "path": path,
+                        "pages_dir": _page_images_dir(output_dir, root, index, name),
+                        "render_dpi": render_dpi,
+                        "total": total,
+                        "mode": mode,
+                        "done_initial": done_initial,
+                        "next_page": done_initial,
+                        "completed": done_initial,
+                        "results": existing + [None] * max(0, total - len(existing)),
+                        "pending": {},
+                        "started": False,
+                        "started_at": None,
+                        "cover": None,
+                        "failed": False,
+                        "finalized": False,
+                    }
+
+                def start_state(state: dict) -> None:
+                    if state["started"]:
+                        return
+                    state["started"] = True
+                    now = time.monotonic()
+                    state["started_at"] = now
+                    index = state["index"]
+                    name = state["name"]
+                    queue.start_file(index, now)
+                    if progress:
+                        progress({"type": "file-start", "index": index, "name": name})
+                        progress({"type": "file-pages", "index": index, "name": name, "pages": state["total"]})
+                    if session is not None:
+                        session.log("file-start", "start pliku", file=name, index=index)
+
+                def emit_page_progress(state: dict, now: float) -> None:
+                    index = state["index"]
+                    processed = state["completed"]
+                    queue_eta_value = queue.page_progress(index, processed, now=now)
+                    if not progress:
+                        return
+                    elapsed = max(now - (state["started_at"] or now), 0.001)
+                    new_done = max(0, processed - state["done_initial"])
+                    speed = new_done / elapsed if new_done else 0.0
+                    eta = (state["total"] - processed) / speed if speed else 0.0
+                    progress(
+                        {
+                            "type": "page-progress",
+                            "index": index,
+                            "name": state["name"],
+                            "processed_pages": processed,
+                            "total_pages": state["total"],
+                            "elapsed_seconds": round(elapsed, 3),
+                            "pages_per_second": round(speed, 3),
+                            "eta_seconds": round(eta, 3),
+                            "queue_eta_seconds": None
+                            if queue_eta_value is None
+                            else round(queue_eta_value, 3),
+                        }
+                    )
+
+                errors_local: list[tuple[int, str]] = []
+
+                def fail_state(index: int, state: dict, error: Exception) -> None:
+                    if state["failed"] or state["finalized"]:
+                        return
+                    state["failed"] = True
+                    state["results"] = []
+                    state["pending"].clear()
+                    state["cover"] = None
+                    if session is not None:
+                        session.log_error(f"plik nie został rozpoznany: {state['name']}", error, file=state["name"], index=index)
+                    queue_eta_value = queue.finish_file(index, counted=False)
+                    errors_local.append((index, f"{state['name']}: {error}"))
+                    if progress:
+                        progress(
+                            {
+                                "type": "file-error",
+                                "index": index,
+                                "name": state["name"],
+                                "error": str(error),
+                                "queue_eta_seconds": None
+                                if queue_eta_value is None
+                                else round(queue_eta_value, 3),
+                            }
+                        )
+
+                def finalize_state(state: dict) -> None:
+                    if state["finalized"] or state["failed"]:
+                        return
+                    index = state["index"]
+                    name = state["name"]
+                    path = state["path"]
+                    total = state["total"]
+                    results = state["results"]
+                    cover = state["cover"]
+                    if cover is None and session is not None:
+                        cover = session.load_cover(index)
+                    if cover is None and total:
+                        try:
+                            cover = adapter.load_page(path, state["render_dpi"], 0)
+                        except Exception:
+                            cover = None
+                    if state["mode"] == "blocks":
+                        blocks_pages = [r.blocks if r is not None and r.blocks is not None else [] for r in results]
+                        if adapter.page_blocks_use_markdown:
+                            page_markdown = [
+                                r.markdown
+                                if r is not None and r.markdown is not None
+                                else blocks_to_markdown(r.blocks if r is not None and r.blocks else [])
+                                for r in results
+                            ]
+                            markdown = text_pages_to_markdown(name, page_markdown)
+                            export_doc = ExportDocument(
+                                name,
+                                [(None, blocks) for blocks in blocks_pages],
+                                layout=False,
+                                cover=cover,
+                                pdf_toc=pdf_toc(path),
+                                source=path,
+                                source_dpi=state["render_dpi"],
+                            )
+                        else:
+                            markdown = document_to_markdown(name, blocks_pages)
+                            page_images = None
+                            if adapter.page_previews:
+                                paths_list: list[Path] = []
+                                all_present = True
+                                for number in range(total):
+                                    preview = state["pages_dir"] / f"page-{number + 1:04d}.jpg"
+                                    if not preview.is_file():
+                                        try:
+                                            image = adapter.load_page(path, state["render_dpi"], number)
+                                        except Exception:
+                                            image = None
+                                        if image is not None:
+                                            state["pages_dir"].mkdir(parents=True, exist_ok=True)
+                                            thumb = image.copy()
+                                            thumb.thumbnail(PAGE_PREVIEW_SIZE, Image.Resampling.LANCZOS)
+                                            thumb.save(preview, "JPEG", quality=PAGE_PREVIEW_QUALITY, optimize=True)
+                                    if preview.is_file():
+                                        paths_list.append(preview)
+                                    else:
+                                        all_present = False
+                                page_images = paths_list if paths_list and all_present else None
+                            export_doc = ExportDocument(
+                                name,
+                                [(None, blocks) for blocks in blocks_pages],
+                                page_images=page_images,
+                                layout=True,
+                                cover=cover,
+                                pdf_toc=pdf_toc(path),
+                                source=path,
+                                source_dpi=state["render_dpi"],
+                            )
+                    else:
+                        markdown_pages = [r.markdown if r is not None and r.markdown is not None else "" for r in results]
+                        markdown = text_pages_to_markdown(name, markdown_pages)
+                        export_doc = ExportDocument(
+                            name,
+                            [],
+                            markdown_pages=markdown_pages,
+                            cover=cover,
+                            pdf_toc=pdf_toc(path),
+                            source=path,
+                            source_dpi=state["render_dpi"],
+                        )
+                    finalize_document(index, path, name, markdown, export_doc, state["render_dpi"])
+                    state["finalized"] = True
+                    state["results"] = []
+                    state["cover"] = None
+                    queue_eta_value = queue.finish_file(index)
+                    if progress:
+                        progress(
+                            {
+                                "type": "file-done",
+                                "index": index,
+                                "name": name,
+                                "stage": "ocr",
+                                "queue_eta_seconds": None
+                                if queue_eta_value is None
+                                else round(queue_eta_value, 3),
+                            }
+                        )
+
+                def run_page_job(index: int, page: int):
+                    state = states[index]
+                    check_cancel()
+                    if should_pause is not None and should_pause():
+                        raise PipelinePaused()
+                    image = adapter.load_page(state["path"], state["render_dpi"], page)
+                    if image is None:
+                        empty = PageResult(blocks=[] if state["mode"] == "blocks" else None, markdown="" if state["mode"] == "markdown" else None)
+                        return empty, None
+                    if adapter.page_previews:
+                        state["pages_dir"].mkdir(parents=True, exist_ok=True)
+                        preview = image.copy()
+                        preview.thumbnail(PAGE_PREVIEW_SIZE, Image.Resampling.LANCZOS)
+                        preview.save(
+                            state["pages_dir"] / f"page-{page + 1:04d}.jpg",
+                            "JPEG",
+                            quality=PAGE_PREVIEW_QUALITY,
+                            optimize=True,
+                        )
+                    if should_pause is not None and should_pause():
+                        raise PipelinePaused()
+                    page_ctx = PageContext(
+                        name=state["name"],
+                        path=state["path"],
+                        index=index,
+                        page=page,
+                        config=config,
+                        runtime=runtime,
+                        image=image,
+                        check_cancel=check_cancel,
+                        ensure_server=runtime.ensure_server,
+                        should_pause=should_pause,
+                    )
+                    attempts = 0
+                    while True:
+                        try:
+                            result = adapter.recognize_page(page_ctx)
+                            break
+                        except OcrUnavailable:
+                            if attempts >= 1:
+                                raise
+                            attempts += 1
+                            runtime.ensure_server(force=True)
+                    return result, image if page == 0 else None
+
+                for index in active_indices:
+                    state = states[index]
+                    if state["next_page"] >= state["total"]:
+                        start_state(state)
+                        try:
+                            finalize_state(state)
+                        except Exception as error:
+                            fail_state(index, state, error)
+
+                def page_jobs():
+                    for index in active_indices:
+                        state = states[index]
+                        if state["failed"] or state["finalized"]:
+                            continue
+                        for page in range(state["next_page"], state["total"]):
+                            yield index, page
+
+                jobs = iter(page_jobs())
+                window: deque[tuple[int, int]] = deque()
+                in_flight: dict = {}
+                paused_queue = False
+                cancelled_queue = False
+
+                def fill_window() -> None:
+                    while len(window) + len(in_flight) < PAGE_PREFETCH_PAGES:
+                        try:
+                            window.append(next(jobs))
+                        except StopIteration:
+                            break
+
+                def submit_ready() -> None:
+                    while len(in_flight) < parallel and window:
+                        index, page = window.popleft()
+                        state = states[index]
+                        if state["failed"] or state["finalized"]:
+                            continue
+                        start_state(state)
+                        in_flight[executor.submit(run_page_job, index, page)] = (index, page)
+
+                check_cancel()
+                if should_pause is not None and should_pause():
+                    paused_queue = True
+                else:
+                    executor = ThreadPoolExecutor(max_workers=parallel)
+                    try:
+                        fill_window()
+                        submit_ready()
+                        while in_flight:
+                            done, _ = wait(list(in_flight), return_when=FIRST_COMPLETED)
+                            for future in done:
+                                index, page = in_flight.pop(future)
+                                state = states[index]
+                                try:
+                                    outcome = future.result()
+                                except PipelinePaused:
+                                    paused_queue = True
+                                    continue
+                                except PipelineCancelled:
+                                    cancelled_queue = True
+                                    continue
+                                except Exception as error:
+                                    fail_state(index, state, error)
+                                    continue
+                                if state["failed"] or state["finalized"]:
+                                    continue
+                                result, cover = outcome
+                                if cover is not None and state["cover"] is None:
+                                    state["cover"] = cover
+                                state["pending"][page] = result
+                                state["results"][page] = result
+                                state["completed"] += 1
+                                new_pages: list[PageResult] = []
+                                while state["next_page"] in state["pending"]:
+                                    new_pages.append(state["pending"].pop(state["next_page"]))
+                                    state["next_page"] += 1
+                                if new_pages and session is not None:
+                                    if state["mode"] == "blocks":
+                                        session.append_blocks(
+                                            index,
+                                            state["name"],
+                                            [item.blocks if item is not None and item.blocks is not None else [] for item in new_pages],
+                                        )
+                                    else:
+                                        session.append_markdown(
+                                            index,
+                                            state["name"],
+                                            [item.markdown if item is not None and item.markdown is not None else "" for item in new_pages],
+                                        )
+                                emit_page_progress(state, time.monotonic())
+                                if state["next_page"] >= state["total"] and all(
+                                    item is not None for item in state["results"][: state["total"]]
+                                ):
+                                    try:
+                                        finalize_state(state)
+                                    except Exception as error:
+                                        fail_state(index, state, error)
+                            try:
+                                check_cancel()
+                            except PipelineCancelled:
+                                cancelled_queue = True
+                            if cancelled_queue or paused_queue or (should_pause is not None and should_pause()):
+                                if should_pause is not None and should_pause():
+                                    paused_queue = True
+                                window.clear()
+                                continue
+                            fill_window()
+                            submit_ready()
+                    finally:
+                        for future in in_flight:
+                            future.cancel()
+                        executor.shutdown(wait=True, cancel_futures=True)
+                for index, message in sorted(errors_local):
+                    errors.append(message)
+                if cancelled_queue:
+                    raise PipelineCancelled(code=CANCELLED)
+                return paused_queue
+
+            parallel = max(1, int(config.parallel))
+            if getattr(adapter, "page_parallel", False) and parallel > 1:
+                complete_indices: list[int] = []
+                active_indices: list[int] = []
+                for index in range(len(paths)):
+                    saved = session.entry(index) if session is not None else None
+                    if saved and saved.get("complete"):
+                        complete_indices.append(index)
+                    else:
+                        active_indices.append(index)
+                if should_pause is not None and should_pause():
+                    paused = True
+                    if session is not None:
+                        session.log("pause", "wstrzymano kolejkę", files=len(paths))
+                else:
+                    runtime.before_file()
+                    for index in complete_indices:
+                        check_cancel()
+                        if should_pause is not None and should_pause():
+                            paused = True
+                            break
+                        result = process_file(index, paths[index])
+                        status = result.get("status")
+                        if status == "error":
+                            errors.append(str(result.get("message") or ""))
+                        elif status == "cancelled":
+                            raise PipelineCancelled(code=CANCELLED)
+                        elif status == "paused":
+                            paused = True
+                            break
+                    if not paused and active_indices:
+                        if run_page_queue(active_indices):
+                            paused = True
+                            if session is not None:
+                                session.log("pause", "wstrzymano kolejkę", files=len(paths))
+                    documents.sort(key=lambda item: int(item.get("index", 0)))
+            else:
+                for index, path in enumerate(paths):
+                    check_cancel()
+                    if should_pause is not None and should_pause():
+                        paused = True
+                        if session is not None:
+                            session.log("pause", "wstrzymano kolejkę", files=len(paths))
+                        break
+                    runtime.before_file()
+                    result = process_file(index, path)
+                    status = result.get("status")
+                    if status == "error":
+                        errors.append(str(result.get("message") or ""))
+                    elif status == "cancelled":
+                        raise PipelineCancelled(code=CANCELLED)
+                    elif status == "paused":
+                        paused = True
+                        break
             if not paused and documents and config.force_missed_ocr:
                 try:
                     _retry_missed_pages(

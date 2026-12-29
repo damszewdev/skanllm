@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skanllm"
-version = "0.5.7"
+version = "0.5.8"
 description = "Minimalny backend skanLLM: OCR, redakcja AI, eksport i CLI dla agentów"
 license = { text = "MIT" }
 readme = "README.md"

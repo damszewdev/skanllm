@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import time
 
 from PIL import Image, ImageStat
@@ -27,7 +28,7 @@ from ..llm import model_alias, normalize_url
 from ..markdown import document_to_markdown
 from ..ocr import OCRResult, SURYA_MODEL, ProgressCallback
 from ..session import raw_html
-from .base import EngineAdapter, FileContext, Runtime, pdf_toc
+from .base import EngineAdapter, FileContext, PageContext, PageResult, Runtime, pdf_toc
 
 LARGE_DOCUMENT_PAGES = 40
 PAGE_BATCH = 16
@@ -367,52 +368,61 @@ class SuryaRuntime(Runtime):
         self.manager = manager
         self.progress = progress
         self.restarts = 0
+        self.generation = 0
+        self._lock = threading.RLock()
+        self._started = False
 
     def before_file(self) -> None:
         self.ensure_server()
+        with self._lock:
+            if not self._started and self.manager is not None and hasattr(self.manager, "start"):
+                self.manager.start()
+                self._started = True
 
     def ensure_server(self, *, force: bool = False) -> bool:
-        healthy = False
-        models: list[str] = []
-        for _ in range(3):
-            healthy, models = server._server_info(self.url, timeout=15)
-            if healthy:
-                break
-            time.sleep(1)
-        if healthy and model_alias(self.model) in models:
-            self.restarts = 0
-            return False
-        self.restarts += 1
-        if self.restarts > 3:
-            raise OcrUnavailable(code=OCR_RESTART_LIMIT)
-        if self.progress:
-            self.progress(
-                {
-                    "type": "model-stage",
-                    "stage": "Restartuję serwer OCR",
-                    "stage_key": "progress.restart_model",
-                    "model": model_alias(self.model),
-                }
-            )
-        try:
-            server._stop_local_server()
-        except PipelineError:
-            pass
-        server._wait_server_down(self.url)
-        try:
-            server._start_local_server(self.model, self.url, parallel=max(1, self.parallel), timeout=900)
+        with self._lock:
+            healthy = False
+            models: list[str] = []
+            for _ in range(3):
+                healthy, models = server._server_info(self.url, timeout=15)
+                if healthy:
+                    break
+                time.sleep(1)
+            if healthy and model_alias(self.model) in models:
+                self.restarts = 0
+                return False
+            self.restarts += 1
+            if self.restarts > 3:
+                raise OcrUnavailable(code=OCR_RESTART_LIMIT)
             if self.progress:
                 self.progress(
                     {
                         "type": "model-stage",
-                        "stage": "Serwer OCR gotowy",
-                        "stage_key": "progress.server_ready",
+                        "stage": "Restartuję serwer OCR",
+                        "stage_key": "progress.restart_model",
                         "model": model_alias(self.model),
                     }
                 )
-        except PipelineError as error:
-            raise OcrUnavailable(code=OCR_RESTART_FAILED, params={"error": error}) from error
-        return True
+            try:
+                server._stop_local_server()
+            except PipelineError:
+                pass
+            server._wait_server_down(self.url)
+            try:
+                server._start_local_server(self.model, self.url, parallel=max(1, self.parallel), timeout=900)
+                self.generation += 1
+                if self.progress:
+                    self.progress(
+                        {
+                            "type": "model-stage",
+                            "stage": "Serwer OCR gotowy",
+                            "stage_key": "progress.server_ready",
+                            "model": model_alias(self.model),
+                        }
+                    )
+            except PipelineError as error:
+                raise OcrUnavailable(code=OCR_RESTART_FAILED, params={"error": error}) from error
+            return True
 
     def close(self) -> None:
         if self.manager is not None:
@@ -429,6 +439,8 @@ class SuryaEngine(EngineAdapter):
     needs_server = True
     supports_grounding = True
     uses_parallel = True
+    page_parallel = True
+    page_previews = True
     uses_dpi = True
     repairs_empty = True
     repairs_missed = True
@@ -449,6 +461,33 @@ class SuryaEngine(EngineAdapter):
         manager = SuryaInferenceManager()
         recognizer = RecognitionPredictor(manager)
         return SuryaRuntime(config, recognizer, manager, progress)
+
+    def load_page(self, path, dpi, page):
+        images = load_pages(path, dpi, page_range=[page])
+        return images[0] if images else None
+
+    def recognize_page(self, ctx: PageContext) -> PageResult:
+        ctx.check_cancel()
+        generation = getattr(ctx.runtime, "generation", None)
+        result = recognize_surya(
+            [ctx.image],
+            ctx.runtime.recognizer,
+            1,
+            None,
+            should_stop=ctx.check_cancel,
+        )
+        blocks = result.blocks[0] if result.blocks else []
+        if not blocks and not _page_looks_blank(ctx.image):
+            restarted = ctx.ensure_server(force=False)
+            if restarted or (generation is not None and getattr(ctx.runtime, "generation", generation) != generation):
+                raise OcrUnavailable(code=OCR_RESTARTED_EMPTY)
+        if not ctx.config.grounding:
+            blocks = [
+                block
+                for block in blocks
+                if str(getattr(block, "label", "")).lower() not in IMAGE_LABELS
+            ]
+        return PageResult(blocks=blocks)
 
     def repair_saved_blocks(self, ctx: FileContext, blocks: list) -> tuple[list, int]:
         return _repair_empty_pages(

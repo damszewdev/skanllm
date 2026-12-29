@@ -16,6 +16,7 @@ zestawów benchmarkowych, osobny przebieg każdego silnika OCR oraz pętla redak
   `chunk-02-olmocr_bench`: 9 silników × 3 wersje × 5 iteracji = **135 raportów**, **27 review**,
   **27 osobnych magazynów korekt**. Wersje: v1 LFM3 1.7B, v2 Nanbeige 4.3 3B, v3 DeepSeek V4.1 Flash.
   Pełna historia 6 pętli, uzupełnienie Myna i poprawki po błędach: [`BENCHMARK_REDACTION.md`](BENCHMARK_REDACTION.md).
+Prompt rules są teraz dodatkowo oceniane przez realnego redaktora na probe (`--prompt-eval-docs`, domyślnie 5 stron w improvement; w `flow` pętla iteruje prompty i wycofuje pogorszenia; `--prompt-only` izoluje prompty od post_rules) — patrz sekcja Prompt w `BENCHMARK_REDACTION.md`.
 
 ## 1. OCR — wszystkie 9 silników na `chunk-02-olmocr_bench` (100 stron)
 

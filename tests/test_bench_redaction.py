@@ -1459,6 +1459,136 @@ class RedactionBenchmarkTests(unittest.TestCase):
             )
             self.assertNotIn("collapse_repeated_spaces_inside_lines", store["core"]["post_rules"])
 
+    def test_select_prompt_eval_docs_is_deterministic_and_evenly_spread(self):
+        docs = [Path(f"doc-{index}") for index in range(10)]
+        self.assertEqual(redaction_bench.select_prompt_eval_docs(docs, 0), [])
+        self.assertEqual(redaction_bench.select_prompt_eval_docs(docs, 1), [Path("doc-5")])
+        self.assertEqual(
+            redaction_bench.select_prompt_eval_docs(docs, 3),
+            [Path("doc-0"), Path("doc-4"), Path("doc-9")],
+        )
+        self.assertEqual(redaction_bench.select_prompt_eval_docs(docs, 20), docs)
+
+    def test_prompt_rule_is_metric_gated_on_real_probe(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            version = dict(redaction_bench.REDACTOR_VERSIONS["v1"])
+            store = redaction_bench.empty_correction_store("fake", "v1")
+            store["core"]["post_rules"] = list(redaction_bench.IMPROVEMENT_SAFE_POST_RULES)
+            redaction_bench.save_correction_store(
+                redaction_bench.isolated_corrections_path(out, "fake", "v1"),
+                store,
+            )
+            good = {"docs": 5, "tests": 10, "tests_passed": 8, "errors": 2, "mean_cer": None, "mean_wer": None}
+            bad = {"docs": 5, "tests": 10, "tests_passed": 7, "errors": 3, "mean_cer": None, "mean_wer": None}
+            better = {"docs": 5, "tests": 10, "tests_passed": 9, "errors": 1, "mean_cer": None, "mean_wer": None}
+            review = {
+                "engine": "fake",
+                "version": "v1",
+                "iteration": 2,
+                "reviewer": {"kind": "deterministic-fallback", "model": "rule-analyzer"},
+                "analysis": "test",
+                "differences": [],
+                "core": {"prompt_rules": ["Reject bad structural merges."], "post_rules": []},
+                "ocr": {"fake": {"prompt_rules": [], "post_rules": []}},
+                "redactor": {"v1": {"prompt_rules": [], "post_rules": [], "snippet": ""}},
+            }
+            calls = []
+
+            def prompt_eval(prompt_rules, post_rules):
+                calls.append((list(prompt_rules), list(post_rules)))
+                return bad if "Reject bad structural merges." in prompt_rules else good
+
+            final = redaction_bench.finalize_review(
+                out=out,
+                review=review,
+                engine="fake",
+                version=version,
+                isolated=True,
+                prefix="improve",
+                execution_mode="improvement",
+                baseline_report=better,
+                prompt_evaluator=prompt_eval,
+            )
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(all(post_rules == list(redaction_bench.IMPROVEMENT_SAFE_POST_RULES) for _, post_rules in calls))
+            prompt_decision = final["correction_acceptance"]["prompt_evaluation"]
+            self.assertFalse(prompt_decision["accepted"])
+            self.assertEqual(prompt_decision["reason"], "metric_degradation")
+            stored = redaction_bench.load_correction_store(
+                redaction_bench.isolated_corrections_path(out, "fake", "v1"), "fake", "v1"
+            )
+            self.assertNotIn("Reject bad structural merges.", stored["core"]["prompt_rules"])
+
+            review["iteration"] = 3
+            review["core"]["prompt_rules"] = ["Keep headings in reading order."]
+
+            def improving_prompt_eval(prompt_rules, post_rules):
+                return better if "Keep headings in reading order." in prompt_rules else good
+
+            final = redaction_bench.finalize_review(
+                out=out,
+                review=review,
+                engine="fake",
+                version=version,
+                isolated=True,
+                prefix="improve",
+                execution_mode="improvement",
+                baseline_report=better,
+                prompt_evaluator=improving_prompt_eval,
+            )
+            prompt_decision = final["correction_acceptance"]["prompt_evaluation"]
+            self.assertTrue(prompt_decision["accepted"])
+            self.assertTrue(prompt_decision["improved"])
+            stored = redaction_bench.load_correction_store(
+                redaction_bench.isolated_corrections_path(out, "fake", "v1"), "fake", "v1"
+            )
+            self.assertIn("Keep headings in reading order.", stored["core"]["prompt_rules"])
+            summary = redaction_bench.write_summary(out, ["fake"], [version], 3, isolated=True)
+            prompt_rows = summary["prompt_evaluations"]["fake"]["v1"]
+            self.assertEqual(len(prompt_rows), 2)
+            self.assertFalse(prompt_rows[0]["accepted"])
+            self.assertTrue(prompt_rows[1]["accepted"])
+            self.assertTrue(prompt_rows[1]["improved"])
+            markdown = (out / "SUMMARY.md").read_text(encoding="utf-8")
+            self.assertIn("Prompt rules — realny probe redaktora", markdown)
+
+    def test_prompt_only_ignores_post_rule_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            version = dict(redaction_bench.REDACTOR_VERSIONS["v1"])
+            review = {
+                "engine": "fake",
+                "version": "v1",
+                "iteration": 1,
+                "reviewer": {"kind": "deterministic-fallback", "model": "rule-analyzer"},
+                "analysis": "test",
+                "differences": [],
+                "core": {
+                    "prompt_rules": ["Reject merges between a heading and body text."],
+                    "post_rules": ["strip_special_tokens"],
+                },
+                "ocr": {"fake": {"prompt_rules": [], "post_rules": []}},
+                "redactor": {"v1": {"prompt_rules": [], "post_rules": [], "snippet": ""}},
+            }
+            final = redaction_bench.finalize_review(
+                out=out,
+                review=review,
+                engine="fake",
+                version=version,
+                isolated=True,
+                prefix="improve",
+                execution_mode="flow",
+                prompt_only=True,
+            )
+            self.assertEqual(final["core"]["prompt_rules"], ["Reject merges between a heading and body text."])
+            self.assertEqual(final["core"]["post_rules"], [])
+            stored = redaction_bench.load_correction_store(
+                redaction_bench.isolated_corrections_path(out, "fake", "v1"), "fake", "v1"
+            )
+            self.assertEqual(stored["core"]["prompt_rules"], ["Reject merges between a heading and body text."])
+            self.assertEqual(stored["core"]["post_rules"], [])
+
     def test_improvement_summary_states_prompt_rules_are_inert(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

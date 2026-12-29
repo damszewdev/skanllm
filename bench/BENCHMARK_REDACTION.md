@@ -127,3 +127,36 @@ Nanbeige 31/46, 19 bł., 4 scalone bloki, 5,02 s/iter.; DeepSeek 31/46, 19 bł.,
 bloków, 24,60 s/iter. Wszystkie wersje wykonały po 8 requestów modelu na iterację — wyniki
 testów były równe na próbce, ale decyzje redakcyjne (scalanie bloków) różniły się.
 Pełny opis w [`COMPARISON.md`](COMPARISON.md).
+
+## Ulepszanie promptów redaktora (realny probe)
+
+Od tej wersji benchmark nie przyjmuje już `prompt_rules` "na wiarę" ani nie
+ogranicza się do skryptów/post-rules:
+
+- `--mode improvement --prompt-eval-docs N` (domyślnie **5**) wybiera
+  deterministyczną, równomiernie rozłożoną próbkę stron na silnik i dla każdej
+  propozycji review uruchamia **prawdziwego redaktora** (`FlowEditor` dla
+  `v1`/`v2`, `SubagentFlowEditor` dla `v3`) na tym probe. Porównywane są:
+  baseline (dotychczasowe `prompt_rules`) vs kandydat przy **tych samych**
+  `post_rules`. Reguła promptu jest odrzucana przy pogorszeniu metryk probe,
+  a wynik (`correction_acceptance.prompt_evaluation`) trafia do review oraz
+  `summary.json`/`SUMMARY.md` (sekcja `Prompt rules — realny probe redaktora`).
+  `--prompt-eval-docs 0` wyłącza probe (stary, szybki replay skryptów/post).
+- `--mode flow` z modelem redaktora wykonuje teraz `improve` między iteracjami:
+  zmienione `prompt_rules` wpływają na kolejną iterację realnego flow, a wynik
+  pogorszony względem najlepszego jest wycofywany (`correction_rollback`).
+- `--prompt-only` ignoruje propozycje `post_rules` z review, więc można
+  optymalizować wyłącznie prompty redaktora, trzymając skrypty edycji stałe.
+- Prompt dla review/improvera wymaga reguł strukturalnych dla zadań redaktora
+  (`reorder`, `merge`, `image_break`, `list`, `dialogue`, `heading`, `metadata`)
+  i zabrania reguł typu "odczytaj brakujący tekst", "usuń/duplikuj tekst" czy
+  "popraw interpunkcję", których redaktor i tak nie wykonuje.
+
+Uwaga: opublikowana macierz 135 raportów poniżej została policzona przed
+wprowadzeniem probe (stąd w tych historycznych raportach główne metryki to
+script+post, a pole `prompt_evaluations` jest puste). Nowe przebiegi zapisują
+osobno metryki realnego probe promptów, a `--mode flow --prompt-only` służy do
+A/B samych promptów. Przykład smoke na 5 stronach Suryi (`v1`, LFM):
+`prompt-only` zmienił decyzje redaktora (`blocks_merged` 5→3), ale testy
+pozostały 17/24 i błędy 12→12, więc reguły zostały przyjęte jako
+niepogarszające (`improved=false`) — benchmark nie raportuje fałszywej poprawy.

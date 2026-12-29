@@ -1,6 +1,7 @@
 import io
 import sys
 import tempfile
+import threading
 import types
 import unittest
 from pathlib import Path
@@ -10,6 +11,7 @@ from unittest.mock import patch
 from PIL import Image
 
 import skanllm_core.pipeline as pipeline
+from skanllm_core import engines
 from skanllm_core import server as server_module
 from skanllm_core.engines import surya as surya_engine
 from skanllm_core.config import RunConfig
@@ -43,17 +45,22 @@ class PipelineResumeTests(unittest.TestCase):
         uploads=None,
         progress=None,
         should_stop=None,
+        should_pause=None,
         fix_flow: bool = False,
         auto_edit: bool = True,
         auto_export: bool = True,
         output_format: str = "markdown",
         retain=None,
+        parallel: int = 1,
+        recognize=None,
     ):
         images = [Image.new("RGB", (400, 600), "white") for _ in range(total_images)]
 
         def fake_recognize(images_arg, recognizer, chunk, progress, on_pages=None, should_stop=None):
             if should_stop is not None:
                 should_stop()
+            if recognize is not None:
+                return recognize(images_arg, recognizer, chunk, progress, on_pages, should_stop)
             pages = [[page_block(f"strona {start + index + 1}")] for index, _ in enumerate(images_arg)]
             if progress is not None:
                 progress(len(images_arg), len(images_arg), 0.1, len(images_arg) / 0.1, 0.0)
@@ -75,7 +82,7 @@ class PipelineResumeTests(unittest.TestCase):
                 RunConfig(
                     output_dir=root,
                     filename="wynik",
-                    parallel=1,
+                    parallel=parallel,
                     dpi=192,
                     fix_flow=fix_flow,
                     resume=resume,
@@ -86,6 +93,7 @@ class PipelineResumeTests(unittest.TestCase):
                 uploads or [("skan.pdf", b"%PDF-fake")],
                 progress=progress,
                 should_stop=should_stop,
+                should_pause=should_pause,
                 retain_exports=retain,
             )
 
@@ -612,6 +620,240 @@ class PipelineResumeTests(unittest.TestCase):
             server_module._wait_server_down("http://127.0.0.1:18080/v1", timeout=5)
 
         self.assertEqual(sleep.call_count, 2)
+
+    def test_small_pdfs_are_recognized_concurrently_up_to_parallel(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            barrier = threading.Barrier(2)
+            lock = threading.Lock()
+            active = 0
+            maximum = 0
+
+            def recognize(images_arg, recognizer, chunk, progress, on_pages=None, should_stop=None):
+                nonlocal active, maximum
+                with lock:
+                    active += 1
+                    maximum = max(maximum, active)
+                try:
+                    barrier.wait(timeout=2)
+                    pages = [[page_block("strona")] for _ in images_arg]
+                    if progress is not None:
+                        progress(len(images_arg), len(images_arg), 0.1, 10.0, 0.0)
+                    return SimpleNamespace(blocks=pages)
+                finally:
+                    with lock:
+                        active -= 1
+
+            uploads = [(f"skan-{index}.pdf", f"%PDF-{index}".encode()) for index in range(4)]
+            payload = self.run_pipeline(
+                root,
+                resume=False,
+                total_images=1,
+                uploads=uploads,
+                parallel=2,
+                recognize=recognize,
+            )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(payload["files"], [f"skan-{index}.pdf" for index in range(4)])
+            self.assertEqual(maximum, 2)
+            self.assertTrue((root / "export" / "wynik.md").is_file())
+            self.assertEqual(
+                sorted(path.name for path in (root / "clean OCR").glob("*.html")),
+                [f"skan-{index}.html" for index in range(4)],
+            )
+
+    def test_page_queue_capabilities_and_prefetch_limit(self):
+        self.assertTrue(engines.get("surya").page_parallel)
+        self.assertTrue(engines.get("lighton").page_parallel)
+        self.assertTrue(engines.get("chandra").page_parallel)
+        self.assertFalse(engines.get("paddle").page_parallel)
+        self.assertFalse(engines.get("myna").page_parallel)
+        self.assertEqual(pipeline.PAGE_PREFETCH_PAGES, 20)
+
+    def test_page_queue_mixes_files_and_loads_pages_concurrently(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            barrier = threading.Barrier(4)
+            lock = threading.Lock()
+            active = 0
+            maximum = 0
+            calls = 0
+
+            def recognize(images_arg, recognizer, chunk, progress, on_pages=None, should_stop=None):
+                nonlocal active, maximum, calls
+                with lock:
+                    calls += 1
+                    call_number = calls
+                    active += 1
+                    maximum = max(maximum, active)
+                try:
+                    if call_number <= 4:
+                        barrier.wait(timeout=3)
+                    return SimpleNamespace(blocks=[[page_block(f"strona {call_number}")] for _ in images_arg])
+                finally:
+                    with lock:
+                        active -= 1
+
+            def page_count(path):
+                return 20 if Path(path).name == "duzy.pdf" else 1
+
+            uploads = [
+                ("duzy.pdf", b"%PDF-big"),
+                ("mala.pdf", b"%PDF-small"),
+                ("obraz.png", b"png"),
+            ]
+            with patch("skanllm_core.pipeline.page_count", side_effect=page_count):
+                payload = self.run_pipeline(
+                    root,
+                    resume=False,
+                    total_images=1,
+                    uploads=uploads,
+                    parallel=4,
+                    recognize=recognize,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(payload["files"], ["duzy.pdf", "mala.pdf", "obraz.png"])
+            self.assertEqual(calls, 22)
+            self.assertEqual(maximum, 4)
+
+    def test_page_queue_resumes_partial_blocks_without_duplicates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="wynik", engine="surya", dpi=192)
+            session.start()
+            session.add_input(0, "a.pdf", b"%PDF-a")
+            session.add_input(1, "b.pdf", b"%PDF-b")
+            session.save_blocks(0, "a.pdf", [[page_block("strona 1")]], complete=False)
+            calls = []
+
+            def recognize(images_arg, recognizer, chunk, progress, on_pages=None, should_stop=None):
+                calls.append(len(images_arg))
+                return SimpleNamespace(blocks=[[page_block("strona 2")] for _ in images_arg])
+
+            def page_count(path):
+                return 2 if Path(path).name == "a.pdf" else 1
+
+            with patch("skanllm_core.pipeline.page_count", side_effect=page_count):
+                payload = self.run_pipeline(
+                    root,
+                    resume=True,
+                    total_images=1,
+                    start=1,
+                    parallel=4,
+                    recognize=recognize,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(calls, [1, 1])
+            self.assertIn("strona 1", (root / "clean OCR" / "a.html").read_text(encoding="utf-8"))
+            self.assertIn("strona 2", (root / "clean OCR" / "a.html").read_text(encoding="utf-8"))
+            self.assertIn("strona 2", (root / "clean OCR" / "b.html").read_text(encoding="utf-8"))
+            self.assertFalse((root / ".skanllm-session").exists())
+
+    def test_page_queue_pause_keeps_checkpoint_and_resume_finishes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paused = {"value": False}
+
+            def stop_after_page(images_arg, recognizer, chunk, progress, on_pages=None, should_stop=None):
+                paused["value"] = True
+                return SimpleNamespace(blocks=[[page_block("strona")] for _ in images_arg])
+
+            def page_count(path):
+                return 4 if Path(path).name == "a.pdf" else 2
+
+            uploads = [("a.pdf", b"%PDF-a"), ("b.pdf", b"%PDF-b")]
+            with patch("skanllm_core.pipeline.page_count", side_effect=page_count):
+                payload = self.run_pipeline(
+                    root,
+                    resume=False,
+                    total_images=1,
+                    uploads=uploads,
+                    parallel=2,
+                    recognize=stop_after_page,
+                    should_pause=lambda: paused["value"],
+                )
+                self.assertTrue(payload.get("paused"), payload)
+                self.assertTrue((root / ".skanllm-session" / "session.json").is_file())
+                resumed = self.run_pipeline(
+                    root,
+                    resume=True,
+                    total_images=1,
+                    uploads=uploads,
+                    parallel=2,
+                )
+
+            self.assertTrue(resumed["ok"], resumed.get("errors"))
+            self.assertEqual(resumed["files"], ["a.pdf", "b.pdf"])
+            self.assertFalse((root / ".skanllm-session").exists())
+
+    def test_page_queue_writes_markdown_pages_for_non_grounding_engine(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            adapter = engines.get("lighton")
+            events = []
+
+            def recognize(images, model, ocr_url, progress, grounding=False):
+                self.assertFalse(grounding)
+                return OCRResult(markdown_pages=["Treść strony"] * len(images))
+
+            with (
+                patch(
+                    "skanllm_core.server._server_info",
+                    return_value=(True, [pipeline.model_alias(adapter.default_model)]),
+                ),
+                patch(
+                    "skanllm_core.engines.lighton.load_pages",
+                    return_value=[Image.new("RGB", (400, 600), "white")],
+                ),
+                patch("skanllm_core.engines.lighton.recognize_lighton", side_effect=recognize),
+            ):
+                payload = pipeline._ocr_uploads(
+                    RunConfig(
+                        output_dir=root,
+                        filename="wynik",
+                        engine="lighton",
+                        model=adapter.default_model,
+                        parallel=2,
+                        grounding=False,
+                        fix_flow=False,
+                        auto_edit=False,
+                        auto_export=True,
+                        output_format="markdown",
+                    ),
+                    [("a.png", b"a"), ("b.png", b"b")],
+                    progress=events.append,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(payload["files"], ["a.png", "b.png"])
+            text = (root / "export" / "wynik.md").read_text(encoding="utf-8")
+            self.assertIn("Treść strony", text)
+            self.assertTrue((root / "clean OCR" / "a.html").is_file())
+            self.assertTrue((root / "clean OCR" / "b.html").is_file())
+            self.assertTrue(any(event["type"] == "file-pages" for event in events))
+
+    def test_parallel_batch_queue_preserves_file_order_and_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            uploads = [(f"skan-{index:02d}.png", f"img-{index}".encode()) for index in range(51)]
+            payload = self.run_pipeline(
+                root,
+                resume=False,
+                total_images=1,
+                uploads=uploads,
+                parallel=4,
+            )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(payload["files"], [name for name, _ in uploads])
+            self.assertEqual(len(payload["results"]), 51)
+            self.assertTrue(all(result.get("saved_path") for result in payload["results"]))
+            written = sorted(path.name for path in (root / "export").glob("*.md"))
+            self.assertEqual(len(written), 51)
+            self.assertIn("skan-00.md", written)
 
     def test_large_queue_switches_to_batch_without_a_flag(self):
         with tempfile.TemporaryDirectory() as directory:

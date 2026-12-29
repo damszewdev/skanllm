@@ -628,6 +628,24 @@ def discover_docs(corpus: Path, datasets: list[str], docs: list[str], chunks: li
     return found
 
 
+def select_prompt_eval_docs(doc_dirs: list[Path], limit: int) -> list[Path]:
+    """Pick a deterministic, evenly spread probe subset for real redactor prompt evaluation."""
+
+    if limit <= 0 or not doc_dirs:
+        return []
+    if len(doc_dirs) <= limit:
+        return list(doc_dirs)
+    if limit == 1:
+        return [doc_dirs[len(doc_dirs) // 2]]
+    last = len(doc_dirs) - 1
+    indices = []
+    for slot in range(limit):
+        index = round(slot * last / (limit - 1))
+        if not indices or index != indices[-1]:
+            indices.append(index)
+    return [doc_dirs[index] for index in indices]
+
+
 def _remove_title(markdown: str) -> str:
     lines = markdown.splitlines()
     if lines and lines[0].startswith("# "):
@@ -770,6 +788,7 @@ def run_iteration(
     cache_lock: threading.Lock | None = None,
     mode: str = "improvement",
     correction_scope: str = "shared",
+    verbose: bool = True,
 ) -> dict:
     import diff as diff_mod
 
@@ -947,13 +966,14 @@ def run_iteration(
     elif diff_cache is not None:
         # final iteration keeps the rendered pages for inspection
         pass
-    print(
-        f"{engine}/{version['key']}/i{iteration}: pages={compact['docs']} "
-        f"CER={compact.get('mean_cer')} WER={compact.get('mean_wer')} "
-        f"tests={compact.get('tests_passed', 0)}/{compact.get('tests', 0)} "
-        f"errors={compact.get('errors', 0)} ({compact['elapsed_s']}s)",
-        flush=True,
-    )
+    if verbose:
+        print(
+            f"{engine}/{version['key']}/i{iteration}: pages={compact['docs']} "
+            f"CER={compact.get('mean_cer')} WER={compact.get('mean_wer')} "
+            f"tests={compact.get('tests_passed', 0)}/{compact.get('tests', 0)} "
+            f"errors={compact.get('errors', 0)} ({compact['elapsed_s']}s)",
+            flush=True,
+        )
     return compact
 
 
@@ -1124,7 +1144,12 @@ def _review_contract(engine: str, version: str) -> str:
         '"post_rules" arrays and a "snippet" string. '
         'Every prompt_rules entry must be a concrete correction-rule sentence grounded in '
         'the measured errors_by_kind and samples; never emit a field name, placeholder text '
-        'or an empty rule. post_rules may contain only exact names from allowed_post_rules. '
+        'or an empty rule. Prompt rules are appended to the redactor system prompt and must target '
+        'structural redactor tasks only (reorder, merge, image_break, list, dialogue, heading, metadata): '
+        'reading order, block merges/splits, list nesting, dialogue detection, heading levels and metadata. '
+        'Do not ask the model to transcribe missing text, delete or deduplicate text, or fix spelling/punctuation; '
+        'the redactor may only decide structure, never wording. Keep rules general and short, without '
+        'document-specific phrases from samples. post_rules may contain only exact names from allowed_post_rules. '
         '"differences" is an array of objects with compared_to, cer_delta, wer_delta and errors_delta. '
         'Keep the response compact so it is not cut off: at most 6 core prompt_rules, '
         '4 ocr prompt_rules, 4 redactor prompt_rules, one short sentence per rule, and a '
@@ -1142,7 +1167,7 @@ def build_review_prompt(engine: str, version: dict, engine_reports: dict[str, li
         "Analyse differences between redactor versions and iterations, reduce inequalities, "
         "and derive a shared correction set for redactor models plus optional small individual snippets. "
         f"{_review_contract(engine, version['key'])} "
-        "Fill the prompt rules with real, concrete rules derived from the measured errors. "
+        "Fill the prompt rules with real, concrete structural rules derived from the measured errors. "
         f"Input JSON:\n{json.dumps(payload, ensure_ascii=False)}"
     )
 
@@ -1154,8 +1179,8 @@ def build_local_review_prompt(engine: str, version: dict, engine_reports: dict[s
     )
     return (
         "You improve an OCR redaction pipeline. Do not call tools. "
-        "Study the measured error counts and samples below, then write concrete correction rules "
-        "that address the most frequent errors. "
+        "Study the measured error counts and samples below, then write concrete structural prompt rules "
+        "for the redactor tasks and safe post rules where appropriate. "
         f"{_review_contract(engine, version['key'])} "
         "Write at least 2 core prompt_rules, at least 1 ocr prompt_rule for this engine and "
         "at least 1 redactor prompt_rule for this version. "
@@ -2243,6 +2268,23 @@ def _filter_review_post_rules(review: dict, accepted_rules: set[str], engine: st
     return filtered
 
 
+def _filter_review_prompt_rules(review: dict, allowed_rules: set[str], engine: str, version: str) -> dict:
+    filtered = copy.deepcopy(review)
+    layers = [filtered.get("core") or {}]
+    ocr = filtered.get("ocr")
+    if isinstance(ocr, dict) and isinstance(ocr.get(engine), dict):
+        layers.append(ocr[engine])
+    redactor = filtered.get("redactor")
+    if isinstance(redactor, dict) and isinstance(redactor.get(version), dict):
+        layers.append(redactor[version])
+    for layer in layers:
+        if isinstance(layer, dict) and "prompt_rules" in layer:
+            layer["prompt_rules"] = [
+                rule for rule in (layer.get("prompt_rules") or []) if rule in allowed_rules
+            ]
+    return filtered
+
+
 def _ensure_review_post_rules(review: dict, required: tuple[str, ...], engine: str, version: str) -> dict:
     review = copy.deepcopy(review)
     core = review.setdefault("core", {})
@@ -2277,11 +2319,15 @@ def finalize_review(
     execution_mode: str = "improvement",
     baseline_report: dict | None = None,
     evaluator=None,
+    prompt_evaluator=None,
+    prompt_only: bool = False,
 ) -> dict:
     """Apply metric-guided acceptance/pruning before persisting a review."""
 
     current = active_corrections(out, engine, version["key"], isolated)
-    if execution_mode == "improvement":
+    if prompt_only:
+        review = _filter_review_post_rules(review, set(), engine, version["key"])
+    elif execution_mode == "improvement":
         review = _ensure_review_post_rules(
             review, IMPROVEMENT_SAFE_POST_RULES, engine, version["key"]
         )
@@ -2332,6 +2378,53 @@ def finalize_review(
                     decision["accepted_post_rules"] = added_posts
         elif added_posts:
             decision["evaluation"] = "unavailable"
+
+        candidate = merge_review_corrections(current, review, engine, version["key"])
+        current_prompts = list(current.get("prompt_rules") or [])
+        candidate_prompts = list(candidate.get("prompt_rules") or [])
+        added_prompts = [rule for rule in candidate_prompts if rule not in current_prompts]
+        if added_prompts and prompt_evaluator is not None:
+            post_rules = list(candidate.get("post_rules") or [])
+            baseline_probe = prompt_evaluator(current_prompts, post_rules)
+            candidate_probe = prompt_evaluator(candidate_prompts, post_rules)
+            if baseline_probe is None or candidate_probe is None:
+                decision["prompt_evaluation"] = {"evaluation": "unavailable"}
+            else:
+                baseline_probe_metrics = correction_metrics(baseline_probe)
+                candidate_probe_metrics = correction_metrics(candidate_probe)
+                prompt_decision = {
+                    "evaluation": "probe",
+                    "docs": candidate_probe.get("docs"),
+                    "baseline": baseline_probe_metrics,
+                    "candidate": candidate_probe_metrics,
+                    "baseline_model_requests": baseline_probe.get("model_requests"),
+                    "candidate_model_requests": candidate_probe.get("model_requests"),
+                    "proposed_prompt_rules": added_prompts,
+                }
+                if metric_degraded(candidate_probe_metrics, baseline_probe_metrics):
+                    review = _filter_review_prompt_rules(
+                        review, set(current_prompts), engine, version["key"]
+                    )
+                    prompt_decision.update(
+                        {
+                            "accepted": False,
+                            "reason": "metric_degradation",
+                            "rejected_prompt_rules": added_prompts,
+                        }
+                    )
+                    decision["prompt_accepted"] = False
+                else:
+                    prompt_decision.update(
+                        {
+                            "accepted": True,
+                            "accepted_prompt_rules": added_prompts,
+                            "improved": metric_better(candidate_probe_metrics, baseline_probe_metrics),
+                        }
+                    )
+                    decision["prompt_accepted"] = True
+                decision["prompt_evaluation"] = prompt_decision
+        elif added_prompts:
+            decision["prompt_evaluation"] = {"evaluation": "unavailable"}
     review["correction_acceptance"] = decision
     persist_review(
         out, review, prefix=prefix, isolated=isolated, apply_corrections=apply_corrections
@@ -2352,6 +2445,8 @@ def do_review(
     execution_mode: str = "improvement",
     baseline_report: dict | None = None,
     evaluator=None,
+    prompt_evaluator=None,
+    prompt_only: bool = False,
 ) -> dict:
     latest = engine_reports[version["key"]][-1]
     if mode == "deterministic":
@@ -2379,6 +2474,8 @@ def do_review(
         execution_mode=execution_mode,
         baseline_report=baseline_report or latest,
         evaluator=evaluator,
+        prompt_evaluator=prompt_evaluator,
+        prompt_only=prompt_only,
     )
 
 
@@ -2493,6 +2590,7 @@ def write_summary(
         }
     ocr_section = {}
     redactor_section = {}
+    prompt_evaluations: dict[str, dict[str, list[dict]]] = {engine: {} for engine in engines}
     matrix = []
     stability_section: dict[str, dict[str, dict]] = {engine: {} for engine in engines}
     all_raw_rows: list[dict] = []
@@ -2535,8 +2633,30 @@ def write_summary(
             ]
             ocr_section[engine]["versions"][key] = summaries
             redactor_section[key]["engines"][engine] = summaries
+            review_dir = out / "ocr" / engine / key / "review"
+            prompt_rows: list[dict] = []
+            if review_dir.is_dir():
+                for review_path in sorted(review_dir.glob("*.json")):
+                    try:
+                        review_data = json.loads(review_path.read_text(encoding="utf-8"))
+                    except (OSError, ValueError):
+                        continue
+                    acceptance = review_data.get("correction_acceptance") or {}
+                    prompt_eval = acceptance.get("prompt_evaluation")
+                    if isinstance(prompt_eval, dict):
+                        prompt_rows.append(
+                            {
+                                "review": review_path.stem,
+                                "iteration": review_data.get("iteration"),
+                                **prompt_eval,
+                            }
+                        )
+            prompt_evaluations[engine][key] = prompt_rows
             latest = rows[-1] if rows else {}
-            if rows and all(row.get("mode") == "improvement" for row in rows):
+            if rows and (
+                all(row.get("mode") == "improvement" for row in rows)
+                or any(row.get("correction_rollback") for row in rows)
+            ):
                 latest = min(rows, key=correction_rank)
             stats = iteration_stability_stats(rows)
             flat = _stability_flat_fields(stats)
@@ -2722,6 +2842,7 @@ def write_summary(
         "best_iterations": best_iterations,
         "rankings": rankings,
         "deltas": deltas,
+        "prompt_evaluations": prompt_evaluations,
         "matrix": matrix,
     }
     if per_run_corrections is not None:
@@ -2735,6 +2856,13 @@ def write_summary(
         f"Tryb wykonania: {summary_mode or '—'} · reguły promptu efektywne: "
         f"{'tak' if all_effective else 'nie'} ({prompt_state})",
         f"Baza metryk (metrics basis): {metrics_basis}",
+    ]
+    if any(prompt_evaluations.get(engine, {}).get(version["key"]) for engine in engines for version in versions):
+        lines.append(
+            "Prompt rules były dodatkowo oceniane na realnym probe redaktora "
+            "(FlowEditor/SubagentFlowEditor); szczegóły w sekcji Prompt rules."
+        )
+    lines += [
         "",
         "## Core",
         "",
@@ -2820,6 +2948,28 @@ def write_summary(
                 f"Δerrors={vs_best.get('errors')}, Δtests_passed={vs_best.get('tests_passed')}"
             )
         lines.append("")
+    if any(prompt_evaluations.get(engine, {}).get(version["key"]) for engine in engines for version in versions):
+        lines += [
+            "## Prompt rules — realny probe redaktora",
+            "",
+            "| silnik | wersja | review | strony | baseline testy/błędy | kandydat testy/błędy | zaakceptowane | poprawa |",
+            "| --- | --- | --- | ---: | ---: | ---: | --- | --- |",
+        ]
+        for engine in engines:
+            for version in versions:
+                key = version["key"]
+                for item in prompt_evaluations.get(engine, {}).get(key) or []:
+                    baseline = item.get("baseline") or {}
+                    candidate = item.get("candidate") or {}
+                    accepted = "tak" if item.get("accepted") else "nie"
+                    improved = "tak" if item.get("improved") else "nie"
+                    lines.append(
+                        f"| {engine} | {key} | {item.get('review')} | {item.get('docs') or '—'} | "
+                        f"{baseline.get('tests_passed', 0)}/{baseline.get('tests', 0)} · {baseline.get('errors', 0)} | "
+                        f"{candidate.get('tests_passed', 0)}/{candidate.get('tests', 0)} · {candidate.get('errors', 0)} | "
+                        f"{accepted} | {improved} |"
+                    )
+        lines.append("")
     lines += ["## Redactor-specific", ""]
     for version in versions:
         key = version["key"]
@@ -2851,6 +3001,8 @@ def improve_next_iteration(
     isolated: bool = False,
     baseline_report: dict | None = None,
     evaluator=None,
+    prompt_evaluator=None,
+    prompt_only: bool = False,
 ) -> dict | None:
     """Ask this version's model for the next correction set (between iterations)."""
 
@@ -2906,6 +3058,8 @@ def improve_next_iteration(
         execution_mode=args.mode,
         baseline_report=baseline_report or latest,
         evaluator=evaluator,
+        prompt_evaluator=prompt_evaluator,
+        prompt_only=prompt_only,
     )
 
 
@@ -2981,8 +3135,17 @@ def redact_run(args, versions: list[dict], engines: list[str], doc_dirs: list[Pa
                     f"redactor server for {spec.label} is not serving {model_alias(spec.reference)} at {url}: {models}"
                 )
         validator_factory = None
+        prompt_validator_factory = None
+        prompt_eval_limit = max(0, int(getattr(args, "prompt_eval_docs", 0) or 0))
         if args.mode == "flow" and getattr(args, "redactor_model", True):
             validator_factory = flow_validator_factory(version, args, url, spec)
+        if (
+            args.mode == "improvement"
+            and prompt_eval_limit > 0
+            and getattr(args, "redactor_model", True)
+            and (spec is not None or version.get("kind") == "subagent")
+        ):
+            prompt_validator_factory = flow_validator_factory(version, args, url, spec)
         try:
             def run_engine(engine: str) -> None:
                 if args.resume:
@@ -2999,6 +3162,70 @@ def redact_run(args, versions: list[dict], engines: list[str], doc_dirs: list[Pa
                         post_rules=post_rules,
                         cache_lock=cache_lock,
                     )
+
+                prompt_cache: dict = {}
+                prompt_probe_docs: list[Path] = []
+                if prompt_validator_factory is not None:
+                    available_docs = [
+                        doc_dir
+                        for doc_dir in doc_dirs
+                        if (
+                            args.ocr_results
+                            / engine
+                            / doc_dir.parent.name
+                            / doc_dir.name
+                            / "ocr.md"
+                        ).is_file()
+                    ]
+                    prompt_probe_docs = select_prompt_eval_docs(available_docs, prompt_eval_limit)
+
+                def prompt_evaluator(prompt_rules, post_rules, _engine=engine):
+                    if prompt_validator_factory is None or not prompt_probe_docs:
+                        return None
+                    key = (tuple(prompt_rules or []), tuple(post_rules or []))
+                    if key in prompt_cache:
+                        return prompt_cache[key]
+                    corrections = {
+                        "prompt_rules": list(prompt_rules or []),
+                        "post_rules": list(post_rules or []),
+                    }
+                    with tempfile.TemporaryDirectory(prefix="redaction-prompt-eval-") as directory:
+                        with prompt_overlay(prompt_overlay_text(corrections)):
+                            report = run_iteration(
+                                engine=_engine,
+                                version=version,
+                                iteration=0,
+                                doc_dirs=prompt_probe_docs,
+                                ocr_results=args.ocr_results,
+                                iteration_dir=Path(directory) / "probe",
+                                corrections=corrections,
+                                validator_factory=prompt_validator_factory,
+                                flow_workers=1,
+                                keep_pages=False,
+                                diff_cache={},
+                                cache_lock=threading.Lock(),
+                                mode="flow",
+                                correction_scope="isolated",
+                                verbose=False,
+                            )
+                    result = {
+                        field: report.get(field)
+                        for field in (
+                            "docs",
+                            "tests",
+                            "tests_passed",
+                            "errors",
+                            "mean_cer",
+                            "mean_wer",
+                            "errors_by_kind",
+                            "model_requests",
+                            "validator_used",
+                            "prompt_rules_effective",
+                            "flow_totals",
+                        )
+                    }
+                    prompt_cache[key] = result
+                    return result
 
                 best_report = None
                 best_snapshot = None
@@ -3039,7 +3266,7 @@ def redact_run(args, versions: list[dict], engines: list[str], doc_dirs: list[Pa
                     rows.append(report)
                     rows.sort(key=lambda item: int(item.get("iteration") or 0))
                     engine_reports_all[engine][version["key"]] = rows
-                    if args.mode == "improvement":
+                    if args.mode in {"improvement", "flow"}:
                         current_snapshot = used_snapshot or correction_store_snapshot(
                             args.out, engine, version["key"], isolated=isolated
                         )
@@ -3057,11 +3284,14 @@ def redact_run(args, versions: list[dict], engines: list[str], doc_dirs: list[Pa
                             if not resumed and iteration_dir.exists():
                                 write_json(report_path, report)
                                 write_iteration_report(iteration_dir, report)
+                    flow_prompt_improvement = args.mode == "flow" and getattr(
+                        args, "redactor_model", True
+                    )
                     if (
                         not resumed
-                        and args.mode == "improvement"
                         and args.review
                         and iteration < args.iterations
+                        and (args.mode == "improvement" or flow_prompt_improvement)
                     ):
                         improve_next_iteration(
                             args=args,
@@ -3075,6 +3305,8 @@ def redact_run(args, versions: list[dict], engines: list[str], doc_dirs: list[Pa
                             isolated=isolated,
                             baseline_report=best_report or report,
                             evaluator=candidate_evaluator,
+                            prompt_evaluator=prompt_evaluator,
+                            prompt_only=bool(getattr(args, "prompt_only", False)),
                         )
                     at_cycle = iteration % REVIEWS_PER_CYCLE == 0
                     at_final = args.review_every and iteration == args.iterations
@@ -3095,6 +3327,8 @@ def redact_run(args, versions: list[dict], engines: list[str], doc_dirs: list[Pa
                                 execution_mode=args.mode,
                                 baseline_report=best_report,
                                 evaluator=candidate_evaluator if args.mode == "improvement" else None,
+                                prompt_evaluator=prompt_evaluator,
+                                prompt_only=bool(getattr(args, "prompt_only", False)),
                             )
 
             if engine_workers > 1 and len(engines) > 1:
@@ -3152,6 +3386,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--datasets", default="")
     parser.add_argument("--docs", default="")
     parser.add_argument("--chunks", default="")
+    parser.add_argument(
+        "--prompt-eval-docs",
+        type=int,
+        default=5,
+        help=(
+            "improvement mode: deterministic probe pages per engine evaluated with the real "
+            "redactor to accept/roll back prompt rules (0 disables real prompt evaluation)"
+        ),
+    )
+    parser.add_argument(
+        "--prompt-only",
+        action="store_true",
+        help="ignore new post_rules from reviews and optimize redactor prompt_rules only",
+    )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--keep-pages", action="store_true")
     parser.add_argument("--max-requests", type=int, default=None)

@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
+from PIL import Image
+
 from .. import server
 from ..errors import PAUSED, PipelinePaused
 from ..ocr import ProgressCallback
@@ -25,6 +27,30 @@ class Runtime:
 
     def close(self) -> None:
         return None
+
+
+@dataclass
+class PageContext:
+    """One page handed to a page-parallel adapter."""
+
+    name: str
+    path: Path
+    index: int
+    page: int
+    config: "RunConfig"
+    runtime: Runtime
+    image: Image.Image
+    check_cancel: Callable[[], None]
+    ensure_server: Callable[..., bool]
+    should_pause: Callable[[], bool] | None = None
+
+
+@dataclass
+class PageResult:
+    """OCR output for one page: blocks, markdown, or both for grounding."""
+
+    blocks: list | None = None
+    markdown: str | None = None
 
 
 @dataclass
@@ -87,6 +113,12 @@ class EngineAdapter:
     supports_grounding = False
     supports_mtp = False
     uses_parallel = True
+    # Page-parallel adapters feed one global page queue; document-oriented
+    # engines keep the per-file path.  ``page_previews`` asks the queue to keep
+    # a JPEG copy of each rendered page for lazy export.
+    page_parallel = False
+    page_previews = False
+    page_blocks_use_markdown = False
     uses_dpi = True
     repairs_empty = False
     repairs_missed = False
@@ -113,6 +145,20 @@ class EngineAdapter:
 
     def open(self, config, *, progress=None) -> Runtime:
         return Runtime()
+
+    def load_page(self, path: Path, dpi: int, page: int):
+        from ..djvu import load_pages
+
+        images = load_pages(path, dpi, page_range=[page])
+        return images[0] if images else None
+
+    def page_output(self, config) -> str:
+        """Checkpoint/export shape for page-parallel work: ``blocks`` or ``markdown``."""
+
+        return "blocks"
+
+    def recognize_page(self, ctx: PageContext) -> PageResult:
+        raise NotImplementedError
 
     def status(self, installed_models: dict | None = None) -> dict:
         if installed_models is None:

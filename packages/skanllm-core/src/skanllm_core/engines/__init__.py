@@ -9,7 +9,7 @@ registry entry.
 from __future__ import annotations
 
 from ..errors import UNSUPPORTED_ENGINE, PipelineError
-from .base import EngineAdapter, FileContext, Runtime
+from .base import EngineAdapter, FileContext, PageContext, PageResult, Runtime
 from .chandra import ChandraEngine
 from .chrome_lens import ChromeLensEngine
 from .lighton import LightOnEngine
@@ -54,6 +54,8 @@ def default_model(engine: str) -> str:
 __all__ = [
     "EngineAdapter",
     "FileContext",
+    "PageContext",
+    "PageResult",
     "OCR_ENGINES",
     "NAMES",
     "Runtime",

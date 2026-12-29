@@ -106,6 +106,23 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(len(session.load_blocks(0)), 2)
             self.assertFalse(any(name != "blocks-0000.json" for name in (p.name for p in (root / ".skanllm-session").glob("blocks-*.json"))))
 
+    def test_incremental_markdown_checkpoint_loads_and_consolidates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="skan.pdf", engine="lighton", dpi=192)
+            session.start()
+            session.append_markdown(0, "skan.pdf", ["Pierwsza"])
+            session.append_markdown(0, "skan.pdf", ["Druga"])
+
+            found = OcrSession.find(root)
+            self.assertEqual(found.pages_done(0), 2)
+            self.assertEqual(found.load_markdown(0), ["Pierwsza", "Druga"])
+            self.assertEqual(len(list((root / ".skanllm-session").glob("markdown-*.json"))), 2)
+
+            session.save_markdown(0, "skan.pdf", ["Pierwsza", "Druga"], complete=True)
+            self.assertEqual(session.load_markdown(0), ["Pierwsza", "Druga"])
+            self.assertFalse(any(name != "markdown-0000.json" for name in (p.name for p in (root / ".skanllm-session").glob("markdown-*.json"))))
+
     def test_input_can_be_copied_from_a_path(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

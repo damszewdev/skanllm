@@ -79,7 +79,17 @@ SKANLLM_PROOF_CLOUD=1 .venv/bin/python bench/run_models.py --models chrome-lens 
 #    model robi review i zapisuje wspólny zestaw korekt + małe snippety.
 .venv/bin/python bench/redaction_bench.py --resume --keep-pages
 #    Tryb improvement: każda wersja proponuje korekty (LFM/Nanbeige lokalnie,
-#    DeepSeek przez opencode-go), a benchmark replayuje je na wszystkich stronach.
+#    DeepSeek przez opencode-go); skrypty i post_rules są replayowane na całym
+#    zbiorze, a prompt_rules są oceniane przez PRAWDZIWEGO redaktora na
+#    deterministycznej próbce (--prompt-eval-docs, domyślnie 5 stron; 0 wyłącza).
+#    Reguła promptu jest przyjmowana tylko gdy nie pogarsza wyniku probe,
+#    a wynik oceny trafia do review i summary (sekcja Prompt rules).
+.venv/bin/python bench/redaction_bench.py --mode improvement --correction-scope isolated \
+    --out bench/results/redaction --chunks chunk-02-olmocr_bench --prompt-eval-docs 5
+#    Wyłącznie prompty (bez zmian post_rules):
+.venv/bin/python bench/redaction_bench.py --mode flow --correction-scope isolated \
+    --out bench/results/redaction_prompt --versions v1,v2,v3 --iterations 5 \
+    --prompt-only --keep-pages
 #    PRAWDZIWE rozbicie per redaktor (FlowEditor/SubagentFlowEditor per strona,
 #    osobny magazyn korekt per silnik × wersja, 5 niezależnych iteracji):
 .venv/bin/python bench/redaction_bench.py --mode flow --correction-scope isolated \
@@ -98,7 +108,10 @@ SKANLLM_PROOF_CLOUD=1 .venv/bin/python bench/run_models.py --models chrome-lens 
 ```
 
 `redaction_bench.py` zapisuje w każdej iteracji `report.json` (CER/WER/tests/błędy)
-oraz `report.md`; końcowa iteracja z `--keep-pages` zachowuje też strony
+oraz `report.md`; w trybie `flow` z modelem redaktora pętla poprawia też prompty
+między iteracjami i wycofuje pogarszające korekty; w trybie `improvement`
+prompt rules są oceniane na realnym probe redaktora (`--prompt-eval-docs`), a
+`--prompt-only` blokuje zmiany post_rules. Końcowa iteracja z `--keep-pages` zachowuje też strony
 (`pages/<dataset>/<doc>/{ocr.md,blocks.json}`). Review zapisuje się w
 `review/review-i05.{json,md}`, a korekty są scalane do trzech warstw docelowych:
 `core` (wspólne reguły promptu i bezpieczne reguły post), `ocr/<engine>` i
