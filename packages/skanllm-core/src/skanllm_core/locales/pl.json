@@ -311,6 +311,8 @@
   "main.recover_restore": "Wczytaj gotowy OCR",
   "main.recover_discard": "Odrzuć",
   "main.queue_eta": "ETA kolejki: {time}",
+  "main.queue_elapsed": "Elapsed: {time}",
+  "main.pages_progress": "Strony: {done}/{total}",
   "messages.close_working": "Zamknąć podczas przetwarzania?",
   "messages.close_working_detail": "Trwa OCR lub eksport. Po zamknięciu zapisany postęp OCR pozostanie i przy następnym starcie będzie można go wznowić. Bieżący plik może wymagać ponownego rozpoznania, a niezapisany eksport zostanie utracony.",
   "messages.large_batch": "Duży zestaw plików",

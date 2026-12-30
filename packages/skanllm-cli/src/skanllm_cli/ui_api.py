@@ -258,6 +258,7 @@ def session_inspect_payload(raw_path: str) -> dict:
         "archive": archive,
         "source": session.source,
         "summary": session.summary(),
+        "progress": session.progress(),
         "log_path": str(session.log_path()),
         "html_paths": html_paths,
         "can_resume": not archive,

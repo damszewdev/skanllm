@@ -71,6 +71,55 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(loaded[0][0].crop, b"png-bytes")
             self.assertIn("ocr-chunk", found.log_path().read_text(encoding="utf-8"))
 
+    def test_session_plan_persists_inventory_and_live_progress(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="skan.pdf", engine="surya", dpi=192)
+            session.start()
+            session.add_input(0, "a.pdf", b"%PDF-a")
+            session.add_input(1, "b.pdf", b"%PDF-b")
+            session.plan(
+                [
+                    {"index": 0, "name": "a.pdf", "total_pages": 2},
+                    {"index": 1, "name": "b.pdf", "total_pages": 1},
+                ]
+            )
+            manifest = json.loads((root / ".skanllm-session" / "session.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["total_files"], 2)
+            self.assertEqual(manifest["total_pages"], 3)
+            self.assertEqual(manifest["completed_pages"], 0)
+            self.assertEqual(manifest["next"]["index"], 0)
+            self.assertEqual(manifest["documents"][0]["total_pages"], 2)
+            found = OcrSession.find(root)
+            self.assertIsNotNone(found)
+            self.assertEqual(found.progress()["total_pages"], 3)
+            sources = found.input_sources()
+            self.assertEqual([name for name, _path in sources], ["a.pdf", "b.pdf"])
+            self.assertTrue(all(path.is_file() for _name, path in sources))
+
+            found.append_blocks(0, "a.pdf", [[block("Text", "<p>strona 1</p>")]])
+            manifest = json.loads((root / ".skanllm-session" / "session.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["completed_pages"], 1)
+            self.assertEqual(manifest["completed_files"], 0)
+            self.assertEqual(manifest["next"], {"index": 0, "name": "a.pdf", "page": 1, "total_pages": 2})
+
+            found.save_blocks(
+                0,
+                "a.pdf",
+                [[block("Text", "<p>strona 1</p>")], [block("Text", "<p>strona 2</p>")]],
+                complete=True,
+                html="<html>a</html>",
+            )
+            found.mark_status(1, "error", error="uszkodzony plik")
+            manifest = json.loads((root / ".skanllm-session" / "session.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["completed_files"], 1)
+            self.assertEqual(manifest["completed_pages"], 2)
+            self.assertEqual(manifest["next"]["name"], "b.pdf")
+            self.assertEqual(manifest["documents"][1]["status"], "error")
+            self.assertEqual(manifest["documents"][1]["error"], "uszkodzony plik")
+
     def test_incremental_blocks_checkpoint_loads_and_consolidates(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

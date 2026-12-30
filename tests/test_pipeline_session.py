@@ -574,9 +574,17 @@ class PipelineResumeTests(unittest.TestCase):
             done_events = [event for event in events if event["type"] == "file-done"]
             start = next(event for event in events if event["type"] == "start")
             self.assertEqual(start["total_pages"], 2)
+            self.assertEqual(start["queue_elapsed_seconds"], 0.0)
             self.assertTrue(page_events)
             self.assertIn("queue_eta_seconds", page_events[0])
+            self.assertIn("queue_elapsed_seconds", page_events[0])
+            self.assertIn("queue_pages_per_second", page_events[0])
+            self.assertIn("queue_pages_done", page_events[0])
+            self.assertEqual(page_events[0]["queue_pages_total"], 2)
             self.assertEqual(done_events[-1]["queue_eta_seconds"], 0)
+            self.assertEqual(done_events[-1]["queue_pages_done"], 2)
+            self.assertEqual(done_events[-1]["queue_pages_total"], 2)
+            self.assertIn("queue_elapsed_seconds", done_events[-1])
 
     def test_queue_eta_uses_upfront_page_inventory_and_page_throughput(self):
         self.assertEqual(pipeline.queue_page_counts([Path("a.png"), Path("b.jpg")]), [1, 1])
@@ -610,6 +618,28 @@ class PipelineResumeTests(unittest.TestCase):
         self.assertEqual(queue.finish_file(0, now=3.0), 7.0)
         self.assertEqual(queue.finish_file(1, counted=False, now=3.0), 5.0)
         self.assertEqual(queue.finish_file(2, counted=False, now=3.0), 0.0)
+
+    def test_queue_eta_uses_average_speed_of_last_50_pages(self):
+        queue = pipeline.QueueEta([100])
+        queue.start_file(0, 0.0)
+        self.assertAlmostEqual(queue.page_progress(0, 40, now=40.0), 60.0)
+        eta = None
+        for page in range(41, 61):
+            eta = queue.page_progress(0, page, now=40.0 + (page - 40) * 5.0)
+        self.assertAlmostEqual(queue.rolling_speed(now=140.0), 50.0 / 130.0, places=6)
+        self.assertAlmostEqual(eta, 104.0, places=4)
+        self.assertEqual(queue.pages_done(), 60)
+        self.assertEqual(queue.pages_done() / queue.total_pages, 0.6)
+
+    def test_queue_eta_excludes_paused_time(self):
+        queue = pipeline.QueueEta([10])
+        queue.start_file(0, 0.0)
+        self.assertAlmostEqual(queue.page_progress(0, 5, now=5.0), 5.0)
+        queue.pause(now=5.0)
+        self.assertAlmostEqual(queue.active_elapsed(now=50.0), 5.0)
+        queue.resume(now=65.0)
+        self.assertAlmostEqual(queue.active_elapsed(now=70.0), 10.0)
+        self.assertAlmostEqual(queue.page_progress(0, 6, now=66.0), 4.0)
 
     def test_editor_waits_until_the_previous_server_leaves_memory(self):
         answers = iter([(True, ["surya"]), (True, ["surya"]), (False, [])])
@@ -750,6 +780,60 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIn("strona 1", (root / "clean OCR" / "a.html").read_text(encoding="utf-8"))
             self.assertIn("strona 2", (root / "clean OCR" / "a.html").read_text(encoding="utf-8"))
             self.assertIn("strona 2", (root / "clean OCR" / "b.html").read_text(encoding="utf-8"))
+            self.assertFalse((root / ".skanllm-session").exists())
+
+    def test_page_queue_resume_uses_saved_inventory_without_counting_pages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="wynik", engine="surya", dpi=192)
+            session.start()
+            session.add_input(0, "a.pdf", b"%PDF-a")
+            session.add_input(1, "b.pdf", b"%PDF-b")
+            session.plan(
+                [
+                    {"index": 0, "name": "a.pdf", "total_pages": 2},
+                    {"index": 1, "name": "b.pdf", "total_pages": 1},
+                ]
+            )
+            session.save_blocks(0, "a.pdf", [[page_block("strona 1")]], complete=False)
+            calls = []
+
+            def recognize(images_arg, recognizer, chunk, progress, on_pages=None, should_stop=None):
+                calls.append(len(images_arg))
+                return SimpleNamespace(blocks=[[page_block("strona 2")] for _ in images_arg])
+
+            with (
+                patch(
+                    "skanllm_core.pipeline.queue_page_counts",
+                    side_effect=AssertionError("resume must not recount pages"),
+                ),
+                patch(
+                    "skanllm_core.pipeline.page_count",
+                    side_effect=AssertionError("resume must not count pages"),
+                ),
+                patch.object(
+                    OcrSession,
+                    "inputs",
+                    side_effect=AssertionError("resume must not read all input bytes"),
+                ),
+            ):
+                payload = self.run_pipeline(
+                    root,
+                    resume=True,
+                    total_images=1,
+                    start=1,
+                    uploads=[("ignored.pdf", b"%PDF-ignored")],
+                    parallel=4,
+                    recognize=recognize,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(payload["files"], ["a.pdf", "b.pdf"])
+            self.assertEqual(calls, [1, 1])
+            self.assertIn("strona 1", (root / "clean OCR" / "a.html").read_text(encoding="utf-8"))
+            self.assertIn("strona 2", (root / "clean OCR" / "a.html").read_text(encoding="utf-8"))
+            self.assertIn("strona 2", (root / "clean OCR" / "b.html").read_text(encoding="utf-8"))
+            self.assertFalse((root / "clean OCR" / "ignored.html").exists())
             self.assertFalse((root / ".skanllm-session").exists())
 
     def test_page_queue_pause_keeps_checkpoint_and_resume_finishes(self):

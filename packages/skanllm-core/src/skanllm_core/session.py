@@ -120,7 +120,7 @@ class OcrSession:
             return None
         session = cls(root.parent, source=str(data.get("source", "")), engine=str(data.get("engine", "")), dpi=int(data.get("dpi", 0) or 0))
         session.files = [item for item in data.get("files", []) if isinstance(item, dict)]
-        if not any(int(item.get("pages", 0) or 0) for item in session.files):
+        if not session.files:
             return None
         return session
 
@@ -187,7 +187,7 @@ class OcrSession:
         self.root.mkdir(parents=True, exist_ok=True)
         entry = next((item for item in self.files if item.get("index") == index), None)
         if entry is None:
-            entry = {"index": index, "name": name, "pages": 0, "complete": False}
+            entry = {"index": index, "name": name, "pages": 0, "complete": False, "status": "pending"}
             self.files.append(entry)
             self.files.sort(key=lambda item: int(item.get("index", 0)))
         if isinstance(data, (str, Path)):
@@ -225,6 +225,133 @@ class OcrSession:
                 result.append((str(item.get("name", path.name)), path.read_bytes()))
         return result
 
+    def input_sources(self) -> list[tuple[str, Path]]:
+        """Input paths already stored in the session, without reading their bytes."""
+
+        result: list[tuple[str, Path]] = []
+        for item in sorted(self.files, key=lambda item: int(item.get("index", 0))):
+            name = str(item.get("name", ""))
+            if item.get("input_path"):
+                result.append((name or Path(str(item["input_path"])).name, Path(str(item["input_path"]))))
+            elif item.get("input"):
+                result.append((name or Path(str(item["input"])).name, self.root / str(item["input"])))
+            else:
+                return []
+        return result
+
+    def plan(self, documents: list[dict]) -> None:
+        """Persist the fixed document/page inventory before OCR starts."""
+
+        for document in documents:
+            index = int(document["index"])
+            name = str(document["name"])
+            total = max(1, int(document["total_pages"]))
+            entry = self.entry(index)
+            if entry is None:
+                entry = {"index": index, "name": name, "pages": 0, "complete": False, "status": "pending"}
+                self.files.append(entry)
+            entry["name"] = name
+            entry["total_pages"] = total
+            pages = max(0, min(int(entry.get("pages", 0) or 0), total))
+            entry["pages"] = pages
+            if entry.get("complete"):
+                entry["status"] = "done"
+                entry.pop("error", None)
+            else:
+                entry["status"] = "in_progress" if pages else "pending"
+                entry.pop("error", None)
+        self.files.sort(key=lambda item: int(item.get("index", 0)))
+        self._write()
+
+    def planned_documents(self) -> list[dict] | None:
+        """The saved inventory, or None for an old checkpoint without page counts."""
+
+        entries = sorted(self.files, key=lambda item: int(item.get("index", 0)))
+        if not entries:
+            return None
+        documents = []
+        for entry in entries:
+            try:
+                total = int(entry.get("total_pages", 0) or 0)
+            except (TypeError, ValueError):
+                return None
+            if total <= 0:
+                return None
+            documents.append(
+                {
+                    "index": int(entry.get("index", 0) or 0),
+                    "name": str(entry.get("name", "")),
+                    "total_pages": total,
+                    "pages_done": min(int(entry.get("pages", 0) or 0), total),
+                    "complete": bool(entry.get("complete")),
+                }
+            )
+        return documents
+
+    def mark_status(self, index: int, status: str, *, error: BaseException | str | None = None) -> None:
+        entry = self.entry(index)
+        if entry is None:
+            return
+        entry["status"] = str(status)
+        if error is not None:
+            entry["error"] = str(error)
+        elif status in {"pending", "in_progress", "done"}:
+            entry.pop("error", None)
+        self._write()
+
+    def progress(self) -> dict:
+        entries = sorted(self.files, key=lambda item: int(item.get("index", 0)))
+        documents = []
+        total_pages = 0
+        completed_pages = 0
+        completed_files = 0
+        next_document = None
+        for entry in entries:
+            index = int(entry.get("index", 0) or 0)
+            name = str(entry.get("name", "") or f"dokument-{index}")
+            try:
+                total = int(entry.get("total_pages", 0) or 0)
+            except (TypeError, ValueError):
+                total = 0
+            pages = int(entry.get("pages", 0) or 0)
+            if total <= 0:
+                total = pages
+            done = max(0, min(pages, total)) if total > 0 else pages
+            complete = bool(entry.get("complete"))
+            status = str(entry.get("status") or ("done" if complete else "in_progress" if done else "pending"))
+            total_pages += total
+            if complete:
+                completed_files += 1
+                completed_pages += total if total > 0 else done
+            else:
+                completed_pages += done
+            document = {
+                "index": index,
+                "name": name,
+                "total_pages": total,
+                "pages_done": done,
+                "complete": complete,
+                "status": status,
+            }
+            if entry.get("error"):
+                document["error"] = str(entry["error"])
+            documents.append(document)
+            if next_document is None and not complete:
+                next_document = {
+                    "index": index,
+                    "name": name,
+                    "page": done,
+                    "total_pages": total,
+                }
+        return {
+            "total_files": len(entries),
+            "total_pages": total_pages,
+            "completed_files": completed_files,
+            "completed_pages": completed_pages,
+            "next": next_document,
+            "documents": documents,
+        }
+
     def entry(self, index: int) -> dict | None:
         return next((item for item in self.files if item.get("index") == index), None)
 
@@ -260,7 +387,15 @@ class OcrSession:
             if str(part) != filename:
                 (self.root / str(part)).unlink(missing_ok=True)
         entry.pop("block_parts", None)
-        entry.update({"name": name, "blocks": filename, "pages": len(pages), "complete": bool(complete)})
+        entry.update({
+            "name": name,
+            "blocks": filename,
+            "pages": len(pages),
+            "complete": bool(complete),
+            "status": "done" if complete else ("in_progress" if pages else "pending"),
+        })
+        if complete:
+            entry.pop("error", None)
         if html:
             return self.save(index, name, html, pages=len(pages), complete=complete)
         self._write()
@@ -295,6 +430,7 @@ class OcrSession:
                 "block_parts": parts,
                 "pages": start + len(pages),
                 "complete": False,
+                "status": "in_progress",
             }
         )
         self._write()
@@ -329,7 +465,15 @@ class OcrSession:
             if str(part) != filename:
                 (self.root / str(part)).unlink(missing_ok=True)
         entry.pop("markdown_parts", None)
-        entry.update({"name": name, "markdown": filename, "pages": len(pages), "complete": bool(complete)})
+        entry.update({
+            "name": name,
+            "markdown": filename,
+            "pages": len(pages),
+            "complete": bool(complete),
+            "status": "done" if complete else ("in_progress" if pages else "pending"),
+        })
+        if complete:
+            entry.pop("error", None)
         self._write()
 
     def append_markdown(self, index: int, name: str, pages: list[str]) -> Path | None:
@@ -363,6 +507,7 @@ class OcrSession:
                 "markdown_parts": parts,
                 "pages": start + len(pages),
                 "complete": False,
+                "status": "in_progress",
             }
         )
         self._write()
@@ -445,7 +590,15 @@ class OcrSession:
             entry = {"index": index, "name": name}
             self.files.append(entry)
             self.files.sort(key=lambda item: int(item.get("index", 0)))
-        entry.update({"name": name, "html": filename, "pages": int(pages), "complete": bool(complete)})
+        entry.update({
+            "name": name,
+            "html": filename,
+            "pages": int(pages),
+            "complete": bool(complete),
+            "status": "done" if complete else ("in_progress" if pages else "pending"),
+        })
+        if complete:
+            entry.pop("error", None)
         self._write()
         return target
 
@@ -488,13 +641,15 @@ class OcrSession:
         self.files = []
 
     def _payload(self, *, finished: bool = False) -> dict:
+        progress = self.progress()
         return {
-            "version": 2,
+            "version": 3,
             "finished": bool(finished),
             "updated": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "source": self.source,
             "engine": self.engine,
             "dpi": self.dpi,
+            **progress,
             "files": self.files,
         }
 
