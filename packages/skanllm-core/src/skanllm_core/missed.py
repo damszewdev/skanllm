@@ -101,15 +101,23 @@ def update_repair(
     return len(before - after)
 
 
-def write_missed_pages(output_dir: Path | str, documents: list[ExportDocument]) -> list[Path]:
+def write_missed_pages(
+    output_dir: Path | str,
+    documents: list[ExportDocument],
+    *,
+    preserve_existing: bool = False,
+) -> list[Path]:
     """Write JPEG previews of every missed page into ``missed pages/``.
 
     The folder is recreated on every run so stale images from an earlier run
-    never linger.  It is removed when no pages are missed.
+    never linger. With ``preserve_existing`` (used while some completed
+    documents are still lazy), old previews are kept and only new ones are
+    added.
     """
 
     root = missed_root(output_dir)
-    shutil.rmtree(root, ignore_errors=True)
+    if not preserve_existing:
+        shutil.rmtree(root, ignore_errors=True)
     written: list[Path] = []
     used: set[str] = set()
     for document in documents:
@@ -134,6 +142,8 @@ def write_missed_pages(output_dir: Path | str, documents: list[ExportDocument]) 
             preview.thumbnail(MISSED_IMAGE_SIZE, Image.Resampling.LANCZOS)
             preview.save(target, format="JPEG", quality=MISSED_IMAGE_QUALITY, optimize=True)
             written.append(target)
+    if preserve_existing and root.exists():
+        return sorted(root.glob("*.jpg"))
     if not written:
         shutil.rmtree(root, ignore_errors=True)
     return written

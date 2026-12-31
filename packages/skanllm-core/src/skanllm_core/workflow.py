@@ -75,6 +75,9 @@ def save(
                 "raw_text_pages": document.raw_text_pages,
             }
         )
+        release = getattr(document, "release", None)
+        if callable(release):
+            release()
     payload = {
         "stage": stage,
         "format": output_format,

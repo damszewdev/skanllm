@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from html import escape
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Iterable
+from typing import Callable, Iterable
 from urllib.request import Request, urlopen
 
 from bs4 import BeautifulSoup, NavigableString
@@ -68,6 +68,54 @@ class ExportDocument:
     source: Path | None = None
     source_dpi: int = 192
     raw_text_pages: list[str] | None = None
+
+
+class LazyExportDocument:
+    """Reference to a finished session document, loaded only when actually needed."""
+
+    is_deferred = True
+
+    def __init__(self, loader: Callable[[], ExportDocument], name: str, metadata: DocumentMetadata | None = None):
+        object.__setattr__(self, "_loader", loader)
+        object.__setattr__(self, "_resolved", None)
+        object.__setattr__(self, "_overrides", {"metadata": metadata} if metadata is not None else {})
+        object.__setattr__(self, "name", name)
+
+    def resolve(self) -> ExportDocument:
+        resolved = object.__getattribute__(self, "_resolved")
+        if resolved is None:
+            resolved = object.__getattribute__(self, "_loader")()
+            name = object.__getattribute__(self, "name")
+            if resolved.name != name:
+                resolved.name = name
+            for key, value in object.__getattribute__(self, "_overrides").items():
+                setattr(resolved, key, value)
+            object.__setattr__(self, "_resolved", resolved)
+        return resolved
+
+    def release(self) -> None:
+        object.__setattr__(self, "_resolved", None)
+
+    def __getattr__(self, name: str):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        overrides = object.__getattribute__(self, "_overrides")
+        if name in overrides:
+            return overrides[name]
+        return getattr(self.resolve(), name)
+
+    def __setattr__(self, name: str, value) -> None:
+        if name in {"_loader", "_resolved", "_overrides", "name"} or name.startswith("_"):
+            object.__setattr__(self, name, value)
+            return
+        resolved = object.__getattribute__(self, "_resolved")
+        if resolved is None and name == "metadata":
+            object.__getattribute__(self, "_overrides")[name] = value
+            return
+        if resolved is not None:
+            setattr(resolved, name, value)
+        else:
+            setattr(self.resolve(), name, value)
 
 
 @dataclass(frozen=True)

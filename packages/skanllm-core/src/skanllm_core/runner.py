@@ -166,6 +166,9 @@ def export_stage(
         state.paths_out.append(
             export_bundle([document], config.output_dir, config.output_format, stem, **options)
         )
+        release = getattr(document, "release", None)
+        if callable(release):
+            release()
 
 
 def run(

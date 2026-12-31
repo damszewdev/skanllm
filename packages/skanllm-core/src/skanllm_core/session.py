@@ -97,6 +97,8 @@ class OcrSession:
         self.engine = engine
         self.dpi = dpi
         self.files: list[dict] = []
+        self._entries: dict[int, dict] = {}
+        self._archived_root: Path | None = None
 
     @classmethod
     def open(cls, path: Path) -> "OcrSession | None":
@@ -122,6 +124,7 @@ class OcrSession:
         session.files = [item for item in data.get("files", []) if isinstance(item, dict)]
         if not session.files:
             return None
+        session._rebuild_entries()
         return session
 
     def start(self) -> None:
@@ -151,8 +154,19 @@ class OcrSession:
             self.root.rename(target)
         except OSError:
             return None
+        self._archived_root = target
         self.files = []
+        self._entries = {}
         return target
+
+    def read_root(self) -> Path:
+        """Where checkpoint data currently lives, including after archive()."""
+
+        if self.root.exists():
+            return self.root
+        if self._archived_root is not None and self._archived_root.exists():
+            return self._archived_root
+        return self.root
 
     @classmethod
     def archives(cls, output_dir: Path) -> list[Path]:
@@ -179,6 +193,7 @@ class OcrSession:
         session = cls(root.parent, source=str(data.get("source", "")), engine=str(data.get("engine", "")), dpi=int(data.get("dpi", 0) or 0))
         session.root = root
         session.files = [item for item in data.get("files", []) if isinstance(item, dict)]
+        session._rebuild_entries()
         return session
 
     def add_input(self, index: int, name: str, data: bytes | Path) -> str:
@@ -188,8 +203,7 @@ class OcrSession:
         entry = next((item for item in self.files if item.get("index") == index), None)
         if entry is None:
             entry = {"index": index, "name": name, "pages": 0, "complete": False, "status": "pending"}
-            self.files.append(entry)
-            self.files.sort(key=lambda item: int(item.get("index", 0)))
+            self._append_entry(entry)
         if isinstance(data, (str, Path)):
             source = Path(data).expanduser().resolve()
             if not source.is_file() or not source.stat().st_size:
@@ -228,16 +242,30 @@ class OcrSession:
     def input_sources(self) -> list[tuple[str, Path]]:
         """Input paths already stored in the session, without reading their bytes."""
 
+        root = self.read_root()
         result: list[tuple[str, Path]] = []
         for item in sorted(self.files, key=lambda item: int(item.get("index", 0))):
             name = str(item.get("name", ""))
-            if item.get("input_path"):
-                result.append((name or Path(str(item["input_path"])).name, Path(str(item["input_path"]))))
-            elif item.get("input"):
-                result.append((name or Path(str(item["input"])).name, self.root / str(item["input"])))
-            else:
+            path = self.input_source_entry(item, root=root)
+            if path is None:
                 return []
+            result.append((name or path.name, path))
         return result
+
+    @staticmethod
+    def input_source_entry(entry: dict, *, root: Path | None = None) -> Path | None:
+        if entry.get("input_path"):
+            return Path(str(entry["input_path"]))
+        if entry.get("input"):
+            base = root if root is not None else None
+            if base is None:
+                return None
+            return Path(base) / str(entry["input"])
+        return None
+
+    def snapshot(self, index: int) -> dict:
+        entry = self.entry(index)
+        return dict(entry) if entry is not None else {}
 
     def plan(self, documents: list[dict]) -> None:
         """Persist the fixed document/page inventory before OCR starts."""
@@ -249,7 +277,7 @@ class OcrSession:
             entry = self.entry(index)
             if entry is None:
                 entry = {"index": index, "name": name, "pages": 0, "complete": False, "status": "pending"}
-                self.files.append(entry)
+                self._append_entry(entry)
             entry["name"] = name
             entry["total_pages"] = total
             pages = max(0, min(int(entry.get("pages", 0) or 0), total))
@@ -352,8 +380,16 @@ class OcrSession:
             "documents": documents,
         }
 
+    def _rebuild_entries(self) -> None:
+        self._entries = {int(item.get("index", 0) or 0): item for item in self.files}
+
+    def _append_entry(self, entry: dict) -> None:
+        self.files.append(entry)
+        self.files.sort(key=lambda item: int(item.get("index", 0)))
+        self._entries[int(entry.get("index", 0) or 0)] = entry
+
     def entry(self, index: int) -> dict | None:
-        return next((item for item in self.files if item.get("index") == index), None)
+        return self._entries.get(int(index))
 
     def pages_done(self, index: int) -> int:
         entry = self.entry(index)
@@ -381,8 +417,7 @@ class OcrSession:
         entry = self.entry(index)
         if entry is None:
             entry = {"index": index, "name": name}
-            self.files.append(entry)
-            self.files.sort(key=lambda item: int(item.get("index", 0)))
+            self._append_entry(entry)
         for part in entry.get("block_parts", []) or []:
             if str(part) != filename:
                 (self.root / str(part)).unlink(missing_ok=True)
@@ -410,8 +445,7 @@ class OcrSession:
         entry = self.entry(index)
         if entry is None:
             entry = {"index": index, "name": name, "pages": 0}
-            self.files.append(entry)
-            self.files.sort(key=lambda item: int(item.get("index", 0)))
+            self._append_entry(entry)
         start = int(entry.get("pages", 0) or 0)
         filename = f"blocks-{index:04d}-{start:06d}.json"
         target = self.root / filename
@@ -436,18 +470,22 @@ class OcrSession:
         self._write()
         return target
 
-    def load_blocks(self, index: int) -> list[list]:
-        entry = self.entry(index)
+    def load_blocks_entry(self, entry: dict) -> list[list]:
         if not entry or not entry.get("blocks"):
             return []
+        root = self.read_root()
         parts = entry.get("block_parts") or [str(entry["blocks"])]
         pages: list[list] = []
         try:
             for part in parts:
-                pages.extend(self._read_blocks_file(self.root / str(part)))
+                pages.extend(self._read_blocks_file(root / str(part)))
         except (OSError, ValueError):
             return []
         return pages
+
+    def load_blocks(self, index: int) -> list[list]:
+        entry = self.entry(index)
+        return self.load_blocks_entry(entry) if entry else []
 
     def save_markdown(self, index: int, name: str, pages: list[str], *, complete: bool) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -459,8 +497,7 @@ class OcrSession:
         entry = self.entry(index)
         if entry is None:
             entry = {"index": index, "name": name}
-            self.files.append(entry)
-            self.files.sort(key=lambda item: int(item.get("index", 0)))
+            self._append_entry(entry)
         for part in entry.get("markdown_parts", []) or []:
             if str(part) != filename:
                 (self.root / str(part)).unlink(missing_ok=True)
@@ -485,8 +522,7 @@ class OcrSession:
         entry = self.entry(index)
         if entry is None:
             entry = {"index": index, "name": name, "pages": 0}
-            self.files.append(entry)
-            self.files.sort(key=lambda item: int(item.get("index", 0)))
+            self._append_entry(entry)
         start = int(entry.get("pages", 0) or 0)
         filename = f"markdown-{index:04d}-{start:06d}.json"
         target = self.root / filename
@@ -513,19 +549,23 @@ class OcrSession:
         self._write()
         return target
 
-    def load_markdown(self, index: int) -> list[str]:
-        entry = self.entry(index)
+    def load_markdown_entry(self, entry: dict) -> list[str]:
         if not entry or not entry.get("markdown"):
             return []
+        root = self.read_root()
         parts = entry.get("markdown_parts") or [str(entry["markdown"])]
         pages: list[str] = []
         try:
             for part in parts:
-                data = json.loads((self.root / str(part)).read_text(encoding="utf-8"))
+                data = json.loads((root / str(part)).read_text(encoding="utf-8"))
                 pages.extend(str(page) for page in data.get("pages", []))
         except (OSError, ValueError):
             return []
         return pages
+
+    def load_markdown(self, index: int) -> list[str]:
+        entry = self.entry(index)
+        return self.load_markdown_entry(entry) if entry else []
 
     def log(self, event: str, message: str = "", **fields) -> None:
         """Append one JSON line to the session log, flushed immediately."""
@@ -566,12 +606,29 @@ class OcrSession:
             entry["cover"] = target.name
             self._write()
 
-    def cover_path(self, index: int) -> Path | None:
-        entry = self.entry(index)
+    def cover_path_entry(self, entry: dict) -> Path | None:
         if not entry or not entry.get("cover"):
             return None
-        path = self.root / str(entry["cover"])
+        path = self.read_root() / str(entry["cover"])
         return path if path.is_file() else None
+
+    def cover_path(self, index: int) -> Path | None:
+        entry = self.entry(index)
+        return self.cover_path_entry(entry) if entry else None
+
+    def missed_pages(self, index: int) -> list[int] | None:
+        entry = self.entry(index)
+        if not entry or not isinstance(entry.get("missed_pages"), list):
+            return None
+        return [int(number) for number in entry.get("missed_pages") or []]
+
+    def set_missed_pages(self, index: int, pages: list[int], *, write: bool = False) -> None:
+        entry = self.entry(index)
+        if entry is None:
+            return
+        entry["missed_pages"] = [int(number) for number in pages]
+        if write:
+            self._write()
 
     def load_cover(self, index: int):
         path = self.cover_path(index)
@@ -595,8 +652,7 @@ class OcrSession:
         entry = self.entry(index)
         if entry is None:
             entry = {"index": index, "name": name}
-            self.files.append(entry)
-            self.files.sort(key=lambda item: int(item.get("index", 0)))
+            self._append_entry(entry)
         entry.update({
             "name": name,
             "html": filename,
@@ -611,8 +667,9 @@ class OcrSession:
 
     def html_paths(self) -> list[Path]:
         paths = []
+        root = self.read_root()
         for item in self.files:
-            path = self.root / str(item.get("html", ""))
+            path = root / str(item.get("html", ""))
             if path.is_file() and item.get("pages", 0):
                 paths.append(path)
         return paths

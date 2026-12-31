@@ -16,6 +16,7 @@ from skanllm_core import server as server_module
 from skanllm_core.engines import surya as surya_engine
 from skanllm_core.config import RunConfig
 from skanllm_core.export import ExportDocument, export_documents
+from skanllm_core.flow import document_markdown
 from skanllm_core.ocr import SURYA_MODEL, LayoutBlock, OCRResult
 from skanllm_core.session import OcrSession
 
@@ -803,6 +804,35 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIsNotNone(document.cover_path)
             self.assertTrue(Path(document.cover_path).is_file())
             self.assertIsNotNone(document_cover(None, [document]))
+
+    def test_resume_skip_does_not_read_pages_until_document_is_used(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="wynik", engine="surya", dpi=192)
+            session.start()
+            session.add_input(0, "skan.pdf", b"%PDF-fake")
+            session.plan([{"index": 0, "name": "skan.pdf", "total_pages": 1}])
+            session.save_blocks(0, "skan.pdf", [[page_block("strona 1")]], complete=True, html="<html>strona 1</html>")
+            captured = []
+            with (
+                patch.object(OcrSession, "load_blocks_entry", side_effect=AssertionError("blocks loaded eagerly")),
+                patch.object(OcrSession, "load_markdown_entry", side_effect=AssertionError("markdown loaded eagerly")),
+                patch.object(OcrSession, "cover_path_entry", side_effect=AssertionError("cover loaded eagerly")),
+            ):
+                payload = self.run_pipeline(
+                    root,
+                    resume=True,
+                    total_images=1,
+                    auto_edit=False,
+                    auto_export=False,
+                    retain=captured.extend,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(captured[0].name, "skan.pdf")
+            self.assertTrue(getattr(captured[0], "is_deferred", False))
+            self.assertIn("strona 1", document_markdown(captured[0].resolve()))
+            self.assertIsNotNone(captured[0].source)
 
     def test_resume_skip_loads_cover_lazily(self):
         from skanllm_core.export import document_cover

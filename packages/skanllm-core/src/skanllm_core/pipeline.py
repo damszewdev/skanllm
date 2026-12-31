@@ -36,6 +36,7 @@ from .errors import (
 from .export import (
     DocumentMetadata,
     ExportDocument,
+    LazyExportDocument,
     document_raw_text_pages,
     export_document,
     export_documents,
@@ -176,6 +177,8 @@ def _publish_clean_html(output_dir: Path | None, name: str, source: Path | str |
         return None
     target = clean_html_path(output_dir, safe_stem(name))
     try:
+        if target.is_file() and target.stat().st_size == source.stat().st_size and target.stat().st_mtime >= source.stat().st_mtime:
+            return target
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
     except OSError:
@@ -553,6 +556,12 @@ def _retry_missed_pages(
         export_doc = document["export"]
         name = document["name"]
         index = document["index"]
+        if getattr(export_doc, "is_deferred", False):
+            stored_missed = session.missed_pages(index) if session is not None else None
+            if not stored_missed:
+                continue
+            export_doc = export_doc.resolve()
+            document["export"] = export_doc
         pages_dir = _page_images_dir(output_dir, root, index, name)
         for round_number in range(1, MISSED_OCR_LOOPS + 1):
             retryable = retryable_missed_pages(export_doc)
@@ -642,6 +651,7 @@ def _retry_missed_pages(
                             complete=True,
                             html=clean_ocr,
                         )
+                    session.set_missed_pages(index, missed_page_numbers(export_doc))
                     _publish_clean_html(output_dir, name, saved_html)
                     session.log("missed-done", f"uzupełniono {repaired} stron", file=name, index=index)
                 if progress:
@@ -830,6 +840,7 @@ def _ocr_uploads(
                     if cover_path is not None:
                         export_doc.cover = None
                         export_doc.cover_path = cover_path
+                    session.set_missed_pages(index, missed_page_numbers(export_doc))
                     session.log("file-done", "plik rozpoznany", file=name, index=index, pages=len(export_doc.pages) or len(export_doc.markdown_pages or []))
                 entry = {
                     "index": index,
@@ -843,6 +854,65 @@ def _ocr_uploads(
                     export_doc.pages = [(None, blocks) for _, blocks in export_doc.pages]
                 documents.append(entry)
                 return persisted
+
+            def lazy_completed_document(index: int, path: Path, name: str) -> LazyExportDocument:
+                session_ref = session
+                entry_snapshot = session_ref.snapshot(index) if session_ref is not None else {}
+                render_dpi = adapter.render_dpi(dpi)
+
+                def load() -> ExportDocument:
+                    if session_ref is None:
+                        return ExportDocument(name, [], metadata=metadata or DocumentMetadata(title=Path(name).stem, language=system_language()))
+                    read_root = session_ref.read_root()
+                    source_path = session_ref.input_source_entry(entry_snapshot, root=read_root)
+                    if source_path is None or not source_path.is_file():
+                        source_path = path
+                    cover_source = session_ref.cover_path_entry(entry_snapshot)
+                    cover_target = _persist_cover(
+                        source_cache,
+                        index,
+                        name,
+                        source_path=cover_source,
+                    )
+                    pages = session_ref.load_blocks_entry(entry_snapshot)
+                    markdown_pages = session_ref.load_markdown_entry(entry_snapshot)
+                    persisted = _persist_source(
+                        source_cache,
+                        root,
+                        index,
+                        source_path,
+                        name,
+                        session_root=read_root,
+                    )
+                    if markdown_pages:
+                        doc = ExportDocument(
+                            name,
+                            [],
+                            markdown_pages=markdown_pages,
+                            cover_path=cover_target,
+                            pdf_toc=pdf_toc(source_path),
+                            source=persisted,
+                            source_dpi=render_dpi,
+                        )
+                    else:
+                        doc = ExportDocument(
+                            name,
+                            [(None, page) for page in pages],
+                            layout=False,
+                            cover_path=cover_target,
+                            pdf_toc=pdf_toc(source_path),
+                            source=persisted,
+                            source_dpi=render_dpi,
+                        )
+                    doc.metadata = metadata or DocumentMetadata(title=Path(name).stem, language=system_language())
+                    doc.raw_text_pages = document_raw_text_pages(doc)
+                    return doc
+
+                return LazyExportDocument(
+                    load,
+                    name,
+                    metadata=metadata or DocumentMetadata(title=Path(name).stem, language=system_language()),
+                )
 
             def process_file(index: int, path: Path) -> dict:
                 try:
@@ -858,66 +928,19 @@ def _ocr_uploads(
                     if saved and saved.get("complete"):
                         if progress:
                             progress({"type": "file-loading", "index": index, "name": name})
-                        pages = session.load_blocks(index)
-                        markdown_pages = session.load_markdown(index)
-                        saved_cover = None
-                        saved_cover_path = None
-                        session_cover = session.cover_path(index)
-                        if session_cover is not None:
-                            saved_cover_path = _persist_cover(
-                                source_cache,
-                                index,
-                                name,
-                                source_path=session_cover,
-                            )
-                        repaired = 0
-                        if pages and repair_empty and adapter.repairs_empty:
-                            ctx = engines.FileContext(
-                                name=name,
-                                path=path,
-                                index=index,
-                                config=config,
-                                runtime=runtime,
-                                session=session,
-                                progress=progress,
-                                report=lambda *args: None,
-                                check_cancel=check_cancel,
-                                should_pause=should_pause,
-                                ensure_server=runtime.ensure_server,
-                                pages_dir=pages_dir,
-                                render_dpi=adapter.render_dpi(dpi),
-                            )
-                            try:
-                                pages, repaired = adapter.repair_saved_blocks(ctx, pages)
-                            except OcrUnavailable as error:
-                                if session is not None:
-                                    session.log("repair-skip", f"pominięto naprawę: {error}", file=name, index=index)
-                                if progress:
-                                    progress({"type": "flow-warning", "message": str(error)})
-                        if markdown_pages:
-                            export_doc = ExportDocument(name, [], markdown_pages=markdown_pages, cover=saved_cover, cover_path=saved_cover_path, pdf_toc=pdf_toc(path))
-                        else:
-                            export_doc = ExportDocument(name, [(None, page) for page in pages], layout=False, cover=saved_cover, cover_path=saved_cover_path, pdf_toc=pdf_toc(path))
-                        export_doc.metadata = metadata or DocumentMetadata(title=Path(name).stem, language=system_language())
-                        if repaired and session is not None:
-                            session.save_blocks(index, name, pages, complete=True, html=raw_html(export_doc))
+                        export_doc = lazy_completed_document(index, path, name)
                         saved_html = session.entry(index) or {}
-                        _publish_clean_html(
-                            output_dir,
-                            name,
-                            session.root / str(saved_html.get("html", "")) if saved_html.get("html") else None,
-                        )
-                        persisted = _persist_source(source_cache, root, index, path, name, session_root=session.root if session is not None else None)
-                        export_doc.source = persisted
-                        export_doc.source_dpi = adapter.render_dpi(dpi)
-                        export_doc.raw_text_pages = document_raw_text_pages(export_doc)
+                        html_name = str(saved_html.get("html", "") or "")
+                        if html_name:
+                            _publish_clean_html(output_dir, name, session.read_root() / html_name)
+                        source_path = session.input_source_entry(saved, root=session.read_root()) or path
                         documents.append(
                             {
                                 "index": index,
                                 "name": name,
-                                "markdown": document_markdown(export_doc) if not fix_flow else "",
+                                "markdown": "",
                                 "export": export_doc,
-                                "path": persisted,
+                                "path": source_path,
                             }
                         )
                         session.log("file-skip", "plik już rozpoznany", file=name, index=index)
@@ -1543,20 +1566,32 @@ def _ocr_uploads(
 
     gc.collect()
     export_data = [document["export"] for document in documents]
+    deferred_present = any(getattr(document, "is_deferred", False) for document in export_data)
     missed_paths: list[Path] = []
     if output_dir is not None:
-        missed_paths = write_missed_pages(output_dir, export_data)
+        visible_exports = (
+            [document for document in export_data if not getattr(document, "is_deferred", False)]
+            if deferred_present
+            else export_data
+        )
+        missed_paths = write_missed_pages(
+            output_dir,
+            visible_exports,
+            preserve_existing=deferred_present,
+        )
     if metadata is not None:
         for document in export_data:
             document.metadata = metadata
-    for document in documents:
-        document["markdown"] = document_markdown(document["export"])
+    if auto_export:
+        for document in documents:
+            document["markdown"] = document_markdown(document["export"])
     if fix_flow and export_data and auto_edit:
         if session is not None:
             session.log("fix-start", "poprawki po OCR", documents=len(export_data))
         edit_documents(export_data, config.replace(model=model), progress=progress)
-        for document in documents:
-            document["markdown"] = document_markdown(document["export"])
+        if auto_export:
+            for document in documents:
+                document["markdown"] = document_markdown(document["export"])
         if session is not None:
             session.log("fix-done", "poprawki po OCR zakończone", documents=len(export_data))
     if retain_exports:
@@ -1658,6 +1693,9 @@ def _ocr_uploads(
                 if document.get("images_stripped") and export_doc.pages:
                     export_doc.pages = [(None, blocks) for _, blocks in export_doc.pages]
                 _drop_page_cache(export_doc)
+                release = getattr(export_doc, "release", None)
+                if callable(release):
+                    release()
         payload["errors"] = errors
         finish_session()
         return payload
