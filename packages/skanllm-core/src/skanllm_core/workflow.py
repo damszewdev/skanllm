@@ -71,6 +71,7 @@ def save(
                 "path": path.name,
                 "source": str(document.source) if document.source is not None else None,
                 "source_dpi": document.source_dpi,
+                "cover_path": str(document.cover_path) if document.cover_path is not None else None,
                 "raw_text_pages": document.raw_text_pages,
             }
         )
@@ -111,6 +112,9 @@ def load(output_dir: Path) -> tuple[dict, list[ExportDocument]] | None:
         source = entry.get("source")
         if source:
             document.source = Path(str(source))
+        cover_path = entry.get("cover_path")
+        if cover_path and Path(str(cover_path)).is_file():
+            document.cover_path = Path(str(cover_path))
         try:
             document.source_dpi = int(entry.get("source_dpi") or document.source_dpi)
         except (TypeError, ValueError):

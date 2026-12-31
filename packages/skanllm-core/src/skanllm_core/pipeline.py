@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gc
+import os
 import secrets
 import shutil
 import threading
@@ -257,6 +258,43 @@ def export_bundle(
 
 def _page_images_dir(output_dir: Path | None, root: Path, index: int, name: str) -> Path:
     return page_images_dir(output_dir, root, index, safe_stem(name))
+
+
+def _persist_cover(
+    source_cache: Path,
+    index: int,
+    name: str,
+    *,
+    source_path: Path | None = None,
+    image=None,
+) -> Path | None:
+    """Persist a small cover thumbnail next to sources without keeping PIL images in RAM."""
+
+    target = source_cache / f"{index:04d}-{safe_stem(name)}.cover.jpg"
+    if target.is_file():
+        return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if source_path is not None:
+        source_path = Path(source_path)
+        if source_path.is_file():
+            try:
+                os.link(source_path, target)
+                return target
+            except OSError:
+                try:
+                    shutil.copyfile(source_path, target)
+                    return target
+                except OSError:
+                    pass
+    if image is not None:
+        try:
+            prepared = image.convert("RGB")
+            prepared.thumbnail((1200, 1200))
+            prepared.save(target, format="JPEG", quality=82, optimize=True)
+            return target
+        except OSError:
+            return None
+    return None
 
 
 def _persist_source(
@@ -765,10 +803,33 @@ def _ocr_uploads(
                         session.save_markdown(index, name, export_doc.markdown_pages or [], complete=True)
                         saved_html = session.save(index, name, clean_ocr, pages=len(export_doc.markdown_pages or []), complete=True)
                     _publish_clean_html(output_dir, name, saved_html)
+                    cover_path = None
                     if export_doc.cover is not None:
                         session.save_cover(index, export_doc.cover)
+                        cover_path = _persist_cover(
+                            source_cache,
+                            index,
+                            name,
+                            source_path=session.cover_path(index),
+                        )
                     elif export_doc.pages and export_doc.pages[0][0] is not None:
                         session.save_cover(index, export_doc.pages[0][0])
+                        cover_path = _persist_cover(
+                            source_cache,
+                            index,
+                            name,
+                            source_path=session.cover_path(index),
+                        )
+                    elif export_doc.cover_path is not None:
+                        cover_path = _persist_cover(
+                            source_cache,
+                            index,
+                            name,
+                            source_path=Path(export_doc.cover_path),
+                        )
+                    if cover_path is not None:
+                        export_doc.cover = None
+                        export_doc.cover_path = cover_path
                     session.log("file-done", "plik rozpoznany", file=name, index=index, pages=len(export_doc.pages) or len(export_doc.markdown_pages or []))
                 entry = {
                     "index": index,
@@ -799,7 +860,16 @@ def _ocr_uploads(
                             progress({"type": "file-loading", "index": index, "name": name})
                         pages = session.load_blocks(index)
                         markdown_pages = session.load_markdown(index)
-                        saved_cover = session.load_cover(index)
+                        saved_cover = None
+                        saved_cover_path = None
+                        session_cover = session.cover_path(index)
+                        if session_cover is not None:
+                            saved_cover_path = _persist_cover(
+                                source_cache,
+                                index,
+                                name,
+                                source_path=session_cover,
+                            )
                         repaired = 0
                         if pages and repair_empty and adapter.repairs_empty:
                             ctx = engines.FileContext(
@@ -825,9 +895,9 @@ def _ocr_uploads(
                                 if progress:
                                     progress({"type": "flow-warning", "message": str(error)})
                         if markdown_pages:
-                            export_doc = ExportDocument(name, [], markdown_pages=markdown_pages, cover=saved_cover, pdf_toc=pdf_toc(path))
+                            export_doc = ExportDocument(name, [], markdown_pages=markdown_pages, cover=saved_cover, cover_path=saved_cover_path, pdf_toc=pdf_toc(path))
                         else:
-                            export_doc = ExportDocument(name, [(None, page) for page in pages], layout=False, cover=saved_cover, pdf_toc=pdf_toc(path))
+                            export_doc = ExportDocument(name, [(None, page) for page in pages], layout=False, cover=saved_cover, cover_path=saved_cover_path, pdf_toc=pdf_toc(path))
                         export_doc.metadata = metadata or DocumentMetadata(title=Path(name).stem, language=system_language())
                         if repaired and session is not None:
                             session.save_blocks(index, name, pages, complete=True, html=raw_html(export_doc))
@@ -1117,9 +1187,10 @@ def _ocr_uploads(
                     total = state["total"]
                     results = state["results"]
                     cover = state["cover"]
+                    cover_path = None
                     if cover is None and session is not None:
-                        cover = session.load_cover(index)
-                    if cover is None and total:
+                        cover_path = session.cover_path(index)
+                    if cover is None and cover_path is None and total:
                         try:
                             cover = adapter.load_page(path, state["render_dpi"], 0)
                         except Exception:
@@ -1139,6 +1210,7 @@ def _ocr_uploads(
                                 [(None, blocks) for blocks in blocks_pages],
                                 layout=False,
                                 cover=cover,
+                                cover_path=cover_path,
                                 pdf_toc=pdf_toc(path),
                                 source=path,
                                 source_dpi=state["render_dpi"],
@@ -1172,6 +1244,7 @@ def _ocr_uploads(
                                 page_images=page_images,
                                 layout=True,
                                 cover=cover,
+                                cover_path=cover_path,
                                 pdf_toc=pdf_toc(path),
                                 source=path,
                                 source_dpi=state["render_dpi"],
@@ -1184,6 +1257,7 @@ def _ocr_uploads(
                             [],
                             markdown_pages=markdown_pages,
                             cover=cover,
+                            cover_path=cover_path,
                             pdf_toc=pdf_toc(path),
                             source=path,
                             source_dpi=state["render_dpi"],

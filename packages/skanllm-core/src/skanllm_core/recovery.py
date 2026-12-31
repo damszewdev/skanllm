@@ -90,11 +90,11 @@ def build_document(artifact: Artifact) -> ExportDocument:
     if session is None:
         raise ValueError(f"Nie mogę otworzyć checkpointu: {artifact.root}")
     markdown_pages = session.load_markdown(artifact.index)
-    cover = session.load_cover(artifact.index)
+    cover_path = session.cover_path(artifact.index)
     if markdown_pages:
-        return ExportDocument(artifact.name, [], markdown_pages=markdown_pages, cover=cover)
+        return ExportDocument(artifact.name, [], markdown_pages=markdown_pages, cover_path=cover_path)
     pages = session.load_blocks(artifact.index)
-    return ExportDocument(artifact.name, [(None, blocks) for blocks in pages], layout=False, cover=cover)
+    return ExportDocument(artifact.name, [(None, blocks) for blocks in pages], layout=False, cover_path=cover_path)
 
 
 def restore(artifacts: list[Artifact], output_dir: Path, output_format: str = "html") -> list[Path]:

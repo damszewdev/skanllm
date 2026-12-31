@@ -782,6 +782,60 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIn("strona 2", (root / "clean OCR" / "b.html").read_text(encoding="utf-8"))
             self.assertFalse((root / ".skanllm-session").exists())
 
+    def test_completed_documents_keep_cover_path_not_cover_image(self):
+        from skanllm_core.export import document_cover
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            captured = []
+            payload = self.run_pipeline(
+                root,
+                resume=False,
+                total_images=1,
+                auto_edit=False,
+                auto_export=False,
+                retain=captured.extend,
+            )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            document = captured[0]
+            self.assertIsNone(document.cover)
+            self.assertIsNotNone(document.cover_path)
+            self.assertTrue(Path(document.cover_path).is_file())
+            self.assertIsNotNone(document_cover(None, [document]))
+
+    def test_resume_skip_loads_cover_lazily(self):
+        from skanllm_core.export import document_cover
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="wynik", engine="surya", dpi=192)
+            session.start()
+            session.add_input(0, "skan.pdf", b"%PDF-fake")
+            session.plan([{"index": 0, "name": "skan.pdf", "total_pages": 1}])
+            session.save_blocks(0, "skan.pdf", [[page_block("strona 1")]], complete=True, html="<html>strona 1</html>")
+            session.save_cover(0, Image.new("RGB", (300, 400), "white"))
+            captured = []
+            with patch.object(
+                OcrSession,
+                "load_cover",
+                side_effect=AssertionError("resume should not decode covers eagerly"),
+            ):
+                payload = self.run_pipeline(
+                    root,
+                    resume=True,
+                    total_images=1,
+                    auto_edit=False,
+                    auto_export=False,
+                    retain=captured.extend,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            document = captured[0]
+            self.assertIsNone(document.cover)
+            self.assertTrue(Path(document.cover_path).is_file())
+            self.assertIsNotNone(document_cover(None, [document]))
+
     def test_page_queue_resume_uses_saved_inventory_without_counting_pages(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -566,14 +566,21 @@ class OcrSession:
             entry["cover"] = target.name
             self._write()
 
-    def load_cover(self, index: int):
+    def cover_path(self, index: int) -> Path | None:
         entry = self.entry(index)
         if not entry or not entry.get("cover"):
+            return None
+        path = self.root / str(entry["cover"])
+        return path if path.is_file() else None
+
+    def load_cover(self, index: int):
+        path = self.cover_path(index)
+        if path is None:
             return None
         from PIL import Image
 
         try:
-            with Image.open(self.root / str(entry["cover"])) as image:
+            with Image.open(path) as image:
                 return image.convert("RGB")
         except OSError:
             return None

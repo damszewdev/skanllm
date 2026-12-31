@@ -63,6 +63,7 @@ class ExportDocument:
     pdf_toc: list["TocEntry"] | None = None
     metadata: DocumentMetadata | None = None
     cover: Image.Image | None = None
+    cover_path: Path | None = None
     page_images: list[Path] | None = None
     source: Path | None = None
     source_dpi: int = 192
@@ -682,8 +683,16 @@ def document_cover(metadata: DocumentMetadata | None, documents: Iterable["Expor
         if pages and pages[0][0] is not None:
             return pages[0][0]
     for document in documents:
-        if getattr(document, "cover", None) is not None:
-            return document.cover
+        cover = getattr(document, "cover", None)
+        if cover is not None:
+            return cover
+        cover_path = getattr(document, "cover_path", None)
+        if cover_path:
+            try:
+                with Image.open(Path(cover_path)) as opened:
+                    return opened.convert("RGB")
+            except OSError:
+                pass
     return None
 
 
