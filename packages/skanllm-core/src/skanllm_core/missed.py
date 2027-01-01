@@ -21,6 +21,21 @@ MISSED_IMAGE_SIZE = (1600, 1600)
 MISSED_IMAGE_QUALITY = 85
 
 
+def _block_has_error(block) -> bool:
+    if getattr(block, "skipped", False):
+        return False
+    if getattr(block, "error", False):
+        return True
+    html = str(getattr(block, "html", "") or "")
+    return 'class="ocr-error"' in html or "Błąd rozpoznawania tego bloku." in html
+
+
+def page_has_error(blocks: list) -> bool:
+    """Whether any OCR block on the page was marked as failed/capped."""
+
+    return any(_block_has_error(block) for block in blocks or [])
+
+
 def page_has_content(blocks: list) -> bool:
     """Whether a block list renders any visible text or image."""
 
@@ -40,11 +55,15 @@ def page_has_content(blocks: list) -> bool:
 
 
 def missed_page_numbers(document: ExportDocument) -> list[int]:
-    """Zero-based numbers of pages with no OCR content."""
+    """Zero-based numbers of pages without content or with failed OCR blocks."""
 
     pages = getattr(document, "pages", None) or []
     if pages:
-        return [number for number, (_image, blocks) in enumerate(pages) if not page_has_content(blocks)]
+        return [
+            number
+            for number, (_image, blocks) in enumerate(pages)
+            if page_has_error(blocks) or not page_has_content(blocks)
+        ]
     markdown_pages = getattr(document, "markdown_pages", None)
     if markdown_pages is not None:
         return [number for number, page in enumerate(markdown_pages) if not str(page or "").strip()]

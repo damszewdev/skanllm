@@ -93,6 +93,42 @@ class RunnerStageTests(unittest.TestCase):
             runner.edit_stage(state)
             edit.assert_called_once()
 
+    def test_edit_stage_publishes_redaction_before_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state = runner.RunState(
+                config=RunConfig(output_dir=root, filename="wynik", fix_flow=True),
+                documents=[make_document()],
+            )
+            with patch.object(runner, "edit_documents") as edit:
+                runner.edit_stage(state)
+
+            edit.assert_called_once()
+            self.assertTrue((root / "redaction" / "wynik.html").is_file())
+            self.assertTrue((root / "redaction" / "wynik.dclg").is_file())
+            self.assertFalse((root / "export").exists())
+
+    def test_redaction_survives_a_failed_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = RunConfig(output_dir=root, filename="wynik", fix_flow=True)
+
+            def fail_export(documents, output_dir, output_format, name, **kwargs):
+                self.assertFalse(kwargs["publish_redaction"])
+                raise RuntimeError("eksport padł")
+
+            with (
+                patch.object(runner, "_ocr_uploads", side_effect=fake_ocr([make_document()])),
+                patch.object(runner, "edit_documents"),
+                patch.object(runner, "export_bundle", side_effect=fail_export),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "eksport padł"):
+                    runner.run(config, uploads=[("skan.pdf", b"%PDF")])
+
+            self.assertTrue((root / "redaction" / "wynik.html").is_file())
+            self.assertTrue((root / "redaction" / "wynik.dclg").is_file())
+            self.assertFalse((root / "export").exists())
+
     def test_batch_export_gives_colliding_names_unique_stems(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

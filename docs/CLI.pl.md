@@ -24,9 +24,9 @@ cd ../skanLLM-nsh && nsh check && nsh test && nsh run
 W AppImage polecenia `skanllm` (backend CLI) i `skanllm-qt` (UI Qt) są dostępne wprost; bez argumentów otwiera się UI Qt, argumenty trafiają do backendu:
 
 ```bash
-./skanllm-0.5.12-x86_64.AppImage --help
-./skanllm-0.5.12-x86_64.AppImage ocr dokument.pdf --engine paddle
-./skanllm-0.5.12-x86_64.AppImage ocr dokument.pdf --format pdf --events
+./skanllm-0.5.13-x86_64.AppImage --help
+./skanllm-0.5.13-x86_64.AppImage ocr dokument.pdf --engine paddle
+./skanllm-0.5.13-x86_64.AppImage ocr dokument.pdf --format pdf --events
 ```
 
 W AppImage `skanllm-qt` otwiera UI Qt. Frontend NativeShell jest w [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (`nsh run`, `nsh test`, `sh scripts/package.sh`); jego nazwa w menu to nadal `skanLLM`.
@@ -201,7 +201,7 @@ skanllm stop
 
 ## Wyniki i odzyskiwanie
 
-Pojedynczy plik daje `export/<nazwa>.<format>` (dla folderu `index.md` w środku), `redaction/<nazwa>.html`, opcjonalny `redaction/<nazwa>.dclg`, `clean OCR/<nazwa>.html` oraz ukryte `.skanllm-session/` lub `.skanllm-archive/<data>/` z blokami, surowymi stronami i `events.jsonl`. Strony bez treści OCR trafiają jako podglądy JPEG do `missed pages/<nazwa>-page-NNNN.jpg`; z `--force-missed-ocr` przebieg ponawia ich OCR do 3 pętli przed redakcją/eksportem i usuwa folder, gdy wszystkie zostaną odzyskane; z `--fallback-ocr` próbuje potem kolejno wybranych modeli zapasowych (domyślnie Chandra po 1 stronie naraz, następnie Pleias), jeśli strony nadal są pominięte. Błędy workerów trafiają do `.skanllm-logs/skanllm-errors.log`. Folder zapisuje też `export/index.md` i scalony dokument. Istniejące wyniki są pomijane, chyba że użyjesz `--overwrite` lub `--resume`.
+Pojedynczy plik daje `export/<nazwa>.<format>` (dla folderu `index.md` w środku), `redaction/<nazwa>.html`, opcjonalny `redaction/<nazwa>.dclg`, `clean OCR/<nazwa>.html`; `redaction/` jest publikowane zaraz po redakcji i przed właściwym eksportem, więc jest widoczne i przetrwa crash podczas eksportu oraz ukryte `.skanllm-session/` lub `.skanllm-archive/<data>/` z blokami, surowymi stronami i `events.jsonl`. Strony bez treści OCR (albo z błędnymi blokami renderowanymi jako `ocr-error`) trafiają jako podglądy JPEG do `missed pages/<nazwa>-page-NNNN.jpg`; z `--force-missed-ocr` przebieg ponawia ich OCR do 3 pętli przed redakcją/eksportem i usuwa folder, gdy wszystkie zostaną odzyskane; z `--fallback-ocr` próbuje potem kolejno wybranych modeli zapasowych (domyślnie Chandra po 1 stronie naraz, następnie Pleias), jeśli strony nadal są pominięte. Błędy workerów trafiają do `.skanllm-logs/skanllm-errors.log`. Folder zapisuje też `export/index.md` i scalony dokument. Istniejące wyniki są pomijane, chyba że użyjesz `--overwrite` lub `--resume`.
 
 `skanllm recover --list` pokazuje checkpointy; `skanllm recover -o recovered [--format html|doclang|docx|odt|epub]` odbudowuje dokumenty. `skanllm shrink ksiazka.dclg [--webp] [--drop-page-images]` zmniejsza osadzone obrazy stron. `skanllm doclang ksiazka.dclg -o out --format epub` konwertuje bezpośrednio.
 

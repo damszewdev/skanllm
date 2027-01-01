@@ -27,6 +27,13 @@ from .image_ops import quantize_two_bit
 DOCLANG_NS = "https://www.doclang.ai/ns/v0"
 DOCLANG_VERSION = "0.8"
 _FALLBACK_SIZE = (1200, 1700)
+_INVALID_XML_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
+def sanitize_xml(xml: str) -> str:
+    """Drop characters XML 1.0 forbids (e.g. stray control characters from editors)."""
+
+    return _INVALID_XML_CHARS.sub("", xml)
 
 
 class DocLangValidationError(RuntimeError):
@@ -440,7 +447,7 @@ def export_to_doclang(
             if page_index > 1 or cover is not None:
                 ET.SubElement(root, _q("page_break"))
             _append_markdown(root, page)
-        return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
+        return sanitize_xml('<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode"))
 
     if cover is not None:
         _append_page_image(root, cover, document_size, page_webp, two_bit_images=two_bit_cover)
@@ -459,14 +466,14 @@ def export_to_doclang(
         if include_images and include_page_images and image is not None:
             _append_page_image(root, image, document_size, page_webp, two_bit_images=two_bit_images)
         _append_blocks(root, blocks, page_size, document_size, include_images, two_bit_images=two_bit_images)
-    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
+    return sanitize_xml('<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode"))
 
 
 DOCLANG_STREAM_PAGES = 80
 
 
 def _chunk(element) -> str:
-    return ET.tostring(element, encoding="unicode") + "\n"
+    return sanitize_xml(ET.tostring(element, encoding="unicode")) + "\n"
 
 
 def iter_doclang_chunks(
@@ -494,7 +501,7 @@ def iter_doclang_chunks(
     closing = "</doclang>"
     if not header.endswith(closing):
         raise RuntimeError("Nie udało się otworzyć dokumentu DocLang.")
-    yield '<?xml version="1.0" encoding="UTF-8"?>\n' + header[: -len(closing)] + "\n"
+    yield sanitize_xml('<?xml version="1.0" encoding="UTF-8"?>\n' + header[: -len(closing)] + "\n")
 
     cover = _cover_page_image(document, document_size) if include_images and include_page_images else None
     pages = getattr(document, "pages", [])

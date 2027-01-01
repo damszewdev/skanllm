@@ -186,6 +186,62 @@ def _publish_clean_html(output_dir: Path | None, name: str, source: Path | str |
     return target
 
 
+def write_redaction(
+    documents: list[ExportDocument],
+    output_dir: Path,
+    name: str,
+    *,
+    chunk_pages: int = 50,
+    webp_images: bool = False,
+    two_bit_images: bool = False,
+    two_bit_cover: bool = False,
+    include_images: bool = True,
+    keep_ocr_formats: bool = True,
+    metadata: DocumentMetadata | None = None,
+    toc: bool = True,
+    progress: Callable[[dict], None] | None = None,
+) -> Path:
+    """Write the edited HTML and optional DocLang to ``redaction/``."""
+
+    output_dir = Path(output_dir)
+    redaction_dir = redaction_root(output_dir)
+    redaction_dir.mkdir(parents=True, exist_ok=True)
+    stem = safe_stem(name)
+    target = export_documents(
+        documents,
+        redaction_dir,
+        "html",
+        stem,
+        chunk_pages=chunk_pages,
+        webp_images=webp_images,
+        two_bit_images=two_bit_images,
+        two_bit_cover=two_bit_cover,
+        include_images=include_images,
+        keep_ocr_formats=False,
+        metadata=metadata,
+        toc=toc,
+        progress=progress,
+    )
+    if keep_ocr_formats:
+        export_documents(
+            documents,
+            redaction_dir,
+            "doclang",
+            stem,
+            webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
+            include_images=include_images,
+            keep_ocr_formats=False,
+            metadata=metadata,
+            toc=toc,
+            progress=progress,
+        )
+    else:
+        (redaction_dir / f"{stem}.dclg").unlink(missing_ok=True)
+    return target
+
+
 def export_bundle(
     documents: list[ExportDocument],
     output_dir: Path,
@@ -201,14 +257,29 @@ def export_bundle(
     metadata: DocumentMetadata | None = None,
     toc: bool = True,
     progress: Callable[[dict], None] | None = None,
+    publish_redaction: bool = True,
 ) -> Path:
     """Write the final format to ``export/`` and edited OCR to ``redaction/``."""
 
     output_dir = Path(output_dir)
     export_dir = export_root(output_dir)
-    redaction_dir = redaction_root(output_dir)
     export_dir.mkdir(parents=True, exist_ok=True)
     stem = safe_stem(name)
+    if publish_redaction:
+        write_redaction(
+            documents,
+            output_dir,
+            name,
+            chunk_pages=chunk_pages,
+            webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
+            include_images=include_images,
+            keep_ocr_formats=keep_ocr_formats,
+            metadata=metadata,
+            toc=toc,
+            progress=progress,
+        )
     if output_format == "markdown":
         target = export_dir / f"{stem}.md"
         target.write_text(
@@ -233,39 +304,7 @@ def export_bundle(
         )
         if output_format == "html":
             (export_dir / f"{stem}.dclg").unlink(missing_ok=True)
-    redaction_dir.mkdir(parents=True, exist_ok=True)
-    export_documents(
-        documents,
-        redaction_dir,
-        "html",
-        stem,
-        chunk_pages=chunk_pages,
-        webp_images=webp_images,
-        two_bit_images=two_bit_images,
-        two_bit_cover=two_bit_cover,
-        include_images=include_images,
-        keep_ocr_formats=False,
-        metadata=metadata,
-        toc=toc,
-    )
-    if keep_ocr_formats:
-        export_documents(
-            documents,
-            redaction_dir,
-            "doclang",
-            stem,
-            webp_images=webp_images,
-            two_bit_images=two_bit_images,
-            two_bit_cover=two_bit_cover,
-            include_images=include_images,
-            keep_ocr_formats=False,
-            metadata=metadata,
-            toc=toc,
-        )
-    else:
-        (redaction_dir / f"{stem}.dclg").unlink(missing_ok=True)
     return target
-
 
 def _page_images_dir(output_dir: Path | None, root: Path, index: int, name: str) -> Path:
     return page_images_dir(output_dir, root, index, safe_stem(name))
@@ -2228,6 +2267,9 @@ def edit_documents(
 
     if not documents:
         return []
+    for index, document in enumerate(documents):
+        if getattr(document, "is_deferred", False):
+            documents[index] = document.resolve()
     ocr_url = config.ocr_url
     model = config.model
     flow_qwen = config.flow_qwen

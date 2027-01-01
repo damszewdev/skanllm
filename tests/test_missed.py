@@ -14,6 +14,7 @@ from skanllm_core.missed import (
     MISSED_OCR_LOOPS,
     missed_page_numbers,
     page_has_content,
+    page_has_error,
     retryable_missed_pages,
     update_repair,
     write_missed_pages,
@@ -36,6 +37,17 @@ def page_block(text: str) -> LayoutBlock:
     )
 
 
+def error_block() -> LayoutBlock:
+    return LayoutBlock(
+        label="Text",
+        bbox=[10, 10, 380, 580],
+        polygon=[[10, 10], [380, 10], [380, 580], [10, 580]],
+        html='<div class="ocr-error">Błąd rozpoznawania tego bloku.</div>',
+        reading_order=1,
+        error=True,
+    )
+
+
 def noisy_image() -> Image.Image:
     return Image.effect_noise((120, 160), 64).convert("RGB")
 
@@ -55,6 +67,35 @@ class MissedPagesTests(unittest.TestCase):
         self.assertEqual(missed_page_numbers(document), [1, 2])
         self.assertTrue(page_has_content(document.pages[3][1]))
         self.assertFalse(page_has_content(document.pages[2][1]))
+
+    def test_detects_pages_with_failed_ocr_blocks(self):
+        document = ExportDocument(
+            "skan.pdf",
+            [
+                (noisy_image(), [page_block("dobra strona")]),
+                (noisy_image(), [page_block("nagłówek"), error_block()]),
+                (noisy_image(), [error_block()]),
+            ],
+        )
+
+        self.assertEqual(missed_page_numbers(document), [1, 2])
+        self.assertTrue(page_has_error(document.pages[1][1]))
+        self.assertFalse(page_has_error(document.pages[0][1]))
+        self.assertEqual(retryable_missed_pages(document), [1, 2])
+
+    def test_detects_rendered_error_placeholder_without_flag(self):
+        placeholder = LayoutBlock(
+            "Text",
+            [0, 0, 10, 10],
+            [[0, 0], [10, 0], [10, 10], [0, 10]],
+            '<div class="ocr-error">Błąd rozpoznawania tego bloku.</div>',
+            1,
+        )
+        document = ExportDocument(
+            "skan.pdf",
+            [(noisy_image(), [page_block("nagłówek"), placeholder])],
+        )
+        self.assertEqual(missed_page_numbers(document), [0])
 
     def test_detects_empty_markdown_pages(self):
         document = ExportDocument("skan.pdf", [], markdown_pages=["Treść", "  ", ""])
@@ -371,6 +412,37 @@ class MissedPagesPipelineTests(unittest.TestCase):
             self.assertTrue(payload["ok"], payload.get("errors"))
             self.assertEqual(records, [("chandra", "preflight", 1), ("chandra", "repair", 1)])
             self.assertIn("chandra recovered", (root / "export" / "wynik.md").read_text(encoding="utf-8"))
+
+    def test_forced_ocr_retries_pages_with_failed_blocks(self):
+        calls = []
+
+        def recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+            calls.append(len(images))
+            if len(images) == 2:
+                pages = [
+                    [page_block("strona 1")],
+                    [page_block("nagłówek"), error_block()],
+                ]
+            else:
+                pages = [[page_block("odzyskana kolumna")]]
+            if on_pages is not None:
+                on_pages(len(pages), pages)
+            return SimpleNamespace(blocks=pages)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload = self.run_pipeline(root, images_count=2, recognize=recognize, force_missed_ocr=True)
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(calls, [2, 1])
+            self.assertFalse(missed_root(root).exists())
+            self.assertEqual(payload["missed_pages"], [])
+            text = (root / "export" / "wynik.md").read_text(encoding="utf-8")
+            self.assertIn("odzyskana kolumna", text)
+            self.assertNotIn("Błąd rozpoznawania tego bloku", text)
+            html = (root / "redaction" / "wynik.html").read_text(encoding="utf-8")
+            self.assertIn("odzyskana kolumna", html)
+            self.assertNotIn('<div class="ocr-error">', html)
 
     def test_forced_ocr_stops_after_configured_loops(self):
         calls = []

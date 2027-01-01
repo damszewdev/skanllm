@@ -19,7 +19,14 @@ from .config import RunConfig
 from .errors import CANCELLED, PipelineCancelled, PipelineError, PipelinePaused
 from .export import DocumentMetadata, ExportDocument, safe_stem
 from .flow import FlowPaused
-from .pipeline import _import_ready, _ocr_uploads, edit_documents, export_bundle, managed_local_server
+from .pipeline import (
+    _import_ready,
+    _ocr_uploads,
+    edit_documents,
+    export_bundle,
+    managed_local_server,
+    write_redaction,
+)
 
 Progress = Callable[[dict], None]
 Check = Callable[[], bool]
@@ -116,35 +123,8 @@ def import_stage(
     return payload
 
 
-def edit_stage(
-    state: RunState,
-    *,
-    progress: Progress | None = None,
-    should_pause: Check | None = None,
-) -> None:
-    """Run script fixes and the optional AI editor over the documents."""
-
-    if not state.config.fix_flow or not state.documents:
-        return
-    edit_documents(state.documents, state.config, progress=progress, should_pause=should_pause)
-
-
-def export_stage(
-    state: RunState,
-    *,
-    progress: Progress | None = None,
-    should_pause: Check | None = None,
-) -> None:
-    """Write the final format to ``export/`` and the edited OCR to ``redaction/``."""
-
-    config = state.config
-    if config.output_dir is None:
-        raise PipelineError("Brak folderu wynikowego.")
-    if not state.documents:
-        return
-    if progress:
-        progress({"type": "output-stage", "stage": "Eksportuję wynik", "stage_key": "progress.exporting"})
-    options = {
+def _export_options(config: RunConfig, progress: Progress | None = None) -> dict:
+    return {
         "chunk_pages": config.pandoc_chunk_pages,
         "webp_images": config.webp_images,
         "two_bit_images": config.two_bit_images,
@@ -155,6 +135,60 @@ def export_stage(
         "toc": bool((config.fixes or {}).get("toc", True)),
         "progress": progress,
     }
+
+
+def redaction_stage(state: RunState, *, progress: Progress | None = None) -> None:
+    """Publish edited OCR to ``redaction/`` before the final export starts."""
+
+    config = state.config
+    if config.output_dir is None or not state.documents:
+        return
+    options = _export_options(config, progress)
+    if not config.batch:
+        write_redaction(state.documents, config.output_dir, config.filename, **options)
+        return
+    used: set[str] = set()
+    for document in state.documents:
+        stem = _unique_stem(safe_stem(document.name), used)
+        write_redaction([document], config.output_dir, stem, **options)
+
+
+def edit_stage(
+    state: RunState,
+    *,
+    progress: Progress | None = None,
+    should_pause: Check | None = None,
+    publish: bool = True,
+) -> None:
+    """Run script fixes and the optional AI editor over the documents."""
+
+    if not state.documents:
+        return
+    if state.config.fix_flow:
+        edit_documents(state.documents, state.config, progress=progress, should_pause=should_pause)
+    if publish:
+        redaction_stage(state, progress=progress)
+
+
+def export_stage(
+    state: RunState,
+    *,
+    progress: Progress | None = None,
+    should_pause: Check | None = None,
+    publish_redaction: bool = True,
+) -> None:
+    """Write the final format to ``export/`` and the edited OCR to ``redaction/``."""
+
+    config = state.config
+    if config.output_dir is None:
+        raise PipelineError("Brak folderu wynikowego.")
+    if not state.documents:
+        return
+    if publish_redaction:
+        redaction_stage(state, progress=progress)
+    if progress:
+        progress({"type": "output-stage", "stage": "Eksportuję wynik", "stage_key": "progress.exporting"})
+    options = dict(_export_options(config, progress), publish_redaction=False)
     if not config.batch:
         state.paths_out = [
             export_bundle(state.documents, config.output_dir, config.output_format, config.filename, **options)
@@ -224,13 +258,15 @@ def run(
             return should_pause is not None and should_pause()
 
         try:
-            edit_stage(state, progress=progress, should_pause=interrupt)
+            edit_stage(state, progress=progress, should_pause=interrupt, publish=False)
         except (FlowPaused, PipelinePaused):
             # The pre-edit checkpoint still holds the raw OCR documents, so a
             # resumed run edits them once instead of re-applying fixes.
             raise RunPaused(state, EDIT) from None
         state.stage = EXPORT
         _checkpoint(state, EXPORT, progress)
+
+    redaction_stage(state, progress=progress)
 
     if _pause_requested(should_pause):
         _checkpoint(state, state.stage, progress)
@@ -241,7 +277,7 @@ def run(
 
     _check_stop(should_stop)
     try:
-        export_stage(state, progress=progress, should_pause=should_pause)
+        export_stage(state, progress=progress, should_pause=should_pause, publish_redaction=False)
     except RunPaused:
         _checkpoint(state, EXPORT, progress)
         raise

@@ -15,7 +15,7 @@ from skanllm_core import engines
 from skanllm_core import server as server_module
 from skanllm_core.engines import surya as surya_engine
 from skanllm_core.config import RunConfig
-from skanllm_core.export import ExportDocument, export_documents
+from skanllm_core.export import ExportDocument, LazyExportDocument, export_documents
 from skanllm_core.flow import document_markdown
 from skanllm_core.ocr import SURYA_MODEL, LayoutBlock, OCRResult
 from skanllm_core.session import OcrSession
@@ -144,6 +144,22 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertTrue(page_events)
             self.assertLess(page_events[0]["queue_elapsed_seconds"], 5.0)
             self.assertLess(page_events[-1]["queue_elapsed_seconds"], 5.0)
+
+    def test_edit_documents_resolves_lazy_session_documents(self):
+        document = ExportDocument("skan.pdf", [], markdown_pages=["# Strona"])
+        lazy = LazyExportDocument(lambda: document, "skan.pdf")
+        seen = []
+
+        def flow(documents, **kwargs):
+            seen.extend(documents)
+            return []
+
+        with patch.object(pipeline, "fix_documents_flow", side_effect=flow):
+            pipeline.edit_documents([lazy], RunConfig(fix_flow=True, flow_qwen=False))
+
+        self.assertEqual(len(seen), 1)
+        self.assertIs(seen[0], document)
+        self.assertFalse(getattr(seen[0], "is_deferred", False))
 
     def test_large_document_is_loaded_in_page_batches(self):
         batches = []
