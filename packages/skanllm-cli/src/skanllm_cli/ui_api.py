@@ -257,6 +257,7 @@ def session_inspect_payload(raw_path: str) -> dict:
         "output_root": str(output_root),
         "archive": archive,
         "source": session.source,
+        "full_workflow": bool(session.full_workflow),
         "summary": session.summary(),
         "progress": session.progress(),
         "log_path": str(session.log_path()),

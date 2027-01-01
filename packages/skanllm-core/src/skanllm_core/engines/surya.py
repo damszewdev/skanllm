@@ -24,6 +24,7 @@ from ..errors import (
     PipelinePaused,
 )
 from ..export import IMAGE_LABELS, ExportDocument
+from ..image_ops import quantize_two_bit
 from ..llm import model_alias, normalize_url
 from ..markdown import document_to_markdown
 from ..ocr import OCRResult, SURYA_MODEL, ProgressCallback
@@ -66,6 +67,7 @@ def recognize_surya(
     progress: ProgressCallback | None,
     on_pages=None,
     should_stop=None,
+    two_bit: bool = False,
 ) -> OCRResult:
     from ..ocr import _report
 
@@ -75,7 +77,8 @@ def recognize_surya(
         if should_stop is not None:
             should_stop()
         chunk = images[offset : offset + chunk_size]
-        results = list(recognizer(chunk, full_page=True))
+        model_chunk = [quantize_two_bit(image) for image in chunk] if two_bit else chunk
+        results = list(recognizer(model_chunk, full_page=True))
         new_pages = [result.blocks for result in results]
         pages.extend(new_pages)
         if on_pages is not None:
@@ -126,6 +129,7 @@ def _surya_batched(
     pages_dir=None,
     ensure_server=None,
     should_pause=None,
+    two_bit=False,
 ):
     """OCR a large document page batch by page batch, keeping only blocks in RAM.
 
@@ -205,6 +209,7 @@ def _surya_batched(
                     batch_report,
                     on_pages=checkpoint,
                     should_stop=check_cancel,
+                    **({"two_bit": True} if two_bit else {}),
                 )
                 validated, empty_streak = _guard_pages(
                     images, result.blocks, validated, offset, empty_streak, on_streak
@@ -248,6 +253,7 @@ def _repair_empty_pages(
     pages_dir=None,
     should_pause=None,
     only=None,
+    two_bit=False,
 ):
     """Re-OCR pages that were saved empty although their scan has content."""
 
@@ -319,6 +325,7 @@ def _repair_empty_pages(
                     max(1, parallel),
                     repair_report,
                     should_stop=check_cancel,
+                    **({"two_bit": True} if two_bit else {}),
                 )
                 _guard_pages(
                     images,
@@ -475,6 +482,7 @@ class SuryaEngine(EngineAdapter):
             1,
             None,
             should_stop=ctx.check_cancel,
+            **({"two_bit": True} if getattr(ctx.config, "two_bit_input", False) else {}),
         )
         blocks = result.blocks[0] if result.blocks else []
         if not blocks and not _page_looks_blank(ctx.image):
@@ -504,6 +512,7 @@ class SuryaEngine(EngineAdapter):
             ctx.name,
             ctx.pages_dir,
             should_pause=ctx.should_pause,
+            two_bit=bool(getattr(ctx.config, "two_bit_input", False)),
         )
 
     def repair_missed_pages(self, ctx: FileContext, document: ExportDocument, pages: list[int]) -> int:
@@ -525,6 +534,7 @@ class SuryaEngine(EngineAdapter):
             ctx.pages_dir,
             should_pause=ctx.should_pause,
             only=pages,
+            two_bit=bool(getattr(ctx.config, "two_bit_input", False)),
         )
         if repaired:
             document.pages = [
@@ -563,6 +573,7 @@ class SuryaEngine(EngineAdapter):
                 ctx.pages_dir,
                 ensure_server=ensure_server,
                 should_pause=should_pause,
+                two_bit=bool(getattr(config, "two_bit_input", False)),
             )
             markdown = document_to_markdown(name, blocks)
             export_doc = ExportDocument(
@@ -614,6 +625,7 @@ class SuryaEngine(EngineAdapter):
                 result = recognize_surya(
                     tail, ctx.runtime.recognizer, parallel, report,
                     on_pages=checkpoint, should_stop=check_cancel,
+                    **({"two_bit": True} if getattr(config, "two_bit_input", False) else {}),
                 )
                 validated, empty_streak = _guard_pages(
                     tail, result.blocks, validated, done_pages, empty_streak,

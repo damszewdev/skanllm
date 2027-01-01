@@ -14,6 +14,17 @@ class RunConfigTests(unittest.TestCase):
         with self.assertRaises(PipelineError):
             RunConfig(output_format="nope")
 
+    def test_fallback_engines_default_and_validate(self):
+        config = RunConfig()
+        self.assertFalse(config.fallback_ocr)
+        self.assertEqual(config.fallback_engine_2, "chandra")
+        self.assertEqual(config.fallback_engine_3, "pleias")
+        updated = config.replace(fallback_ocr=True, fallback_engine_2="pleias", fallback_engine_3="")
+        self.assertTrue(updated.fallback_ocr)
+        self.assertEqual(updated.fallback_engine_3, "")
+        with self.assertRaises(PipelineError):
+            RunConfig(fallback_engine_2="nope")
+
     def test_replace_returns_a_validated_copy(self):
         config = RunConfig()
         updated = config.replace(dpi=300, engine="paddle")

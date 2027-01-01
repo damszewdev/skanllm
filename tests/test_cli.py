@@ -274,6 +274,26 @@ class CliTests(unittest.TestCase):
         self.assertFalse(disabled.force_missed_ocr)
         config = _run_config(default, output_dir=Path("out"), filename="doc")
         self.assertFalse(config.force_missed_ocr)
+        self.assertFalse(config.fallback_ocr)
+        self.assertEqual(config.fallback_engine_2, "chandra")
+        self.assertEqual(config.fallback_engine_3, "pleias")
+
+        fallback = _parser().parse_args(
+            [
+                "ocr",
+                "input.pdf",
+                "--force-missed-ocr",
+                "--fallback-ocr",
+                "--fallback-model-2",
+                "lighton",
+                "--fallback-model-3",
+                "paddle",
+            ]
+        )
+        fallback_config = _run_config(fallback, output_dir=Path("out"), filename="doc")
+        self.assertTrue(fallback_config.fallback_ocr)
+        self.assertEqual(fallback_config.fallback_engine_2, "lighton")
+        self.assertEqual(fallback_config.fallback_engine_3, "paddle")
 
     def test_backend_cli_has_no_desktop_command_and_supports_agent_flags(self):
         with self.assertRaises(SystemExit):

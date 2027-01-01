@@ -20,6 +20,7 @@ from bs4 import BeautifulSoup, NavigableString
 from PIL import Image, ImageDraw
 
 from .markdown import blocks_to_markdown, normalize_list_html, normalize_list_markers
+from .image_ops import quantize_two_bit
 
 IMAGE_LABELS = {"picture", "figure", "diagram", "image", "header_image", "footer_image"}
 PANDOC_FORMATS = {"docx", "odt", "epub"}
@@ -379,14 +380,19 @@ def page_bitmap(document: ExportDocument, page_index: int) -> Image.Image | None
     return None
 
 
-def _image_data(crop: Image.Image | bytes) -> str:
+def _image_data(crop: Image.Image | bytes, *, two_bit_images: bool = False) -> str:
     if isinstance(crop, (bytes, bytearray)):
-        data = bytes(crop)
-    else:
-        buffer = io.BytesIO()
-        crop.save(buffer, format="PNG")
-        data = buffer.getvalue()
-    return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+        if not two_bit_images:
+            return "data:image/png;base64," + base64.b64encode(bytes(crop)).decode("ascii")
+        try:
+            crop = Image.open(io.BytesIO(bytes(crop)))
+        except Exception:
+            return "data:image/png;base64," + base64.b64encode(bytes(crop)).decode("ascii")
+    if two_bit_images:
+        crop = quantize_two_bit(crop, output=True)
+    buffer = io.BytesIO()
+    crop.save(buffer, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
 _PNG_DATA_URI = re.compile(r"data:image/png;base64,([A-Za-z0-9+/=]+)")
@@ -461,6 +467,7 @@ def _render_block(
     *,
     include_images: bool = True,
     reflow: bool = False,
+    two_bit_images: bool = False,
 ) -> str:
     label = str(getattr(block, "label", "Text"))
     key = label.lower().rstrip("+")
@@ -484,8 +491,15 @@ def _render_block(
         description = str(getattr(block, "description", "") or "").strip()
         alt = escape(description or f"Obraz {page_number}.{block_number}")
         source_uri = str(getattr(block, "image_src", "") or "")
+        if two_bit_images and source_uri.startswith("data:image/") and "," in source_uri:
+            try:
+                decoded = Image.open(io.BytesIO(base64.b64decode(source_uri.split(",", 1)[1])))
+                source_uri = _image_data(decoded, two_bit_images=True)
+            except Exception:
+                source_uri = ""
         if not re.match(r"^data:image/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$", source_uri):
-            source_uri = _image_data(crop)
+            crop_source = quantize_two_bit(crop, output=True) if two_bit_images else crop
+            source_uri = _image_data(crop_source, two_bit_images=False)
         source = f'<img src="{source_uri}" alt="{alt}"{width_attr}{style_attr}>'
         if description:
             return f"<figure>{source}<figcaption>{escape(description)}</figcaption></figure>"
@@ -587,6 +601,7 @@ def render_html(
     *,
     layout: bool = True,
     webp_images: bool = False,
+    two_bit_images: bool = False,
     include_images: bool = True,
     toc_pages: bool = True,
     toc: bool = True,
@@ -667,6 +682,7 @@ def render_html(
                     block_number,
                     include_images=include_images,
                     reflow=not document_layout,
+                    two_bit_images=two_bit_images,
                 )
                 if not content:
                     continue
@@ -686,7 +702,7 @@ def render_html(
             parts.append("</section>")
     parts.append("</body></html>")
     html = "\n".join(parts)
-    return _html_images_to_webp(html) if webp_images else html
+    return _html_images_to_webp(html) if webp_images and not two_bit_images else html
 
 
 COVER_PAGE = ""
@@ -744,7 +760,7 @@ def document_cover(metadata: DocumentMetadata | None, documents: Iterable["Expor
     return None
 
 
-def _insert_cover_page(html: str, image: Image.Image | None, output_format: str) -> str:
+def _insert_cover_page(html: str, image: Image.Image | None, output_format: str, *, two_bit_cover: bool = False) -> str:
     """Put a user-picked cover in front of the document, before any text.
 
     EPUB already gets a real cover page from Pandoc's ``--epub-cover-image``, so
@@ -756,16 +772,21 @@ def _insert_cover_page(html: str, image: Image.Image | None, output_format: str)
     prepared = image.convert("RGB")
     prepared.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
     buffer = io.BytesIO()
-    prepared.save(buffer, format="JPEG", quality=85, optimize=True)
+    if two_bit_cover:
+        quantize_two_bit(prepared, output=True).save(buffer, format="PNG")
+        mime = "png"
+    else:
+        prepared.save(buffer, format="JPEG", quality=85, optimize=True)
+        mime = "jpeg"
     payload = base64.b64encode(buffer.getvalue()).decode("ascii")
     section = (
         '<section class="cover-page"><img alt="Cover" '
-        f'src="data:image/jpeg;base64,{payload}"></section>'
+        f'src="data:image/{mime};base64,{payload}"></section>'
     )
     return html.replace("<body>", f"<body>\n{section}", 1)
 
 
-def _write_cover(image: Image.Image, root: Path) -> Path:
+def _write_cover(image: Image.Image, root: Path, *, two_bit_cover: bool = False) -> Path:
     """Compress the cover with caesiumCLT when available, else Pillow."""
 
     prepared = image.convert("RGB")
@@ -773,6 +794,11 @@ def _write_cover(image: Image.Image, root: Path) -> Path:
     source = root / "cover-source.png"
     target = root / "cover.jpg"
     prepared.save(source, format="PNG")
+    if two_bit_cover:
+        png_target = root / "cover.png"
+        quantize_two_bit(prepared, output=True).save(png_target, format="PNG")
+        source.unlink(missing_ok=True)
+        return png_target
     executable = shutil.which("caesiumclt") or shutil.which("caesiumctl")
     if executable:
         result = subprocess.run(
@@ -924,6 +950,7 @@ def convert_html(
     metadata: DocumentMetadata | None = None,
     cover_image: Image.Image | None = None,
     heading_levels: dict[str, int] | None = None,
+    two_bit_cover: bool = False,
 ) -> Path:
     if output_format not in PANDOC_FORMATS:
         raise ValueError(f"Nieobsługiwany format Pandoca: {output_format}")
@@ -941,7 +968,7 @@ def convert_html(
                 background = Image.new("RGB", prepared.size, "white")
                 background.paste(prepared, mask=prepared.getchannel("A"))
                 prepared = background
-            cover_path = _write_cover(prepared, root)
+            cover_path = _write_cover(prepared, root, two_bit_cover=two_bit_cover)
         raw_inputs = [
             chunk
             for path in html_paths
@@ -987,7 +1014,15 @@ def convert_html(
 DOCLANG_PAGE_IMAGE_LIMIT = 1000
 
 
-def _write_doclang(document: ExportDocument, output_dir: Path, stem: str, *, webp_images: bool = False) -> Path:
+def _write_doclang(
+    document: ExportDocument,
+    output_dir: Path,
+    stem: str,
+    *,
+    webp_images: bool = False,
+    two_bit_images: bool = False,
+    two_bit_cover: bool = False,
+) -> Path:
     from .doclang import DOCLANG_STREAM_PAGES, export_to_doclang, iter_doclang_chunks, validate_doclang
     from .doclang_rules import normalize_doclang
 
@@ -997,12 +1032,22 @@ def _write_doclang(document: ExportDocument, output_dir: Path, stem: str, *, web
     if pages > DOCLANG_STREAM_PAGES:
         with target.open("w", encoding="utf-8") as stream:
             for chunk in iter_doclang_chunks(
-                document, page_webp=webp_images, include_page_images=include_page_images
+                document,
+                page_webp=webp_images,
+                include_page_images=include_page_images,
+                two_bit_images=two_bit_images,
+                two_bit_cover=two_bit_cover,
             ):
                 stream.write(chunk)
         return target
     xml = normalize_doclang(
-        export_to_doclang(document, page_webp=webp_images, include_page_images=include_page_images)
+        export_to_doclang(
+            document,
+            page_webp=webp_images,
+            include_page_images=include_page_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
+        )
     )
     validate_doclang(xml)
     target.write_text(xml, encoding="utf-8")
@@ -1017,6 +1062,8 @@ def export_document(
     stem: str | None = None,
     chunk_pages: int = 50,
     webp_images: bool = False,
+    two_bit_images: bool = False,
+    two_bit_cover: bool = False,
     include_images: bool = True,
     keep_ocr_formats: bool = True,
     toc: bool = True,
@@ -1035,7 +1082,14 @@ def export_document(
     from .flow import document_toc
 
     if output_format == "doclang":
-        return _write_doclang(document, output_dir, output_stem, webp_images=webp_images)
+        return _write_doclang(
+            document,
+            output_dir,
+            output_stem,
+            webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
+        )
 
     entries = document_toc(document)
     has_toc_block = any(
@@ -1062,6 +1116,8 @@ def export_document(
             toc=with_toc,
             toc_depth=toc_depth,
             webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
             include_images=include_images,
             keep_ocr=keep_ocr,
             chunk_pages=chunk_pages,
@@ -1079,6 +1135,8 @@ def _export_with_html(
     toc: bool,
     toc_depth: int,
     webp_images: bool,
+    two_bit_images: bool,
+    two_bit_cover: bool,
     include_images: bool,
     keep_ocr: bool,
     chunk_pages: int,
@@ -1091,17 +1149,26 @@ def _export_with_html(
                 document.name,
                 [document],
                 webp_images=webp_images,
+                two_bit_images=two_bit_images,
                 include_images=include_images,
                 toc_pages=output_format != "odt",
                 toc=toc,
             ),
             chosen_cover,
             output_format,
+            two_bit_cover=two_bit_cover,
         ),
     )
     if output_format == "html":
         if keep_ocr:
-            _write_doclang(document, output_dir, output_stem, webp_images=webp_images)
+            _write_doclang(
+                document,
+                output_dir,
+                output_stem,
+                webp_images=webp_images,
+                two_bit_images=two_bit_images,
+                two_bit_cover=two_bit_cover,
+            )
         return html_path
     output_path = output_dir / f"{output_stem}.{output_format}"
     cover_image = document_cover(document.metadata, [document])
@@ -1115,9 +1182,17 @@ def _export_with_html(
         metadata=document.metadata,
         cover_image=cover_image,
         heading_levels={entry.anchor: entry.level for entry in entries if entry.anchor},
+        two_bit_cover=two_bit_cover,
     )
     if keep_ocr:
-        _write_doclang(document, output_dir, output_stem, webp_images=webp_images)
+        _write_doclang(
+            document,
+            output_dir,
+            output_stem,
+            webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
+        )
     return result
 
 
@@ -1129,6 +1204,8 @@ def export_documents(
     *,
     chunk_pages: int = 50,
     webp_images: bool = False,
+    two_bit_images: bool = False,
+    two_bit_cover: bool = False,
     include_images: bool = True,
     keep_ocr_formats: bool = True,
     metadata: DocumentMetadata | None = None,
@@ -1160,7 +1237,14 @@ def export_documents(
             metadata=_metadata_from_documents(documents),
             page_images=[path for document in documents for path in (document.page_images or [])] or None,
         )
-        return _write_doclang(combined, output_dir, stem, webp_images=webp_images)
+        return _write_doclang(
+            combined,
+            output_dir,
+            stem,
+            webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
+        )
 
     toc_entries = [document_toc(document) for document in documents]
     has_toc_block = any(
@@ -1186,12 +1270,14 @@ def export_documents(
                 name,
                 documents,
                 webp_images=webp_images,
+                two_bit_images=two_bit_images,
                 include_images=include_images,
                 toc_pages=output_format != "odt",
                 toc=toc,
             ),
             cover_image,
             output_format,
+            two_bit_cover=two_bit_cover,
         ),
     )
     if output_format == "html":
@@ -1203,6 +1289,8 @@ def export_documents(
                 output_dir,
                 stem,
                 webp_images=webp_images,
+                two_bit_images=two_bit_images,
+                two_bit_cover=two_bit_cover,
             )
         return html_path
     output_path = output_dir / f"{stem}.{output_format}"
@@ -1217,6 +1305,7 @@ def export_documents(
         toc_depth=toc_depth,
         metadata=_metadata_from_documents(documents),
         cover_image=cover_image,
+        two_bit_cover=two_bit_cover,
     )
     if keep_ocr:
         pages = [page for document in documents for page in document.pages]
@@ -1226,6 +1315,8 @@ def export_documents(
             output_dir,
             stem,
             webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
         )
     if temporary_dir is not None:
         temporary_dir.cleanup()

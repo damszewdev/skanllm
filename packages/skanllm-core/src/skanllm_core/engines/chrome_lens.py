@@ -11,6 +11,7 @@ from PIL import Image
 
 from ..djvu import load_pages, page_count
 from ..export import ExportDocument
+from ..image_ops import quantize_two_bit
 from ..markdown import document_to_markdown, normalize_bullet_markers, text_pages_to_markdown
 from ..missed import update_repair
 from ..ocr import LayoutBlock, OCRResult, ProgressCallback, _markdown_html, _report
@@ -91,6 +92,7 @@ def _chrome_lens_page(image: Image.Image, detailed: list[dict]) -> tuple[list[La
 def recognize_chrome_lens(
     images: list[Image.Image],
     progress: ProgressCallback | None,
+    two_bit: bool = False,
 ) -> OCRResult:
     try:
         from chrome_lens_py import LensAPI
@@ -103,7 +105,8 @@ def recognize_chrome_lens(
         started = time.monotonic()
         async with LensAPI(max_concurrent=1, max_retries=2) as api:
             for index, image in enumerate(images, start=1):
-                result = await api.process_image(image, output_format="detailed")
+                model_image = quantize_two_bit(image) if two_bit else image
+                result = await api.process_image(model_image, output_format="detailed")
                 blocks, markdown = _chrome_lens_page(image, result.get("detailed_blocks") or [])
                 pages.append(blocks)
                 markdown_pages.append(markdown)
@@ -152,7 +155,7 @@ class ChromeLensEngine(EngineAdapter):
         if not images:
             return 0
         selected = pages[: len(images)]
-        result = recognize_chrome_lens(images, ctx.report)
+        result = recognize_chrome_lens(images, ctx.report, **({"two_bit": True} if getattr(ctx.config, "two_bit_input", False) else {}))
         return update_repair(
             document,
             selected,
@@ -193,7 +196,7 @@ class ChromeLensEngine(EngineAdapter):
                     continue
                 if cover is None:
                     cover = images[0]
-                result = recognize_chrome_lens(images, None)
+                result = recognize_chrome_lens(images, None, **({"two_bit": True} if getattr(config, "two_bit_input", False) else {}))
                 pages.extend(result.markdown_pages)
                 if result.blocks:
                     grounded_pages.extend((None, blocks) for blocks in result.blocks)
@@ -227,7 +230,7 @@ class ChromeLensEngine(EngineAdapter):
         if not images:
             raise RuntimeError("Dokument nie zawiera stron.")
         ctx.file_pages(len(images))
-        result = recognize_chrome_lens(images, ctx.report)
+        result = recognize_chrome_lens(images, ctx.report, **({"two_bit": True} if getattr(ctx.config, "two_bit_input", False) else {}))
         if result.blocks:
             markdown = document_to_markdown(name, result.blocks)
             export_doc = ExportDocument(

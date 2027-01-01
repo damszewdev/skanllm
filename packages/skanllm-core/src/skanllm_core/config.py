@@ -32,6 +32,9 @@ class RunConfig:
     batch: bool = False
     pandoc_chunk_pages: int = 50
     webp_images: bool = True
+    two_bit_input: bool = False
+    two_bit_images: bool = False
+    two_bit_cover: bool = False
     grounding: bool = True
     fix_flow: bool = False
     flow_qwen: bool = False
@@ -42,8 +45,12 @@ class RunConfig:
     fixes: dict[str, bool] | None = None
     metadata: DocumentMetadata | None = None
     resume: bool = False
+    full_workflow: bool = False
     repair_empty: bool = True
     force_missed_ocr: bool = False
+    fallback_ocr: bool = False
+    fallback_engine_2: str = "chandra"
+    fallback_engine_3: str = "pleias"
     auto_edit: bool = True
     auto_export: bool = True
 
@@ -52,6 +59,10 @@ class RunConfig:
             raise PipelineError(code=UNSUPPORTED_FORMAT, params={"format": self.output_format})
         if self.engine not in ENGINE_NAMES:
             raise PipelineError(code=UNSUPPORTED_ENGINE, params={"engine": self.engine})
+        for name in ("fallback_engine_2", "fallback_engine_3"):
+            value = getattr(self, name)
+            if value and value not in ENGINE_NAMES:
+                raise PipelineError(code=UNSUPPORTED_ENGINE, params={"engine": value})
 
     def replace(self, **changes) -> "RunConfig":
         return replace(self, **changes)

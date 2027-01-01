@@ -7,6 +7,7 @@ from skanllm_core import runner, workflow
 from skanllm_core.config import RunConfig
 from skanllm_core.errors import PipelineCancelled, PipelineError
 from skanllm_core.export import DocumentMetadata, ExportDocument
+from skanllm_core.session import OcrSession
 
 
 def make_document(name: str = "skan.pdf") -> ExportDocument:
@@ -115,6 +116,7 @@ class RunnerSequenceTests(unittest.TestCase):
 
             def ocr(config, uploads, **kwargs):
                 order.append("ocr")
+                self.assertTrue(config.full_workflow)
                 kwargs["retain_exports"]([make_document()])
                 return {"ok": True, "errors": [], "files": []}
 
@@ -136,6 +138,54 @@ class RunnerSequenceTests(unittest.TestCase):
             self.assertEqual(order, ["ocr", "edit", "export"])
             self.assertEqual(state.result()["documents"], 1)
             self.assertFalse(workflow.exists(root))
+
+    def test_full_workflow_resumes_after_an_ocr_crash(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            order: list[str] = []
+
+            def crashing_ocr(config, uploads, **kwargs):
+                self.assertTrue(config.full_workflow)
+                session = OcrSession(root, source="wynik", full_workflow=config.full_workflow)
+                session.start()
+                session.add_input(0, "skan.pdf", b"%PDF")
+                session.plan([{"index": 0, "name": "skan.pdf", "total_pages": 1}])
+                session.save_blocks(0, "skan.pdf", [], complete=False)
+                raise RuntimeError("crash during OCR")
+
+            with patch.object(runner, "_ocr_uploads", side_effect=crashing_ocr):
+                with self.assertRaises(RuntimeError):
+                    runner.run(RunConfig(output_dir=root), uploads=[("skan.pdf", b"%PDF")])
+
+            found = OcrSession.find(root)
+            self.assertIsNotNone(found)
+            self.assertTrue(found.full_workflow)
+
+            def resumed_ocr(config, uploads, **kwargs):
+                self.assertTrue(config.full_workflow)
+                session = OcrSession.find(root)
+                self.assertTrue(session.full_workflow)
+                session.finish()
+                order.append("ocr")
+                kwargs["retain_exports"]([make_document()])
+                return {"ok": True, "errors": [], "files": []}
+
+            def edit(documents, config, **kwargs):
+                order.append("edit")
+
+            def export(documents, output_dir, output_format, name, **kwargs):
+                order.append("export")
+                return output_dir / f"{name}.{output_format}"
+
+            with (
+                patch.object(runner, "_ocr_uploads", side_effect=resumed_ocr),
+                patch.object(runner, "edit_documents", side_effect=edit),
+                patch.object(runner, "export_bundle", side_effect=export),
+            ):
+                state = runner.run(RunConfig(output_dir=root, fix_flow=True), resume=True)
+
+            self.assertEqual(order, ["ocr", "edit", "export"])
+            self.assertEqual(state.result()["documents"], 1)
 
     def test_run_pauses_after_ocr_and_keeps_an_edit_checkpoint(self):
         with tempfile.TemporaryDirectory() as directory:

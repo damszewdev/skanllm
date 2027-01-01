@@ -114,6 +114,37 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIn("strona 2", text)
             self.assertFalse((root / ".skanllm-session").exists())
 
+    def test_resume_resets_queue_elapsed_clock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="wynik", engine="surya", dpi=192)
+            session.start()
+            session.add_input(0, "skan.pdf", b"%PDF-fake")
+            session.save_blocks(0, "skan.pdf", [[page_block("strona 1")]], complete=False)
+            events = []
+            clock = [5000.0]
+
+            def fake_monotonic():
+                clock[0] += 0.25
+                return clock[0]
+
+            with patch.object(pipeline, "time", SimpleNamespace(monotonic=fake_monotonic)):
+                payload = self.run_pipeline(
+                    root,
+                    resume=True,
+                    total_images=2,
+                    start=1,
+                    progress=events.append,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            start = next(event for event in events if event["type"] == "start")
+            self.assertEqual(start["queue_elapsed_seconds"], 0.0)
+            page_events = [event for event in events if event["type"] == "page-progress"]
+            self.assertTrue(page_events)
+            self.assertLess(page_events[0]["queue_elapsed_seconds"], 5.0)
+            self.assertLess(page_events[-1]["queue_elapsed_seconds"], 5.0)
+
     def test_large_document_is_loaded_in_page_batches(self):
         batches = []
         calls = []
@@ -783,6 +814,22 @@ class PipelineResumeTests(unittest.TestCase):
             self.assertIn("strona 2", (root / "clean OCR" / "b.html").read_text(encoding="utf-8"))
             self.assertFalse((root / ".skanllm-session").exists())
 
+    def test_non_epub_output_does_not_extract_cover(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            captured = []
+            payload = self.run_pipeline(
+                root,
+                resume=False,
+                total_images=1,
+                auto_edit=False,
+                auto_export=False,
+                retain=captured.extend,
+            )
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertIsNone(captured[0].cover)
+            self.assertIsNone(captured[0].cover_path)
+
     def test_completed_documents_keep_cover_path_not_cover_image(self):
         from skanllm_core.export import document_cover
 
@@ -795,6 +842,7 @@ class PipelineResumeTests(unittest.TestCase):
                 total_images=1,
                 auto_edit=False,
                 auto_export=False,
+                output_format="epub",
                 retain=captured.extend,
             )
 
@@ -857,6 +905,7 @@ class PipelineResumeTests(unittest.TestCase):
                     total_images=1,
                     auto_edit=False,
                     auto_export=False,
+                    output_format="epub",
                     retain=captured.extend,
                 )
 

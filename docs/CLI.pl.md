@@ -24,9 +24,9 @@ cd ../skanLLM-nsh && nsh check && nsh test && nsh run
 W AppImage polecenia `skanllm` (backend CLI) i `skanllm-qt` (UI Qt) są dostępne wprost; bez argumentów otwiera się UI Qt, argumenty trafiają do backendu:
 
 ```bash
-./skanllm-0.5.11-x86_64.AppImage --help
-./skanllm-0.5.11-x86_64.AppImage ocr dokument.pdf --engine paddle
-./skanllm-0.5.11-x86_64.AppImage ocr dokument.pdf --format pdf --events
+./skanllm-0.5.12-x86_64.AppImage --help
+./skanllm-0.5.12-x86_64.AppImage ocr dokument.pdf --engine paddle
+./skanllm-0.5.12-x86_64.AppImage ocr dokument.pdf --format pdf --events
 ```
 
 W AppImage `skanllm-qt` otwiera UI Qt. Frontend NativeShell jest w [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (`nsh run`, `nsh test`, `sh scripts/package.sh`); jego nazwa w menu to nadal `skanLLM`.
@@ -115,8 +115,14 @@ Z `--events` postęp leci jako NDJSON, a ostatnia linia to `{"type":"result",...
 | `-o, --output DIR` | Folder wyników; domyślnie `output`. |
 | `--name NAME` | Nazwa scalonego dokumentu. |
 | `--grounding/--no-grounding` | Zostaw/wytnij ilustracje i wysyłaj prompt groundingu, gdzie obsługiwany. |
+| `--two-bit-input/--no-two-bit-input` | Redukuj obrazy stron do 4 poziomów szarości przed OCR (domyślnie wyłączone). |
+| `--two-bit-images/--no-two-bit-images` | Zapisuj obrazy stron i ilustracje w wynikach jako 2-bitowe PNG (domyślnie wyłączone). |
+| `--two-bit-cover/--no-two-bit-cover` | Zapisuj okładkę EPUB jako 2-bitowy PNG (domyślnie wyłączone). |
 | `--repair-empty/--no-repair-empty` | Ponawiaj puste strony Suryi. |
 | `--force-missed-ocr/--no-force-missed-ocr` | Po OCR ponawiaj strony bez treści (do 3 pętli; domyślnie wyłączone). |
+| `--fallback-ocr/--no-fallback-ocr` | Jeśli bieżący model nadal nie odzyska pominiętych stron, spróbuj modeli zapasowych po 1 stronie naraz (domyślnie wyłączone). |
+| `--fallback-model-2 SILNIK` | Silnik OCR drugiego rzutu (domyślnie `chandra`). |
+| `--fallback-model-3 SILNIK` | Silnik OCR trzeciego rzutu (domyślnie `pleias`). |
 | `--recursive/--no-recursive` | Przeglądaj foldery rekurencyjnie; domyślnie włączone. |
 | `--batch/--no-batch` | Dokument na plik albo jeden scalony; domyślnie per plik dla folderu. |
 | `--overwrite` | Przetwórz ponownie pliki z istniejącym wynikiem. |
@@ -195,7 +201,7 @@ skanllm stop
 
 ## Wyniki i odzyskiwanie
 
-Pojedynczy plik daje `export/<nazwa>.<format>` (dla folderu `index.md` w środku), `redaction/<nazwa>.html`, opcjonalny `redaction/<nazwa>.dclg`, `clean OCR/<nazwa>.html` oraz ukryte `.skanllm-session/` lub `.skanllm-archive/<data>/` z blokami, surowymi stronami i `events.jsonl`. Strony bez treści OCR trafiają jako podglądy JPEG do `missed pages/<nazwa>-page-NNNN.jpg`; z `--force-missed-ocr` przebieg ponawia ich OCR do 3 pętli przed redakcją/eksportem i usuwa folder, gdy wszystkie zostaną odzyskane. Błędy workerów trafiają do `.skanllm-logs/skanllm-errors.log`. Folder zapisuje też `export/index.md` i scalony dokument. Istniejące wyniki są pomijane, chyba że użyjesz `--overwrite` lub `--resume`.
+Pojedynczy plik daje `export/<nazwa>.<format>` (dla folderu `index.md` w środku), `redaction/<nazwa>.html`, opcjonalny `redaction/<nazwa>.dclg`, `clean OCR/<nazwa>.html` oraz ukryte `.skanllm-session/` lub `.skanllm-archive/<data>/` z blokami, surowymi stronami i `events.jsonl`. Strony bez treści OCR trafiają jako podglądy JPEG do `missed pages/<nazwa>-page-NNNN.jpg`; z `--force-missed-ocr` przebieg ponawia ich OCR do 3 pętli przed redakcją/eksportem i usuwa folder, gdy wszystkie zostaną odzyskane; z `--fallback-ocr` próbuje potem kolejno wybranych modeli zapasowych (domyślnie Chandra po 1 stronie naraz, następnie Pleias), jeśli strony nadal są pominięte. Błędy workerów trafiają do `.skanllm-logs/skanllm-errors.log`. Folder zapisuje też `export/index.md` i scalony dokument. Istniejące wyniki są pomijane, chyba że użyjesz `--overwrite` lub `--resume`.
 
 `skanllm recover --list` pokazuje checkpointy; `skanllm recover -o recovered [--format html|doclang|docx|odt|epub]` odbudowuje dokumenty. `skanllm shrink ksiazka.dclg [--webp] [--drop-page-images]` zmniejsza osadzone obrazy stron. `skanllm doclang ksiazka.dclg -o out --format epub` konwertuje bezpośrednio.
 

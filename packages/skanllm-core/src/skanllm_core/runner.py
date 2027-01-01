@@ -147,6 +147,8 @@ def export_stage(
     options = {
         "chunk_pages": config.pandoc_chunk_pages,
         "webp_images": config.webp_images,
+        "two_bit_images": config.two_bit_images,
+        "two_bit_cover": config.two_bit_cover,
         "include_images": config.grounding,
         "keep_ocr_formats": config.keep_ocr_formats,
         "metadata": config.metadata,
@@ -184,9 +186,9 @@ def run(
 ) -> RunState:
     """Run every stage from the current one, checkpointing between them."""
 
-    state = RunState(config=config)
-    if config.output_dir is not None:
-        config.output_dir.mkdir(parents=True, exist_ok=True)
+    state = RunState(config=config.replace(full_workflow=True))
+    if state.config.output_dir is not None:
+        state.config.output_dir.mkdir(parents=True, exist_ok=True)
     if resume:
         _restore(state, progress)
 

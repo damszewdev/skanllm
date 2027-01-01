@@ -20,6 +20,7 @@ from PIL import Image
 
 from ..djvu import load_pages, page_count
 from ..export import ExportDocument
+from ..image_ops import quantize_two_bit
 from ..markdown import document_to_markdown, normalize_bullet_markers
 from ..missed import update_repair
 from ..ocr import LayoutBlock, _crop_bbox, _markdown_html
@@ -759,7 +760,8 @@ class PaddleEngine(EngineAdapter):
         started = time.monotonic()
         for position, image in enumerate(images, start=1):
             ctx.check_cancel()
-            blocks.append(ctx.runtime.processor.process_page(image))
+            model_image = quantize_two_bit(image) if getattr(ctx.config, "two_bit_input", False) else image
+            blocks.append(ctx.runtime.processor.process_page(model_image))
             elapsed = max(time.monotonic() - started, 0.001)
             ctx.report(position, len(images), elapsed, position / elapsed, (len(images) - position) * elapsed / position)
         return update_repair(document, selected, blocks=blocks)
@@ -801,7 +803,8 @@ class PaddleEngine(EngineAdapter):
                 new_blocks = []
                 for image in images:
                     ctx.check_cancel()
-                    block = ctx.runtime.processor.process_page(image)
+                    model_image = quantize_two_bit(image) if getattr(config, "two_bit_input", False) else image
+                    block = ctx.runtime.processor.process_page(model_image)
                     page_blocks.append(block)
                     new_blocks.append(block)
                     processed = len(page_blocks)
@@ -831,7 +834,8 @@ class PaddleEngine(EngineAdapter):
         started = time.monotonic()
         for page_number, image in enumerate(images, start=1):
             ctx.check_cancel()
-            page_blocks.append(ctx.runtime.processor.process_page(image))
+            model_image = quantize_two_bit(image) if getattr(config, "two_bit_input", False) else image
+            page_blocks.append(ctx.runtime.processor.process_page(model_image))
             elapsed = max(time.monotonic() - started, 0.001)
             speed = page_number / elapsed
             eta = max(len(images) - page_number, 0) / speed if speed else 0

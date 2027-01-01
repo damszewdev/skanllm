@@ -119,6 +119,7 @@ class UiApiTests(unittest.TestCase):
             inspected = ui_api.session_inspect_payload(str(root))
             self.assertTrue(inspected["found"])
             self.assertFalse(inspected["archive"])
+            self.assertFalse(inspected["full_workflow"])
             self.assertTrue(inspected["can_resume"])
             self.assertTrue(inspected["can_ready"])
             self.assertEqual(inspected["summary"]["pages"], 1)
@@ -142,6 +143,17 @@ class UiApiTests(unittest.TestCase):
             second.save(0, "gazeta.pdf", "<html>strona</html>", pages=1, complete=True)
             self.assertTrue(ui_api.session_discard_payload(str(output))["discarded"])
             self.assertFalse((output / ".skanllm-session").exists())
+
+    def test_session_inspect_reports_full_workflow(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "wyniki"
+            output.mkdir()
+            session = OcrSession(output, source="ksiazka.pdf", full_workflow=True)
+            session.start()
+            session.save(0, "ksiazka.pdf", "<html>strona</html>", pages=1, complete=False)
+
+            inspected = ui_api.session_inspect_payload(str(output))
+            self.assertTrue(inspected["full_workflow"])
 
     def test_workflow_inspect_and_clear(self):
         with tempfile.TemporaryDirectory() as directory:

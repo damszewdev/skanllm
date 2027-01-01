@@ -24,6 +24,7 @@ from PIL import Image
 from .. import onnx_runtime
 from ..djvu import DJVU_SUFFIXES, djvu_to_pdf, load_pages, page_count
 from ..export import ExportDocument
+from ..image_ops import quantize_two_bit
 from ..markdown import text_pages_to_markdown
 from ..missed import update_repair
 from .base import EngineAdapter, FileContext, Runtime, pdf_toc
@@ -324,7 +325,10 @@ class MynaEngine(EngineAdapter):
                 ctx.check_pause()
                 page_number = selected[position - 1] + 1
                 image_path = Path(directory) / f"page-{page_number:05d}.png"
-                image.convert("RGB").save(image_path, format="PNG")
+                if getattr(ctx.config, "two_bit_input", False):
+                    quantize_two_bit(image).save(image_path, format="PNG")
+                else:
+                    image.convert("RGB").save(image_path, format="PNG")
                 text = ""
                 for _index, page in converter.convert(str(image_path)):
                     text = str(getattr(page, "markdown", "") or "").strip()

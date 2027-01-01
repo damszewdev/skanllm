@@ -194,6 +194,8 @@ def export_bundle(
     *,
     chunk_pages: int = 50,
     webp_images: bool = False,
+    two_bit_images: bool = False,
+    two_bit_cover: bool = False,
     include_images: bool = True,
     keep_ocr_formats: bool = True,
     metadata: DocumentMetadata | None = None,
@@ -221,6 +223,8 @@ def export_bundle(
             stem,
             chunk_pages=chunk_pages,
             webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
             include_images=include_images,
             keep_ocr_formats=False,
             metadata=metadata,
@@ -237,6 +241,8 @@ def export_bundle(
         stem,
         chunk_pages=chunk_pages,
         webp_images=webp_images,
+        two_bit_images=two_bit_images,
+        two_bit_cover=two_bit_cover,
         include_images=include_images,
         keep_ocr_formats=False,
         metadata=metadata,
@@ -249,6 +255,8 @@ def export_bundle(
             "doclang",
             stem,
             webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
             include_images=include_images,
             keep_ocr_formats=False,
             metadata=metadata,
@@ -535,6 +543,177 @@ def _serialized_progress(progress: Callable[[dict], None] | None):
     return emit
 
 
+def _missed_export_document(document: dict, session):
+    """Resolve a lazy document when its checkpoint still has missed pages."""
+
+    export_doc = document["export"]
+    if getattr(export_doc, "is_deferred", False):
+        stored_missed = session.missed_pages(document["index"]) if session is not None else None
+        if not stored_missed:
+            return None
+        export_doc = export_doc.resolve()
+        document["export"] = export_doc
+    return export_doc
+
+
+def _has_retryable_missed_pages(documents: list[dict], session) -> bool:
+    for document in documents:
+        export_doc = _missed_export_document(document, session)
+        if export_doc is not None and retryable_missed_pages(export_doc):
+            return True
+    return False
+
+
+def _save_missed_repair(
+    document: dict,
+    export_doc,
+    repaired: int,
+    *,
+    session,
+    output_dir: Path | None,
+) -> None:
+    if not repaired or session is None:
+        return
+    name = document["name"]
+    index = document["index"]
+    clean_ocr = raw_html(export_doc)
+    if export_doc.markdown_pages is not None and not export_doc.pages:
+        session.save_markdown(index, name, export_doc.markdown_pages, complete=True)
+        saved_html = session.save(
+            index,
+            name,
+            clean_ocr,
+            pages=len(export_doc.markdown_pages),
+            complete=True,
+        )
+    else:
+        saved_html = session.save_blocks(
+            index,
+            name,
+            [blocks for _image, blocks in export_doc.pages],
+            complete=True,
+            html=clean_ocr,
+        )
+    session.set_missed_pages(index, missed_page_numbers(export_doc))
+    _publish_clean_html(output_dir, name, saved_html)
+
+
+def _repair_missed_once(
+    document: dict,
+    export_doc,
+    retryable: list[int],
+    *,
+    config: RunConfig,
+    adapter,
+    runtime,
+    session,
+    output_dir: Path | None,
+    root: Path,
+    progress: Callable[[dict], None] | None,
+    check_cancel: Callable[[], None],
+    should_pause: Callable[[], bool] | None,
+    round_number: int,
+    rounds: int,
+    fallback: bool = False,
+) -> int:
+    index = document["index"]
+    name = document["name"]
+    model_name = adapter.label_for(adapter.model_for(config))
+    if progress:
+        event = {
+            "type": "missed-pages",
+            "stage": (
+                f"Ponawiam OCR pominiętych stron ({model_name}, model zapasowy)"
+                if fallback
+                else f"Ponawiam OCR pominiętych stron ({round_number}/{rounds})"
+            ),
+            "stage_key": "progress.missed_pages_fallback" if fallback else "progress.missed_pages",
+            "index": index,
+            "name": name,
+            "round": round_number,
+            "rounds": rounds,
+            "pages": [number + 1 for number in retryable],
+            "total": len(retryable),
+        }
+        if fallback:
+            event["engine"] = adapter.key
+            event["model"] = model_name
+        progress(event)
+    if session is not None:
+        session.log(
+            "missed-fallback" if fallback else "missed-ocr",
+            (
+                f"ponawiam OCR pominiętych stron modelem zapasowym {model_name} ({round_number}/{rounds})"
+                if fallback
+                else f"ponawiam OCR pominiętych stron (próba {round_number}/{rounds})"
+            ),
+            file=name,
+            index=index,
+            pages=[number + 1 for number in retryable],
+        )
+
+    def report(processed, total, elapsed, speed, eta, index=index, name=name):
+        if not progress:
+            return
+        payload = {
+            "type": "page-progress",
+            "index": index,
+            "name": name,
+            "processed_pages": processed,
+            "total_pages": total,
+            "elapsed_seconds": round(elapsed, 3),
+            "pages_per_second": round(speed, 3),
+            "eta_seconds": round(eta, 3),
+            "queue_eta_seconds": round(eta, 3),
+        }
+        if fallback:
+            payload["engine"] = adapter.key
+        progress(payload)
+
+    ctx = engines.FileContext(
+        name=name,
+        path=Path(document["path"]),
+        index=index,
+        config=config,
+        runtime=runtime,
+        session=session,
+        progress=progress,
+        report=report,
+        check_cancel=check_cancel,
+        should_pause=should_pause,
+        ensure_server=runtime.ensure_server,
+        pages_dir=_page_images_dir(output_dir, root, index, name),
+        render_dpi=adapter.render_dpi(config.dpi),
+    )
+    repaired = adapter.repair_missed_pages(ctx, export_doc, retryable)
+    if repaired:
+        _save_missed_repair(
+            document,
+            export_doc,
+            repaired,
+            session=session,
+            output_dir=output_dir,
+        )
+        if session is not None:
+            session.log(
+                "missed-fallback-done" if fallback else "missed-done",
+                f"uzupełniono {repaired} stron" + (f" ({model_name})" if fallback else ""),
+                file=name,
+                index=index,
+            )
+        if progress:
+            progress(
+                {
+                    "type": "missed-repaired",
+                    "index": index,
+                    "name": name,
+                    "repaired": repaired,
+                    "remaining": len(missed_page_numbers(export_doc)),
+                }
+            )
+    return repaired
+
+
 def _retry_missed_pages(
     documents: list[dict],
     *,
@@ -550,121 +729,121 @@ def _retry_missed_pages(
 ) -> None:
     """Best-effort extra OCR passes over pages that were left empty."""
 
-    if not config.force_missed_ocr or not getattr(adapter, "repairs_missed", False):
+    if not config.force_missed_ocr:
         return
-    for document in documents:
-        export_doc = document["export"]
-        name = document["name"]
-        index = document["index"]
-        if getattr(export_doc, "is_deferred", False):
-            stored_missed = session.missed_pages(index) if session is not None else None
-            if not stored_missed:
+    if getattr(adapter, "repairs_missed", False):
+        for document in documents:
+            export_doc = _missed_export_document(document, session)
+            if export_doc is None:
                 continue
-            export_doc = export_doc.resolve()
-            document["export"] = export_doc
-        pages_dir = _page_images_dir(output_dir, root, index, name)
-        for round_number in range(1, MISSED_OCR_LOOPS + 1):
-            retryable = retryable_missed_pages(export_doc)
-            if not retryable:
-                break
+            for round_number in range(1, MISSED_OCR_LOOPS + 1):
+                retryable = retryable_missed_pages(export_doc)
+                if not retryable:
+                    break
+                try:
+                    _repair_missed_once(
+                        document,
+                        export_doc,
+                        retryable,
+                        config=config,
+                        adapter=adapter,
+                        runtime=runtime,
+                        session=session,
+                        output_dir=output_dir,
+                        root=root,
+                        progress=progress,
+                        check_cancel=check_cancel,
+                        should_pause=should_pause,
+                        round_number=round_number,
+                        rounds=MISSED_OCR_LOOPS,
+                    )
+                except (PipelineCancelled, PipelinePaused):
+                    raise
+                except Exception as error:  # noqa: BLE001 - retrying is best effort
+                    if session is not None:
+                        session.log(
+                            "missed-skip",
+                            f"pominięto ponowienie OCR: {error}",
+                            file=document["name"],
+                            index=document["index"],
+                        )
+                    if progress:
+                        progress({"type": "flow-warning", "message": str(error)})
+                    break
+
+    if not getattr(config, "fallback_ocr", False):
+        return
+    seen = {adapter.key}
+    for engine_key in (
+        getattr(config, "fallback_engine_2", "chandra"),
+        getattr(config, "fallback_engine_3", "pleias"),
+    ):
+        if not engine_key or engine_key in seen:
+            continue
+        seen.add(engine_key)
+        if not _has_retryable_missed_pages(documents, session):
+            break
+        try:
+            fallback_adapter = engines.get(engine_key)
+        except PipelineError as error:
             if progress:
-                progress(
-                    {
-                        "type": "missed-pages",
-                        "stage": f"Ponawiam OCR pominiętych stron ({round_number}/{MISSED_OCR_LOOPS})",
-                        "stage_key": "progress.missed_pages",
-                        "index": index,
-                        "name": name,
-                        "round": round_number,
-                        "rounds": MISSED_OCR_LOOPS,
-                        "pages": [number + 1 for number in retryable],
-                        "total": len(retryable),
-                    }
-                )
+                progress({"type": "flow-warning", "message": str(error)})
+            continue
+        if not getattr(fallback_adapter, "repairs_missed", False):
+            continue
+        fallback_config = config.replace(
+            engine=engine_key,
+            model=fallback_adapter.default_model,
+            parallel=1,
+            force_missed_ocr=False,
+        )
+        runtime_fallback = None
+        try:
+            with managed_local_server(fallback_config, progress=progress):
+                fallback_adapter.preflight(fallback_config)
+                runtime_fallback = fallback_adapter.open(fallback_config, progress=progress)
+                try:
+                    runtime_fallback.before_file()
+                    for document in documents:
+                        check_cancel()
+                        if should_pause is not None and should_pause():
+                            raise PipelinePaused()
+                        export_doc = _missed_export_document(document, session)
+                        if export_doc is None:
+                            continue
+                        retryable = retryable_missed_pages(export_doc)
+                        if not retryable:
+                            continue
+                        _repair_missed_once(
+                            document,
+                            export_doc,
+                            retryable,
+                            config=fallback_config,
+                            adapter=fallback_adapter,
+                            runtime=runtime_fallback,
+                            session=session,
+                            output_dir=output_dir,
+                            root=root,
+                            progress=progress,
+                            check_cancel=check_cancel,
+                            should_pause=should_pause,
+                            round_number=1,
+                            rounds=1,
+                            fallback=True,
+                        )
+                finally:
+                    runtime_fallback.close()
+        except (PipelineCancelled, PipelinePaused):
+            raise
+        except Exception as error:  # noqa: BLE001 - fallback is best effort
             if session is not None:
                 session.log(
-                    "missed-ocr",
-                    f"ponawiam OCR pominiętych stron (próba {round_number}/{MISSED_OCR_LOOPS})",
-                    file=name,
-                    index=index,
-                    pages=[number + 1 for number in retryable],
+                    "missed-fallback-skip",
+                    f"pominięto model zapasowy {engine_key}: {error}",
                 )
-
-            def report(processed, total, elapsed, speed, eta, index=index, name=name):
-                if progress:
-                    progress(
-                        {
-                            "type": "page-progress",
-                            "index": index,
-                            "name": name,
-                            "processed_pages": processed,
-                            "total_pages": total,
-                            "elapsed_seconds": round(elapsed, 3),
-                            "pages_per_second": round(speed, 3),
-                            "eta_seconds": round(eta, 3),
-                            "queue_eta_seconds": round(eta, 3),
-                        }
-                    )
-
-            ctx = engines.FileContext(
-                name=name,
-                path=Path(document["path"]),
-                index=index,
-                config=config,
-                runtime=runtime,
-                session=session,
-                progress=progress,
-                report=report,
-                check_cancel=check_cancel,
-                should_pause=should_pause,
-                ensure_server=runtime.ensure_server,
-                pages_dir=pages_dir,
-                render_dpi=adapter.render_dpi(config.dpi),
-            )
-            try:
-                repaired = adapter.repair_missed_pages(ctx, export_doc, retryable)
-            except (PipelineCancelled, PipelinePaused):
-                raise
-            except Exception as error:  # noqa: BLE001 - retrying is best effort
-                if session is not None:
-                    session.log("missed-skip", f"pominięto ponowienie OCR: {error}", file=name, index=index)
-                if progress:
-                    progress({"type": "flow-warning", "message": str(error)})
-                break
-            if repaired:
-                if session is not None:
-                    clean_ocr = raw_html(export_doc)
-                    if export_doc.markdown_pages is not None and not export_doc.pages:
-                        session.save_markdown(index, name, export_doc.markdown_pages, complete=True)
-                        saved_html = session.save(
-                            index,
-                            name,
-                            clean_ocr,
-                            pages=len(export_doc.markdown_pages),
-                            complete=True,
-                        )
-                    else:
-                        saved_html = session.save_blocks(
-                            index,
-                            name,
-                            [blocks for _image, blocks in export_doc.pages],
-                            complete=True,
-                            html=clean_ocr,
-                        )
-                    session.set_missed_pages(index, missed_page_numbers(export_doc))
-                    _publish_clean_html(output_dir, name, saved_html)
-                    session.log("missed-done", f"uzupełniono {repaired} stron", file=name, index=index)
-                if progress:
-                    progress(
-                        {
-                            "type": "missed-repaired",
-                            "index": index,
-                            "name": name,
-                            "repaired": repaired,
-                            "remaining": len(missed_page_numbers(export_doc)),
-                        }
-                    )
-
+            if progress:
+                progress({"type": "flow-warning", "message": f"{engine_key}: {error}"})
+            continue
 
 def _ocr_uploads(
     config: RunConfig,
@@ -686,6 +865,9 @@ def _ocr_uploads(
     model = adapter.model_for(config)
     pandoc_chunk_pages = config.pandoc_chunk_pages
     webp_images = config.webp_images
+    two_bit_images = bool(getattr(config, "two_bit_images", False))
+    two_bit_cover = bool(getattr(config, "two_bit_cover", False))
+    need_cover = output_format == "epub"
     grounding = config.grounding
     fix_flow = config.fix_flow
     metadata = config.metadata
@@ -695,6 +877,7 @@ def _ocr_uploads(
     repair_empty = config.repair_empty
     auto_edit = config.auto_edit
     auto_export = config.auto_export
+    full_workflow = bool(getattr(config, "full_workflow", False))
 
     from .server import _natural_key
 
@@ -712,10 +895,18 @@ def _ocr_uploads(
         if resume:
             session = OcrSession.find(output_dir)
         if session is None:
-            session = OcrSession(output_dir, source=filename, engine=engine, dpi=dpi)
+            session = OcrSession(
+                output_dir,
+                source=filename,
+                engine=engine,
+                dpi=dpi,
+                full_workflow=full_workflow,
+            )
             session.start()
         else:
             resuming = True
+            if full_workflow:
+                session.mark_full_workflow()
             saved_progress = session.progress()
             session.log(
                 "resume",
@@ -797,7 +988,10 @@ def _ocr_uploads(
             def finalize_document(index: int, path: Path, name: str, markdown: str, export_doc: ExportDocument, render_dpi: int) -> Path:
                 if export_doc.metadata is None:
                     export_doc.metadata = DocumentMetadata(title=Path(name).stem, language=system_language())
-                if batch and export_doc.cover is not None:
+                if not need_cover:
+                    export_doc.cover = None
+                    export_doc.cover_path = None
+                elif batch and export_doc.cover is not None:
                     thumbnail = export_doc.cover.copy()
                     thumbnail.thumbnail((800, 800))
                     export_doc.cover = thumbnail
@@ -814,7 +1008,7 @@ def _ocr_uploads(
                         saved_html = session.save(index, name, clean_ocr, pages=len(export_doc.markdown_pages or []), complete=True)
                     _publish_clean_html(output_dir, name, saved_html)
                     cover_path = None
-                    if export_doc.cover is not None:
+                    if need_cover and export_doc.cover is not None:
                         session.save_cover(index, export_doc.cover)
                         cover_path = _persist_cover(
                             source_cache,
@@ -822,7 +1016,7 @@ def _ocr_uploads(
                             name,
                             source_path=session.cover_path(index),
                         )
-                    elif export_doc.pages and export_doc.pages[0][0] is not None:
+                    elif need_cover and export_doc.pages and export_doc.pages[0][0] is not None:
                         session.save_cover(index, export_doc.pages[0][0])
                         cover_path = _persist_cover(
                             source_cache,
@@ -830,7 +1024,7 @@ def _ocr_uploads(
                             name,
                             source_path=session.cover_path(index),
                         )
-                    elif export_doc.cover_path is not None:
+                    elif need_cover and export_doc.cover_path is not None:
                         cover_path = _persist_cover(
                             source_cache,
                             index,
@@ -867,13 +1061,15 @@ def _ocr_uploads(
                     source_path = session_ref.input_source_entry(entry_snapshot, root=read_root)
                     if source_path is None or not source_path.is_file():
                         source_path = path
-                    cover_source = session_ref.cover_path_entry(entry_snapshot)
-                    cover_target = _persist_cover(
-                        source_cache,
-                        index,
-                        name,
-                        source_path=cover_source,
-                    )
+                    cover_target = None
+                    if need_cover:
+                        cover_source = session_ref.cover_path_entry(entry_snapshot)
+                        cover_target = _persist_cover(
+                            source_cache,
+                            index,
+                            name,
+                            source_path=cover_source,
+                        )
                     pages = session_ref.load_blocks_entry(entry_snapshot)
                     markdown_pages = session_ref.load_markdown_entry(entry_snapshot)
                     persisted = _persist_source(
@@ -1209,11 +1405,11 @@ def _ocr_uploads(
                     path = state["path"]
                     total = state["total"]
                     results = state["results"]
-                    cover = state["cover"]
+                    cover = state["cover"] if need_cover else None
                     cover_path = None
-                    if cover is None and session is not None:
+                    if need_cover and cover is None and session is not None:
                         cover_path = session.cover_path(index)
-                    if cover is None and cover_path is None and total:
+                    if need_cover and cover is None and cover_path is None and total:
                         try:
                             cover = adapter.load_page(path, state["render_dpi"], 0)
                         except Exception:
@@ -1348,7 +1544,7 @@ def _ocr_uploads(
                                 raise
                             attempts += 1
                             runtime.ensure_server(force=True)
-                    return result, image if page == 0 else None
+                    return result, image if page == 0 and need_cover else None
 
                 for index in active_indices:
                     state = states[index]
@@ -1651,6 +1847,8 @@ def _ocr_uploads(
                         stem,
                         chunk_pages=pandoc_chunk_pages,
                         webp_images=webp_images,
+                        two_bit_images=two_bit_images,
+                        two_bit_cover=two_bit_cover,
                         include_images=grounding,
                         keep_ocr_formats=keep_ocr_formats,
                         progress=progress,
@@ -1660,7 +1858,16 @@ def _ocr_uploads(
                     target = DOWNLOAD_ROOT / token / f"{stem}.md"
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_text(document["markdown"], encoding="utf-8")
-                    export_document(export_doc, target.parent, "doclang", stem=stem, include_images=grounding, keep_ocr_formats=keep_ocr_formats)
+                    export_document(
+                        export_doc,
+                        target.parent,
+                        "doclang",
+                        stem=stem,
+                        two_bit_images=two_bit_images,
+                        two_bit_cover=two_bit_cover,
+                        include_images=grounding,
+                        keep_ocr_formats=keep_ocr_formats,
+                    )
                 else:
                     token = secrets.token_hex(16)
                     target = export_document(
@@ -1670,6 +1877,8 @@ def _ocr_uploads(
                         stem=stem,
                         chunk_pages=pandoc_chunk_pages,
                         webp_images=webp_images,
+                        two_bit_images=two_bit_images,
+                        two_bit_cover=two_bit_cover,
                         include_images=grounding,
                         keep_ocr_formats=keep_ocr_formats,
                         progress=progress,
@@ -1728,6 +1937,8 @@ def _ocr_uploads(
                 stem,
                 chunk_pages=pandoc_chunk_pages,
                 webp_images=webp_images,
+                two_bit_images=two_bit_images,
+                two_bit_cover=two_bit_cover,
                 include_images=grounding,
                 keep_ocr_formats=keep_ocr_formats,
                 progress=progress,
@@ -1745,6 +1956,8 @@ def _ocr_uploads(
                     root,
                     "doclang",
                     stem,
+                    two_bit_images=two_bit_images,
+                    two_bit_cover=two_bit_cover,
                     include_images=grounding,
                     keep_ocr_formats=keep_ocr_formats,
                 )
@@ -1756,6 +1969,8 @@ def _ocr_uploads(
                     stem,
                     chunk_pages=pandoc_chunk_pages,
                     webp_images=webp_images,
+                    two_bit_images=two_bit_images,
+                    two_bit_cover=two_bit_cover,
                     include_images=grounding,
                     keep_ocr_formats=keep_ocr_formats,
                     progress=progress,
@@ -1787,6 +2002,8 @@ def _import_doclang(
     filename = config.filename
     pandoc_chunk_pages = config.pandoc_chunk_pages
     webp_images = config.webp_images
+    two_bit_images = bool(getattr(config, "two_bit_images", False))
+    two_bit_cover = bool(getattr(config, "two_bit_cover", False))
     include_images = config.grounding
     keep_ocr_formats = config.keep_ocr_formats
     fixes = config.fixes
@@ -1816,6 +2033,8 @@ def _import_doclang(
             filename or Path(name).stem,
             chunk_pages=pandoc_chunk_pages,
             webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
             include_images=include_images,
             keep_ocr_formats=keep_ocr_formats,
             progress=progress,
@@ -1853,6 +2072,8 @@ def _import_doclang(
             stem=stem,
             chunk_pages=pandoc_chunk_pages,
             webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
             include_images=include_images,
             keep_ocr_formats=keep_ocr_formats,
         )
@@ -1882,6 +2103,8 @@ def _import_html(
     filename = config.filename
     pandoc_chunk_pages = config.pandoc_chunk_pages
     webp_images = config.webp_images
+    two_bit_images = bool(getattr(config, "two_bit_images", False))
+    two_bit_cover = bool(getattr(config, "two_bit_cover", False))
     include_images = config.grounding
     fix_flow = config.fix_flow
     metadata = config.metadata
@@ -1916,6 +2139,8 @@ def _import_html(
             stem,
             chunk_pages=pandoc_chunk_pages,
             webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
             include_images=include_images,
             keep_ocr_formats=keep_ocr_formats,
             progress=progress,
@@ -1932,6 +2157,8 @@ def _import_html(
             stem=stem,
             chunk_pages=pandoc_chunk_pages,
             webp_images=webp_images,
+            two_bit_images=two_bit_images,
+            two_bit_cover=two_bit_cover,
             include_images=include_images,
             keep_ocr_formats=keep_ocr_formats,
         )
@@ -2117,6 +2344,8 @@ def _import_ready(
     filename = config.filename
     pandoc_chunk_pages = config.pandoc_chunk_pages
     webp_images = config.webp_images
+    two_bit_images = bool(getattr(config, "two_bit_images", False))
+    two_bit_cover = bool(getattr(config, "two_bit_cover", False))
     include_images = config.grounding
     metadata = config.metadata
     keep_ocr_formats = config.keep_ocr_formats
@@ -2170,6 +2399,8 @@ def _import_ready(
         filename,
         chunk_pages=pandoc_chunk_pages,
         webp_images=webp_images,
+        two_bit_images=two_bit_images,
+        two_bit_cover=two_bit_cover,
         include_images=include_images,
         keep_ocr_formats=keep_ocr_formats,
         progress=progress,

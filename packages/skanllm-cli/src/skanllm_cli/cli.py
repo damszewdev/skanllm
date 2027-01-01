@@ -260,6 +260,9 @@ def _run_config(
         batch=batch,
         pandoc_chunk_pages=getattr(args, "pandoc_chunk_pages", 50),
         webp_images=bool(getattr(args, "webp_images", True)),
+        two_bit_input=bool(getattr(args, "two_bit_input", False)),
+        two_bit_images=bool(getattr(args, "two_bit_images", False)),
+        two_bit_cover=bool(getattr(args, "two_bit_cover", False)),
         grounding=bool(getattr(args, "grounding", True)),
         fix_flow=fix_flow,
         flow_qwen=bool(getattr(args, "ai_edit", True)),
@@ -272,6 +275,9 @@ def _run_config(
         resume=bool(getattr(args, "resume", False)),
         repair_empty=bool(getattr(args, "repair_empty", True)),
         force_missed_ocr=bool(getattr(args, "force_missed_ocr", False)),
+        fallback_ocr=bool(getattr(args, "fallback_ocr", False)),
+        fallback_engine_2=str(getattr(args, "fallback_model_2", "chandra") or ""),
+        fallback_engine_3=str(getattr(args, "fallback_model_3", "pleias") or ""),
         auto_edit=auto_edit,
         auto_export=auto_export,
     )
@@ -287,6 +293,8 @@ def _write_documents(documents: list[ExportDocument], config: RunConfig, name: s
         name,
         chunk_pages=config.pandoc_chunk_pages,
         webp_images=config.webp_images,
+        two_bit_images=config.two_bit_images,
+        two_bit_cover=config.two_bit_cover,
         include_images=config.grounding,
         keep_ocr_formats=config.keep_ocr_formats,
         progress=progress,
@@ -862,12 +870,33 @@ def _add_ocr_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--dpi", type=_positive_int, default=192, help="DPI podczas renderowania PDF")
     parser.add_argument("--parallel", type=_positive_int, default=4, help="liczba równoległych zapytań / chunków")
     parser.add_argument("--grounding", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--two-bit-input", action=argparse.BooleanOptionalAction, default=False, help="podawaj stronom OCR obrazy zredukowane do 2 bitów (4 poziomów szarości)")
+    parser.add_argument("--two-bit-images", action=argparse.BooleanOptionalAction, default=False, help="zapisuj obrazy w wynikach jako 2-bitowe PNG")
+    parser.add_argument("--two-bit-cover", action=argparse.BooleanOptionalAction, default=False, help="zapisuj okładkę EPUB jako 2-bitowy PNG")
     parser.add_argument("--repair-empty", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument(
         "--force-missed-ocr",
         action=argparse.BooleanOptionalAction,
         default=False,
         help="po zakończeniu OCR ponów strony bez treści (do 3 pętli)",
+    )
+    parser.add_argument(
+        "--fallback-ocr",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="gdy bieżący model nie odzyska pominiętych stron, użyj modeli zapasowych",
+    )
+    parser.add_argument(
+        "--fallback-model-2",
+        choices=engines.NAMES,
+        default="chandra",
+        help="model drugiego rzutu dla pominiętych stron (domyślnie chandra, 1 strona naraz)",
+    )
+    parser.add_argument(
+        "--fallback-model-3",
+        choices=engines.NAMES,
+        default="pleias",
+        help="model trzeciego rzutu dla pominiętych stron (domyślnie pleias)",
     )
     parser.add_argument("--recursive", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--overwrite", action="store_true", help="nadpisz istniejące pliki")

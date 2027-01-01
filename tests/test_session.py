@@ -45,6 +45,26 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(found.summary(), {"files": 2, "complete": 1, "pages": 4})
             self.assertEqual([path.name for path in found.html_paths()], ["ocr-0000.html", "ocr-0001.html"])
 
+    def test_full_workflow_flag_survives_find_and_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            session = OcrSession(root, source="ksiazka.pdf", full_workflow=True)
+            session.start()
+            session.save(0, "ksiazka.pdf", "<html>page</html>", pages=1, complete=False)
+
+            found = OcrSession.find(root)
+            self.assertTrue(found.full_workflow)
+
+            resumed = OcrSession(root, source="ksiazka.pdf")
+            resumed.start()
+            resumed.add_input(0, "ksiazka.pdf", b"%PDF")
+            resumed.plan([{"index": 0, "name": "ksiazka.pdf", "total_pages": 1}])
+            resumed.mark_full_workflow()
+            self.assertTrue(OcrSession.find(root).full_workflow)
+            resumed.finish()
+            archived = OcrSession.open_archive(OcrSession.archives(root)[0])
+            self.assertTrue(archived.full_workflow)
+
     def test_inputs_blocks_and_log_survive_for_resume(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

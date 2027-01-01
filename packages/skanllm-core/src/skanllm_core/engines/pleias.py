@@ -19,6 +19,7 @@ import numpy as np
 from .. import onnx_runtime
 from ..djvu import load_pages, page_count
 from ..export import ExportDocument
+from ..image_ops import quantize_two_bit
 from ..markdown import text_pages_to_markdown
 from ..missed import update_repair
 from .base import EngineAdapter, FileContext, Runtime, pdf_toc
@@ -204,7 +205,8 @@ class _PleiasBase(EngineAdapter):
         def run_page(image, total: int) -> None:
             ctx.check_cancel()
             ctx.check_pause()
-            pages.append(_read_page(ocr, image, name, len(pages) + 1))
+            model_image = quantize_two_bit(image) if getattr(config, "two_bit_input", False) else image
+            pages.append(_read_page(ocr, model_image, name, len(pages) + 1))
             processed = len(pages)
             elapsed = max(time.monotonic() - started, 0.001)
             speed = processed / elapsed
@@ -266,7 +268,8 @@ class _PleiasBase(EngineAdapter):
             ctx.check_cancel()
             ctx.check_pause()
             page_number = selected[position - 1] + 1
-            texts.append(_read_page(ocr, image, ctx.name, page_number))
+            model_image = quantize_two_bit(image) if getattr(ctx.config, "two_bit_input", False) else image
+            texts.append(_read_page(ocr, model_image, ctx.name, page_number))
             elapsed = max(time.monotonic() - started, 0.001)
             ctx.report(position, len(images), elapsed, position / elapsed, (len(images) - position) * elapsed / position)
         return update_repair(document, selected, markdown_pages=texts)

@@ -361,6 +361,60 @@ class ExportTests(unittest.TestCase):
         self.assertIn("ocr-page reflow", html)
         self.assertIn("Treść", html)
 
+    def test_two_bit_output_images_and_cover_are_palette_png(self):
+        image = Image.new("RGB", (120, 160))
+        pixels = image.load()
+        for y in range(160):
+            for x in range(120):
+                value = (x * 2 + y) % 256
+                pixels[x, y] = (value, value, value)
+        picture = block("Picture", order=0, polygon=[[10, 20], [100, 20], [100, 120], [10, 120]], skipped=True)
+        document = ExportDocument("scan.pdf", [(image, [picture])])
+        html = render_html("scan", [document], two_bit_images=True)
+        crop_uri = re.search(r'data:image/(?:png|jpeg);base64,([A-Za-z0-9+/=]+)', html)
+        self.assertIsNotNone(crop_uri)
+        crop = Image.open(io.BytesIO(base64.b64decode(crop_uri.group(1))))
+        self.assertLessEqual(len(crop.convert("RGB").getcolors(maxcolors=16) or []), 16)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cover = root / "cover.png"
+            Image.new("RGB", (200, 300), "red").save(cover)
+            target = export_documents(
+                [document],
+                root,
+                "html",
+                "book",
+                metadata=DocumentMetadata(cover=f"file:{cover}"),
+                two_bit_cover=True,
+            )
+            page = target.read_text(encoding="utf-8")
+            self.assertIn('class="cover-page"', page)
+            cover_match = re.search(r'src="data:image/png;base64,([A-Za-z0-9+/=]+)"', page)
+            self.assertIsNotNone(cover_match)
+            png = base64.b64decode(cover_match.group(1))
+            self.assertLessEqual(png[24], 2)
+
+            doclang = export_document(document, root, "doclang", two_bit_images=True)
+            xml = doclang.read_text(encoding="utf-8")
+            page_uri = re.search(r'data:image/png;base64,([A-Za-z0-9+/=]+)', xml)
+            self.assertIsNotNone(page_uri)
+            page_png = base64.b64decode(page_uri.group(1))
+            self.assertLessEqual(page_png[24], 2)
+
+    def test_quantize_two_bit_input_is_grayscale_rgb(self):
+        from skanllm_core.image_ops import quantize_two_bit
+
+        image = Image.new("RGB", (20, 20), (200, 100, 50))
+        quantized = quantize_two_bit(image)
+        self.assertEqual(quantized.mode, "RGB")
+        self.assertEqual(len(quantized.getcolors(maxcolors=16) or []), 1)
+        palette = quantize_two_bit(image, output=True)
+        self.assertEqual(palette.mode, "P")
+        buffer = io.BytesIO()
+        palette.save(buffer, format="PNG")
+        self.assertLessEqual(buffer.getvalue()[24], 2)
+
     def test_html_preserves_table_and_math(self):
         image = Image.new("RGB", (100, 100), "white")
         table = block("Table", "<table><tr><th>A</th></tr><tr><td>1</td></tr></table>")

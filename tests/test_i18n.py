@@ -19,7 +19,7 @@ class I18nTests(unittest.TestCase):
         self.assertEqual(english("main.run"), "Run OCR")
         self.assertEqual(polish("main.run"), "Uruchom OCR")
         self.assertEqual(english("missing.key"), "missing.key")
-        self.assertEqual(english("main.queue", current=2, total=5), "Queue: 2/5")
+        self.assertEqual(english("main.queue", current=2, total=5), "Files: 2/5")
 
     def test_system_language_uses_environment_and_falls_back(self):
         with patch.dict(os.environ, {"LANGUAGE": "pl_PL.UTF-8", "LC_ALL": "", "LC_MESSAGES": "", "LANG": ""}):

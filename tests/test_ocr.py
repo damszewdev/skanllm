@@ -36,6 +36,27 @@ class OcrEngineTests(unittest.TestCase):
         self.assertGreater(progress[-1][3], 0)
         self.assertEqual(progress[-1][4], 0)
 
+    def test_surya_two_bit_input_hands_four_level_rgb_to_model(self):
+        gradient = Image.new("RGB", (32, 32))
+        pixels = gradient.load()
+        for y in range(32):
+            for x in range(32):
+                value = (x * 8 + y * 3) % 256
+                pixels[x, y] = (value, value, value)
+        seen = []
+
+        def recognizer(chunk, full_page):
+            seen.extend(chunk)
+            return [SimpleNamespace(blocks=[]) for _ in chunk]
+
+        recognize_surya([gradient], recognizer, 1, None, two_bit=True)
+
+        self.assertEqual(seen[0].mode, "RGB")
+        colors = {pixel[0] for pixel in seen[0].getdata()}
+        self.assertLessEqual(len(colors), 4)
+        self.assertEqual({pixel[0] for pixel in seen[0].getdata()},
+                         {pixel[1] for pixel in seen[0].getdata()})
+
     def test_lighton_uses_openai_vision_request(self):
         response = io.BytesIO(
             json.dumps({"choices": [{"message": {"content": "# Wynik"}}]}).encode("utf-8")

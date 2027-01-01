@@ -14,6 +14,7 @@ from .. import server
 from ..djvu import DJVU_SUFFIXES, load_pages, page_count
 from ..errors import CHANDRA_SERVER_DOWN, OCR_MODEL_MISSING, PipelineError
 from ..export import ExportDocument
+from ..image_ops import quantize_two_bit
 from ..llm import chat_content, chat_endpoint, model_alias
 from ..markdown import blocks_to_markdown, text_pages_to_markdown
 from ..missed import update_repair
@@ -253,16 +254,18 @@ def recognize_chandra(
     ocr_url: str,
     progress: ProgressCallback | None,
     grounding: bool = False,
+    two_bit: bool = False,
 ) -> OCRResult:
     endpoint = chat_endpoint(ocr_url)
     pages: list[str] = []
     blocks = [] if grounding else None
     started = time.monotonic()
     for index, image in enumerate(images, start=1):
+        model_image = quantize_two_bit(image) if two_bit else image
         content = [
             {
                 "type": "image_url",
-                "image_url": {"url": f"data:image/png;base64,{_chandra_image(image)}"},
+                "image_url": {"url": f"data:image/png;base64,{_chandra_image(model_image)}"},
             },
             {"type": "text", "text": OCR_LAYOUT_PROMPT},
         ]
@@ -316,6 +319,7 @@ class ChandraEngine(EngineAdapter):
             ctx.config.ocr_url,
             None,
             grounding,
+            **({"two_bit": True} if getattr(ctx.config, "two_bit_input", False) else {}),
         )
         blocks = result.blocks[0] if grounding and result.blocks else ([] if grounding else None)
         markdown = result.markdown_pages[0] if result.markdown_pages else ""
@@ -359,7 +363,7 @@ class ChandraEngine(EngineAdapter):
                     continue
                 if cover is None:
                     cover = images[0]
-                result = recognize_chandra(images, model, config.ocr_url, None, grounding)
+                result = recognize_chandra(images, model, config.ocr_url, None, grounding, **({"two_bit": True} if getattr(config, "two_bit_input", False) else {}))
                 pages.extend(result.markdown_pages)
                 if grounding and result.blocks:
                     grounded_pages.extend((None, blocks) for blocks in result.blocks)
@@ -396,7 +400,7 @@ class ChandraEngine(EngineAdapter):
         if not images:
             raise RuntimeError("Dokument nie zawiera stron.")
         ctx.file_pages(len(images))
-        result = recognize_chandra(images, model, config.ocr_url, ctx.report, grounding)
+        result = recognize_chandra(images, model, config.ocr_url, ctx.report, grounding, **({"two_bit": True} if getattr(config, "two_bit_input", False) else {}))
         markdown = text_pages_to_markdown(name, result.markdown_pages)
         if grounding:
             export_doc = ExportDocument(
@@ -431,6 +435,7 @@ class ChandraEngine(EngineAdapter):
             ctx.config.ocr_url,
             ctx.report,
             ctx.config.grounding,
+            **({"two_bit": True} if getattr(ctx.config, "two_bit_input", False) else {}),
         )
         return update_repair(
             document,

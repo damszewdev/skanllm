@@ -133,6 +133,9 @@ class MissedPagesPipelineTests(unittest.TestCase):
         recognize,
         force_missed_ocr: bool,
         output_format: str = "markdown",
+        fallback_ocr: bool = False,
+        fallback_engine_2: str = "chandra",
+        fallback_engine_3: str = "pleias",
     ):
         def fake_load(_path, dpi=192, page_range=None):
             indices = list(page_range) if page_range is not None else list(range(images_count))
@@ -156,6 +159,9 @@ class MissedPagesPipelineTests(unittest.TestCase):
                     dpi=192,
                     fix_flow=False,
                     force_missed_ocr=force_missed_ocr,
+                    fallback_ocr=fallback_ocr,
+                    fallback_engine_2=fallback_engine_2,
+                    fallback_engine_3=fallback_engine_3,
                     auto_edit=False,
                     auto_export=True,
                     output_format=output_format,
@@ -210,6 +216,161 @@ class MissedPagesPipelineTests(unittest.TestCase):
             self.assertIn("odzyskana strona 2", text)
             html = (root / "redaction" / "wynik.html").read_text(encoding="utf-8")
             self.assertIn("odzyskana strona 2", html)
+
+    def test_fallback_models_retry_missed_pages_when_primary_fails(self):
+        from skanllm_core import engines as engines_module
+
+        calls = []
+        records = []
+        real_get = engines_module.get
+
+        class FakeFallback:
+            def __init__(self, key, label, mode):
+                self.key = key
+                self.label = label
+                self.default_model = f"fake-{key}"
+                self.mode = mode
+                self.repairs_missed = True
+                self.needs_server = False
+
+            def model_for(self, config):
+                return self.default_model
+
+            def label_for(self, model):
+                return self.label
+
+            def render_dpi(self, dpi):
+                return dpi
+
+            def preflight(self, config):
+                records.append((self.key, "preflight", config.parallel, config.engine, config.model))
+                if self.mode == "error":
+                    raise RuntimeError("model niedostępny")
+
+            def open(self, config, progress=None):
+                records.append((self.key, "open", config.parallel, config.engine, config.model))
+                return SimpleNamespace(
+                    before_file=lambda: None,
+                    ensure_server=lambda force=False: False,
+                    close=lambda: None,
+                )
+
+            def repair_missed_pages(self, ctx, document, pages):
+                records.append((self.key, "repair", ctx.config.parallel, ctx.config.engine, list(pages)))
+                if self.mode == "recover":
+                    return update_repair(
+                        document,
+                        pages,
+                        blocks=[[page_block(f"{self.key} recovered")] for _ in pages],
+                    )
+                return 0
+
+        chandra = FakeFallback("chandra", "Chandra", "error")
+        pleias = FakeFallback("pleias", "Pleias", "recover")
+
+        def get_engine(key):
+            if key == "chandra":
+                return chandra
+            if key == "pleias":
+                return pleias
+            return real_get(key)
+
+        def recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+            calls.append(len(images))
+            if len(images) == 2:
+                pages = [[page_block("strona 1")], []]
+            else:
+                pages = [[] for _ in images]
+            if on_pages is not None:
+                on_pages(len(pages), pages)
+            return SimpleNamespace(blocks=pages)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch("skanllm_core.pipeline.engines.get", side_effect=get_engine):
+                payload = self.run_pipeline(
+                    root,
+                    images_count=2,
+                    recognize=recognize,
+                    force_missed_ocr=True,
+                    fallback_ocr=True,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(calls, [2] + [1] * MISSED_OCR_LOOPS)
+            self.assertIn(("chandra", "preflight", 1, "chandra", "fake-chandra"), records)
+            self.assertIn(("pleias", "repair", 1, "pleias", [1]), records)
+            self.assertFalse(missed_root(root).exists())
+            self.assertEqual(payload["missed_pages"], [])
+            text = (root / "export" / "wynik.md").read_text(encoding="utf-8")
+            self.assertIn("pleias recovered", text)
+
+    def test_second_pass_fallback_recovers_before_third_pass(self):
+        from skanllm_core import engines as engines_module
+
+        records = []
+        real_get = engines_module.get
+
+        class FakeFallback:
+            def __init__(self, key):
+                self.key = key
+                self.label = key
+                self.default_model = f"fake-{key}"
+                self.repairs_missed = True
+                self.needs_server = False
+
+            def model_for(self, config):
+                return self.default_model
+
+            def label_for(self, model):
+                return self.label
+
+            def render_dpi(self, dpi):
+                return dpi
+
+            def preflight(self, config):
+                records.append((self.key, "preflight", config.parallel))
+
+            def open(self, config, progress=None):
+                return SimpleNamespace(
+                    before_file=lambda: None,
+                    ensure_server=lambda force=False: False,
+                    close=lambda: None,
+                )
+
+            def repair_missed_pages(self, ctx, document, pages):
+                records.append((self.key, "repair", ctx.config.parallel))
+                return update_repair(
+                    document,
+                    pages,
+                    blocks=[[page_block(f"{self.key} recovered")] for _ in pages],
+                )
+
+        adapters = {"chandra": FakeFallback("chandra"), "pleias": FakeFallback("pleias")}
+
+        def get_engine(key):
+            return adapters.get(key) or real_get(key)
+
+        def recognize(images, recognizer, chunk, progress, on_pages=None, should_stop=None):
+            pages = [[page_block("strona 1")], []] if len(images) == 2 else [[]]
+            if on_pages is not None:
+                on_pages(len(pages), pages)
+            return SimpleNamespace(blocks=pages)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch("skanllm_core.pipeline.engines.get", side_effect=get_engine):
+                payload = self.run_pipeline(
+                    root,
+                    images_count=2,
+                    recognize=recognize,
+                    force_missed_ocr=True,
+                    fallback_ocr=True,
+                )
+
+            self.assertTrue(payload["ok"], payload.get("errors"))
+            self.assertEqual(records, [("chandra", "preflight", 1), ("chandra", "repair", 1)])
+            self.assertIn("chandra recovered", (root / "export" / "wynik.md").read_text(encoding="utf-8"))
 
     def test_forced_ocr_stops_after_configured_loops(self):
         calls = []

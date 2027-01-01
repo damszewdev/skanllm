@@ -90,12 +90,21 @@ def raw_html(document, *, name: str | None = None) -> str:
 
 
 class OcrSession:
-    def __init__(self, output_dir: Path, *, source: str = "", engine: str = "", dpi: int = 0):
+    def __init__(
+        self,
+        output_dir: Path,
+        *,
+        source: str = "",
+        engine: str = "",
+        dpi: int = 0,
+        full_workflow: bool = False,
+    ):
         self.output_dir = Path(output_dir)
         self.root = self.output_dir / SESSION_DIR
         self.source = source
         self.engine = engine
         self.dpi = dpi
+        self.full_workflow = bool(full_workflow)
         self.files: list[dict] = []
         self._entries: dict[int, dict] = {}
         self._archived_root: Path | None = None
@@ -120,7 +129,13 @@ class OcrSession:
             return None
         if not isinstance(data, dict) or data.get("finished"):
             return None
-        session = cls(root.parent, source=str(data.get("source", "")), engine=str(data.get("engine", "")), dpi=int(data.get("dpi", 0) or 0))
+        session = cls(
+            root.parent,
+            source=str(data.get("source", "")),
+            engine=str(data.get("engine", "")),
+            dpi=int(data.get("dpi", 0) or 0),
+            full_workflow=bool(data.get("full_workflow", False)),
+        )
         session.files = [item for item in data.get("files", []) if isinstance(item, dict)]
         if not session.files:
             return None
@@ -190,11 +205,24 @@ class OcrSession:
             return None
         if not isinstance(data, dict):
             return None
-        session = cls(root.parent, source=str(data.get("source", "")), engine=str(data.get("engine", "")), dpi=int(data.get("dpi", 0) or 0))
+        session = cls(
+            root.parent,
+            source=str(data.get("source", "")),
+            engine=str(data.get("engine", "")),
+            dpi=int(data.get("dpi", 0) or 0),
+            full_workflow=bool(data.get("full_workflow", False)),
+        )
         session.root = root
         session.files = [item for item in data.get("files", []) if isinstance(item, dict)]
         session._rebuild_entries()
         return session
+
+    def mark_full_workflow(self) -> None:
+        if self.full_workflow:
+            return
+        self.full_workflow = True
+        if self.root.exists():
+            self._write()
 
     def add_input(self, index: int, name: str, data: bytes | Path) -> str:
         """Persist the source bytes so OCR can resume after the app is gone."""
@@ -713,6 +741,7 @@ class OcrSession:
             "source": self.source,
             "engine": self.engine,
             "dpi": self.dpi,
+            "full_workflow": bool(self.full_workflow),
             **progress,
             "files": self.files,
         }

@@ -22,6 +22,8 @@ from typing import Iterable
 from bs4 import BeautifulSoup, NavigableString, Tag
 from PIL import Image
 
+from .image_ops import quantize_two_bit
+
 DOCLANG_NS = "https://www.doclang.ai/ns/v0"
 DOCLANG_VERSION = "0.8"
 _FALLBACK_SIZE = (1200, 1700)
@@ -41,9 +43,18 @@ def _local(tag: object) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
-def _image_data(image: Image.Image | bytes) -> str:
+def _image_data(image: Image.Image | bytes, *, two_bit_images: bool = False) -> str:
     if isinstance(image, (bytes, bytearray)):
-        return "data:image/png;base64," + base64.b64encode(bytes(image)).decode("ascii")
+        if two_bit_images:
+            try:
+                decoded = Image.open(io.BytesIO(bytes(image)))
+                image = quantize_two_bit(decoded, output=True)
+            except Exception:
+                return "data:image/png;base64," + base64.b64encode(bytes(image)).decode("ascii")
+        else:
+            return "data:image/png;base64," + base64.b64encode(bytes(image)).decode("ascii")
+    elif two_bit_images:
+        image = quantize_two_bit(image, output=True)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
@@ -53,12 +64,15 @@ PAGE_IMAGE_SIZE = (1400, 1400)
 PAGE_IMAGE_QUALITY = 80
 
 
-def _page_image_data(image: Image.Image, webp: bool = False) -> str:
+def _page_image_data(image: Image.Image, webp: bool = False, two_bit_images: bool = False) -> str:
     """Page scans are photos; WebP is smaller, JPEG is the safe fallback."""
 
     prepared = image.convert("RGB")
     prepared.thumbnail(PAGE_IMAGE_SIZE, Image.Resampling.LANCZOS)
     buffer = io.BytesIO()
+    if two_bit_images:
+        quantize_two_bit(prepared, output=True).save(buffer, format="PNG")
+        return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
     if webp:
         prepared.save(buffer, format="WEBP", quality=PAGE_IMAGE_QUALITY, method=4)
         return "data:image/webp;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
@@ -222,13 +236,20 @@ def _append_table(parent: ET.Element, block, page_size, document_size) -> None:
         ET.SubElement(table_tag, _q("nl"))
 
 
-def _append_picture(parent: ET.Element, block, page_size, document_size) -> bool:
+def _append_picture(parent: ET.Element, block, page_size, document_size, two_bit_images: bool = False) -> bool:
     source = str(getattr(block, "image_src", "") or "")
     if not re.match(r"^data:image/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$", source):
         crop = getattr(block, "crop", None)
         if crop is None:
             return False
-        source = _image_data(crop)
+        source = _image_data(crop, two_bit_images=two_bit_images)
+    elif two_bit_images and source.startswith("data:image/"):
+        try:
+            payload = source.split(",", 1)[1]
+            decoded = Image.open(io.BytesIO(base64.b64decode(payload)))
+            source = _image_data(decoded, two_bit_images=True)
+        except Exception:
+            pass
     picture = ET.SubElement(parent, _q("picture"))
     _add_location(picture, block, page_size, document_size)
     ET.SubElement(picture, _q("src"), {"uri": source})
@@ -245,13 +266,13 @@ def _append_formula(parent: ET.Element, block, page_size, document_size) -> None
         formula.text = text
 
 
-def _append_page_image(parent: ET.Element, image: Image.Image, document_size: tuple[float, float], webp: bool = False) -> None:
+def _append_page_image(parent: ET.Element, image: Image.Image, document_size: tuple[float, float], webp: bool = False, two_bit_images: bool = False) -> None:
     if image is None:
         return
     picture = ET.SubElement(parent, _q("picture"))
     for value in (0, 0, max(0, int(document_size[0]) - 1), max(0, int(document_size[1]) - 1)):
         ET.SubElement(picture, _q("location"), {"value": str(value)})
-    ET.SubElement(picture, _q("src"), {"uri": _page_image_data(image, webp)})
+    ET.SubElement(picture, _q("src"), {"uri": _page_image_data(image, webp, two_bit_images=two_bit_images)})
 
 
 class _HtmlBlock:
@@ -337,7 +358,7 @@ def _cover_page_image(document, size: tuple[float, float]) -> Image.Image | None
     return canvas
 
 
-def _append_blocks(parent, blocks, page_size, document_size, include_images: bool) -> None:
+def _append_blocks(parent, blocks, page_size, document_size, include_images: bool, two_bit_images: bool = False) -> None:
     """Append every rendered block of one page to ``parent``."""
 
     for block in sorted(blocks, key=lambda item: getattr(item, "reading_order", 0)):
@@ -369,7 +390,7 @@ def _append_blocks(parent, blocks, page_size, document_size, include_images: boo
             continue
         if key in {"picture", "figure", "diagram"}:
             if include_images:
-                _append_picture(parent, block, page_size, document_size)
+                _append_picture(parent, block, page_size, document_size, two_bit_images=two_bit_images)
             continue
         if key in {"listgroup", "list"}:
             _append_list(parent, block, page_size, document_size)
@@ -394,6 +415,8 @@ def export_to_doclang(
     include_images: bool = True,
     include_page_images: bool = True,
     page_webp: bool = False,
+    two_bit_images: bool = False,
+    two_bit_cover: bool = False,
 ) -> str:
     """Render an ``ExportDocument`` as a self-contained DocLang XML string."""
 
@@ -412,7 +435,7 @@ def export_to_doclang(
     pages = getattr(document, "pages", [])
     if not pages and getattr(document, "markdown_pages", None):
         if cover is not None:
-            _append_page_image(root, cover, document_size, page_webp)
+            _append_page_image(root, cover, document_size, page_webp, two_bit_images=two_bit_cover)
         for page_index, page in enumerate(document.markdown_pages, start=1):
             if page_index > 1 or cover is not None:
                 ET.SubElement(root, _q("page_break"))
@@ -420,7 +443,7 @@ def export_to_doclang(
         return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
 
     if cover is not None:
-        _append_page_image(root, cover, document_size, page_webp)
+        _append_page_image(root, cover, document_size, page_webp, two_bit_images=two_bit_cover)
         ET.SubElement(root, _q("page_break"))
 
     for page_index, (image, blocks) in enumerate(pages, start=1):
@@ -434,8 +457,8 @@ def export_to_doclang(
             image = page_bitmap(document, page_index - 1)
         page_size = (float(image.width), float(image.height)) if image is not None else document_size
         if include_images and include_page_images and image is not None:
-            _append_page_image(root, image, document_size, page_webp)
-        _append_blocks(root, blocks, page_size, document_size, include_images)
+            _append_page_image(root, image, document_size, page_webp, two_bit_images=two_bit_images)
+        _append_blocks(root, blocks, page_size, document_size, include_images, two_bit_images=two_bit_images)
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
 
 
@@ -452,6 +475,8 @@ def iter_doclang_chunks(
     include_images: bool = True,
     include_page_images: bool = True,
     page_webp: bool = False,
+    two_bit_images: bool = False,
+    two_bit_cover: bool = False,
 ):
     """Yield one DocLang fragment per page so huge documents stay out of RAM."""
 
@@ -476,7 +501,7 @@ def iter_doclang_chunks(
     if not pages and getattr(document, "markdown_pages", None):
         batch = ET.Element("batch")
         if cover is not None:
-            _append_page_image(batch, cover, document_size, page_webp)
+            _append_page_image(batch, cover, document_size, page_webp, two_bit_images=two_bit_cover)
         for page_index, page in enumerate(document.markdown_pages, start=1):
             if page_index > 1 or cover is not None:
                 ET.SubElement(batch, _q("page_break"))
@@ -488,7 +513,7 @@ def iter_doclang_chunks(
 
     batch = ET.Element("batch")
     if cover is not None:
-        _append_page_image(batch, cover, document_size, page_webp)
+        _append_page_image(batch, cover, document_size, page_webp, two_bit_images=two_bit_cover)
         ET.SubElement(batch, _q("page_break"))
     for element in list(batch):
         yield _chunk(element)
@@ -505,8 +530,8 @@ def iter_doclang_chunks(
             image = page_bitmap(document, page_index - 1)
         page_size = (float(image.width), float(image.height)) if image is not None else document_size
         if include_images and include_page_images and image is not None:
-            _append_page_image(batch, image, document_size, page_webp)
-        _append_blocks(batch, blocks, page_size, document_size, include_images)
+            _append_page_image(batch, image, document_size, page_webp, two_bit_images=two_bit_images)
+        _append_blocks(batch, blocks, page_size, document_size, include_images, two_bit_images=two_bit_images)
         for element in list(batch):
             yield _chunk(element)
         del image
