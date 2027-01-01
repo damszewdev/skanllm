@@ -21,15 +21,15 @@ The desktop frontends live in separate repositories:
 cd ../skanLLM-nsh && nsh check && nsh test && nsh run
 ```
 
-In the AppImage the `skanllm` backend CLI and `skanllm-qt` UI are exposed directly; no arguments opens the Qt UI, arguments run the backend CLI:
+In the AppImage the `skanllm` backend CLI and `skanllm-qt` UI are exposed directly under any filename or symlink; no arguments opens the Qt UI, arguments run the backend CLI:
 
 ```bash
-./skanllm-0.5.13-x86_64.AppImage --help
-./skanllm-0.5.13-x86_64.AppImage ocr document.pdf --engine paddle
-./skanllm-0.5.13-x86_64.AppImage ocr document.pdf --format pdf --events
+./skanllm-0.5.14-x86_64.AppImage --help
+./skanllm-0.5.14-x86_64.AppImage ocr document.pdf --engine paddle
+./skanllm-0.5.14-x86_64.AppImage ocr document.pdf --format pdf --events
 ```
 
-Inside the AppImage `skanllm-qt` opens the Qt UI. The NativeShell frontend is in [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (`nsh run`, `nsh test`, `sh scripts/package.sh`); its desktop name stays `skanLLM`.
+Inside the AppImage `skanllm-qt` opens the Qt UI without arguments and runs the backend CLI with arguments. The NativeShell frontend is in [`damszewdev/skanLLM-nsh`](https://github.com/damszewdev/skanLLM-nsh) (`nsh run`, `nsh test`, `sh scripts/package.sh`); its desktop name stays `skanLLM`.
 
 ## Typical workflows
 
